@@ -28,6 +28,12 @@ from the text), the file stops being the document's: it is detached and stays
 in the library, where it can be deleted (``File.before_delete`` refuses files
 attached to an existing document). Version history only remembers the link.
 Attachments the document never referenced from a field are left alone.
+
+A quick upload (``DocField.quick_upload``) made before the document had an id
+waits in the uploader's *Attachments / <DocType>* folder; the claim moves it
+into the document's own folder (:mod:`grunt.storage.attachments`, called by
+the stage in :mod:`grunt.core_events` - this module sits below the documents
+layer and can't reach it).
 """
 
 import re
@@ -67,20 +73,23 @@ async def referenced_file_ids(doctype: str, doc: dict[str, Any]) -> set[str]:
     return ids
 
 
-async def claim_referenced_files(**kwargs: Any) -> None:
-    """``after_save`` stage: bind the user's pending uploads to the saved document."""
+async def claim_referenced_files(**kwargs: Any) -> list[str]:
+    """``after_save`` stage: bind the user's pending uploads to the saved document.
+
+    Returns the referenced file ids when it bound any (``[]`` otherwise) - the
+    stage files the quick uploads among them (grunt.core_events)."""
     doctype, doc, user = kwargs.get("doctype"), kwargs.get("doc"), kwargs.get("user")
     if not doctype or doctype == "File" or not isinstance(doc, dict) or not doc.get("name"):
-        return
+        return []
     email = user  # lifecycle events carry the email
     if not email:
-        return
+        return []
     meta = await doctype_registry.get_meta(doctype)
     if meta is None or meta.is_child or not meta.has_table:
-        return
+        return []
     ids = await referenced_file_ids(doctype, doc)
     if not ids:
-        return
+        return []
     published = not meta.is_published_field or doc.get(meta.is_published_field)
     if meta.public_attachments and published:
         await _publish(ids, user)
@@ -122,6 +131,7 @@ async def claim_referenced_files(**kwargs: Any) -> None:
     )
     if claimed:
         log.debug("storage.files_claimed", doctype=doctype, doc_id=doc["name"], count=claimed)
+    return sorted(ids) if claimed else []
 
 
 async def release_dropped_files(

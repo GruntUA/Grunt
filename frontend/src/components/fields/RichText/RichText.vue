@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EditorContent } from '@tiptap/vue-3'
 import type { DocField } from '@/types'
 import type { AttachmentResult } from '@/components/fields/Attach/attachment'
 import AttachPicker from '@/components/fields/Attach/AttachPicker.vue'
+import type { FileItem } from '@/core/api/files'
+import QuickUploadMenu from '@/components/files/QuickUploadMenu.vue'
 import { provideRichEditor, useRichEditor } from './editor/useRichEditor'
 import { useFullscreen } from './editor/useFullscreen'
 import EditorToolbar from './ui/EditorToolbar.vue'
@@ -29,7 +32,13 @@ const { t } = useI18n()
 
 const rich = useRichEditor(props, (_, v) => emit('update:modelValue', v))
 provideRichEditor(rich)
-const { editor, editable, maxLength: charLimit, picker, onPicked } = rich
+const { editor, editable, maxLength: charLimit, picker, onPicked, quick, docContext } = rich
+
+// Quick upload: a file block asks for a source instead of opening the explorer.
+const sources = ref<InstanceType<typeof QuickUploadMenu> | null>(null)
+watch(picker, (p) => { if (p && quick()) sources.value?.open() })
+const toResults = (items: FileItem[]): AttachmentResult[] =>
+  items.map((f) => ({ url: f.url, filename: f.filename, contentType: f.content_type, fileItem: f }))
 
 const documentStyle = props.field.options === 'document'
 const fullscreen = useFullscreen(() => editor.value?.commands.focus())
@@ -74,7 +83,23 @@ const words = () => editor.value?.storage.characterCount.words() ?? 0
         </p>
 
         <SlashMenu />
+        <QuickUploadMenu
+          v-if="quick() && docContext"
+          ref="sources"
+          as-dialog
+          library
+          :doctype="docContext.doctype"
+          :doc-id="docContext.getId()"
+          :image-only="picker?.kind === 'gallery'"
+          :multiple="picker?.kind === 'fileList' || picker?.kind === 'gallery'"
+          :current-url="picker?.currentUrl"
+          :title="picker?.kind === 'link' ? t('Link to a file') : picker?.kind === 'fileEmbed' ? t('File preview') : undefined"
+          @uploaded="(items: FileItem[]) => onPicked(toResults(items))"
+          @picked="onPicked"
+          @cancel="onPicked([])"
+        />
         <AttachPicker
+          v-else
           :open="!!picker"
           :image-only="picker?.kind === 'gallery'"
           :multiple="picker?.kind === 'fileList' || picker?.kind === 'gallery'"

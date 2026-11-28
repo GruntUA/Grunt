@@ -76,6 +76,10 @@ msgstr ""
 msgid "%(doctype)s has no status field - choose the field to track"
 msgstr ""
 
+#: grunt/grunt/storage/attachments.py
+msgid "%(doctype)s “%(doc)s” not found"
+msgstr ""
+
 #: grunt/grunt/notification/records/notification/followed_document_changed/followed_document_changed.json
 msgid "%(doctype)s “%(title)s” changed"
 msgstr ""
@@ -404,6 +408,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/Page/Page.json
 msgid "A published page of an app is offered as a dashboard on the app's home"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "A quick upload needs the document's DocType"
 msgstr ""
 
 #: grunt/grunt/db/errors.py
@@ -759,6 +767,8 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 #: grunt/frontend/src/components/dashboard/sections/TilesSection.vue
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Add"
 msgstr ""
 
@@ -769,6 +779,10 @@ msgstr ""
 #: grunt/grunt/workflow/engine.py
 #: grunt/frontend/src/components/workflow/WorkflowActionDialog.vue
 msgid "Add a comment"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Add a file from the computer, the camera, a link or your files."
 msgstr ""
 
 #: grunt/grunt/site/records/module_onboarding/system_setup/system_setup.json
@@ -795,6 +809,7 @@ msgstr ""
 msgid "Add fields from the list below"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 msgid "Add files"
 msgstr ""
@@ -1358,6 +1373,7 @@ msgstr ""
 msgid "As text"
 msgstr ""
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Ascending"
@@ -1493,6 +1509,13 @@ msgstr ""
 msgid "Attach ({n})"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image / RichText: upload from the computer, camera or a link "
+"without choosing a folder - the file goes to My files / Attachments / "
+"<DocType> / <document>"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
 msgstr ""
@@ -1526,6 +1549,7 @@ msgstr ""
 msgid "Attach the document's files"
 msgstr ""
 
+#: grunt/grunt/storage/attachments.py
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Attachments"
@@ -2070,13 +2094,13 @@ msgstr ""
 #: grunt/frontend/src/components/views/FilterBar.vue
 #: grunt/frontend/src/components/files/CameraCapture.vue
 #: grunt/frontend/src/components/files/FolderPickerDialog.vue
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/workflow/WorkflowActionDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
-#: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Cancel"
 msgstr ""
 
@@ -3126,6 +3150,10 @@ msgstr ""
 msgid "Could not delete the filter"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Could not detach the file"
+msgstr ""
+
 #: grunt/grunt/storage/cloud/rclone.py
 msgid "Could not download rclone: checksum mismatch"
 msgstr ""
@@ -3134,6 +3162,7 @@ msgstr ""
 msgid "Could not download rclone: {0}"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Could not download the file"
 msgstr ""
@@ -3558,6 +3587,7 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 #: grunt/frontend/src/components/dashboard/sections/DateRangeSection.vue
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 msgid "Date field"
 msgstr ""
 
@@ -3958,6 +3988,7 @@ msgstr ""
 msgid "Descendant of"
 msgstr ""
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Descending"
@@ -3992,6 +4023,19 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Desk path (/app/...) or a full URL"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+msgid "Detach"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Detach from the document"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Detach the file?"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
@@ -4442,6 +4486,7 @@ msgid "Don’t send these"
 msgstr ""
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.js
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Download"
 msgstr ""
@@ -5501,6 +5546,8 @@ msgid "File type “%(type)s” is not allowed"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
+#: grunt/grunt/metadata/doctypes/DocType/global_form.js
+#: grunt/frontend/src/core/composables/useFormController.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
@@ -5800,6 +5847,10 @@ msgstr ""
 msgid "Footer HTML"
 msgstr ""
 
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "For DocType"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid ""
 "For Gmail — a 16-character app password (App Password). The regular Google account password does not work.\n"
@@ -5816,6 +5867,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 msgid "For birthday events — appends (N years) to the label"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "For document"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
@@ -5933,12 +5988,20 @@ msgstr ""
 msgid "From"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "From a link"
+msgstr ""
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "From a link…"
 msgstr ""
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.js
 msgid "From cloud storage"
+msgstr ""
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "From my files…"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/UserRole/UserRole.json
@@ -5948,6 +6011,10 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "From state"
+msgstr ""
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "From the computer"
 msgstr ""
 
 #: grunt/frontend/src/components/common/RelativeDateFilter.vue
@@ -6434,7 +6501,7 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
-msgid "How many rows the table shows (default 20)"
+msgid "How many rows the table (default 20) or list (default 8) shows"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
@@ -6684,6 +6751,11 @@ msgstr ""
 msgid ""
 "In Vite dev the service worker is not registered — offline works only in a "
 "production build."
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+msgid "In a field"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
@@ -7543,6 +7615,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/LinkPopover.vue
 msgid "Link to a file…"
+msgstr ""
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Link to the file"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
@@ -8604,6 +8680,10 @@ msgstr ""
 msgid "No filename provided"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "No files yet"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "No grouping"
@@ -8804,6 +8884,10 @@ msgstr ""
 msgid "Not allowed"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Not attached: {n}"
+msgstr ""
+
 #: grunt/grunt/startup/doctypes/GruntInstalledApp/grunt_installed_app.py
 msgid "Not authorized"
 msgstr ""
@@ -8943,6 +9027,10 @@ msgstr ""
 msgid "Not signed"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Not uploaded: {name}"
+msgstr ""
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not uploaded: {n}"
 msgstr ""
@@ -8985,6 +9073,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/MultiLink/MultiLink.vue
 #: grunt/frontend/src/components/fields/Link/Link.vue
 msgid "Nothing found for “{query}”"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Nothing is attached to the document."
 msgstr ""
 
 #: grunt/grunt/backups/__init__.py
@@ -9327,6 +9419,10 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/UserGroup/user_group.py
 msgid "Only user administrators appoint the group's manager"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Only your own files can be attached"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
@@ -9926,6 +10022,7 @@ msgstr ""
 msgid "Photo"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Photo from the camera"
 msgstr ""
@@ -10314,6 +10411,20 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Quick entry (dialog)"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Quick upload"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid ""
+"Quick uploads to documents of this DocType are filed here (My files / "
+"Attachments)"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "Quick uploads to this document are filed here"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -11207,6 +11318,7 @@ msgstr ""
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Rows"
@@ -12548,13 +12660,17 @@ msgid "Snapshot (JSON)"
 msgstr ""
 
 #: grunt/frontend/src/components/ErrorBoundary.vue
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Something went wrong"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Sort by"
 msgstr ""
@@ -12564,12 +12680,15 @@ msgid "Sort direction"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Sort order"
 msgstr ""
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Sorting"
@@ -13501,6 +13620,10 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file already belongs to another document"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
 msgid "The file can't be deleted: it is attached to %(doctype)s “%(doc)s”"
 msgstr ""
 
@@ -13510,6 +13633,14 @@ msgstr ""
 
 #: grunt/grunt/storage/cloud/files.py
 msgid "The file from the storage is damaged: %(key)s"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file is in a field of the document: clear the field instead"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file is not attached to a document"
 msgstr ""
 
 #: grunt/grunt/storage/remote.py grunt/grunt/storage/doctypes/File/file.py
@@ -15596,6 +15727,10 @@ msgstr ""
 msgid "You can only create your own home folder"
 msgstr ""
 
+#: grunt/grunt/storage/attachments.py
+msgid "You can't attach files to %(doctype)s “%(doc)s”"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/Role/role.py
 msgid "You can't grant permissions you don't hold: %(perms)s"
 msgstr ""
@@ -15749,6 +15884,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "assigned {when}"
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "attached_to_id needs attached_to_doctype"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -16108,6 +16247,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "list"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
+msgid "list: field to sort by (default modified_at)"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -16683,6 +16826,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: grunt/frontend/src/core/browserHealth.ts
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} files"
 msgstr ""
 
@@ -16937,6 +17081,12 @@ msgstr ""
 msgid ""
 "“{name}” notifications are off. Turn them back on in the notification "
 "settings."
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid ""
+"“{name}” will no longer belong to the document. The file stays in the folder"
+" of whoever uploaded it."
 msgstr ""
 
 #: grunt/grunt/email/templates/notification_digest.html

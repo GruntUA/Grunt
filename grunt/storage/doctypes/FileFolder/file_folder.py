@@ -34,6 +34,8 @@ class FileFolder(Document):
     parent_folder: str | None = None  # Parent folder
     space_user: str | None = None  # Space owner
     is_home: bool | None = None  # Home folder
+    reference_doctype: str | None = None  # For DocType
+    reference_id: str | None = None  # For document
 
     # end: auto-generated types
 

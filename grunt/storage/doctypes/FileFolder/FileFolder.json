@@ -51,6 +51,23 @@
       "fieldtype": "Check",
       "read_only": true,
       "description": "The root folder of the owner's space"
+    },
+    {
+      "fieldname": "reference_doctype",
+      "label": "For DocType",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "read_only": true,
+      "index": true,
+      "description": "Quick uploads to documents of this DocType are filed here (My files / Attachments)"
+    },
+    {
+      "fieldname": "reference_id",
+      "label": "For document",
+      "fieldtype": "DynamicLink",
+      "options": "reference_doctype",
+      "read_only": true,
+      "description": "Quick uploads to this document are filed here"
     }
   ],
   "permissions": [

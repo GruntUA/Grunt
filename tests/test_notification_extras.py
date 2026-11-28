@@ -61,12 +61,14 @@ async def test_email_with_the_pdf_files_and_a_chosen_mailbox(ctx, monkeypatch):
         )
         from grunt.storage.files import store
 
-        await store(
-            b"hello",
-            "note.txt",
-            "text/plain",
-            attached_to_doctype="NotifTicket",
-            attached_to_id="T-1",
+        ticket = await _ticket(ctx)
+        note = await store(b"hello", "note.txt", "text/plain")
+        # The ticket is only a dict here; binding through the File controller
+        # would need it to exist (and be writable).
+        await ctx.db.set_value(
+            "File",
+            note["name"],
+            {"attached_to_doctype": "NotifTicket", "attached_to_id": ticket["name"]},
         )
         rule = await _rule(
             ctx,
@@ -75,7 +77,7 @@ async def test_email_with_the_pdf_files_and_a_chosen_mailbox(ctx, monkeypatch):
             attach_files=True,
             email_account=account["name"],
         )
-        assert await _run(ctx, rule, await _ticket(ctx)) == 1
+        assert await _run(ctx, rule, ticket) == 1
         mail = await _mail(ctx)
 
     assert len(mail) == 1

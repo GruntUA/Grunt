@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDocument } from '@/core/composables/useDocument'
 import { useFormDraft } from '@/core/composables/useFormDraft'
 import { useToast } from '@/core/composables/useToast'
+import { useDialog } from '@/core/composables/useDialog'
 import { useWebSocket } from '@/core/composables/useWebSocket'
 import { usePresence } from '@/core/composables/usePresence'
 import { useClientScripts } from '@/core/composables/useClientScripts'
@@ -192,6 +193,15 @@ export function useFormController(
       rename: () => { showRenameDialog.value = true },
       share: () => { showShareDialog.value = true },
       showLinks: () => { showLinksDialog.value = true },
+      showFiles: () => {
+        if (!id) return
+        void useDialog().component({
+          title: i18n.global.t('Files'),
+          size: 'large',
+          component: () => import('@/components/desk/dialogs/DocFilesDialog.vue'),
+          props: { doctype, docId: id },
+        })
+      },
       toggleActivity: () => { showActivityLog.value = !showActivityLog.value },
       applyTransition: (action) => applyTransition(action),
       startTour: (name) => tour.start(name),

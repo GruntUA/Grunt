@@ -16,12 +16,14 @@ from grunt.storage.backends import FileTooLargeError, get_storage_backend
 from grunt.storage.cloud.files import blob_path
 from grunt.storage.signing import verify
 from grunt.storage.thumbnails import THUMB_MIMETYPE, THUMB_WIDTH, WEB_WIDTHS, can_thumbnail
+lazy from grunt.auth.users import get_users_by_emails
 lazy from grunt.document.api import documents
 lazy from grunt.document.meta import Meta
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.rbac import permission_checker
+lazy from grunt.storage.attachments import attachments_folder, require_attach_access
 lazy from grunt.storage.doctypes.FileFolder.file_folder import require_folder_write
-lazy from grunt.storage.references import file_ids_in
+lazy from grunt.storage.references import file_ids_in, referenced_file_ids
 lazy from grunt.storage.remote import RemoteFileError, fetch_file
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -64,6 +66,7 @@ class File(Document):
         that links it (see :mod:`grunt.storage.references`), not by its folder,
         so tidying an image into another folder must not break a published page.
         Approved by the site owner (maks4a@gmail.com), 2026-10-09."""
+        await self._check_attach()
         await self._keep_private()
         if not self.folder:
             return
@@ -83,6 +86,23 @@ class File(Document):
         )
         if folder["space_user"] != prev_space:
             await quota.ensure_room(folder["space_user"], self.file_size or 0)
+
+    async def _check_attach(self) -> None:
+        """Binding a file to a document takes write access to that document
+        (:func:`grunt.storage.attachments.require_attach_access`) - however
+        the binding comes: an upload, the files API, a script. Its readers
+        open the file, so a stranger mustn't be able to slip one in. A pending
+        upload (no id yet) is bound by the save that claims it."""
+        if not self.attached_to_doctype or not self.attached_to_id:
+            return
+        before = self.doc_before_save
+        if (
+            before is not None
+            and before.get("attached_to_doctype") == self.attached_to_doctype
+            and before.get("attached_to_id") == self.attached_to_id
+        ):
+            return
+        await require_attach_access(self.attached_to_doctype, self.attached_to_id)
 
     async def _keep_private(self) -> None:
         """A file of a DocType with ``force_private_attachments`` stays private.
@@ -201,6 +221,7 @@ async def upload(
     attached_to_id: str | None = None,
     is_public: bool | None = None,
     folder: str | None = None,
+    auto_folder: bool = False,
 ) -> dict[str, Any]:
     """Whitelisted method: Upload a file and create a File document.
 
@@ -209,15 +230,18 @@ async def upload(
     is passed explicitly or the attachment's DocType sets
     ``public_attachments``. ``folder`` files it into a personal space
     (FileFolder) - that needs write access to the folder and room in its quota.
+    ``auto_folder`` (a quick upload to a document) files it into
+    *My files / Attachments / <DocType> / <document>* instead
+    (:mod:`grunt.storage.attachments`). Attaching to a saved document
+    (``attached_to_id``) takes write access to it.
     """
     if is_public is None:
-        meta = await doctype_registry.get_meta(attached_to_doctype) if attached_to_doctype else None
-        is_public = bool(meta and meta.public_attachments)
+        is_public = await _public_by_default(attached_to_doctype)
     if not file.filename:
         raise HTTPException(400, _("No filename provided"))
-    if folder:
-        # Fail before streaming the body; File.before_save re-checks with the size.
-
+    # Fail before streaming the body; File.before_save checks again.
+    folder = await _target_folder(attached_to_doctype, attached_to_id, folder, auto_folder)
+    if folder and not auto_folder:
         row = await _db.get_doc("FileFolder", folder)
         if row is None:
             raise HTTPException(404, _("Folder “%(folder)s” not found") % {"folder": folder})
@@ -274,17 +298,31 @@ async def upload(
 
 
 @whitelist()
-async def upload_from_url(url: str, folder: str | None = None) -> dict[str, Any]:
+async def upload_from_url(
+    url: str,
+    folder: str | None = None,
+    attached_to_doctype: str | None = None,
+    attached_to_id: str | None = None,
+    auto_folder: bool = False,
+) -> dict[str, Any]:
     """Whitelisted method: download a file from the internet into *folder*
-    (see :mod:`grunt.storage.remote` for what links are allowed)."""
+    (see :mod:`grunt.storage.remote` for what links are allowed) - or, as
+    :func:`upload`, attach it to a document (``auto_folder`` - a quick upload)."""
 
-    if folder:
+    folder = await _target_folder(attached_to_doctype, attached_to_id, folder, auto_folder)
+    if folder and not auto_folder:
         row = await _db.get_doc("FileFolder", folder)
         if row is None:
             raise HTTPException(404, _("Folder “%(folder)s” not found") % {"folder": folder})
         await require_folder_write(row)
     try:
-        doc = await fetch_file(url.strip(), folder=folder or None)
+        doc = await fetch_file(
+            url.strip(),
+            folder=folder or None,
+            attached_to_doctype=attached_to_doctype,
+            attached_to_id=attached_to_id,
+            is_public=await _public_by_default(attached_to_doctype),
+        )
     except RemoteFileError as exc:
         raise HTTPException(422, str(exc)) from exc
     except httpx2.HTTPError as exc:
@@ -292,6 +330,27 @@ async def upload_from_url(url: str, folder: str | None = None) -> dict[str, Any]
             422, _("Could not download the file: %(error)s") % {"error": exc}
         ) from exc
     return _upload_payload(doc, deduped=False)
+
+
+async def _public_by_default(doctype: str | None) -> bool:
+    """Whether a new file of *doctype* is public: ``public_attachments``."""
+    meta = await doctype_registry.get_meta(doctype) if doctype else None
+    return bool(meta and meta.public_attachments)
+
+
+async def _target_folder(
+    doctype: str | None, doc_id: str | None, folder: str | None, auto: bool
+) -> str | None:
+    """Where an upload goes; refuses an attachment the user may not make."""
+    if doc_id and not doctype:
+        raise HTTPException(400, _("attached_to_id needs attached_to_doctype"))
+    if doctype and doc_id:
+        await require_attach_access(doctype, doc_id)
+    if not auto:
+        return folder
+    if not doctype:
+        raise HTTPException(400, _("A quick upload needs the document's DocType"))
+    return await attachments_folder(doctype, doc_id)
 
 
 def _upload_payload(doc: dict[str, Any], *, deduped: bool) -> dict[str, Any]:
@@ -522,4 +581,117 @@ async def remove(file_id: str) -> bool:
     other File row, no trashed snapshot - pointing at it (grunt.storage.gc).
     """
     await documents.delete_doc("File", file_id)
+    return True
+
+
+@whitelist()
+async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
+    """Whitelisted method: the files attached to a document (the form's «Files»
+    dialog) - for whoever may read it.
+
+    ``in_field`` - a field of the document links the file (it goes when the
+    field is cleared, not by detaching); ``can_attach`` - the user may add
+    and detach files (write access to the document).
+    """
+    doc = await documents.get_doc(doctype, doc_id, expand=[])  # also the permission check
+    meta = await doctype_registry.get_meta(doctype)
+    can_attach = meta is not None and await permission_checker.check(meta, "write", doc)
+    in_fields = await referenced_file_ids(doctype, dict(doc))
+    rows = await _db.get_all(
+        "File",
+        filters={"attached_to_doctype": doctype, "attached_to_id": doc_id},
+        fields=[
+            "name",
+            "file_name",
+            "file_url",
+            "thumbnail_url",
+            "content_type",
+            "file_size",
+            "uploaded_by",
+            "created_at",
+        ],
+        order_by="created_at",
+        order="asc",
+        limit=None,
+    )
+    emails = sorted({r.uploaded_by for r in rows if r.uploaded_by})
+    names = {
+        u.email: u.full_name or u.email
+        for u in (
+            await get_users_by_emails(emails, fields=["email", "full_name"]) if emails else []
+        )
+    }
+    return {
+        "items": [
+            {
+                "name": str(r.name),
+                "url": r.file_url,
+                "thumbnail_url": r.thumbnail_url,
+                "filename": r.file_name,
+                "content_type": r.content_type,
+                "size_bytes": r.file_size,
+                "uploaded_by": r.uploaded_by,
+                "uploaded_by_name": names.get(r.uploaded_by) or r.uploaded_by,
+                "created_at": str(r.created_at) if r.created_at else None,
+                "in_field": str(r.name) in in_fields,
+            }
+            for r in rows
+        ],
+        "can_attach": can_attach,
+    }
+
+
+@whitelist()
+async def detach(file_id: str) -> bool:
+    """Whitelisted method: the file stops being its document's - for whoever
+    may write the document (not only who uploaded it).
+
+    The file stays where it is filed (its uploader's folder), where it can be
+    deleted; one a field of the document links is refused - clearing the
+    field releases it (:func:`grunt.storage.references.release_dropped_files`).
+    """
+    row = await _db.get_value(
+        "File", file_id, ["name", "attached_to_doctype", "attached_to_id"], as_dict=True
+    )
+    if not row or not row.attached_to_doctype or not row.attached_to_id:
+        throw(_("The file is not attached to a document"), "NOT_FOUND")
+    doctype, doc_id = row.attached_to_doctype, row.attached_to_id
+    await require_attach_access(doctype, doc_id)
+    # With its child rows - an Attach field may sit in a table.
+    doc = await documents.get_doc(doctype, doc_id, expand=[], ignore_permissions=True)
+    if file_id in await referenced_file_ids(doctype, dict(doc)):
+        throw(
+            _("The file is in a field of the document: clear the field instead"),
+            "VALIDATION_ERROR",
+        )
+    await _db.set_value("File", file_id, {"attached_to_doctype": None, "attached_to_id": None})
+    return True
+
+
+@whitelist()
+async def attach(file_id: str, doctype: str, doc_id: str) -> bool:
+    """Whitelisted method: attach one of the user's own library files - one
+    attached to no document - to a document they may write («From my files»
+    in the form's «Files» dialog). It stays in its folder.
+
+    A document with ``force_private_attachments`` makes it private, as a
+    save that claims a library file does (grunt.storage.references)."""
+    row = await _db.get_value(
+        "File",
+        file_id,
+        ["name", "uploaded_by", "is_public", "attached_to_doctype", "attached_to_id"],
+        as_dict=True,
+    )
+    if not row or row.uploaded_by != user_email():
+        throw(_("Only your own files can be attached"), "PERMISSION_DENIED")
+    if row.attached_to_doctype == doctype and row.attached_to_id == doc_id:
+        return True
+    if row.attached_to_id:
+        throw(_("The file already belongs to another document"), "VALIDATION_ERROR")
+    await require_attach_access(doctype, doc_id)
+    values: dict[str, Any] = {"attached_to_doctype": doctype, "attached_to_id": doc_id}
+    meta = await doctype_registry.get_meta(doctype)
+    if row.is_public and meta is not None and meta.force_private_attachments:
+        values["is_public"] = False
+    await _db.set_value("File", file_id, values)
     return True
