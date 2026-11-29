@@ -17,10 +17,13 @@
  * host that asks for files from code (the rich-text editor's file blocks), with
  * no box to anchor a menu to; closing it without a choice emits `cancel`.
  *
+ * Apps add their own sources after the core's (core/fileSources.ts - e.g. a
+ * scanner): the files a source makes are uploaded like the computer's.
+ *
  * Emits `uploaded` with the new files; «From my files» opens the attach
  * picker and emits `picked` with what was chosen there.
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Camera, FolderOpen, Link, Upload } from '@lucide/vue'
 import { filesApi, type FileItem } from '@/core/api/files'
@@ -28,6 +31,9 @@ import { useToast } from '@/core/composables/useToast'
 import AttachPicker from '@/components/fields/Attach/AttachPicker.vue'
 import type { AttachmentResult } from '@/components/fields/Attach/attachment'
 import CameraCapture from '@/components/files/CameraCapture.vue'
+import FileSourceDialog from '@/components/files/FileSourceDialog.vue'
+import { fileSources, type FileSource, type FileSourceContext } from '@/core/fileSources'
+import { useAuthStore } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -155,6 +161,18 @@ async function commitLink() {
   }
 }
 
+// Apps' sources: their dialog makes files, uploaded here like any others.
+const sourceContext = computed<FileSourceContext>(() => ({
+  imageOnly: !!props.imageOnly, multiple: !!props.multiple, doctype: props.doctype, docId: props.docId,
+}))
+const auth = useAuthStore()
+const appSources = ref<FileSource[]>([])
+const activeSource = ref<FileSource | null>(null)
+
+function onSourceFiles(files: File[]) {
+  void uploadFiles(files)
+}
+
 function onLibrary(results: AttachmentResult[]) {
   if (results.length) emit('picked', results)
 }
@@ -176,6 +194,7 @@ function onSourcesOpen(open: boolean) {
 
 function open() {
   if (busy.value) return
+  appSources.value = fileSources(sourceContext.value, auth.user?.apps)
   if (props.asDialog) {
     chosen = false
     sourcesOpen.value = true
@@ -203,6 +222,10 @@ defineExpose({ open, uploadFiles, busy })
         <Button variant="outline" class="justify-start" @click="choose(fromLink)">
           <Link />{{ t('From a link') }}
         </Button>
+        <Button v-for="s in appSources" :key="s.id" variant="outline" class="justify-start"
+          @click="choose(() => { activeSource = s })">
+          <component :is="s.icon" v-if="s.icon" />{{ t(s.label) }}
+        </Button>
         <Button v-if="library" variant="outline" class="justify-start" @click="choose(() => { pickerOpen = true })">
           <FolderOpen />{{ t('From my files…') }}
         </Button>
@@ -222,6 +245,9 @@ defineExpose({ open, uploadFiles, busy })
       </DropdownMenuItem>
       <DropdownMenuItem @select="fromLink">
         <Link />{{ t('From a link') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-for="s in appSources" :key="s.id" @select="activeSource = s">
+        <component :is="s.icon" v-if="s.icon" />{{ t(s.label) }}
       </DropdownMenuItem>
       <template v-if="library">
         <DropdownMenuSeparator />
@@ -259,6 +285,9 @@ defineExpose({ open, uploadFiles, busy })
       </form>
     </DialogContent>
   </Dialog>
+
+  <FileSourceDialog :source="activeSource" :context="sourceContext"
+    @files="onSourceFiles" @close="activeSource = null" />
 
   <AttachPicker v-if="library" v-model:open="pickerOpen" :image-only="imageOnly" :multiple="multiple"
     :current-url="currentUrl" @select="onLibrary([$event])" @select-many="onLibrary" />

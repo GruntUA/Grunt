@@ -29,6 +29,8 @@ interface User {
   avatar?: string
   language?: string
   timezone?: string
+  /** Apps installed on this site - the UI offers only their pieces (file sources). */
+  apps?: string[]
 }
 
 interface Impersonator {
