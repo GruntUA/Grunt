@@ -381,6 +381,10 @@ class DocField(BaseModel):
     # never printed; ``print_hide_if_no_value`` also drops a zero / unchecked one.
     print_hide: bool = False
     print_hide_if_no_value: bool = False
+    # Attach / Image / RichText: the field uploads straight from the computer,
+    # camera or a link - no folder to choose; the file goes to My files /
+    # Attachments / <DocType> / <document> (grunt.storage.attachments).
+    quick_upload: bool = False
     # Edit this column inline in the Report (spreadsheet) grid view. Ignored
     # for read-only / layout fields.
     editable_in_grid: bool = False

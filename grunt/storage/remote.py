@@ -31,8 +31,16 @@ class RemoteFileError(ValueError):
     """The link can't be downloaded - the message is for the user."""
 
 
-async def fetch_file(url: str, *, folder: str | None = None) -> dict[str, Any]:
-    """Download *url* into the storage as a new File (in *folder*); return the row."""
+async def fetch_file(
+    url: str,
+    *,
+    folder: str | None = None,
+    attached_to_doctype: str | None = None,
+    attached_to_id: str | None = None,
+    is_public: bool = False,
+) -> dict[str, Any]:
+    """Download *url* into the storage as a new File (in *folder*, attached to
+    a document with ``attached_to_*``); return the row."""
     limit = files.upload_limit()
     with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024) as buffer:
         response_headers, final_url = await _download(url, buffer, limit)
@@ -53,7 +61,10 @@ async def fetch_file(url: str, *, folder: str | None = None) -> dict[str, Any]:
         blob.size,
         blob.filename,
         blob.content_type,
+        attached_to_doctype=attached_to_doctype,
+        attached_to_id=attached_to_id,
         folder=folder,
+        is_public=is_public,
         original_size=blob.original_size,
     )
 

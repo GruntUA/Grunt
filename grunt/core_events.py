@@ -17,6 +17,7 @@ from grunt.notification import rule_index
 from grunt.notification.events import trigger
 from grunt.notification.tasks import evaluate_notification_rules_task
 from grunt.scripting.server_script import server_script_runner
+from grunt.storage.attachments import file_claimed_uploads
 from grunt.storage.cloud import REMOTE_FAILED
 from grunt.storage.references import claim_referenced_files
 from grunt.tasks.enqueue import enqueue
@@ -96,7 +97,12 @@ async def _claim_referenced_files(**kwargs: Any) -> None:
     if not kwargs.get("session"):
         return
 
-    await claim_referenced_files(**kwargs)
+    claimed = await claim_referenced_files(**kwargs)
+    if claimed and kwargs.get("user"):
+        # Quick uploads made before the document had an id: into its folder.
+        await file_claimed_uploads(
+            str(kwargs["doctype"]), str(kwargs["doc"]["name"]), claimed, str(kwargs["user"])
+        )
 
 
 async def _evaluate_notification_rules(**kwargs: Any) -> None:

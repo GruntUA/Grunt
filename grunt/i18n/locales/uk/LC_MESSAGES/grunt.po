@@ -89,6 +89,10 @@ msgstr "%(count)s прострочено"
 msgid "%(doctype)s has no status field - choose the field to track"
 msgstr "%(doctype)s не має поля статусу — оберіть поле для відстеження"
 
+#: grunt/grunt/storage/attachments.py
+msgid "%(doctype)s “%(doc)s” not found"
+msgstr "%(doctype)s «%(doc)s» не знайдено"
+
 #: grunt/grunt/notification/records/notification/followed_document_changed/followed_document_changed.json
 msgid "%(doctype)s “%(title)s” changed"
 msgstr "%(doctype)s «%(title)s» змінено"
@@ -447,6 +451,10 @@ msgstr "Особисте «нагадати мені» про документ �
 msgid "A published page of an app is offered as a dashboard on the app's home"
 msgstr ""
 "Опубліковану сторінку додатка пропонують як дашборд на головній додатка"
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "A quick upload needs the document's DocType"
+msgstr "Для швидкого завантаження потрібен DocType документа"
 
 #: grunt/grunt/db/errors.py
 msgid "A record with this value already exists. Enter a unique value."
@@ -829,6 +837,8 @@ msgstr "Фактична"
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 #: grunt/frontend/src/components/dashboard/sections/TilesSection.vue
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Add"
 msgstr "Додати"
 
@@ -840,6 +850,10 @@ msgstr "Додати фільтр"
 #: grunt/frontend/src/components/workflow/WorkflowActionDialog.vue
 msgid "Add a comment"
 msgstr "Напишіть коментар"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Add a file from the computer, the camera, a link or your files."
+msgstr "Додайте файл з комп'ютера, камери, за посиланням або з ваших файлів."
 
 #: grunt/grunt/site/records/module_onboarding/system_setup/system_setup.json
 msgid "Add a logo"
@@ -865,6 +879,7 @@ msgstr "Додати умову"
 msgid "Add fields from the list below"
 msgstr "Додайте поля зі списку нижче"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 msgid "Add files"
 msgstr "Додати файли"
@@ -1461,6 +1476,7 @@ msgstr "Станом на дату"
 msgid "As text"
 msgstr "Як текст"
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Ascending"
@@ -1598,6 +1614,16 @@ msgstr "Прикріпити"
 msgid "Attach ({n})"
 msgstr "Прикріпити ({n})"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image / RichText: upload from the computer, camera or a link "
+"without choosing a folder - the file goes to My files / Attachments / "
+"<DocType> / <document>"
+msgstr ""
+"Attach / Image / RichText: завантаження з комп'ютера, камери чи за "
+"посиланням без вибору папки — файл потрапляє в Мої файли / Вкладення / "
+"<DocType> / <документ>"
+
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
 msgstr "Прикріпити файл"
@@ -1631,6 +1657,7 @@ msgstr "Вкласти документ у PDF"
 msgid "Attach the document's files"
 msgstr "Вкласти файли документа"
 
+#: grunt/grunt/storage/attachments.py
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Attachments"
@@ -2193,13 +2220,13 @@ msgstr "Може поширювати далі"
 #: grunt/frontend/src/components/views/FilterBar.vue
 #: grunt/frontend/src/components/files/CameraCapture.vue
 #: grunt/frontend/src/components/files/FolderPickerDialog.vue
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/workflow/WorkflowActionDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
-#: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -3268,6 +3295,10 @@ msgstr "Помилка створення сторінки"
 msgid "Could not delete the filter"
 msgstr "Не вдалося видалити фільтр"
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Could not detach the file"
+msgstr "Не вдалося відкріпити файл"
+
 #: grunt/grunt/storage/cloud/rclone.py
 msgid "Could not download rclone: checksum mismatch"
 msgstr "Не вдалося завантажити rclone: контрольна сума не збігається"
@@ -3276,6 +3307,7 @@ msgstr "Не вдалося завантажити rclone: контрольна 
 msgid "Could not download rclone: {0}"
 msgstr "Не вдалося завантажити rclone: {0}"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Could not download the file"
 msgstr "Не вдалося завантажити файл"
@@ -3303,6 +3335,10 @@ msgstr "Не вдалося завантажити дані для діагра�
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormDesignerTab.vue
 msgid "Could not load the fields of the chosen DocType"
 msgstr "Не вдалося завантажити поля обраного DocType"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Could not load the files"
+msgstr "Не вдалося завантажити список файлів"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Could not load the list of apps"
@@ -3709,6 +3745,7 @@ msgstr "Дата / час"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 #: grunt/frontend/src/components/dashboard/sections/DateRangeSection.vue
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 msgid "Date field"
 msgstr "Поле дати"
 
@@ -4126,6 +4163,7 @@ msgstr "Неактуальний (deprecated)"
 msgid "Descendant of"
 msgstr "Підпорядковано"
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Descending"
@@ -4161,6 +4199,19 @@ msgstr "Опис / Підзаголовок"
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Desk path (/app/...) or a full URL"
 msgstr "Шлях у системі (/app/...) або повна адреса"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+msgid "Detach"
+msgstr "Відкріпити"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Detach from the document"
+msgstr "Відкріпити від документа"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Detach the file?"
+msgstr "Відкріпити файл?"
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
@@ -4622,6 +4673,7 @@ msgid "Don’t send these"
 msgstr "Не надсилати такі"
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.js
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Download"
 msgstr "Завантажити"
@@ -5723,6 +5775,8 @@ msgid "File type “%(type)s” is not allowed"
 msgstr "Тип файлу «%(type)s» не дозволено"
 
 #: grunt/grunt/monitoring/health.py
+#: grunt/grunt/metadata/doctypes/DocType/global_form.js
+#: grunt/frontend/src/core/composables/useFormController.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
@@ -6041,6 +6095,10 @@ msgstr "Підвал"
 msgid "Footer HTML"
 msgstr "HTML підвалу"
 
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "For DocType"
+msgstr "Для DocType"
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid ""
 "For Gmail — a 16-character app password (App Password). The regular Google account password does not work.\n"
@@ -6061,6 +6119,10 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 msgid "For birthday events — appends (N years) to the label"
 msgstr "Для birthday-подій — додає (N років) до підпису"
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "For document"
+msgstr "Для документа"
 
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 msgid "For example: '*/5 * * * *' for every 5 minutes"
@@ -6177,6 +6239,10 @@ msgstr "Дружня назва пристрою / автентифікатор�
 msgid "From"
 msgstr "Від"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "From a link"
+msgstr "За посиланням"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "From a link…"
 msgstr "За посиланням…"
@@ -6184,6 +6250,10 @@ msgstr "За посиланням…"
 #: grunt/grunt/backups/doctypes/Backup/Backup.js
 msgid "From cloud storage"
 msgstr "З хмарного сховища"
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "From my files…"
+msgstr "З моїх файлів…"
 
 #: grunt/grunt/auth/doctypes/UserRole/UserRole.json
 msgid "From profile"
@@ -6193,6 +6263,11 @@ msgstr "З профілю"
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "From state"
 msgstr "З стану"
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+#: grunt/frontend/src/components/files/__tests__/QuickUploadMenu.spec.ts
+msgid "From the computer"
+msgstr "З комп'ютера"
 
 #: grunt/frontend/src/components/common/RelativeDateFilter.vue
 msgid "From today"
@@ -6706,8 +6781,8 @@ msgstr ""
 "За скільки днів до / після дати; 0 — у сам день. Надсилається щодня о 08:00"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
-msgid "How many rows the table shows (default 20)"
-msgstr "Скільки рядків показує таблиця (за замовчуванням 20)"
+msgid "How many rows the table (default 20) or list (default 8) shows"
+msgstr "Скільки рядків показує таблиця (типово 20) або список (типово 8)"
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid ""
@@ -6972,6 +7047,11 @@ msgid ""
 msgstr ""
 "У Vite dev service worker не реєструється — офлайн працює лише в production-"
 "збірці."
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+msgid "In a field"
+msgstr "У полі"
 
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "In an hour"
@@ -7864,6 +7944,10 @@ msgstr "Посилання на файл"
 #: grunt/frontend/src/components/fields/RichText/ui/LinkPopover.vue
 msgid "Link to a file…"
 msgstr "Посилання на файл…"
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Link to the file"
+msgstr "Посилання на файл"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/ShortcutTargetSection.vue
@@ -8959,6 +9043,10 @@ msgstr "Немає полів для оновлення"
 msgid "No filename provided"
 msgstr "Не вказано назву файлу"
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "No files yet"
+msgstr "Файлів ще немає"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "No grouping"
@@ -9165,6 +9253,10 @@ msgstr ""
 msgid "Not allowed"
 msgstr "Не дозволено"
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Not attached: {n}"
+msgstr "Не прикріплено: {n}"
+
 #: grunt/grunt/startup/doctypes/GruntInstalledApp/grunt_installed_app.py
 msgid "Not authorized"
 msgstr "Немає дозволу"
@@ -9315,6 +9407,10 @@ msgstr "Ця роль їх не бачить, не змінює, не фільт
 msgid "Not signed"
 msgstr "Не підписано"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Not uploaded: {name}"
+msgstr "Не завантажено: {name}"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not uploaded: {n}"
 msgstr "Не завантажено: {n}"
@@ -9358,6 +9454,10 @@ msgstr "Нічого не знайдено за запитом"
 #: grunt/frontend/src/components/fields/Link/Link.vue
 msgid "Nothing found for “{query}”"
 msgstr "Нічого не знайдено за запитом «{query}»"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Nothing is attached to the document."
+msgstr "До документа нічого не прикріплено."
 
 #: grunt/grunt/backups/__init__.py
 msgid "Nothing to back up"
@@ -9676,6 +9776,10 @@ msgstr "Лише для задач, що звітують прогрес; для
 msgid "Only http:// and https:// links can be downloaded"
 msgstr "Завантажити можна лише посилання http:// і https://"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Only images can be added here"
+msgstr "Сюди можна додати лише зображення"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Only images can be used here"
 msgstr "Тут можна використати лише зображення"
@@ -9725,6 +9829,10 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/UserGroup/user_group.py
 msgid "Only user administrators appoint the group's manager"
 msgstr "Відповідального за групу призначають лише адміністратори користувачів"
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Only your own files can be attached"
+msgstr "Прикріпити можна лише власні файли"
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 #: grunt/frontend/src/core/composables/useMapMarkers.ts
@@ -10359,6 +10467,7 @@ msgstr "Телефон"
 msgid "Photo"
 msgstr "Фото"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Photo from the camera"
 msgstr "Фото з камери"
@@ -10771,6 +10880,22 @@ msgstr "Швидке додавання"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Quick entry (dialog)"
 msgstr "Швидке створення (діалог)"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Quick upload"
+msgstr "Швидке завантаження"
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid ""
+"Quick uploads to documents of this DocType are filed here (My files / "
+"Attachments)"
+msgstr ""
+"Сюди потрапляють швидкі завантаження до документів цього DocType (Мої файли "
+"/ Вкладення)"
+
+#: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
+msgid "Quick uploads to this document are filed here"
+msgstr "Сюди потрапляють швидкі завантаження до цього документа"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Quota"
@@ -11539,6 +11664,7 @@ msgstr "Термін зберігання, днів"
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "Retry"
 msgstr "Повторити"
 
@@ -11695,6 +11821,7 @@ msgstr "Підпис рядка/смуги (default: поле заголовка
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Rows"
@@ -13098,13 +13225,17 @@ msgid "Snapshot (JSON)"
 msgstr "Знімок (JSON)"
 
 #: grunt/frontend/src/components/ErrorBoundary.vue
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Something went wrong"
 msgstr "Щось пішло не так"
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Sort by"
 msgstr "Сортувати за"
@@ -13114,12 +13245,15 @@ msgid "Sort direction"
 msgstr "Напрям сортування"
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Sort order"
 msgstr "Порядок сортування"
 
+#: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Sorting"
@@ -14085,6 +14219,10 @@ msgstr ""
 "Поле «%(field)s» лише для читання для всіх, хто може змінювати ці документи."
 
 #: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file already belongs to another document"
+msgstr "Файл уже належить іншому документу"
+
+#: grunt/grunt/storage/doctypes/File/file.py
 msgid "The file can't be deleted: it is attached to %(doctype)s “%(doc)s”"
 msgstr "Файл не можна видалити: він прикріплений до %(doctype)s «%(doc)s»"
 
@@ -14095,6 +14233,14 @@ msgstr "Файл не можна видалити: він використову
 #: grunt/grunt/storage/cloud/files.py
 msgid "The file from the storage is damaged: %(key)s"
 msgstr "Файл зі сховища пошкоджено: %(key)s"
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file is in a field of the document: clear the field instead"
+msgstr "Файл стоїть у полі документа: очистіть поле"
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "The file is not attached to a document"
+msgstr "Файл не прикріплений до документа"
 
 #: grunt/grunt/storage/remote.py grunt/grunt/storage/doctypes/File/file.py
 msgid "The file is too large (max %(size)s MB)"
@@ -14152,6 +14298,10 @@ msgstr "Цього листа немає в документі"
 #: grunt/grunt/storage/remote.py
 msgid "The link answered with an error (%(code)s)"
 msgstr "За посиланням відповіли помилкою (%(code)s)"
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "The link does not point to an image"
+msgstr "Посилання веде не на зображення"
 
 #: grunt/grunt/api/v1/share.py
 msgid "The link has expired"
@@ -16320,6 +16470,10 @@ msgstr "Тепер ви можете увійти з новим паролем."
 msgid "You can only create your own home folder"
 msgstr "Можна створити лише власну домашню теку"
 
+#: grunt/grunt/storage/attachments.py
+msgid "You can't attach files to %(doctype)s “%(doc)s”"
+msgstr "Ви не можете прикріплювати файли до %(doctype)s «%(doc)s»"
+
 #: grunt/grunt/auth/doctypes/Role/role.py
 msgid "You can't grant permissions you don't hold: %(perms)s"
 msgstr "Не можна видати дозволи, яких у вас немає: %(perms)s"
@@ -16484,6 +16638,10 @@ msgstr "За зростанням"
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "assigned {when}"
 msgstr "призначено {when}"
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "attached_to_id needs attached_to_doctype"
+msgstr "attached_to_id потребує attached_to_doctype"
 
 #: grunt/grunt/monitoring/health.py
 msgid "available"
@@ -16844,6 +17002,10 @@ msgstr "Світла"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "list"
 msgstr "Список"
+
+#: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
+msgid "list: field to sort by (default modified_at)"
+msgstr "list: поле для сортування (типово modified_at)"
 
 #: grunt/grunt/monitoring/health.py
 msgid "log: general log retention period"
@@ -17420,6 +17582,7 @@ msgstr "{n} дн"
 
 #: grunt/frontend/src/plugins/i18n.ts
 #: grunt/frontend/src/plugins/__tests__/i18n.spec.ts
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} файл"
@@ -17695,6 +17858,14 @@ msgid ""
 msgstr ""
 "Сповіщення «{name}» вимкнено. Увімкнути знову можна в налаштуваннях "
 "сповіщень."
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid ""
+"“{name}” will no longer belong to the document. The file stays in the folder"
+" of whoever uploaded it."
+msgstr ""
+"«{name}» більше не належатиме документу. Файл залишиться в папці того, хто "
+"його завантажив."
 
 #: grunt/grunt/email/templates/notification_digest.html
 msgid "… and %(count)s more"
@@ -18183,6 +18354,14 @@ msgstr "Відкрито"
 #~ msgid "Apply to all documents"
 #~ msgstr "Застосувати до всіх документів"
 
+#~ msgid ""
+#~ "Attach / Image: upload from the computer, camera or a link without choosing "
+#~ "a folder - the file goes to My files / Attachments / <DocType> / <document>"
+#~ msgstr ""
+#~ "Attach / Image: завантаження з комп'ютера, камери чи за посиланням без "
+#~ "вибору папки — файл потрапляє в Мої файли / Вкладення / <DocType> / "
+#~ "<документ>"
+
 #~ msgid "Backup not found"
 #~ msgstr "Резервну копію не знайдено"
 
@@ -18235,6 +18414,9 @@ msgstr "Відкрито"
 
 #~ msgid "Hook '%(doc_id)s' not found"
 #~ msgstr "Хук «%(doc_id)s» не знайдено"
+
+#~ msgid "How many rows the table shows (default 20)"
+#~ msgstr "Скільки рядків показує таблиця (за замовчуванням 20)"
 
 #~ msgid "ID"
 #~ msgstr "ID"
