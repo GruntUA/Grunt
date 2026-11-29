@@ -106,6 +106,8 @@ async function detach(file: DocumentFile | null) {
     await filesApi.detach(file.id)
     loadSeq++
     items.value = items.value.filter((f) => f.id !== file.id)
+    // The load this made stale (a Retry) won't end the skeletons: start one that will.
+    if (loading.value) void reload()
   } catch (err) {
     toast.error(errorText(err), t('Could not detach the file'))
   }

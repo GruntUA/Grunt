@@ -100,6 +100,38 @@ describe('DocFilesDialog', () => {
     expect(w.text()).toContain('loose.txt')
   })
 
+  it('a detach that lands during a Retry still ends the loading', async () => {
+    const w = await mountIt(true)
+    let finishDetach!: () => void
+    vi.mocked(filesApi.detach).mockImplementationOnce(
+      () => new Promise<undefined>((r) => { finishDetach = () => r(undefined) }),
+    )
+    await detachButtons(w)[0]!.trigger('click')
+    await flushPromises()
+    ;[...document.body.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === i18n.global.t('Detach'))!
+      .click()
+    await flushPromises()
+
+    // A background reload fails while the detach is pending → Retry.
+    vi.mocked(filesApi.documentFiles).mockRejectedValueOnce(new Error('boom'))
+    w.findComponent({ name: 'QuickUploadMenu' }).vm.$emit('uploaded', [])
+    await flushPromises()
+    let finishRetry!: () => void
+    vi.mocked(filesApi.documentFiles).mockImplementationOnce(
+      () => new Promise((r) => { finishRetry = () => r(files(true)) }),
+    )
+    await w.findAll('button').find((b) => b.text().includes(i18n.global.t('Retry')))!.trigger('click')
+
+    state.data = { ...files(true), items: files(true).items.filter((f) => f.id !== 'f1') }
+    finishDetach()
+    await flushPromises()
+    finishRetry()
+    await flushPromises()
+    expect(w.text()).toContain('scan.pdf')
+    expect(w.text()).not.toContain('loose.txt')
+  })
+
   it('counts files with the plural form', async () => {
     const w = await mountIt(true)
     expect(w.text()).toContain(tn('{n} file', '{n} files', 2))
