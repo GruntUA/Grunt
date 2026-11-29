@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.26.0 - 2026-11-29
+
+### Features
+
+- **storage:** quick upload in fields and the form's «Files» dialog
+
+### Fixes
+
+- **storage:** review fixes for quick upload and the «Files» dialog
+- review of #301 - return path, failed reload, draft banner, timeline
+- **auth:** enhance reloadAt function to handle same-origin paths and reload behavior fix(sidebar): ensure comments are removed from timeline after deletion test(auth): add tests for reloadAt function and its behavior with URL fragments refactor(api): clarify comments regarding virtual fields in get_list method
+
+### Other
+
+- **dialog:** add test for detach during loading and retry handling
+
 ## v0.25.0 - 2026-11-27
 
 ### Features
