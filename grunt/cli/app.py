@@ -50,21 +50,72 @@ def app_group():
 
 @app_group.command("create")
 @click.argument("name")
+@click.option("--title", default=None, help="Title in the app list (default: from NAME)")
+@click.option("--description", default=None, help="One-line description")
+@click.option("--author", default=None, help="Author (default: git config user.name)")
+@click.option("--email", default=None, help="Author email (default: git config user.email)")
+@click.option("--icon", default=None, help="Lucide icon name (default: package)")
+@click.option("--module", default=None, help="Python package inside the app (default: NAME)")
+@click.option(
+    "--depends-on",
+    multiple=True,
+    help="An app this one needs (repeat or comma-separate)",
+)
+@click.option(
+    "--required-grunt",
+    default=None,
+    help="Framework versions it runs on, e.g. '>=0.27' (default: >= this major.minor; '' - any)",
+)
 @click.option("--no-git", is_flag=True, default=False, help="Do not initialize a git repository")
 @click.option(
     "--dest",
     default=None,
     help="Directory to create the app in (default: bench_dir/apps/)",
 )
-def create_app(name: str, no_git: bool, dest: str | None):
+@click.option(
+    "--yes",
+    "-y",
+    "assume_yes",
+    is_flag=True,
+    default=False,
+    help="Ask nothing: defaults for what the flags leave out (also without a terminal)",
+)
+def create_app(
+    name: str,
+    title: str | None,
+    description: str | None,
+    author: str | None,
+    email: str | None,
+    icon: str | None,
+    module: str | None,
+    depends_on: tuple[str, ...],
+    required_grunt: str | None,
+    no_git: bool,
+    dest: str | None,
+    assume_yes: bool,
+):
     """Create a new Grunt app (scaffold).
 
-    NAME is the app name (snake_case), e.g. my_crm
+    NAME is the app name (snake_case), e.g. my_crm. Every question has a flag;
+    without a terminal or with --yes nothing is asked.
     """
 
     dest_path = Path(dest) if dest else site_manager.bench_dir / "apps"
     dest_path.mkdir(parents=True, exist_ok=True)
-    make_boilerplate(dest_path, name, no_git=no_git)
+    make_boilerplate(
+        dest_path,
+        name,
+        no_git=no_git,
+        title=title,
+        description=description,
+        author=author,
+        email=email,
+        icon=icon,
+        module=module,
+        depends_on=list(depends_on),
+        required_grunt=required_grunt,
+        assume_yes=assume_yes,
+    )
 
 
 async def _do_install(name: str, site: str | None = None) -> None:

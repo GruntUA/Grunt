@@ -5,8 +5,15 @@ An **App** in Grunt is a set of DocTypes, controllers, hooks, and background tas
 ## Scaffold a new app
 
 ```bash
-grunt app create my_crm
+grunt app create my_crm --title "CRM" --description "Customers and deals" \
+  --icon handshake --depends-on letter --required-grunt ">=0.27"
 ```
+
+Every question has a flag. With `--yes`, or without a terminal (a script, an
+AI agent), nothing is asked: what the flags leave out takes its default -
+the title from the name, author and email from `git config`, icon `package`,
+module = the name, `required_grunt` = `>=` this framework's major.minor
+(`--required-grunt ''` - any version).
 
 This creates the following structure inside `apps/my_crm/`:
 
@@ -19,6 +26,7 @@ apps/my_crm/
 │   │       └── Customer.py
 │   ├── tasks.py          ← Background tasks
 │   └── hooks.py          ← Event hooks
+├── tests/conftest.py     ← make_app_fixtures (grunt.testkit)
 └── pyproject.toml      ← Package + app manifest ([tool.grunt])
 ```
 
