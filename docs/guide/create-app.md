@@ -30,6 +30,27 @@ apps/my_crm/
 └── pyproject.toml      ← Package + app manifest ([tool.grunt])
 ```
 
+### Adding parts later
+
+The rest of an app's skeleton comes from commands too - not hand-made files:
+
+```bash
+grunt doctype scaffold Customer --app my_crm --field "full_name:Data:Full name" \
+  --field "email:Data"                         # a DocType with these fields
+grunt doctype scaffold CrmSettings --app my_crm --singleton \
+  --label "CRM settings" --field "enabled:Check"   # settings: one record per site
+grunt app add api --app my_crm                 # my_crm/api.py (whitelisted methods)
+grunt app add frontend --app my_crm            # tsconfig.json for desk/ (replaces jsconfig.json)
+grunt app add file-source scanner --app my_crm --label "Зі сканера" \
+  --icon scan-line --wide                      # file_sources/scanner.ts + desk/ScannerDialog.vue
+```
+
+`--field` is `NAME:TYPE[:LABEL]`, repeatable; the rest of a field (options,
+default, description) - in the JSON or the DocType constructor. A file source is
+a way to add a file shown in every «add a file» menu: the dialog component gets
+`FileSourceProps` and emits `files` (`File[]`) or `cancel`; the host uploads them.
+None of these commands overwrites a file without `--force`.
+
 ## App manifest (`pyproject.toml`)
 
 The standard `[project]` table holds the name, description and authors;

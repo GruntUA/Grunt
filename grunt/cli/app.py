@@ -37,6 +37,7 @@ lazy from grunt.site.manager import current_site, site_manager
 lazy from grunt.startup.app_install import sync_installed_apps
 lazy from grunt.startup.doctypes import load_core_doctypes
 lazy from grunt.utils.app_helpers import load_app_hook_module
+lazy from grunt.utils.app_parts import AppPartError, add_api, add_file_source, add_frontend
 lazy from grunt.utils.boilerplate import make_boilerplate
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -116,6 +117,75 @@ def create_app(
         required_grunt=required_grunt,
         assume_yes=assume_yes,
     )
+
+
+# Parts of an existing app: `grunt app add <part> --app <name>`
+
+
+@app_group.group("add")
+def app_add_group():
+    """Add a part to an existing app (frontend, api, file-source)."""
+    pass
+
+
+def _app_dir(app: str) -> Path:
+    app_dir = site_manager.bench_dir / "apps" / app
+    if not is_app(app_dir):
+        raise click.BadParameter(f"'{app}' is not an app in {app_dir.parent}", param_hint="--app")
+    return app_dir
+
+
+def _report(paths: list[Path], app_dir: Path) -> None:
+    if not paths:
+        click.echo("Nothing to do: already there.")
+    for path in paths:
+        click.echo(f"✓ {path.relative_to(app_dir.parent)}")
+
+
+_app_option = click.option("--app", required=True, help="App folder in apps/")
+_force_option = click.option("--force", is_flag=True, help="Overwrite existing files")
+
+
+@app_add_group.command("frontend")
+@_app_option
+@_force_option
+def app_add_frontend(app: str, force: bool):
+    """tsconfig.json for the app's desk/ and file_sources/ (replaces jsconfig.json)."""
+    app_dir = _app_dir(app)
+    _report(add_frontend(app_dir, force=force), app_dir)
+
+
+@app_add_group.command("api")
+@_app_option
+@_force_option
+def app_add_api(app: str, force: bool):
+    """<module>/api.py with an example whitelisted method."""
+    app_dir = _app_dir(app)
+    try:
+        _report([add_api(app_dir, force=force)], app_dir)
+    except AppPartError as e:
+        raise click.ClickException(str(e)) from e
+
+
+@app_add_group.command("file-source")
+@click.argument("name")
+@_app_option
+@click.option("--label", required=True, help="Menu item and dialog title (a message id)")
+@click.option("--icon", default="file-plus", show_default=True, help="Lucide icon name")
+@click.option("--wide", is_flag=True, help="A wide dialog (previews, settings)")
+@_force_option
+def app_add_file_source(name: str, app: str, label: str, icon: str, wide: bool, force: bool):
+    """A way to add a file: file_sources/NAME.ts + its dialog desk/<Name>Dialog.vue.
+
+    NAME is snake_case, e.g. scanner. The source shows up in every «add a file»
+    menu of the sites the app is installed on.
+    """
+    app_dir = _app_dir(app)
+    try:
+        paths = add_file_source(app_dir, name, label, icon=icon, wide=wide, force=force)
+    except AppPartError as e:
+        raise click.ClickException(str(e)) from e
+    _report(paths, app_dir)
 
 
 async def _do_install(name: str, site: str | None = None) -> None:

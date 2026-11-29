@@ -8,6 +8,7 @@ from grunt.cli.utils import AliasedGroup, _site_session
 from grunt.utils.strings import to_snake_case
 lazy from grunt.metadata import store
 lazy from grunt.metadata.doctype import DocType
+lazy from grunt.metadata.field import get_registered_fieldtypes
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.site.manager import site_manager
 lazy from grunt.startup.doctypes import _find_doctype_dirs
@@ -318,11 +319,29 @@ def _write_controller(json_file: Path, name: str) -> Path:
 @click.argument("name")
 @click.option("--app", default=None, help="App to place the DocType in (default: ask)")
 @click.option("--module", default=None, help="Module package inside the app (default: the app's)")
+@click.option("--label", default=None, help="Label shown in the UI (default: NAME)")
+@click.option("--singleton", is_flag=True, help="One record per site (settings)")
+@click.option(
+    "--field",
+    "fields",
+    multiple=True,
+    metavar="NAME:TYPE[:LABEL]",
+    help="A field, repeatable (e.g. --field 'port:Int:Port'); replaces the default 'name'",
+)
 @click.option("--force", is_flag=True, help="Overwrite existing files")
 @click.option(
     "--py-only", is_flag=True, help="Only regenerate the controller of an existing DocType"
 )
-def doctype_scaffold(name: str, app: str | None, module: str | None, force: bool, py_only: bool):
+def doctype_scaffold(
+    name: str,
+    app: str | None,
+    module: str | None,
+    label: str | None,
+    singleton: bool,
+    fields: tuple[str, ...],
+    force: bool,
+    py_only: bool,
+):
     """Create a new DocType from templates.
 
     Generates the folder structure:
@@ -336,6 +355,8 @@ def doctype_scaffold(name: str, app: str | None, module: str | None, force: bool
     if not name or name[0].islower():
         click.echo("Error: the DocType name must start with an uppercase letter.", err=True)
         raise SystemExit(1)
+
+    field_defs = [_parse_field(spec) for spec in fields]
 
     if py_only:
         found = _find_doctype_json(name)
@@ -367,13 +388,21 @@ def doctype_scaffold(name: str, app: str | None, module: str | None, force: bool
     doctype_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. JSON metadata
-    json_content = {
+    json_content: dict = {
         "name": name,
-        "label": name,
+        "label": label or name,
         "module": module_path.name,
         "doctype": "DocType",
-        "fields": [{"fieldname": "name", "label": "Name", "fieldtype": "Data", "required": True}],
     }
+    if singleton:
+        json_content["is_singleton"] = True
+    # A singleton's one record is named after the DocType - no 'name' field.
+    default_fields = (
+        []
+        if singleton
+        else [{"fieldname": "name", "label": "Name", "fieldtype": "Data", "required": True}]
+    )
+    json_content["fields"] = field_defs or default_fields
     json_file = doctype_dir / f"{name}.json"
     json_file.write_text(json.dumps(json_content, ensure_ascii=False, indent=2) + "\n")
 
@@ -399,9 +428,33 @@ def doctype_scaffold(name: str, app: str | None, module: str | None, force: bool
     click.echo("  └── __init__.py")
     click.echo()
     click.echo("Next steps:")
-    click.echo(f"1. Edit {name}.json to define the fields")
+    click.echo(f"1. Edit {name}.json to {'refine' if field_defs else 'define'} the fields")
     click.echo(f"2. Run: grunt doctype sync-types {name} --app {app_path.name}")
     click.echo(f"3. Run: grunt doctype sync {name}")
+
+
+def _parse_field(spec: str) -> dict:
+    """``name:Type[:Label]`` of ``--field`` -> a DocField dict (label: from the name)."""
+    parts = spec.split(":", 2)
+    if len(parts) < 2 or not parts[0] or not parts[1]:
+        raise click.BadParameter(f"'{spec}': expected NAME:TYPE[:LABEL]", param_hint="--field")
+    fieldname, fieldtype = parts[0].strip(), parts[1].strip()
+    if not fieldname.isidentifier() or fieldname != fieldname.lower():
+        raise click.BadParameter(
+            f"'{fieldname}': a field name is lower snake_case", param_hint="--field"
+        )
+    known = get_registered_fieldtypes()
+    if fieldtype not in known:
+        raise click.BadParameter(
+            f"'{fieldtype}': unknown field type (one of: {', '.join(sorted(known))})",
+            param_hint="--field",
+        )
+    label = parts[2].strip() if len(parts) > 2 else ""
+    return {
+        "fieldname": fieldname,
+        "label": label or fieldname.replace("_", " ").capitalize(),
+        "fieldtype": fieldtype,
+    }
 
 
 def _controller_file(json_file: Path) -> Path | None:

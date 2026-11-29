@@ -45,6 +45,8 @@ def test_create_app_scaffolding(tmp_path):
     for rel in ("install.py", "core/hooks.py", "core/routes.py", "core/doctypes"):
         assert (app_dir / rel).exists(), rel
     assert (app_dir / "tests" / "conftest.py").exists()
+    # Lint-clean as generated: no unused imports in the commented examples.
+    assert "\nfrom typing" not in (app_dir / "core" / "hooks.py").read_text()
 
 
 # Flags: `grunt app create` asks nothing without a terminal (CliRunner's stdin

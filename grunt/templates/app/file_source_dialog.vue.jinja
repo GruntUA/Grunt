@@ -1,0 +1,27 @@
+<script setup lang="ts">
+/**
+ * Body of the «{{ label }}» dialog (file_sources/{{ name }}.ts). The host
+ * uploads what this emits the way it uploads any other file.
+ */
+import type { FileSourceProps } from '@/core/defineFileSource'
+import { Button } from '@/components/ui/button'
+import { useI18n } from 'vue-i18n'
+
+const props = defineProps<FileSourceProps>()
+const emit = defineEmits<{ files: [File[]]; cancel: [] }>()
+const { t } = useI18n()
+
+function done(files: File[]) {
+  emit('files', props.multiple ? files : files.slice(0, 1))
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-muted-foreground">TODO: make the files, then call done(files).</p>
+    <div class="flex justify-end gap-2">
+      <Button variant="outline" @click="emit('cancel')">{{ '{{' }} t('Cancel') {{ '}}' }}</Button>
+      <Button @click="done([])">{{ '{{' }} t('Add') {{ '}}' }}</Button>
+    </div>
+  </div>
+</template>
