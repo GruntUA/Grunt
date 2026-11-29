@@ -3199,6 +3199,10 @@ msgstr ""
 msgid "Could not load the fields of the chosen DocType"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Could not load the files"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Could not load the list of apps"
 msgstr ""
@@ -6025,6 +6029,7 @@ msgid "From state"
 msgstr ""
 
 #: grunt/frontend/src/components/files/QuickUploadMenu.vue
+#: grunt/frontend/src/components/files/__tests__/QuickUploadMenu.spec.ts
 msgid "From the computer"
 msgstr ""
 
@@ -9389,6 +9394,10 @@ msgstr ""
 msgid "Only http:// and https:// links can be downloaded"
 msgstr ""
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Only images can be added here"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Only images can be used here"
 msgstr ""
@@ -11176,6 +11185,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "Retry"
 msgstr ""
 
@@ -13706,6 +13716,10 @@ msgstr ""
 
 #: grunt/grunt/storage/remote.py
 msgid "The link answered with an error (%(code)s)"
+msgstr ""
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "The link does not point to an image"
 msgstr ""
 
 #: grunt/grunt/api/v1/share.py
@@ -16833,13 +16847,13 @@ msgstr ""
 
 #: grunt/frontend/src/plugins/i18n.ts
 #: grunt/frontend/src/plugins/__tests__/i18n.spec.ts
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
 msgstr[1] ""
 
 #: grunt/frontend/src/core/browserHealth.ts
-#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} files"
 msgstr ""
 

@@ -82,8 +82,13 @@ function errorText(err: unknown): string | null {
   return err instanceof Error ? err.message : t('Something went wrong')
 }
 
+const isImage = (type: string | null | undefined) => !!type && type.startsWith('image/')
+
 async function uploadFiles(list: File[]) {
-  const files = props.multiple ? list : list.slice(0, 1)
+  // `accept="image/*"` is only a hint to the browser's dialog: drop the rest.
+  const wanted = props.imageOnly ? list.filter((f) => isImage(f.type)) : list
+  if (wanted.length < list.length) toast.error(t('Only images can be added here'))
+  const files = props.multiple ? wanted : wanted.slice(0, 1)
   if (!files.length || busy.value) return
   busy.value = true
   const done: FileItem[] = []
@@ -135,7 +140,13 @@ async function commitLink() {
   linkOpen.value = false
   busy.value = true
   try {
-    emit('uploaded', [await filesApi.uploadFromUrl(url, undefined, target())])
+    const item = await filesApi.uploadFromUrl(url, undefined, target())
+    // The type is known only once it's downloaded; an image field takes images only.
+    if (props.imageOnly && !isImage(item.content_type)) {
+      toast.error(t('The link does not point to an image'))
+      return
+    }
+    emit('uploaded', [item])
   } catch (err) {
     const text = errorText(err)
     if (text) toast.error(text, t('Could not download the file'))

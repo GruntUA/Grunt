@@ -1619,7 +1619,10 @@ msgid ""
 "Attach / Image / RichText: upload from the computer, camera or a link "
 "without choosing a folder - the file goes to My files / Attachments / "
 "<DocType> / <document>"
-msgstr "Attach / Image / RichText: завантаження з комп'ютера, камери чи за посиланням без вибору папки — файл потрапляє в Мої файли / Вкладення / <DocType> / <документ>"
+msgstr ""
+"Attach / Image / RichText: завантаження з комп'ютера, камери чи за "
+"посиланням без вибору папки — файл потрапляє в Мої файли / Вкладення / "
+"<DocType> / <документ>"
 
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
@@ -3332,6 +3335,10 @@ msgstr "Не вдалося завантажити дані для діагра�
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormDesignerTab.vue
 msgid "Could not load the fields of the chosen DocType"
 msgstr "Не вдалося завантажити поля обраного DocType"
+
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+msgid "Could not load the files"
+msgstr "Не вдалося завантажити список файлів"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Could not load the list of apps"
@@ -6258,6 +6265,7 @@ msgid "From state"
 msgstr "З стану"
 
 #: grunt/frontend/src/components/files/QuickUploadMenu.vue
+#: grunt/frontend/src/components/files/__tests__/QuickUploadMenu.spec.ts
 msgid "From the computer"
 msgstr "З комп'ютера"
 
@@ -9768,6 +9776,10 @@ msgstr "Лише для задач, що звітують прогрес; для
 msgid "Only http:// and https:// links can be downloaded"
 msgstr "Завантажити можна лише посилання http:// і https://"
 
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "Only images can be added here"
+msgstr "Сюди можна додати лише зображення"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Only images can be used here"
 msgstr "Тут можна використати лише зображення"
@@ -11652,6 +11664,7 @@ msgstr "Термін зберігання, днів"
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "Retry"
 msgstr "Повторити"
 
@@ -14285,6 +14298,10 @@ msgstr "Цього листа немає в документі"
 #: grunt/grunt/storage/remote.py
 msgid "The link answered with an error (%(code)s)"
 msgstr "За посиланням відповіли помилкою (%(code)s)"
+
+#: grunt/frontend/src/components/files/QuickUploadMenu.vue
+msgid "The link does not point to an image"
+msgstr "Посилання веде не на зображення"
 
 #: grunt/grunt/api/v1/share.py
 msgid "The link has expired"
@@ -17565,6 +17582,7 @@ msgstr "{n} дн"
 
 #: grunt/frontend/src/plugins/i18n.ts
 #: grunt/frontend/src/plugins/__tests__/i18n.spec.ts
+#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} файл"
@@ -17572,7 +17590,6 @@ msgstr[1] "{n} файли"
 msgstr[2] "{n} файлів"
 
 #: grunt/frontend/src/core/browserHealth.ts
-#: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "{n} files"
 msgstr "{n} файлів"
 

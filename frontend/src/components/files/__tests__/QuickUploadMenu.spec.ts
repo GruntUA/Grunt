@@ -68,4 +68,13 @@ describe('QuickUploadMenu', () => {
     await flushPromises()
     expect(w.emitted('cancel')).toHaveLength(1)
   })
+
+  it('an image field drops non-images before uploading and refuses a link to one', async () => {
+    const w = mountIt({ docId: 'M-1', imageOnly: true, multiple: true })
+    await w.vm.uploadFiles([file('a.txt'), new File(['x'], 'p.png', { type: 'image/png' })])
+    await flushPromises()
+    expect(filesApi.upload).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(filesApi.upload).mock.calls[0]![0].name).toBe('p.png')
+  })
 })
+

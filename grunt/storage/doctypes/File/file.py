@@ -92,17 +92,21 @@ class File(Document):
         (:func:`grunt.storage.attachments.require_attach_access`) - however
         the binding comes: an upload, the files API, a script. Its readers
         open the file, so a stranger mustn't be able to slip one in. A pending
-        upload (no id yet) is bound by the save that claims it."""
-        if not self.attached_to_doctype or not self.attached_to_id:
+        upload (no id yet) is bound by the save that claims it.
+
+        Unbinding (clearing ``attached_to_*`` or moving the file to another
+        document) is :func:`detach`'s rule: write access to the document it
+        leaves, and not while a field of it links the file - its uploader
+        alone can't pull it out. A document already deleted holds nothing."""
+        before = self.doc_before_save or {}
+        old = (before.get("attached_to_doctype"), before.get("attached_to_id"))
+        new = (self.attached_to_doctype, self.attached_to_id)
+        if old == new:
             return
-        before = self.doc_before_save
-        if (
-            before is not None
-            and before.get("attached_to_doctype") == self.attached_to_doctype
-            and before.get("attached_to_id") == self.attached_to_id
-        ):
-            return
-        await require_attach_access(self.attached_to_doctype, self.attached_to_id)
+        if self.id and old[0] and old[1] and await _db.exists(old[0], old[1]):
+            await _require_detach(str(self.id), old[0], old[1])
+        if new[0] and new[1]:
+            await require_attach_access(new[0], new[1])
 
     async def _keep_private(self) -> None:
         """A file of a DocType with ``force_private_attachments`` stays private.
@@ -593,7 +597,8 @@ async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
     field is cleared, not by detaching); ``can_attach`` - the user may add
     and detach files (write access to the document).
     """
-    doc = await documents.get_doc(doctype, doc_id, expand=[])  # also the permission check
+    # Also the permission check; with child rows - their fields may link files too.
+    doc = await documents.get_doc(doctype, doc_id)
     meta = await doctype_registry.get_meta(doctype)
     can_attach = meta is not None and await permission_checker.check(meta, "write", doc)
     in_fields = await referenced_file_ids(doctype, dict(doc))
@@ -655,17 +660,22 @@ async def detach(file_id: str) -> bool:
     )
     if not row or not row.attached_to_doctype or not row.attached_to_id:
         throw(_("The file is not attached to a document"), "NOT_FOUND")
-    doctype, doc_id = row.attached_to_doctype, row.attached_to_id
+    await _require_detach(file_id, row.attached_to_doctype, row.attached_to_id)
+    await _db.set_value("File", file_id, {"attached_to_doctype": None, "attached_to_id": None})
+    return True
+
+
+async def _require_detach(file_id: str, doctype: str, doc_id: str) -> None:
+    """The file may leave document *doctype* / *doc_id*: the user may write
+    it, and none of its fields - child rows included - links the file."""
     await require_attach_access(doctype, doc_id)
-    # With its child rows - an Attach field may sit in a table.
-    doc = await documents.get_doc(doctype, doc_id, expand=[], ignore_permissions=True)
+    # With its child rows (no ``expand=[]``): an Attach field may sit in a table.
+    doc = await documents.get_doc(doctype, doc_id, ignore_permissions=True)
     if file_id in await referenced_file_ids(doctype, dict(doc)):
         throw(
             _("The file is in a field of the document: clear the field instead"),
             "VALIDATION_ERROR",
         )
-    await _db.set_value("File", file_id, {"attached_to_doctype": None, "attached_to_id": None})
-    return True
 
 
 @whitelist()

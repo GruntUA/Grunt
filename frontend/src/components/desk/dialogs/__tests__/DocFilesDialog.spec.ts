@@ -20,7 +20,7 @@ vi.mock('@/components/files/QuickUploadMenu.vue', () => ({
   default: { name: 'QuickUploadMenu', template: '<span />' },
 }))
 
-import i18n from '@/plugins/i18n'
+import i18n, { tn } from '@/plugins/i18n'
 import { filesApi } from '@/core/api/files'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import DocFilesDialog from '../DocFilesDialog.vue'
@@ -88,4 +88,21 @@ describe('DocFilesDialog', () => {
     expect(filesApi.detach).toHaveBeenCalledWith('f1')
     expect(w.text()).not.toContain('loose.txt')
   })
+
+  it('a failed load offers a retry, not «no files»', async () => {
+    vi.mocked(filesApi.documentFiles).mockRejectedValueOnce(new Error('boom'))
+    const w = await mountIt(true)
+    expect(w.text()).toContain(i18n.global.t('Could not load the files'))
+    expect(w.text()).not.toContain(i18n.global.t('No files yet'))
+    const retry = w.findAll('button').find((b) => b.text().includes(i18n.global.t('Retry')))!
+    await retry.trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('loose.txt')
+  })
+
+  it('counts files with the plural form', async () => {
+    const w = await mountIt(true)
+    expect(w.text()).toContain(tn('{n} file', '{n} files', 2))
+  })
 })
+

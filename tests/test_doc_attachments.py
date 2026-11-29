@@ -31,6 +31,16 @@ async def memo(ctx):
         await ctx.new_doc("User", {"email": email, "first_name": first, "last_name": "Test"})
     await save_doctype(
         doctype_data={
+            "name": "MemoRow",
+            "label": "Memo Row",
+            "module": "core",
+            "is_child": True,
+            "fields": [{"fieldname": "doc", "label": "Doc", "fieldtype": "Attach"}],
+            "__is_new": True,
+        }
+    )
+    await save_doctype(
+        doctype_data={
             "name": "Memo",
             "label": "Memo",
             "module": "core",
@@ -43,6 +53,7 @@ async def memo(ctx):
                     "fieldtype": "Attach",
                     "quick_upload": True,
                 },
+                {"fieldname": "rows", "label": "Rows", "fieldtype": "Table", "options": "MemoRow"},
             ],
             "permissions": [
                 {"role": "All", "actions": ["read", "create"]},
@@ -278,3 +289,59 @@ async def test_attach_takes_only_own_free_files(ctx, memo, storage, db_session, 
             await attach(taken["id"], "Memo", name)
 
     assert await ctx.db.get_value("File", mine["id"], "attached_to_id") == name
+
+
+@pytest.mark.asyncio
+async def test_a_file_in_a_child_row_is_not_detached(ctx, memo, storage, db_session, engine):
+    import grunt
+    from grunt.storage.doctypes.File.file import detach, get_document_files, upload
+
+    name = await _memo_of(db_session, engine, ANN)
+    async with grunt.context(db_session, engine, _as(ANN)):
+        up = await upload(_file("row.txt"), attached_to_doctype="Memo", attached_to_id=name)
+        await grunt.save_doc("Memo", name, {"rows": [{"doc": up["url"]}]})
+        listed = await get_document_files("Memo", name)
+        with pytest.raises(DENIED, match="field|полі"):
+            await detach(up["id"])
+    assert [i["in_field"] for i in listed["items"]] == [True]
+
+
+@pytest.mark.asyncio
+async def test_the_uploader_cant_pull_a_file_out_of_a_document_they_cant_write(
+    ctx, memo, storage, db_session, engine
+):
+    import grunt
+    from grunt.storage.doctypes.File.file import upload
+
+    name = await _memo_of(db_session, engine, ANN)
+    # Bob's own file, bound to Ann's memo (as a save of hers would claim it).
+    async with grunt.context(db_session, engine, _as(BOB)):
+        bobs = await upload(_file("bob.txt"))
+    await ctx.db.set_value(
+        "File", bobs["id"], {"attached_to_doctype": "Memo", "attached_to_id": name}
+    )
+    async with grunt.context(db_session, engine, _as(BOB)):
+        with pytest.raises(DENIED, match="attach|прикріплювати"):
+            await grunt.save_doc(
+                "File", bobs["id"], {"attached_to_doctype": None, "attached_to_id": None}
+            )
+    assert await ctx.db.get_value("File", bobs["id"], "attached_to_id") == name
+
+
+@pytest.mark.asyncio
+async def test_moving_a_file_in_a_field_to_another_document_is_refused(
+    ctx, memo, storage, db_session, engine
+):
+    import grunt
+    from grunt.storage.doctypes.File.file import upload
+
+    one = await _memo_of(db_session, engine, ANN)
+    two = await _memo_of(db_session, engine, ANN, "Other")
+    async with grunt.context(db_session, engine, _as(ANN)):
+        up = await upload(_file("scan.txt"), attached_to_doctype="Memo", attached_to_id=one)
+        await grunt.save_doc("Memo", one, {"scan": up["url"]})
+        with pytest.raises(DENIED, match="field|полі"):
+            await grunt.save_doc("File", up["id"], {"attached_to_id": two})
+        loose = await upload(_file("loose.txt"), attached_to_doctype="Memo", attached_to_id=one)
+        await grunt.save_doc("File", loose["id"], {"attached_to_id": two})
+    assert await ctx.db.get_value("File", loose["id"], "attached_to_id") == two

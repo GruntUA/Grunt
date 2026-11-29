@@ -8,9 +8,10 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { File as FileIcon, Paperclip, Plus, Unlink } from '@lucide/vue'
+import { AlertCircle, File as FileIcon, Paperclip, Plus, RefreshCw, Unlink } from '@lucide/vue'
 import { filesApi, type DocumentFile } from '@/core/api/files'
 import { useToast } from '@/core/composables/useToast'
+import { tn } from '@/plugins/i18n'
 import { formatFull, formatRelative } from '@/core/datetime'
 import { formatFileSize, isImageType, previewUrl } from '@/core/fileUtils'
 import type { AttachmentResult } from '@/components/fields/Attach/attachment'
@@ -21,7 +22,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
@@ -36,19 +37,33 @@ const toast = useToast()
 const items = ref<DocumentFile[]>([])
 const canAttach = ref(false)
 const loading = ref(true)
+/** The list couldn't be read: say so (with a retry), not «no files». */
+const failed = ref(false)
 const addMenu = ref<InstanceType<typeof QuickUploadMenu> | null>(null)
 const busy = computed(() => !!addMenu.value?.busy)
 
+// Only the latest answer counts: a reload started before a detach mustn't bring
+// the detached file back (a detach moves the counter on too).
+let loadSeq = 0
+
 async function reload() {
+  const seq = ++loadSeq
   try {
     const res = await filesApi.documentFiles(props.doctype, props.docId)
+    if (seq !== loadSeq) return
     items.value = res.items
     canAttach.value = res.can_attach
+    failed.value = false
   } catch {
-    /* the API error toast says why */
+    if (seq === loadSeq) failed.value = true
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
+}
+
+function retry() {
+  loading.value = true
+  void reload()
 }
 onMounted(reload)
 
@@ -89,6 +104,7 @@ async function detach(file: DocumentFile | null) {
   if (!file) return
   try {
     await filesApi.detach(file.id)
+    loadSeq++
     items.value = items.value.filter((f) => f.id !== file.id)
   } catch (err) {
     toast.error(errorText(err), t('Could not detach the file'))
@@ -100,7 +116,7 @@ async function detach(file: DocumentFile | null) {
   <div class="flex flex-col gap-3">
     <div class="flex items-center justify-between gap-2">
       <p class="text-sm text-muted-foreground">
-        {{ loading ? '' : t('{n} files', { n: String(items.length) }) }}
+        {{ loading || failed ? '' : tn('{n} file', '{n} files', items.length) }}
       </p>
       <div v-if="canAttach" class="relative">
         <Button size="sm" variant="outline" :disabled="busy" @click="addMenu?.open()">
@@ -116,6 +132,16 @@ async function detach(file: DocumentFile | null) {
     <div v-if="loading" class="flex flex-col gap-2">
       <Skeleton v-for="i in 3" :key="i" class="h-12 w-full" />
     </div>
+
+    <Empty v-else-if="failed" class="border border-dashed py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><AlertCircle /></EmptyMedia>
+        <EmptyTitle>{{ t('Could not load the files') }}</EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" variant="outline" @click="retry"><RefreshCw />{{ t('Retry') }}</Button>
+      </EmptyContent>
+    </Empty>
 
     <Empty v-else-if="!items.length" class="border border-dashed py-8">
       <EmptyHeader>
