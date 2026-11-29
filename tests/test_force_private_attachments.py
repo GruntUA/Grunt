@@ -50,10 +50,11 @@ def _file(name: str) -> UploadFile:
 async def test_upload_asking_for_public_is_stored_private(ctx, secret_note, storage):
     from grunt.storage.doctypes.File.file import upload
 
+    note = await ctx.new_doc("SecretNote", {"content": "x"})
     up = await upload(
         _file("passport.txt"),
         attached_to_doctype="SecretNote",
-        attached_to_id="N-1",
+        attached_to_id=str(note.name),
         is_public=True,
     )
 
@@ -125,9 +126,12 @@ async def test_a_public_file_moved_onto_the_document_goes_private(ctx, secret_no
     from grunt.storage import files
 
     loose = await files.store(b"loose", "loose.txt", "text/plain", is_public=True)
+    note = await ctx.new_doc("SecretNote", {"content": "x"})
 
     await grunt.save_doc(
-        "File", loose["name"], {"attached_to_doctype": "SecretNote", "attached_to_id": "N-1"}
+        "File",
+        loose["name"],
+        {"attached_to_doctype": "SecretNote", "attached_to_id": str(note.name)},
     )
 
     assert not await ctx.db.get_value("File", loose["name"], "is_public")

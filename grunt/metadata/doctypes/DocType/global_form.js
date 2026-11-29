@@ -7,7 +7,7 @@
  *   frm.actions.remove('duplicate')
  *
  * Ids: save · refresh · print, print_xlsx, print_pdf, print_html · open_new_tab, web_view ·
- * edit_doctype, configure_print, check_access · duplicate, discard, activity, links, share, tour ·
+ * edit_doctype, configure_print, check_access · duplicate, discard, activity, links, files, share, tour ·
  * rename, delete. Labels are translation keys (English source strings).
  *
  * Orders: primary 100; toolbar — yours by default (500), refresh 900;
@@ -173,6 +173,16 @@ export function on_load(frm) {
         order: 330,
         visible: _saved,
         action: (f) => f.show_links(),
+    })
+    actions.add({
+        id: 'files',
+        label: __('Files'),
+        icon: 'paperclip',
+        placement: 'menu',
+        group: 'document',
+        order: 335,
+        visible: _saved,
+        action: (f) => f.show_files(),
     })
     actions.add({
         id: 'share',

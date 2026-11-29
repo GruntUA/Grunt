@@ -125,6 +125,8 @@ export interface FormProxy {
   share: () => void
   /** The related-documents dialog. */
   show_links: () => void
+  /** The dialog of the document's files: list, add, detach. */
+  show_files: () => void
   /** Show/hide the activity timeline. */
   toggle_activity: () => void
   /** Open a print of this document: `html` (optionally auto-printing), `pdf` or `xlsx`. */
@@ -433,6 +435,7 @@ export interface FormProxyUi {
   rename: () => void
   share: () => void
   showLinks: () => void
+  showFiles: () => void
   toggleActivity: () => void
   applyTransition: (action: string) => Promise<void>
   startTour: (name?: string) => void

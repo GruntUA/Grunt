@@ -13,6 +13,12 @@ import grunt
 from grunt.storage.doctypes.File.file import get_list, upload
 
 
+async def _todo() -> str:
+    """A real document to attach to - attaching takes write access to it."""
+    doc = await grunt.new_doc("ToDo", {"description": "attach here"})
+    return str(doc.name)
+
+
 def _upload_file(name: str, content: bytes = b"hello world") -> UploadFile:
     return UploadFile(
         file=io.BytesIO(content),
@@ -79,12 +85,13 @@ async def test_get_list_search_matches_file_name_case_insensitively(ctx):
 
 @pytest.mark.asyncio
 async def test_get_list_search_combines_with_filters(ctx):
-    await upload(_upload_file("scoped-doc.txt"), attached_to_doctype="Letter", attached_to_id="L-1")
+    todo = await _todo()
+    await upload(_upload_file("scoped-doc.txt"), attached_to_doctype="ToDo", attached_to_id=todo)
     await upload(_upload_file("scoped-doc.txt"))  # same name, not attached
 
     result = await get_list(
         search="scoped-doc",
-        filters={"attached_to_doctype": "Letter", "attached_to_id": "L-1"},
+        filters={"attached_to_doctype": "ToDo", "attached_to_id": todo},
     )
 
     assert len(result["items"]) == 1
@@ -125,13 +132,13 @@ async def test_upload_dedup_requires_matching_name(ctx):
 async def test_upload_dedup_is_scoped_to_attachment_target(ctx):
     a = await upload(
         _upload_file("shared.txt", b"same"),
-        attached_to_doctype="Letter",
-        attached_to_id="L-1",
+        attached_to_doctype="ToDo",
+        attached_to_id=await _todo(),
     )
     b = await upload(
         _upload_file("shared.txt", b"same"),
-        attached_to_doctype="Letter",
-        attached_to_id="L-2",
+        attached_to_doctype="ToDo",
+        attached_to_id=await _todo(),
     )
 
     assert b["deduped"] is False
@@ -167,12 +174,9 @@ async def test_upload_attachment_is_public_when_doctype_opts_in(ctx, monkeypatch
 
     monkeypatch.setattr(file_module, "doctype_registry", _Registry())
 
-    public = await upload(
-        _upload_file("cover.txt"), attached_to_doctype="WebNews", attached_to_id="N-1"
-    )
-    private = await upload(
-        _upload_file("scan.txt"), attached_to_doctype="Letter", attached_to_id="L-9"
-    )
+    # Pending uploads (no id yet): attaching to a saved one takes a real document.
+    public = await upload(_upload_file("cover.txt"), attached_to_doctype="WebNews")
+    private = await upload(_upload_file("scan.txt"), attached_to_doctype="ToDo")
 
     assert (await grunt.db.get_value("File", public["id"], "is_public")) in (1, True)
     assert (await grunt.db.get_value("File", private["id"], "is_public")) in (0, False)

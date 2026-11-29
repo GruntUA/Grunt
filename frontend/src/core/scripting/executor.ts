@@ -188,6 +188,7 @@ export function createFormProxy(
     rename() { callbacks.ui?.rename?.() },
     share() { callbacks.ui?.share?.() },
     show_links() { callbacks.ui?.showLinks?.() },
+    show_files() { callbacks.ui?.showFiles?.() },
     toggle_activity() { callbacks.ui?.toggleActivity?.() },
     start_tour(name?: string) { callbacks.ui?.startTour?.(name) },
     async apply_transition(action: string) { await callbacks.ui?.applyTransition?.(action) },

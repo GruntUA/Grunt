@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDocument } from '@/core/composables/useDocument'
 import { useFormDraft } from '@/core/composables/useFormDraft'
 import { useToast } from '@/core/composables/useToast'
+import { useDialog } from '@/core/composables/useDialog'
 import { useWebSocket } from '@/core/composables/useWebSocket'
 import { usePresence } from '@/core/composables/usePresence'
 import { useClientScripts } from '@/core/composables/useClientScripts'
@@ -130,7 +131,15 @@ export function useFormController(
       dtStore.invalidate(doctype)
       dt.value = await dtStore.get(doctype)
     }
-    if (id) await queryClient.invalidateQueries({ queryKey: ['document', doctype, id] })
+    if (id) await reloadStored()
+  }
+
+  /** Explicit: the stored copy replaces unsaved edits too (the watcher in
+   *  useDocument keeps them on a background refetch) - and the offer to
+   *  restore their draft, which would bring them back over it. */
+  async function reloadStored() {
+    await reloadDocument()
+    pendingDraft.value = null
   }
 
   const LAYOUT_TYPES = getLayoutTypeSet()
@@ -192,6 +201,15 @@ export function useFormController(
       rename: () => { showRenameDialog.value = true },
       share: () => { showShareDialog.value = true },
       showLinks: () => { showLinksDialog.value = true },
+      showFiles: () => {
+        if (!id) return
+        void useDialog().component({
+          title: i18n.global.t('Files'),
+          size: 'large',
+          component: () => import('@/components/desk/dialogs/DocFilesDialog.vue'),
+          props: { doctype, docId: id },
+        })
+      },
       toggleActivity: () => { showActivityLog.value = !showActivityLog.value },
       applyTransition: (action) => applyTransition(action),
       startTour: (name) => tour.start(name),
@@ -324,7 +342,7 @@ export function useFormController(
     form,
     validationErrors,
     save,
-    reload: reloadDocument,
+    reload: reloadStored,
     runScriptEvent,
     validateForm,
     focusFirstError,

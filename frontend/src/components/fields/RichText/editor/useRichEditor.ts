@@ -38,9 +38,14 @@ export function useRichEditor(props: RichEditorProps, emit: (e: 'update:modelVal
   // Uploads made here are pending attachments of this DocType; the document
   // claims the ones its text refers to when saved (grunt.storage.references).
   const docContext = inject<DocContext | null>('docContext', null)
+  // Quick upload (`quick_upload`, may be switched by a client script): files go
+  // to My files / Attachments / <DocType> / <document> - and the file blocks
+  // ask for a source (computer, camera, link, my files), not the file explorer.
+  const quick = () => !!props.field.quick_upload && !!docContext
   const uploadTarget = () => ({
     attachedToDoctype: docContext?.doctype,
     attachedToId: docContext?.getId() ?? undefined,
+    autoFolder: quick() || undefined,
   })
 
   // File picker (AttachPicker): file list / gallery blocks, a link to a file
@@ -231,6 +236,8 @@ export function useRichEditor(props: RichEditorProps, emit: (e: 'update:modelVal
     editable,
     maxLength,
     uploadTarget,
+    quick,
+    docContext,
     picker,
     onPicked,
     uploading,

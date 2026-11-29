@@ -4,7 +4,7 @@
  */
 import { ref, computed, watch, inject } from 'vue'
 import type { AttachmentResult } from '@/components/fields/Attach/attachment'
-import { filesApi } from '@/core/api/files'
+import { filesApi, type FileItem } from '@/core/api/files'
 import { extractFileId, isExternalUrl, linkFilename } from '@/core/fileUtils'
 
 export interface DocContext {
@@ -13,7 +13,7 @@ export interface DocContext {
 }
 
 interface AttachProps {
-  field: { read_only?: boolean }
+  field: { read_only?: boolean; quick_upload?: boolean }
   modelValue: unknown
   disabled?: boolean
 }
@@ -57,6 +57,9 @@ export function useAttachmentField(
     { immediate: true },
   )
 
+  /** Quick upload (`quick_upload`): no folder to choose - needs the form's document. */
+  const quick = computed(() => !!props.field.quick_upload && !!docContext)
+
   function onSelect(result: AttachmentResult) {
     filename.value = result.filename
     emit('update:modelValue', result.url)
@@ -66,5 +69,11 @@ export function useAttachmentField(
     emit('update:modelValue', null)
   }
 
-  return { docContext, isDisabled, currentUrl, isExternal, filename, onSelect, remove }
+  /** A quick upload's new file - into the field. */
+  function onUploaded(items: FileItem[]) {
+    const item = items[0]
+    if (item) onSelect({ url: item.url, filename: item.filename, contentType: item.content_type, fileItem: item })
+  }
+
+  return { docContext, isDisabled, currentUrl, isExternal, filename, quick, onSelect, onUploaded, remove }
 }

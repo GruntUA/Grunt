@@ -297,9 +297,10 @@ async def test_doctype_and_size_policy(ctx, storage, tmp_path):
             "offload_doctypes": "ToDo\n",
         },
     )
-    big = await _old_file(ctx, b"x" * 2048, attached_to_doctype="ToDo", attached_to_id="t1")
+    todo = str((await ctx.new_doc("ToDo", {"description": "offload me"}))["name"])
+    big = await _old_file(ctx, b"x" * 2048, attached_to_doctype="ToDo", attached_to_id=todo)
     await _old_file(ctx, b"y" * 2048)  # library file - not a ToDo attachment
-    await _old_file(ctx, b"small", attached_to_doctype="ToDo", attached_to_id="t1")
+    await _old_file(ctx, b"small", attached_to_doctype="ToDo", attached_to_id=todo)
     await ctx.db._session().commit()
     assert await offload_candidates(await load_remote("nas")) == [big["content_hash"]]
 

@@ -19,6 +19,36 @@ export interface FileItem {
     deduped?: boolean
 }
 
+/** Where an upload goes when it belongs to a document. */
+export interface UploadTarget {
+    attachedToDoctype?: string
+    /** Empty - the document is not saved yet: the upload waits for its first save. */
+    attachedToId?: string
+    /** Quick upload: into My files / Attachments / <DocType> / <document>, no folder to choose. */
+    autoFolder?: boolean
+}
+
+/** A file of a document as the «Files» dialog lists it. */
+export interface DocumentFile {
+    id: string
+    url: string
+    thumbnail_url?: string | null
+    filename: string
+    content_type: string
+    size_bytes: number
+    uploaded_by: string
+    uploaded_by_name: string
+    created_at: string | null
+    /** A field of the document links it - cleared there, not detached. */
+    in_field: boolean
+}
+
+export interface DocumentFiles {
+    items: DocumentFile[]
+    /** The user may add and detach files (write access to the document). */
+    can_attach: boolean
+}
+
 export type FileSortField = 'created_at' | 'file_name' | 'file_size'
 
 export interface FileListParams {
@@ -66,7 +96,7 @@ export const filesApi = {
 
     upload: async (
         file: File,
-        opts?: { attachedToDoctype?: string; attachedToId?: string; folder?: string; isPublic?: boolean },
+        opts?: UploadTarget & { folder?: string; isPublic?: boolean },
     ): Promise<FileItem> => {
         const formData = new FormData()
         formData.append('file', file)
@@ -74,6 +104,7 @@ export const filesApi = {
         if (opts?.attachedToId) formData.append('attached_to_id', opts.attachedToId)
         if (opts?.folder) formData.append('folder', opts.folder)
         if (opts?.isPublic !== undefined) formData.append('is_public', String(opts.isPublic))
+        if (opts?.autoFolder) formData.append('auto_folder', 'true')
         const res = await client.post('/api/v1/method/grunt.storage.doctypes.File.file.upload', formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
         })
@@ -112,12 +143,39 @@ export const filesApi = {
     },
 
     /** Download a file from the internet into a folder (server-side, public links only). */
-    uploadFromUrl: async (url: string, folder?: string): Promise<FileItem> => {
+    uploadFromUrl: async (url: string, folder?: string, opts?: UploadTarget): Promise<FileItem> => {
         const res = await client.post(
             '/api/v1/method/grunt.storage.doctypes.File.file.upload_from_url',
-            { url, folder },
+            {
+                url,
+                folder,
+                attached_to_doctype: opts?.attachedToDoctype,
+                attached_to_id: opts?.attachedToId,
+                auto_folder: opts?.autoFolder || undefined,
+            },
         )
         return res.data.data
+    },
+
+    /** The files attached to a document (the form's «Files» dialog). */
+    documentFiles: async (doctype: string, docId: string): Promise<DocumentFiles> => {
+        const res = await client.get(
+            '/api/v1/method/grunt.storage.doctypes.File.file.get_document_files',
+            { params: { doctype, doc_id: docId } },
+        )
+        return res.data.data
+    },
+
+    /** Attach one of the user's own library files to a document. */
+    attach: async (fileId: string, doctype: string, docId: string): Promise<void> => {
+        await client.post('/api/v1/method/grunt.storage.doctypes.File.file.attach', {
+            file_id: fileId, doctype, doc_id: docId,
+        })
+    },
+
+    /** The file stops being its document's; it stays in its folder. */
+    detach: async (fileId: string): Promise<void> => {
+        await client.post('/api/v1/method/grunt.storage.doctypes.File.file.detach', { file_id: fileId })
     },
 
     /** Copy files and folders (with their contents) into a folder - no new disk space. */

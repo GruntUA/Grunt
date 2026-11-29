@@ -40,6 +40,8 @@ export interface DocField {
   print_hide?: boolean
   /** Not printed when zero / unchecked (an empty value never is). */
   print_hide_if_no_value?: boolean
+  /** Attach / Image / RichText: upload without choosing a folder (My files / Attachments / …). */
+  quick_upload?: boolean
   /** Read-only once saved with a value (the server refuses a change too). */
   set_only_once?: boolean
   read_only?: boolean
