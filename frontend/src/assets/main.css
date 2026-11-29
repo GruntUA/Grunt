@@ -2,9 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
 
-/* Apps' frontend pieces live outside this package (bench/apps/<app>/desk, dashboard_widgets) */
-@source "../../../../*/desk";
-@source "../../../../*/dashboard_widgets";
+/* Apps' frontend pieces live outside this package (bench/apps/<app>/desk, dashboard_widgets).
+   A path with a glob is a file pattern to Tailwind, not a folder: without the trailing file
+   part it matched the desk folders themselves and none of the files in them. */
+@source "../../../../*/desk/**/*.{vue,ts}";
+@source "../../../../*/dashboard_widgets/**/*.{vue,ts}";
 
 @custom-variant dark (&:is(.dark *));
 
