@@ -2,6 +2,7 @@
 
 import pytest
 
+from grunt.errors import ApplicationError
 from grunt.scripting.safe_globals import build_safe_globals, validate_script
 from grunt.scripting.server_script import ScriptResult, ServerScriptRunner
 
@@ -256,3 +257,76 @@ async def test_api_script_rate_limit(ctx, monkeypatch):
     # The site switch turns the scripts' limits off too.
     monkeypatch.setattr(scripting.settings, "rate_limit_enabled", False)
     await scripting.run_server_script("limited_ping")
+
+
+# ── Document writes from scripts ─────────────────────────────────────────
+
+
+async def _doc_event_script(ctx, event: str, script: str) -> None:
+    await ctx.new_doc(
+        "ServerScript",
+        {"script_type": "DocType Event", "ref_doctype": "ToDo", "event": event, "script": script},
+    )
+
+
+async def _api_script(ctx, method: str, script: str) -> dict:
+    from grunt.api.v1 import scripting
+
+    await ctx.new_doc(
+        "ServerScript", {"script_type": "API", "api_method": method, "script": script}
+    )
+    return await scripting.run_server_script(method)
+
+
+@pytest.mark.asyncio
+async def test_script_save_doc_goes_through_the_document_pipeline(ctx):
+    """``grunt.save_doc`` is a real save: events, Version, validation (#315)."""
+    await _doc_event_script(
+        ctx,
+        "after_save",
+        'if doc.get("status") == "Closed":\n'
+        '    grunt.new_doc("ToDo", {"description": "closed " + doc["name"]})',
+    )
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+
+    result = await _api_script(
+        ctx,
+        "close_todo",
+        f'grunt.response = grunt.save_doc("ToDo", "{todo.name}", {{"status": "Closed"}})',
+    )
+    assert result["response"]["status"] == "Closed"
+    assert await ctx.db.exists("ToDo", {"description": f"closed {todo.name}"})
+    assert await ctx.db.exists("DocVersion", {"ref_doctype": "ToDo", "doc_id": todo.name})
+
+    # Field validation applies: description is required.
+    with pytest.raises(ApplicationError, match="description"):
+        await _api_script(
+            ctx, "bad_todo", f'grunt.save_doc("ToDo", "{todo.name}", {{"description": ""}})'
+        )
+    assert await ctx.db.get_value("ToDo", todo.name, "description") == "x"
+
+
+@pytest.mark.asyncio
+async def test_script_delete_doc_fires_delete_events(ctx):
+    await _doc_event_script(
+        ctx, "after_delete", 'grunt.new_doc("ToDo", {"description": "gone " + doc["name"]})'
+    )
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    await _api_script(ctx, "drop_todo", f'grunt.delete_doc("ToDo", "{todo.name}")')
+    assert not await ctx.db.exists("ToDo", todo.name)
+    assert await ctx.db.exists("ToDo", {"description": f"gone {todo.name}"})
+
+
+@pytest.mark.asyncio
+async def test_script_saving_its_own_document_stops_at_the_depth_limit(ctx):
+    from grunt.scripting.server_script import MAX_SCRIPT_DEPTH
+
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    await _doc_event_script(
+        ctx,
+        "after_save",
+        'grunt.save_doc("ToDo", doc["name"], {"description": doc["description"] + "+"})',
+    )
+    await ctx.save_doc("ToDo", todo.name, {"priority": "High"})
+    description = await ctx.db.get_value("ToDo", todo.name, "description")
+    assert description == "x" + "+" * MAX_SCRIPT_DEPTH
