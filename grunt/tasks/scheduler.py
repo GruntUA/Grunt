@@ -244,6 +244,9 @@ def _register_framework_jobs() -> None:
     _add_scheduled_job("grunt.notification.date_rules.check_date_rules", "0 8 * * *")  # 08:00
     # "N minutes before / after" rules (date_rules.MINUTE_WINDOW is twice this).
     _add_scheduled_job("grunt.notification.date_rules.check_minute_rules", "*/5 * * * *")
+    # Automations: by cron (their next_run) and by a date field.
+    _add_scheduled_job("grunt.automation.scheduler.run_scheduled", "* * * * *")  # every minute
+    _add_scheduled_job("grunt.automation.scheduler.run_date_automations", "0 8 * * *")  # 08:00
     _add_scheduled_job("grunt.tasks.reminders.send_reminders", "* * * * *")  # every minute
     # Outbox retries and messages a crashed delivery left behind (new ones go out on commit).
     _add_scheduled_job("grunt.outbox.deliver", "* * * * *")  # every minute
@@ -291,19 +294,27 @@ async def _register_server_script_jobs() -> None:
         log.warning("scheduler.server_scripts_load_failed", error=str(exc))
 
 
+async def run_scheduled_script(name: str, script: str) -> None:
+    """One run of a "Scheduler Event" server script, as the system: its
+    ``grunt.save_doc`` & co. go through the document pipeline, which needs a
+    user to check and stamp."""
+    from grunt.db.session import async_session_factory
+    from grunt.local import system_context
+    from grunt.scripting.server_script import ServerScriptRunner
+
+    async with async_session_factory() as session, system_context(session):
+        result = await ServerScriptRunner().execute(
+            script, session=session, trusted=True, user_email="system"
+        )
+    if result.output:
+        log.debug("scheduler.server_script_output", name=name, output=result.output)
+
+
 def _register_server_script_cron(name: str, script: str, cron_expr: str) -> None:
     """Register a single server script as an APScheduler cron job."""
 
     async def _execute() -> None:
-        from grunt.db.session import async_session_factory
-        from grunt.scripting.server_script import ServerScriptRunner
-
-        async with async_session_factory() as session:
-            result = await ServerScriptRunner().execute(
-                script, session=session, trusted=True, user_email="system"
-            )
-        if result.output:
-            log.debug("scheduler.server_script_output", name=name, output=result.output)
+        await run_scheduled_script(name, script)
 
     async def _run() -> None:
         log.info("scheduler.server_script_run", name=name)

@@ -1,6 +1,6 @@
 """Naming beyond a fixed series: fields and the document's date in the name,
 the local date, ``naming_series:``, Document Naming Rules, skipping taken
-names, the counter API (FRAPPE_GAP_PLAN #17)."""
+names, the counter API."""
 
 from datetime import UTC, date, datetime
 

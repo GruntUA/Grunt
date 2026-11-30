@@ -1,0 +1,16 @@
+/**
+ * «{{ label }}» in every «add a file» menu - see apps/grunt/frontend/src/core/fileSources.ts.
+ */
+import { defineFileSource } from '@/core/defineFileSource'
+import { {{ icon }} } from '@lucide/vue'
+
+export default defineFileSource({
+  label: '{{ label }}',
+  icon: {{ icon }},
+{% if wide %}
+  wide: true,
+{% endif %}
+  // Offer it here? ctx: { imageOnly, multiple, doctype, docId }.
+  available: () => true,
+  component: () => import('../desk/{{ component }}.vue'),
+})

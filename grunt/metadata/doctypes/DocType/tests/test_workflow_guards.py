@@ -1,4 +1,4 @@
-"""Workflow guards (FRAPPE_GAP #19): no approving your own document, a broken
+"""Workflow guards: no approving your own document, a broken
 condition closes the transition, "ask for confirmation", the state's message,
 and the ``transition`` a Server Script sees on ``on_transition``."""
 

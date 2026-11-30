@@ -2,8 +2,8 @@
 /**
  * An Explorer-style browser of the personal file spaces (FileFolder + File):
  * navigation pane, back / forward / up with an address bar, a command bar
- * («Create»: folder, files / a folder from the computer, camera, a link;
- * cut / copy / paste, rename, delete), the open folder's
+ * («Create»: folder, files / a folder from the computer, camera, a link, the
+ * apps' sources - core/fileSources.ts; cut / copy / paste, rename, delete), the open folder's
  * contents as a details list or tiles, and a status bar.
  *
  * Selection works like Explorer: click, Ctrl+click, Shift+click, Ctrl+A;
@@ -41,6 +41,8 @@ import { Progress } from '@/components/ui/progress'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import CameraCapture from '@/components/files/CameraCapture.vue'
+import FileSourceDialog from '@/components/files/FileSourceDialog.vue'
+import { fileSources, type FileSource, type FileSourceContext } from '@/core/fileSources'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -532,6 +534,15 @@ async function onCaptured(file: File) {
 }
 const uploading = ref<{ done: number; total: number } | null>(null)
 
+// Apps' sources (a scanner…): what they make is uploaded into the open folder.
+const sourceContext = computed<FileSourceContext>(() => ({ imageOnly: !!props.imageOnly, multiple: true }))
+const appSources = computed<FileSource[]>(() => (props.uploads ? fileSources(sourceContext.value, auth.user?.apps) : []))
+const activeSource = ref<FileSource | null>(null)
+
+function onSourceFiles(files: File[]) {
+  void uploadFiles(files, current.value)
+}
+
 function onPicked(e: Event) {
   const input = e.target as HTMLInputElement
   const picked = Array.from(input.files ?? [])
@@ -777,12 +788,17 @@ const ROW = 'grid w-full grid-cols-[minmax(0,1fr)_9rem_5rem_5rem] items-center g
             <DropdownMenuItem @select="dirInput?.click()"><FolderUp />{{ t('Folder from the computer…') }}</DropdownMenuItem>
             <DropdownMenuItem @select="openCamera"><Camera />{{ t('Photo from the camera') }}</DropdownMenuItem>
             <DropdownMenuItem @select="startLink"><Link />{{ t('From a link…') }}</DropdownMenuItem>
+            <DropdownMenuItem v-for="s in appSources" :key="s.id" @select="activeSource = s">
+              <component :is="s.icon" v-if="s.icon" />{{ t(s.label) }}
+            </DropdownMenuItem>
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
       <input ref="filesInput" type="file" multiple class="hidden" :accept="imageOnly ? 'image/*' : undefined" @change="onPicked" />
       <input ref="dirInput" type="file" webkitdirectory class="hidden" @change="onPicked" />
       <input ref="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" @change="onPicked" />
+      <FileSourceDialog :source="activeSource" :context="sourceContext"
+        @files="onSourceFiles" @close="activeSource = null" />
       <span class="mx-1 h-5 w-px bg-border" />
       <Button variant="ghost" size="icon-sm" :disabled="!hasSelection" :title="t('Cut') + ' (Ctrl+X)'"
         @click="toClipboard('cut')">

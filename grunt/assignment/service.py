@@ -1,4 +1,4 @@
-"""Assignment Service - automatic assignment of documents (FRAPPE_GAP_PLAN #9).
+"""Assignment Service - automatic assignment of documents.
 
 On every insert and save of a document (grunt/core_events.py):
 
@@ -121,7 +121,7 @@ class AssignmentService:
         due = doc.get(rule["due_date_field"]) if rule.get("due_date_field") else None
         for email in emails:
             try:
-                await self._create_todo(doctype, doc, email, rule.get("name"), due)
+                await self.create_todo(doctype, doc, email, rule.get("name"), due)
                 await AssignmentLog.record(
                     rule_id=rule.get("name"),
                     doctype_affected=doctype,
@@ -295,15 +295,18 @@ class AssignmentService:
         rules.sort(key=lambda r: (-(r.get("priority") or 0), r["name"]))
         return rules
 
-    async def _create_todo(
+    async def create_todo(
         self,
         doctype: str,
         doc: dict[str, Any],
         owner_email: str,
         rule_id: str | None = None,
         due_date: Any = None,
-    ) -> None:
-        """Assign *doc* to *owner_email* via a ToDo row (idempotent per doc+user).
+        *,
+        description: str | None = None,
+    ) -> bool:
+        """Assign *doc* to *owner_email* via a ToDo row (idempotent per doc+user);
+        False when an open one is already there.
 
         Goes through ``new_doc`` - not ``bulk_insert`` - so the ``ToDo``
         ``after_insert`` hook fires and the assignee gets notified.
@@ -319,11 +322,11 @@ class AssignmentService:
             },
         )
         if already:
-            return
+            return False
         await documents.new_doc(
             "ToDo",
             {
-                "description": auto_assign_note(doctype, ref_id),
+                "description": description or auto_assign_note(doctype, ref_id),
                 "reference_doctype": doctype,
                 "reference_id": ref_id,
                 "assigned_to": owner_email,
@@ -333,6 +336,7 @@ class AssignmentService:
             },
             ignore_permissions=True,
         )
+        return True
 
 
 assignment_service = AssignmentService()

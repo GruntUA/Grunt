@@ -13,10 +13,10 @@ class ServerScript(Document):
     ref_doctype: str | None = None  # Document type
     event: str | None = None  # Event
     api_method: str | None = None  # API method
+    rate_limit: int | None = None  # Requests per minute
     cron: str | None = None  # Cron expression
     script: str  # Script (Python)
     is_enabled: bool | None = None  # Active
-    allow_guest: bool | None = None  # Allow guests
     is_standard: bool | None = None  # Standard
     app: str | None = None  # App
 

@@ -5,8 +5,15 @@ An **App** in Grunt is a set of DocTypes, controllers, hooks, and background tas
 ## Scaffold a new app
 
 ```bash
-grunt app create my_crm
+grunt app create my_crm --title "CRM" --description "Customers and deals" \
+  --icon handshake --depends-on letter --required-grunt ">=0.27"
 ```
+
+Every question has a flag. With `--yes`, or without a terminal (a script, an
+AI agent), nothing is asked: what the flags leave out takes its default -
+the title from the name, author and email from `git config`, icon `package`,
+module = the name, `required_grunt` = `>=` this framework's major.minor
+(`--required-grunt ''` - any version).
 
 This creates the following structure inside `apps/my_crm/`:
 
@@ -19,8 +26,30 @@ apps/my_crm/
 │   │       └── Customer.py
 │   ├── tasks.py          ← Background tasks
 │   └── hooks.py          ← Event hooks
+├── tests/conftest.py     ← make_app_fixtures (grunt.testkit)
 └── pyproject.toml      ← Package + app manifest ([tool.grunt])
 ```
+
+### Adding parts later
+
+The rest of an app's skeleton comes from commands too - not hand-made files:
+
+```bash
+grunt doctype scaffold Customer --app my_crm --field "full_name:Data:Full name" \
+  --field "email:Data"                         # a DocType with these fields
+grunt doctype scaffold CrmSettings --app my_crm --singleton \
+  --label "CRM settings" --field "enabled:Check"   # settings: one record per site
+grunt app add api --app my_crm                 # my_crm/api.py (whitelisted methods)
+grunt app add frontend --app my_crm            # tsconfig.json for desk/ (replaces jsconfig.json)
+grunt app add file-source scanner --app my_crm --label "Зі сканера" \
+  --icon scan-line --wide                      # file_sources/scanner.ts + desk/ScannerDialog.vue
+```
+
+`--field` is `NAME:TYPE[:LABEL]`, repeatable; the rest of a field (options,
+default, description) - in the JSON or the DocType constructor. A file source is
+a way to add a file shown in every «add a file» menu: the dialog component gets
+`FileSourceProps` and emits `files` (`File[]`) or `cancel`; the host uploads them.
+None of these commands overwrites a file without `--force`.
 
 ## App manifest (`pyproject.toml`)
 
@@ -92,6 +121,12 @@ removes them. Placement, worked out when the menu is read:
 * anything left goes to the end of the menu.
 
 Several apps contributing to one menu are placed in app-name order.
+
+To put settings among the system ones instead of giving the app an icon, extend
+the framework's own menu: `extends = ["grunt"]` (no dependency is added for it)
+and items in its `Налаштування` section. An app that had its own menu and
+switches to `extends` loses that menu on the next `grunt migrate`: the menus
+with `app` = the app are removed, with their rows.
 
 A dashboard of your own (`Page` with `"app": "<your app>"`) appears in the
 dashboard switcher of every app you extend. `grunt app uninstall` removes the

@@ -13,7 +13,12 @@ Available in scripts::
     doc = grunt.get_doc("Applicant", "some-id-or-name")
     docs = grunt.get_list("Applicant", filters={"status": "Active"}, limit=10)
     val = grunt.db.get_value("Applicant", {"tax_id": "1234567890"}, "full_name")
-    grunt.db.set_value("Applicant", doc_id, "status", "Verified")
+    grunt.db.set_value("Applicant", doc_id, "status", "Verified")  # raw, no events
+    grunt.save_doc("Applicant", doc_id, {"status": "Verified"})  # full save
+
+``new_doc`` / ``save_doc`` / ``delete_doc`` go through the document pipeline
+(permissions, validation, events, versions), so a "DocType Event" script can
+set off further scripts; :data:`MAX_SCRIPT_DEPTH` cuts such a chain.
 
     # Session info
     user = grunt.session.user  # current user email
@@ -26,10 +31,10 @@ Available in scripts::
 
 import asyncio
 import contextlib
+import contextvars
 import functools
 import io
 from collections.abc import Awaitable, Callable, Coroutine
-from datetime import UTC, datetime
 from typing import Any, NoReturn, TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +54,13 @@ _T = TypeVar("_T")
 _MAX_OUTPUT = 10_000
 # Maximum script execution time hint (seconds) - enforced externally if needed
 MAX_EXEC_SECONDS = 5
+# How deep "DocType Event" scripts may set each other off through the
+# documents they write (a script saving its own document included).
+MAX_SCRIPT_DEPTH = 5
+
+_script_depth: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "grunt_server_script_depth", default=0
+)
 
 
 class _BufferPrintCollector:
@@ -334,7 +346,9 @@ class ScriptContext:
         return await self._run_with_session(lambda: documents.new_doc(doctype, data))
 
     def save_doc(self, doctype: str, id_or_name: str, data: dict[str, Any]) -> dict[str, Any]:
-        """Update an existing document.
+        """Update an existing document, like a save from the form: permission
+        check, validation, ``before_save`` / ``after_save`` events, a Version.
+        ``grunt.db.set_value`` is the raw update without any of that.
 
         Usage::
 
@@ -346,15 +360,7 @@ class ScriptContext:
         self, doctype: str, id_or_name: str, data: dict[str, Any]
     ) -> dict[str, Any]:
 
-        async def _action() -> dict[str, Any]:
-            update_data = dict(data)
-            update_data["modified_at"] = datetime.now(UTC)
-            await GruntDB().set_value(doctype, id_or_name, update_data)
-
-            rows = await GruntDB().get_all(doctype, filters={"name": id_or_name}, limit=1)
-            return rows[0] if rows else {}
-
-        return await self._run_with_session(_action)
+        return await self._run_with_session(lambda: documents.save_doc(doctype, id_or_name, data))
 
     def delete_doc(self, doctype: str, id_or_name: str) -> None:
         """Delete a document.
@@ -367,12 +373,7 @@ class ScriptContext:
 
     async def _delete_doc_impl(self, doctype: str, id_or_name: str) -> None:
 
-        async def _action() -> None:
-            deleted = await GruntDB().delete(doctype, {"id": id_or_name})
-            if deleted == 0:
-                await GruntDB().delete(doctype, {"name": id_or_name})
-
-        await self._run_with_session(_action)
+        await self._run_with_session(lambda: documents.delete_doc(doctype, id_or_name))
 
     def count(self, doctype: str, filters: dict[str, Any] | None = None) -> int:
         """Count documents matching optional filters.
@@ -494,7 +495,7 @@ class ServerScriptRunner:
             rows = await GruntDB().get_all(
                 "ServerScript",
                 filters={"script_type": "API", "api_method": method, "is_enabled": True},
-                fields=["name", "script", "allow_guest"],
+                fields=["name", "script", "rate_limit"],
                 limit=1,
             )
         finally:
@@ -505,7 +506,7 @@ class ServerScriptRunner:
             return {
                 "name": row.name,
                 "script": row.script,
-                "allow_guest": row.allow_guest,
+                "rate_limit": int(row.rate_limit or 0),
             }
 
         # Check file-based scripts
@@ -641,6 +642,35 @@ class ServerScriptRunner:
     ) -> list[ScriptResult]:
         """Load and execute all server scripts for a DocType event."""
         scripts = await self.load_doctype_scripts(session, doctype, event)
+        if not scripts:
+            return []
+        depth = _script_depth.get()
+        if depth >= MAX_SCRIPT_DEPTH:
+            log.warning(
+                "server_script.depth_limit",
+                doctype=doctype,
+                doc_event=event,
+                scripts=[s["name"] for s in scripts],
+            )
+            return []
+        token = _script_depth.set(depth + 1)
+        try:
+            return await self._run_event_scripts(
+                scripts, session, doctype, event, doc, user_email, extra_context
+            )
+        finally:
+            _script_depth.reset(token)
+
+    async def _run_event_scripts(
+        self,
+        scripts: list[dict[str, Any]],
+        session: AsyncSession,
+        doctype: str,
+        event: str,
+        doc: dict[str, Any],
+        user_email: str,
+        extra_context: dict[str, Any] | None,
+    ) -> list[ScriptResult]:
         results = []
         for s in scripts:
             result = await self.execute(

@@ -80,13 +80,15 @@ async def announce_moved(*, doctype: str, doc: dict[str, Any], **_: Any) -> None
 
 
 async def _owner_of(doctype: str, item: AttrDict) -> tuple[str, str] | None:
-    """The document whose timeline shows *item*: (DocType, id), or None."""
+    """The document whose timeline shows *item*: (DocType, id), or None.
+
+    A row lacks an empty reference (a ToDo of no document) - read with get()."""
     if doctype in ("Comment", "ToDo"):
-        return _ref(item.reference_doctype, item.reference_id)
+        return _ref(item.get("reference_doctype"), item.get("reference_id"))
     if doctype == "File":
-        return _ref(item.attached_to_doctype, item.attached_to_id)
+        return _ref(item.get("attached_to_doctype"), item.get("attached_to_id"))
     if doctype == "EmailMessage":
-        return _ref(item.ref_doctype, item.ref_name)
+        return _ref(item.get("ref_doctype"), item.get("ref_name"))
     if doctype == "CommentReaction":
         comment = await _db.get_value(
             Comment, item.comment, ["reference_doctype", "reference_id"], as_dict=True

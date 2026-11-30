@@ -196,11 +196,19 @@ class DocumentLifecycleMixin:
                 % {"fields": ", ".join(sorted(dt.get_label(f) for f in changed))},
             )
 
-    async def _fire_write_hooks(self, primary_event: str, doc: dict[str, Any]) -> None:
-        """Fire the two hook events that follow a successful insert/update."""
+    async def _fire_write_hooks(
+        self, primary_event: str, doc: dict[str, Any], before: dict[str, Any] | None = None
+    ) -> None:
+        """Fire the two hook events that follow a successful insert/update;
+        *before* - the stored document an update changed (``None`` on insert)."""
         for event in (primary_event, "after_save"):
             await fire(
-                event, doctype=self.doctype, doc=doc, user=session_user(), session=self.session
+                event,
+                doctype=self.doctype,
+                doc=doc,
+                before=before,
+                user=session_user(),
+                session=self.session,
             )
 
     async def _load_existing(self, doc_id: str | None) -> dict[str, Any]:
@@ -457,7 +465,7 @@ class DocumentLifecycleMixin:
         await fire_update_services(
             session=self.session, doctype_name=self.doctype, dt=dt.doc, result=result
         )
-        await self._fire_write_hooks("after_update", result)
+        await self._fire_write_hooks("after_update", result, existing)
         return result
 
     @_timed("delete")

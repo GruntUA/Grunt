@@ -1,0 +1,193 @@
+{
+  "name": "Automation",
+  "label": "Automation",
+  "module": "automation",
+  "description": "When something happens to a document (or on a schedule), run a chain of steps: change fields, create a document, notify, call a webhook, assign, run a script or a document action. Every run is logged in Automation Run.",
+  "table_name": "grunt_automation",
+  "title_field": "title",
+  "search_fields": ["title", "ref_doctype"],
+  "fields": [
+    {
+      "fieldname": "sec_when",
+      "label": "When",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "title",
+      "label": "Title",
+      "fieldtype": "Data",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "ref_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "in_list_view": true,
+      "in_filter": true,
+      "depends_on": "eval: doc.trigger != 'Schedule'",
+      "mandatory_depends_on": "eval: doc.trigger != 'Schedule'"
+    },
+    {
+      "fieldname": "trigger",
+      "label": "Trigger",
+      "fieldtype": "Select",
+      "required": true,
+      "default": "Saved",
+      "translatable": true,
+      "in_list_view": true,
+      "in_filter": true,
+      "options": "Created\nSaved\nUpdated\nField changed\nDeleted\nWorkflow transition\nDays before date\nDays after date\nSchedule",
+      "description": "Saved - created or updated. Schedule - by cron, without a document."
+    },
+    {
+      "fieldname": "col_when",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "watch_field",
+      "label": "Field",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.trigger == 'Field changed'",
+      "mandatory_depends_on": "eval: doc.trigger == 'Field changed'",
+      "description": "Field name, e.g. status"
+    },
+    {
+      "fieldname": "from_value",
+      "label": "From value",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.trigger == 'Field changed'",
+      "description": "Empty - any"
+    },
+    {
+      "fieldname": "to_value",
+      "label": "Changed to",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.trigger == 'Field changed'",
+      "description": "Empty - any"
+    },
+    {
+      "fieldname": "workflow_actions",
+      "label": "Workflow actions",
+      "fieldtype": "LongText",
+      "depends_on": "eval: doc.trigger == 'Workflow transition'",
+      "description": "One action per line; empty - any transition"
+    },
+    {
+      "fieldname": "date_field",
+      "label": "Date field",
+      "fieldtype": "Data",
+      "depends_on": "eval: ['Days before date', 'Days after date'].includes(doc.trigger)",
+      "mandatory_depends_on": "eval: ['Days before date', 'Days after date'].includes(doc.trigger)",
+      "description": "Date field of the document, e.g. contract_end. Checked daily at 08:00."
+    },
+    {
+      "fieldname": "days",
+      "label": "Days",
+      "fieldtype": "Int",
+      "default": 0,
+      "depends_on": "eval: ['Days before date', 'Days after date'].includes(doc.trigger)"
+    },
+    {
+      "fieldname": "every_year",
+      "label": "Every year",
+      "fieldtype": "Check",
+      "depends_on": "eval: ['Days before date', 'Days after date'].includes(doc.trigger)",
+      "description": "Only day and month count (birthdays, anniversaries)"
+    },
+    {
+      "fieldname": "cron",
+      "label": "Cron expression",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.trigger == 'Schedule'",
+      "mandatory_depends_on": "eval: doc.trigger == 'Schedule'",
+      "description": "Site time, e.g. 0 9 * * 1 - Mondays at 09:00"
+    },
+    {
+      "fieldname": "next_run",
+      "label": "Next run",
+      "fieldtype": "Datetime",
+      "read_only": true,
+      "no_copy": true,
+      "depends_on": "eval: doc.trigger == 'Schedule'"
+    },
+    {
+      "fieldname": "sec_if",
+      "label": "Condition",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "condition",
+      "label": "Condition (Python)",
+      "fieldtype": "LongText",
+      "description": "On doc, before (the values before the save), user; e.g. doc.status == 'Open'. Empty - always"
+    },
+    {
+      "fieldname": "sec_steps",
+      "label": "Steps",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "steps",
+      "label": "Steps",
+      "fieldtype": "Table",
+      "options": "AutomationStep",
+      "required": true
+    },
+    {
+      "fieldname": "sec_run",
+      "label": "Run",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "run_as",
+      "label": "Run as",
+      "fieldtype": "Select",
+      "default": "Triggering user",
+      "translatable": true,
+      "options": "Triggering user\nDocument owner\nUser",
+      "description": "Whose rights the steps run with. On a schedule or a date the triggering user is the automation's author."
+    },
+    {
+      "fieldname": "run_as_user",
+      "label": "User",
+      "fieldtype": "Link",
+      "options": "User",
+      "depends_on": "eval: doc.run_as == 'User'",
+      "mandatory_depends_on": "eval: doc.run_as == 'User'"
+    },
+    {
+      "fieldname": "stop_on_error",
+      "label": "Stop on error",
+      "fieldtype": "Check",
+      "default": true,
+      "description": "A failed step stops the rest"
+    },
+    {
+      "fieldname": "col_run",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "is_enabled",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "LongText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "actions": ["read", "write", "create", "delete", "export", "import", "print", "share", "report"]
+    }
+  ]
+}

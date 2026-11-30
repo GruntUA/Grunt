@@ -27,7 +27,11 @@ lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions, s
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.site.manager import site_manager
 lazy from grunt.standard_records import apply_records
-lazy from grunt.startup.workspaces import _apply_workspace_fixture, _auto_seed_workspace
+lazy from grunt.startup.workspaces import (
+    _apply_workspace_fixture,
+    _auto_seed_workspace,
+    drop_app_menus,
+)
 lazy from grunt.version import app_version, framework_version
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -398,9 +402,12 @@ async def sync_installed_apps(
             )
             await _seed_app_singletons(app_name)
 
-            # An app that only extends others (workspace = false) gets no menu of its own.
+            # An app that only extends others (workspace = false) gets no menu of its own -
+            # and loses the one an earlier sync made, before it switched to extends.
             if not workspace_from_fixture and app_meta.get("workspace", True):
                 await _seed_app_workspace_from_registry(app_name, app_meta, app_modules)
+            elif not workspace_from_fixture:
+                await drop_app_menus(app_name)
 
             if is_first_install:
                 await _run_after_install_hook(session, site_name, app_dir, app_name)

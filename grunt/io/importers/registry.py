@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 
 class Importer(ABC):
@@ -28,11 +28,16 @@ class Importer(ABC):
     #: File extensions this importer accepts (without leading dot).
     accepted_extensions: list[str]
 
+    #: Keyword options :meth:`read` takes (e.g. ``delimiter`` for CSV) - a
+    #: caller passes only these, so an importer without options keeps working.
+    options: ClassVar[frozenset[str]] = frozenset()
+
     @abstractmethod
     def read(
         self,
         file_path: Path,
         limit: int | None = None,
+        **options: Any,
     ) -> list[list[Any]]:
         """Read *file_path* and return rows as a list of lists.
 
@@ -41,6 +46,7 @@ class Importer(ABC):
         Args:
             file_path: Absolute path to the uploaded file.
             limit:     Optional row cap (including the header row).
+            options:   Those named in :attr:`options`.
 
         Returns:
             ``[[header1, header2, ...], [val1, val2, ...], ...]``

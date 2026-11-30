@@ -14,10 +14,27 @@
       "in_filter": true
     },
     {
+      "fieldname": "google_sheets_url",
+      "label": "Google Sheets link",
+      "fieldtype": "Data",
+      "options": "URL",
+      "description": "A sheet shared as “Anyone with the link”. The import reads the tab the link points to"
+    },
+    {
       "fieldname": "file",
       "label": "File (CSV / XLSX)",
       "fieldtype": "Attach",
-      "required": true
+      "required": false,
+      "description": "CSV or Excel file; a Google Sheets link fills it"
+    },
+    {
+      "fieldname": "delimiter",
+      "label": "CSV delimiter",
+      "fieldtype": "Select",
+      "options": "Auto\nComma\nSemicolon\nTab\nPipe",
+      "translatable": true,
+      "default": "Auto",
+      "description": "Auto detects it from the file"
     },
     {
       "fieldname": "import_type",
@@ -42,6 +59,12 @@
       "fieldtype": "ColumnMapping"
     },
     {
+      "fieldname": "value_mapping",
+      "label": "Value mapping",
+      "fieldtype": "ValueMapping",
+      "description": "Values from the file the import doesn't recognise, and what to store instead"
+    },
+    {
       "fieldname": "dry_run",
       "label": "Validate only (no writes)",
       "fieldtype": "Check",
@@ -55,6 +78,13 @@
       "description": "Allows importing rows even if required fields are empty"
     },
     {
+      "fieldname": "mute_notifications",
+      "label": "Don't send notifications",
+      "fieldtype": "Check",
+      "default": true,
+      "description": "Imported documents trigger no notification rules, webhooks or follower updates"
+    },
+    {
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
@@ -63,34 +93,48 @@
       "default": "Pending",
       "read_only": true,
       "in_list_view": true,
-      "in_filter": true
+      "in_filter": true,
+      "no_copy": true
     },
     {
       "fieldname": "total_rows",
       "label": "Total rows",
       "fieldtype": "Int",
       "read_only": true,
-      "in_list_view": true
+      "in_list_view": true,
+      "no_copy": true
     },
     {
       "fieldname": "processed_rows",
       "label": "Processed",
       "fieldtype": "Int",
       "read_only": true,
-      "in_list_view": true
+      "in_list_view": true,
+      "no_copy": true
     },
     {
       "fieldname": "error_count",
       "label": "Errors",
       "fieldtype": "Int",
       "read_only": true,
-      "in_list_view": true
+      "in_list_view": true,
+      "no_copy": true
     },
     {
       "fieldname": "error_log",
       "label": "Error log",
       "fieldtype": "JSON",
-      "read_only": true
+      "read_only": true,
+      "no_copy": true
+    },
+    {
+      "fieldname": "next_row",
+      "label": "Next row",
+      "fieldtype": "Int",
+      "read_only": true,
+      "hidden": true,
+      "no_copy": true,
+      "description": "Where an interrupted import resumes"
     }
   ],
   "permissions": [

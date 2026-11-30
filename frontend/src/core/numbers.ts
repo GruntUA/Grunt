@@ -1,6 +1,6 @@
 /**
- * Rounding to a field's precision - the same rules as grunt/utils/numbers.py
- * (FRAPPE_GAP_PLAN #5), so the form shows what the server will store.
+ * Rounding to a field's precision - the same rules as grunt/utils/numbers.py,
+ * so the form shows what the server will store.
  *
  * Works on the number's shortest decimal text (exponent shift, `1.005e2`), not
  * on `n * 100`: binary floats make `1.005 * 100` 100.49999…, so `Math.round`

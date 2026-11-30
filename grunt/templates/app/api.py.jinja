@@ -1,0 +1,19 @@
+"""Whitelisted methods of {{ title }}: POST /api/v1/method/{{ module }}.api.<name>.
+
+From the app's frontend (desk/, file_sources/):
+
+    import client from '@/core/api/client'
+    const { data } = await client.post('/api/v1/method/{{ module }}.api.ping', {})
+
+Any signed-in user may call a method; check permissions inside it.
+`grunt app types {{ app_name }}` writes their TypeScript signatures.
+"""
+
+from typing import Any
+
+from grunt.api.context import whitelist
+
+
+@whitelist()
+async def ping() -> dict[str, Any]:
+    return {"app": "{{ app_name }}"}

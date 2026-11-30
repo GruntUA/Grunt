@@ -267,6 +267,15 @@ async def authenticate(email: str, password: str) -> User | None:
     return user
 
 
+def site_apps() -> list[str]:
+    """Apps installed on the active site. The frontend bundle is bench-wide -
+    it holds every app's code, also apps a site doesn't have (another site's,
+    or uninstalled - the code stays in apps/) - so the UI offers an app's
+    pieces only for these (e.g. its file sources)."""
+    site = site_manager.get_active_site()
+    return site_manager.get_installed_apps(site) if site else []
+
+
 async def _auth_user_dump(user: User) -> dict[str, Any]:
     """Full user payload expected by auth UI responses - with the permissions
     the UI may offer (grunt.permissions.perms; ``*`` - everything)."""
@@ -286,6 +295,7 @@ async def _auth_user_dump(user: User) -> dict[str, Any]:
         "language": getattr(user, "language", None) or None,
         "timezone": getattr(user, "timezone", None) or None,
         "created_at": user.created_at.isoformat() if user.created_at else None,
+        "apps": site_apps(),
     }
 
 

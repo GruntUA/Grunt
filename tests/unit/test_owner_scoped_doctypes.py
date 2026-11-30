@@ -17,7 +17,7 @@ already covered elsewhere:
   same "create broad, mutate scoped" shape as DocTag), plus a row giving
   System Manager unrestricted access. Assignment-rule-driven creation runs
   under grunt.system_context(), so it isn't gated by any row — see
-  grunt/assignment/service.py:_create_todo.
+  grunt/assignment/service.py:create_todo.
 """
 
 import json

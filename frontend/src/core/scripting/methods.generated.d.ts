@@ -39,6 +39,10 @@ interface GruntMethods {
   "grunt.api.v1.dashboard.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
   /** Return computed data for all widgets of a Page document. */
   "grunt.api.v1.dashboard_data.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
+  /** Cells the import can't convert (for the value mapping) and mapping warnings. */
+  "grunt.api.v1.data_import.check_values": { args: { data_import_id: string; mapping?: string | Record<string, any> | null }; result: Record<string, any> }
+  /** The rows the import skipped as XLSX (base64): the file's columns + the error. */
+  "grunt.api.v1.data_import.download_failed_rows": { args: { data_import_id: string }; result: Record<string, any> }
   /** Return template data (base64) and filename. */
   "grunt.api.v1.data_import.download_template": { args: { doctype: string; fmt?: string }; result: Record<string, any> }
   /** Quick one-shot export returning base64 content. */
@@ -47,6 +51,8 @@ interface GruntMethods {
   "grunt.api.v1.data_import.get_import_preview": { args: { data_import_id: string }; result: Record<string, any> }
   /** Return the current status and progress of a DataImport record. */
   "grunt.api.v1.data_import.get_import_status": { args: { data_import_id: string }; result: Record<string, any> }
+  /** Download the import's Google Sheet again into a new file. */
+  "grunt.api.v1.data_import.refresh_google_sheet": { args: { data_import_id: string }; result: Record<string, any> }
   /** Start an import job via the background task queue. */
   "grunt.api.v1.data_import.run_import_job": { args: { data_import_id: string }; result: Record<string, any> }
   /** Clear both ring buffers. Permission: grunt.system_monitor. */
@@ -354,6 +360,8 @@ interface GruntMethods {
   "grunt.auth.user_api.whoami": { args: {}; result: Record<string, any> }
   /** Simple ping-pong whitelisted method. */
   "grunt.auth.user_utils.ping": { args: { message?: string }; result: any }
+  /** The step types usable on *doctype* (none - a scheduled automation) with their parameters, and the document actions a "Run a document action" step may run on it. Roles: System Manager. */
+  "grunt.automation.api.step_types": { args: { doctype?: string | null }; result: Record<string, any> }
   /** Queue a backup of the chosen parts (the worker makes it; it shows up in the list). Permission: grunt.manage_backups. */
   "grunt.backups.api.backup_now": { args: { with_database?: boolean; with_files?: boolean; with_config?: boolean }; result: GruntApi.grunt.Queued }
   /** A backup file, for a valid unexpired signature (see :func:`download_url`). Allowed for guests. */
@@ -416,16 +424,22 @@ interface GruntMethods {
   "grunt.storage.cloud.oauth.callback": { args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
   /** Store a token pasted from ``rclone authorize``. Permission: grunt.manage_storage. */
   "grunt.storage.cloud.oauth.set_token": { args: { name: string; token: string }; result: GruntApi.grunt.TokenSaved }
+  /** Whitelisted method: attach one of the user's own library files - one attached to no document - to a document they may write («From my files» in the form's «Files» dialog). It stays in its folder. */
+  "grunt.storage.doctypes.File.file.attach": { args: { file_id: string; doctype: string; doc_id: string }; result: boolean }
+  /** Whitelisted method: the file stops being its document's - for whoever may write the document (not only who uploaded it). */
+  "grunt.storage.doctypes.File.file.detach": { args: { file_id: string }; result: boolean }
   /** Whitelisted method: Stream file content from storage (``thumb`` - its preview, ``w`` - a preview that wide, one of ``WEB_WIDTHS``, for ``srcset`` on pages, ``inline`` - open in the browser instead of downloading, for ``INLINE_TYPES``). Allowed for guests. */
   "grunt.storage.doctypes.File.file.get_content": { args: { file_id: string; exp?: number | null; sig?: string | null; thumb?: boolean; w?: number | null; inline?: boolean }; result: unknown }
+  /** Whitelisted method: the files attached to a document (the form's «Files» dialog) - for whoever may read it. */
+  "grunt.storage.doctypes.File.file.get_document_files": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** Whitelisted method: List files. */
   "grunt.storage.doctypes.File.file.get_list": { args: { filters?: Record<string, any> | null; search?: string; limit?: number; page?: number; order_by?: string; order?: string }; result: Record<string, any> }
   /** Whitelisted method: Delete a file (permission-checked by delete_doc). */
   "grunt.storage.doctypes.File.file.remove": { args: { file_id: string }; result: boolean }
   /** Whitelisted method: Upload a file and create a File document. */
-  "grunt.storage.doctypes.File.file.upload": { args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null }; result: Record<string, any> }
-  /** Whitelisted method: download a file from the internet into *folder* (see :mod:`grunt.storage.remote` for what links are allowed). */
-  "grunt.storage.doctypes.File.file.upload_from_url": { args: { url: string; folder?: string | null }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.upload": { args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null; auto_folder?: boolean }; result: Record<string, any> }
+  /** Whitelisted method: download a file from the internet into *folder* (see :mod:`grunt.storage.remote` for what links are allowed) - or, as :func:`upload`, attach it to a document (``auto_folder`` - a quick upload). */
+  "grunt.storage.doctypes.File.file.upload_from_url": { args: { url: string; folder?: string | null; attached_to_doctype?: string | null; attached_to_id?: string | null; auto_folder?: boolean }; result: Record<string, any> }
   /** Whitelisted method: copy files and folders (with all they hold) into *target*. */
   "grunt.storage.doctypes.FileFolder.file_folder.copy_items": { args: { target: string; files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
   /** Whitelisted method: delete files and folders - a folder with everything in it. */

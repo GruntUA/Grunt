@@ -24,10 +24,11 @@
       "fieldname": "event",
       "label": "Event",
       "fieldtype": "Select",
-      "options": "after_insert\nafter_save\non_transition\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode",
+      "options": "after_insert\nafter_save\non_transition\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode\nautomation",
       "required": true,
       "in_list_view": true,
-      "in_filter": true
+      "in_filter": true,
+      "description": "automation - sent only by an automation's step"
     },
     {
       "fieldname": "event_key",
@@ -46,6 +47,28 @@
       "fieldtype": "LongText",
       "depends_on": "eval: doc.event == 'on_transition'",
       "description": "Only these transitions (their button labels), one per line; empty: every transition"
+    },
+    {
+      "fieldname": "value_field",
+      "label": "Field",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "mandatory_depends_on": "eval: doc.event == 'value_change'",
+      "description": "Field name, e.g. status"
+    },
+    {
+      "fieldname": "from_value",
+      "label": "From value",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "description": "Empty - any"
+    },
+    {
+      "fieldname": "to_value",
+      "label": "Changed to",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "description": "Empty - any"
     },
     {
       "fieldname": "col_when",

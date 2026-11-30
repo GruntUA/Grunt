@@ -65,6 +65,21 @@ class TestControllerFileNotRegisteredAsScript:
         assert ("api", "doc_type") not in FILE_SCRIPT_REGISTRY  # unrelated sanity check
         assert ("api", "validate_tax_id") in FILE_SCRIPT_REGISTRY
         assert ("api", "applicant") not in FILE_SCRIPT_REGISTRY
+        assert FILE_SCRIPT_REGISTRY[("api", "validate_tax_id")]["rate_limit"] == 0
+
+    def test_api_script_rate_limit_header(self, tmp_path):
+        dt_dir = _make_doctype_dir(
+            tmp_path,
+            "Applicant",
+            "applicant",
+            extra_files={
+                "check": "# Script Type: API\n# Method: check\n# Rate Limit: 30\nresult = 1\n",
+                "bad": "# Script Type: API\n# Method: bad\n# Rate Limit: lots\nresult = 1\n",
+            },
+        )
+        _load_doctype_dir_scripts(dt_dir, "grunt")
+        assert FILE_SCRIPT_REGISTRY[("api", "check")]["rate_limit"] == 30
+        assert FILE_SCRIPT_REGISTRY[("api", "bad")]["rate_limit"] == 0
 
 
 def test_discover_file_scripts_finds_nested_package_doctypes(tmp_path):

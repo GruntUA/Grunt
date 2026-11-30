@@ -1,4 +1,4 @@
-"""Saved list filters (FRAPPE_GAP #6): the owner's, or shared with roles or
+"""Saved list filters: the owner's, or shared with roles or
 everyone - others only apply them."""
 
 import pytest

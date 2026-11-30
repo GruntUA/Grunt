@@ -390,3 +390,82 @@ def test_a_dependency_app_importing_this_one_back_is_a_cycle(tmp_path: Path):
     back.write_text("lazy from portal.reader import read\n\n\nclass Page: ...\n")
     ctrl2 = _Controller("Page", "cms2.doctypes.Page.page", back, hooks, {})
     assert Rewriter._cycle(reader, "portal.reader", ctrl2)
+
+
+def test_two_files_of_one_run_do_not_import_each_other(app: Path):
+    """The import graph on disk has neither import yet: the first one added in
+    the run makes the second a cycle."""
+    folder = app / "doctypes" / "Invoice"
+    folder.mkdir()
+    invoice = folder / "invoice.py"
+    invoice.write_text(ORDER.replace("Order", "Invoice"))
+    (folder / "Invoice.json").write_text(json.dumps({**ORDER_JSON, "name": "Invoice"}))
+    order = app / "doctypes" / "Order" / "order.py"
+    classes = _Classes()
+    classes.add(ORDER)
+    classes.add(ORDER.replace("Order", "Invoice"))
+    rewriter = Rewriter(classes, _Controllers([app]))
+    result = Result()
+
+    def rewrite(path: Path, other: str) -> str | None:
+        source = path.read_text() + (
+            f"\n\nasync def peer(n: str):\n    return (await grunt.get_doc({other!r}, n)).status\n"
+        )
+        source = "import grunt\n" + source
+        tree = ast.parse(source)
+        sites = find_sites(path, tree, 0)
+        types = {s.id: 'Module("grunt")' for s in sites}
+        out, _, _ = rewriter.rewrite_file(path, source, tree, sites, types, result)
+        return out
+
+    first = rewrite(order, "Invoice")
+    assert first is not None and "from shop.doctypes.Invoice.invoice import Invoice" in first
+    assert rewrite(invoice, "Order") is None
+    assert result.skipped["import cycle"] == 1
+    assert result.cycles[0].endswith("Order")
+
+
+def test_an_import_added_earlier_in_the_run_counts_across_packages(tmp_path: Path):
+    """Package B got an import of A earlier in the run (not on disk yet):
+    importing B into A now would close the cycle."""
+    cms = tmp_path / "cms"
+    (cms / "doctypes" / "Page").mkdir(parents=True)
+    (cms / "__init__.py").write_text("")
+    page = cms / "doctypes" / "Page" / "page.py"
+    page.write_text("class Page: ...\n")
+    ctrl = _Controller("Page", "cms.doctypes.Page.page", page, cms, {})
+    reader = tmp_path / "portal" / "reader.py"
+    assert not Rewriter._cycle(reader, "portal.reader", ctrl)
+    added = {"cms.doctypes.Page.page": {"portal.doctypes.Post.post"}}
+    assert Rewriter._cycle(reader, "portal.reader", ctrl, added)
+
+
+def _package(root: Path, name: str, imports: str = "") -> Path:
+    top = root / name
+    top.mkdir()
+    (top / "__init__.py").write_text(imports)
+    return top
+
+
+def test_a_cycle_through_a_third_package_is_found(tmp_path: Path):
+    """a -> b -> c, then c imports a: the cycle goes through b - on disk or
+    added in this run, the check follows the whole chain."""
+    a = _package(tmp_path, "pa")
+    page = a / "page.py"
+    page.write_text("class Page: ...\n")
+    ctrl = _Controller("Page", "pa.page", page, a, {})
+    reader = tmp_path / "pc" / "reader.py"
+    tops = [a, _package(tmp_path, "pb"), _package(tmp_path, "pc")]
+
+    assert not Rewriter._cycle(reader, "pc.reader", ctrl, None, tops)  # acyclic
+    added = {"pa.x": {"pb.y"}, "pb.y": {"pc.z"}}  # this run: a -> b -> c
+    assert Rewriter._cycle(reader, "pc.reader", ctrl, added, tops)
+    assert not Rewriter._cycle(reader, "pc.reader", ctrl, {"pa.x": {"pb.y"}}, tops)
+
+    # On disk (fresh packages - what a package imports is read once per run).
+    d = _package(tmp_path, "pd", "import pe\n")
+    doc = d / "doc.py"
+    doc.write_text("class Doc: ...\n")
+    on_disk = _Controller("Doc", "pd.doc", doc, d, {})
+    tops = [d, _package(tmp_path, "pe", "import pf\n"), _package(tmp_path, "pf")]
+    assert Rewriter._cycle(tmp_path / "pf" / "r.py", "pf.r", on_disk, None, tops)

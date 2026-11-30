@@ -7,7 +7,7 @@ alone, and ``order_menu`` places them by their ``after``/``before`` anchors.
 import pytest
 
 from grunt.site.doctypes.AppMenu.app_menu import order_menu
-from grunt.startup.workspaces import _apply_workspace_fixture
+from grunt.startup.workspaces import _apply_workspace_fixture, drop_app_menus
 
 BASE = [
     {
@@ -183,3 +183,26 @@ async def test_uninstall_removes_contributed_rows(ctx):
     assert await ctx.get_list("WorkspaceSidebarItem", filters={"source_app": "crystal"}) == []
     assert await ctx.get_list("WorkspaceSection", filters={"source_app": "crystal"}) == []
     assert len(await _rows(ctx, "WorkspaceSidebarItem")) == 3
+
+
+@pytest.mark.asyncio
+async def test_drop_app_menus_removes_the_menu_and_its_rows(ctx):
+    """An app that switched to ``extends`` loses the menu an earlier sync made for it."""
+    await _apply_workspace_fixture(BASE, "inv", {})
+    await _apply_workspace_fixture(CONTRIBUTION, "crystal", {})
+
+    assert await drop_app_menus("inv") == ["inv"]
+
+    assert await ctx.get_list("AppMenu", filters={"name": "inv"}) == []
+    assert await _rows(ctx, "WorkspaceSidebarItem") == []
+    assert await _rows(ctx, "WorkspaceSection") == []
+
+
+@pytest.mark.asyncio
+async def test_drop_app_menus_leaves_other_apps_menus(ctx):
+    await _apply_workspace_fixture(BASE, "inv", {})
+    await _apply_workspace_fixture(CONTRIBUTION, "crystal", {})
+
+    # "crystal" owns no menu: nothing to drop, and its rows in "inv" stay.
+    assert await drop_app_menus("crystal") == []
+    assert len(await _rows(ctx, "WorkspaceSidebarItem")) == 6

@@ -134,3 +134,21 @@ async def test_whoami_lists_permissions(roles, db_session, engine):
 
     me = await _as(MAILER, lambda g: whoami(), db_session, engine)
     assert me["permissions"] == ["grunt.manage_email"]
+
+
+@pytest.mark.asyncio
+async def test_whoami_lists_site_apps(roles, db_session, engine, monkeypatch):
+    """The bundle is bench-wide: the UI offers app pieces (file sources) only
+    for the apps this site has."""
+    from grunt.auth.user_api import whoami
+    from grunt.auth.users import site_apps
+    from grunt.site.manager import site_manager
+
+    monkeypatch.setattr(site_manager, "get_active_site", lambda: "s1")
+    monkeypatch.setattr(site_manager, "get_installed_apps", lambda site: ["grunt", "scan"])
+    assert site_apps() == ["grunt", "scan"]
+    me = await _as(MAILER, lambda g: whoami(), db_session, engine)
+    assert me["apps"] == ["grunt", "scan"]
+
+    monkeypatch.setattr(site_manager, "get_active_site", lambda: None)
+    assert site_apps() == []

@@ -16,6 +16,10 @@ import {
   type DateValue,
 } from '@internationalized/date'
 import type { ActiveFilter, DocType } from '@/types'
+import { evalCondition } from '@/core/dependsOn'
+import { formReadonlyFields, rolePermissions } from '@/core/permissions'
+import { useAuthStore } from '@/stores/auth'
+import { useDocTypeStore } from '@/stores/doctype'
 import { daysBetween, eachDate, formatCalendarDate, formatMonthYear, localeTag, toCalendarDay } from '@/core/datetime'
 import { docsApi } from '@/core/api/docs'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Plus, ExternalLink } from '@lucide/vue'
@@ -47,6 +51,8 @@ const MAX_EVENTS = 2000
 
 const router = useRouter()
 const toast = useToast()
+const auth = useAuthStore()
+const docTypeStore = useDocTypeStore()
 const currentMonth = shallowRef<CalendarDate>(today(getLocalTimeZone()))
 const isLoading = ref(true)
 const isRescheduling = ref(false)
@@ -77,6 +83,44 @@ interface CalendarEvent {
   status?: StatusBadge | null
   recurring?: boolean
   event_type?: 'default' | 'birthday'
+  /** The user may move it: see {@link dateRule}. */
+  editable?: boolean
+}
+
+/**
+ * When the user may move a document's dates: their roles grant write on the
+ * DocType and none of *fieldnames* is read-only - in the DocType, for their
+ * roles, or by its `read_only_depends_on` (the returned conditions, checked
+ * per document with {@link datesEditable}). `null` - never. Row-level rules
+ * and shares stay with the server: a refused move is toasted.
+ */
+function dateRule(meta: DocType | null | undefined, fieldnames: (string | null | undefined)[]) {
+  const roles = auth.user?.roles ?? []
+  if (!meta || !rolePermissions(meta, roles).write) return null
+  const locked = new Set(formReadonlyFields(meta, null, false, roles))
+  const conditions: string[] = []
+  for (const name of fieldnames) {
+    if (!name) continue
+    const field = meta.fields?.find(f => f.fieldname === name)
+    if (!field || field.read_only || locked.has(name)) return null
+    if (field.read_only_depends_on) conditions.push(field.read_only_depends_on)
+  }
+  return conditions
+}
+
+function datesEditable(rule: string[] | null, doc: Record<string, unknown>) {
+  return !!rule && !rule.some(condition => evalCondition(condition, doc))
+}
+
+/** The document fields the conditions read - fetched with the events. */
+function conditionFields(rule: string[] | null) {
+  const names = new Set<string>()
+  for (const condition of rule ?? []) {
+    if (/^[A-Za-z_]\w*$/.test(condition)) names.add(condition)
+    for (const m of condition.matchAll(/\bdoc\.([A-Za-z_]\w*)/g)) names.add(m[1])
+    for (const m of condition.matchAll(/\bdoc\[\s*["']([A-Za-z_]\w*)["']\s*\]/g)) names.add(m[1])
+  }
+  return names
 }
 
 const events = ref<CalendarEvent[]>([])
@@ -133,6 +177,8 @@ async function loadDocuments() {
     // Events take the colour of their status indicator (e.g. leave type).
     const statusField = props.doctype.status_indicators?.length ? props.doctype.status_field : null
     if (statusField) primaryFields.add(statusField)
+    const primaryRule = dateRule(props.doctype, [props.dateField, endField])
+    for (const f of conditionFields(primaryRule)) primaryFields.add(f)
     // Only documents overlapping the visible grid: without a lower bound a DocType with
     // years of history filled the page with old rows and the current month came up short.
     const listPrimary = (window: Record<string, string>) =>
@@ -153,9 +199,16 @@ async function loadDocuments() {
       : listPrimary({ [`${props.dateField}__gte`]: gridStart })
 
     const sources = props.doctype.calendar_sources || []
-    const secondaryFetches = sources.map(source => {
+    // A birthday shows in this year - moving it would rewrite the date of birth.
+    const sourceRules = await Promise.all(sources.map(async source =>
+      source.recurring || source.event_type === 'birthday'
+        ? null
+        : dateRule(await docTypeStore.get(source.ref_doctype).catch(() => null), [source.date_field]),
+    ))
+    const secondaryFetches = sources.map((source, idx) => {
       const sourceFields = new Set(['name', source.date_field, source.label_field || 'name'])
       if (source.end_date_field) sourceFields.add(source.end_date_field)
+      for (const f of conditionFields(sourceRules[idx])) sourceFields.add(f)
       return docsApi.list(source.ref_doctype, {
         rawFilters: {
           ...(source.filters || {}),
@@ -195,6 +248,7 @@ async function loadDocuments() {
             doctype: props.doctype.name,
             dotClass: indicator ? statusDotClass(indicator.color) : undefined,
             status: statusField ? statusBadgeFor(props.doctype, value) : null,
+            editable: datesEditable(primaryRule, doc),
           })
         }
       })
@@ -227,6 +281,7 @@ async function loadDocuments() {
               color: source.color,
               recurring: source.recurring,
               event_type: source.event_type || 'default',
+              editable: datesEditable(sourceRules[idx], doc),
             })
           }
         })
@@ -311,7 +366,7 @@ function showEventDetails(event: CalendarEvent, target: EventTarget | null) {
 
 // DRAG AND DROP
 function onDragStart(e: DragEvent, event: CalendarEvent) {
-  if (event.recurring) {
+  if (!event.editable) {
     e.preventDefault()
     return
   }
@@ -337,7 +392,7 @@ async function onDrop(e: DragEvent, day: CalendarDate) {
   if (!data) return
 
   const event = JSON.parse(data) as CalendarEvent
-  if (event.recurring) return
+  if (!event.editable) return
   const dateField = event.doctype === props.doctype.name
     ? props.dateField
     : props.doctype.calendar_sources?.find(s => s.ref_doctype === event.doctype)?.date_field
@@ -461,7 +516,7 @@ const weekDays = computed(() => {
 
           <!-- Event chips -->
           <div class="flex flex-col gap-1 min-h-0">
-            <div v-for="event in getEventsForDay(day).slice(0, MAX_VISIBLE_EVENTS)" :key="event.doctype + event.id" draggable="true"
+            <div v-for="event in getEventsForDay(day).slice(0, MAX_VISIBLE_EVENTS)" :key="event.doctype + event.id" :draggable="event.editable ? 'true' : 'false'"
               class="group/event flex items-center gap-1.5 rounded px-1.5 py-1 leading-tight truncate cursor-pointer transition-colors"
               :class="[
                 event.doctype === doctype.name

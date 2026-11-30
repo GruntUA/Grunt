@@ -15,6 +15,7 @@ Server script metadata is parsed from comment headers::
 
     # Script Type: API
     # Method: validate_tax_id
+    # Rate Limit: 30          (optional: requests per minute per user)
 
     # Script Type: DocType Event
     # Event: before_save
@@ -59,6 +60,13 @@ _GLOBAL_SCRIPT_PATHS = (
 _DOCTYPE_JS: dict[str, list[tuple[str, Path]]] = {}
 
 _HEADER_RE = re.compile(r"^#\s*(\w[\w\s]+\w)\s*:\s*(.+)$", re.MULTILINE)
+
+
+def _int(value: str | None) -> int:
+    try:
+        return max(0, int(value or 0))
+    except ValueError:
+        return 0
 
 
 def _parse_script_meta(source: str) -> dict[str, str]:
@@ -207,7 +215,7 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
         if script_type == "api":
             method = meta.get("method", py_file.stem)
             entry_dict["api_method"] = method
-            entry_dict["allow_guest"] = meta.get("allow_guest", "").lower() == "true"
+            entry_dict["rate_limit"] = _int(meta.get("rate_limit"))
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API", method=method)
         elif script_type in ("doctype_event", "doctype event"):
@@ -225,7 +233,6 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
             # Default: treat extra .py as API script using filename as method
             method = py_file.stem
             entry_dict["api_method"] = method
-            entry_dict["allow_guest"] = False
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API (auto)", method=method)
 

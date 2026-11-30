@@ -17,18 +17,60 @@
       "fieldname": "event",
       "label": "Event",
       "fieldtype": "Select",
-      "options": "after_insert\nafter_update\nafter_delete\non_submit\non_cancel\nnotification",
+      "options": "after_insert\nafter_update\nafter_delete\non_submit\non_cancel\nnotification\nautomation",
       "required": true,
       "in_list_view": true,
       "in_filter": true,
-      "description": "notification - only from notification rules (their Webhook channel)"
+      "description": "notification - only from notification rules (their Webhook channel); automation - only from an automation's step"
     },
     {
       "fieldname": "url",
       "label": "Webhook URL",
       "fieldtype": "Data",
       "required": true,
-      "in_list_view": true
+      "in_list_view": true,
+      "description": "Jinja: {{ doc.name }}, {{ event }} - the values are URL-encoded. A notification webhook: a plain URL."
+    },
+    {
+      "fieldname": "request_method",
+      "label": "Method",
+      "fieldtype": "Select",
+      "options": "POST\nPUT\nPATCH\nDELETE",
+      "default": "POST",
+      "required": true
+    },
+    {
+      "fieldname": "body_type",
+      "label": "Body",
+      "fieldtype": "Select",
+      "options": "Document\nTemplate",
+      "default": "Document",
+      "translatable": true,
+      "depends_on": "eval: doc.event != 'notification'",
+      "description": "Document - event, doctype, doc and timestamp as JSON; Template - your own body"
+    },
+    {
+      "fieldname": "payload_fields",
+      "label": "Fields",
+      "fieldtype": "MultiSelect",
+      "depends_on": "eval: doc.event != 'notification' && doc.body_type != 'Template'",
+      "description": "Only these fields of the document (and name); empty - all"
+    },
+    {
+      "fieldname": "body_template",
+      "label": "Body template (Jinja)",
+      "fieldtype": "Code",
+      "depends_on": "eval: doc.event != 'notification' && doc.body_type == 'Template'",
+      "mandatory_depends_on": "eval: doc.event != 'notification' && doc.body_type == 'Template'",
+      "description": "doc, event, doctype, timestamp. For JSON put values through tojson: {\"title\": {{ doc.title | tojson }}}"
+    },
+    {
+      "fieldname": "content_type",
+      "label": "Content type",
+      "fieldtype": "Data",
+      "default": "application/json",
+      "depends_on": "eval: doc.event != 'notification' && doc.body_type == 'Template'",
+      "description": "application/json is checked to be JSON; e.g. application/x-www-form-urlencoded for a form"
     },
     {
       "fieldname": "secret",

@@ -27,6 +27,9 @@ _user_ctx: ContextVar[Any] = ContextVar("grunt_user", default=None)
 _site_ctx: ContextVar[str | None] = ContextVar("grunt_site", default=None)
 _messages_ctx: ContextVar[list[dict] | None] = ContextVar("grunt_messages", default=None)
 _bootstrap_ctx: ContextVar[bool] = ContextVar("grunt_bootstrap", default=False)
+# Writes in this context notify no one: no notification rules, outgoing webhooks
+# or follower updates (DataImport.mute_notifications - a bulk import).
+_muted_ctx: ContextVar[bool] = ContextVar("grunt_notifications_muted", default=False)
 
 
 # Context accessors
@@ -38,6 +41,22 @@ _bootstrap_ctx: ContextVar[bool] = ContextVar("grunt_bootstrap", default=False)
 def in_bootstrap() -> bool:
     """Whether the context is bootstrapping a site (events don't fire then)."""
     return _bootstrap_ctx.get()
+
+
+def notifications_muted() -> bool:
+    """Whether writes in this context skip notifications and webhooks."""
+    return _muted_ctx.get()
+
+
+@contextmanager
+def muted_notifications(muted: bool = True) -> Iterator[None]:
+    """Inside the block, document writes trigger no notification rules, outgoing
+    webhooks or follower notifications (``muted=False`` - a no-op)."""
+    token = _muted_ctx.set(muted or _muted_ctx.get())
+    try:
+        yield
+    finally:
+        _muted_ctx.reset(token)
 
 
 def require_session() -> AsyncSession:

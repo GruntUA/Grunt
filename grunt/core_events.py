@@ -9,8 +9,11 @@ subsystems below.
 from typing import Any
 
 from grunt.assignment import assignment_service
+from grunt.automation import dispatch as automation_dispatch
+from grunt.automation.index import EVENTS as _AUTOMATION_EVENTS
 from grunt.document.links import link_service
 from grunt.events import EventSubscriber, register_subscriber
+from grunt.local import notifications_muted
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.notification import rule_index
@@ -114,7 +117,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
     # ``NotificationLog`` is the fan-out sink itself - evaluating rules on its own
     # writes would recursively enqueue more work. Append-only system logs
     # (``DocType.is_log``) never warrant notification rules either.
-    if doctype == "NotificationLog":
+    if doctype == "NotificationLog" or notifications_muted():
         return
 
     try:
@@ -126,17 +129,31 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
 
     # Skip the worker hop entirely unless a rule could actually match -
     # otherwise every document write queues a task and a log row.
-    if not await rule_index.has_rules(doctype, event):
-        return
+    if await rule_index.has_rules(doctype, event):
+        # After the commit: the worker reads the document this transaction saved.
+        enqueue(
+            evaluate_notification_rules_task,
+            event=event,
+            doctype=doctype,
+            doc=kwargs["doc"],
+            user_email=_user_email(kwargs),
+        )
 
-    # After the commit: the worker reads the document this transaction saved.
-    enqueue(
-        evaluate_notification_rules_task,
-        event=event,
-        doctype=doctype,
-        doc=kwargs["doc"],
-        user_email=_user_email(kwargs),
-    )
+    # An update: the rules watching a field compare it with the stored document.
+    before = kwargs.get("before")
+    if (
+        event == "after_update"
+        and before is not None
+        and await rule_index.has_rules(doctype, "value_change")
+    ):
+        enqueue(
+            evaluate_notification_rules_task,
+            event="value_change",
+            doctype=doctype,
+            doc=kwargs["doc"],
+            user_email=_user_email(kwargs),
+            before=dict(before),
+        )
 
 
 async def _evaluate_assignment_rules(**kwargs: Any) -> None:
@@ -172,6 +189,10 @@ for _core_stage in (
     ),
     EventSubscriber(
         "assignment_rules", _evaluate_assignment_rules, _ASSIGNMENT_EVENTS, priority=60
+    ),
+    # After the rules above: an automation's run reads what they wrote.
+    EventSubscriber(
+        "automations", automation_dispatch.on_document_event, _AUTOMATION_EVENTS, priority=65
     ),
     EventSubscriber(
         "storage_remote_alert", _alert_remote_failure, frozenset({REMOTE_FAILED}), priority=70

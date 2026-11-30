@@ -14,7 +14,7 @@ from grunt.activity import record_activity
 from grunt.activity.follow import notify_followers_of_update
 from grunt.api.v1.ws import manager
 from grunt.document.pipeline import UpdateScope, WriteExtension, register
-from grunt.local import rebound
+from grunt.local import notifications_muted, rebound
 from grunt.log import log
 from grunt.webhook.service import webhook_service
 from grunt.website.generator import fill_route
@@ -94,6 +94,8 @@ class WebhookExtension(WriteExtension):
     async def after_write(
         self, event: str, session: Any, doctype: str, row: dict[str, Any]
     ) -> None:
+        if notifications_muted():
+            return
         await webhook_service.fire(session, event, doctype, row)
 
 

@@ -17,7 +17,11 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.document.document_list import DocumentList
-from grunt.document.formula import evaluate_read_formulas
+from grunt.document.formula import (
+    evaluate_read_formulas,
+    read_formula_closure,
+    read_formula_inputs,
+)
 from grunt.document.meta import Meta
 from grunt.document.multi_link import MultiLinkService
 from grunt.document.query import expand_child_of_filters
@@ -89,9 +93,14 @@ async def list_where(session: AsyncSession, dt: Any, filters: dict[str, Any] | N
 
 
 async def _finalize_rows(
-    session: AsyncSession, dt: Any, doctype_name: str, rows: list[dict[Any, Any]]
+    session: AsyncSession,
+    dt: Any,
+    doctype_name: str,
+    rows: list[dict[Any, Any]],
+    fields: list[str] | None = None,
 ) -> None:
-    """Resolve Link labels, serialise datetimes, and evaluate read formulas in place."""
+    """Resolve Link labels, serialise datetimes, and evaluate read formulas in
+    place - with chosen *fields*, only the virtual fields among them."""
     try:
         await _resolve_link_labels(session, dt, rows)
     except Exception as exc:
@@ -105,7 +114,7 @@ async def _finalize_rows(
     raw_dt = dt.doc
     for doc_row in rows:
         serialize_datetimes(doc_row)
-        await evaluate_read_formulas(raw_dt, doc_row)
+        await evaluate_read_formulas(raw_dt, doc_row, only=fields or None)
 
 
 def _build_next_cursor(rows: list[dict[Any, Any]], per_page: int, sort_by: str) -> str | None:
@@ -160,11 +169,20 @@ async def list_documents(
         sort = Sort.parse(sort_by, sort_order, known=dt.columns)
     except ValueError as e:
         raise unprocessable(str(e)) from None
+    # name/modified_at always - list views and the cursor rely on them.
+    shown = ["name", "modified_at", *(fields or [])]
+    formula_inputs = (
+        # The stored inputs and the virtual fields the formulas read in between.
+        (read_formula_inputs(dt.doc, fields) | read_formula_closure(dt.doc, fields)) - set(shown)
+        if fields
+        else set()
+    )
     query = Query(
         doctype_name,
         where=await list_where(session, dt, filters),
-        # name/modified_at always - list views and the cursor rely on them.
-        fields=tuple(dict.fromkeys(["name", "modified_at", *fields])) if fields else None,
+        # Plus what the read formulas of the virtual fields asked for read
+        # (dropped again once they are computed).
+        fields=tuple(dict.fromkeys([*shown, *formula_inputs])) if fields else None,
         sort=sort,
         limit=per_page,
         offset=(page - 1) * per_page,
@@ -187,7 +205,10 @@ async def list_documents(
             },
         )
 
-    await _finalize_rows(session, dt, doctype_name, rows)
+    await _finalize_rows(session, dt, doctype_name, rows, fields)
+    for row in rows if formula_inputs else ():
+        for name in formula_inputs:
+            row.pop(name, None)
     next_cursor = _build_next_cursor(rows, per_page, sort_by)
 
     return DocumentList(

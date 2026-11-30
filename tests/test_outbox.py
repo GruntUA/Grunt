@@ -3,6 +3,7 @@
 Webhooks ride on it - a save no longer waits on the remote server.
 """
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -177,10 +178,11 @@ class _Response:
 
 @pytest.fixture
 def remote(monkeypatch):
-    """A fake remote end: records the POSTs, answers with ``remote["status"]``."""
+    """A fake remote end: records the requests, answers with ``remote["status"]``.
+    ``posts`` - (url, body); ``requests`` - (method, url, body, headers)."""
     import httpx2
 
-    state: dict[str, Any] = {"status": 200, "posts": []}
+    state: dict[str, Any] = {"status": 200, "posts": [], "requests": []}
 
     class _Client:
         def __init__(self, *a, **kw) -> None:
@@ -192,8 +194,9 @@ def remote(monkeypatch):
         async def __aexit__(self, *exc) -> None:
             return None
 
-        async def post(self, url, content=None, headers=None):
+        async def request(self, method, url, content=None, headers=None):
             state["posts"].append((url, content))
+            state["requests"].append((method, url, content, headers))
             return _Response(state["status"])
 
     monkeypatch.setattr(httpx2, "AsyncClient", _Client)
@@ -252,3 +255,139 @@ async def test_disabled_webhook_is_skipped(ctx, webhook, remote):
     assert await outbox.deliver_due(session) == 1  # handled - nothing to send
     assert remote["posts"] == []
     assert await _rows(session) == []
+
+
+async def _webhook(ctx, **values: Any) -> str:
+    doc = await ctx.new_doc(
+        "OutgoingWebhook",
+        {
+            "doctype_name": "ToDo",
+            "event": "after_insert",
+            "url": "https://hooks.example.com/todo",
+            "is_enabled": True,
+            **values,
+        },
+    )
+    await ctx.db._session().commit()
+    return str(doc.name)
+
+
+async def _send_todo(ctx, description: str = "ping") -> None:
+    session = ctx.db._session()
+    await ctx.new_doc("ToDo", {"description": description})
+    await session.commit()
+    await outbox.deliver_due(session)
+
+
+@pytest.mark.asyncio
+async def test_webhook_method_and_url_template(ctx, remote):
+    await _webhook(
+        ctx,
+        request_method="put",
+        url="https://hooks.example.com/todo/{{ doc.description }}?e={{ event }}",
+    )
+    await _send_todo(ctx, "a/b c")
+    [(method, url, body, headers)] = remote["requests"]
+    assert method == "PUT"
+    # A value is one percent-encoded segment - it can't add a path of its own.
+    assert url == "https://hooks.example.com/todo/a%2Fb%20c?e=after_insert"
+    assert headers["Content-Type"] == "application/json"
+    assert json.loads(body)["doc"]["description"] == "a/b c"
+
+
+@pytest.mark.asyncio
+async def test_webhook_payload_fields(ctx, remote):
+    await _webhook(ctx, payload_fields=["description"])
+    await _send_todo(ctx)
+    [(_, _, body, _)] = remote["requests"]
+    assert set(json.loads(body)["doc"]) == {"name", "description"}
+
+
+@pytest.mark.asyncio
+async def test_webhook_body_template_signed_as_sent(ctx, remote):
+    import hashlib
+    import hmac
+
+    await _webhook(
+        ctx,
+        body_type="Template",
+        body_template=(
+            '{"text": {{ ("New: " ~ doc.description) | tojson }},'
+            ' "at": {{ doc.created_at | tojson }}}'
+        ),
+        secret="s3cret",
+    )
+    await _send_todo(ctx, 'say "hi"')
+    [(_, _, body, headers)] = remote["requests"]
+    assert json.loads(body)["text"] == 'New: say "hi"'
+    sig = hmac.new(b"s3cret", body.encode(), hashlib.sha256).hexdigest()
+    assert headers["X-Grunt-Signature"] == f"sha256={sig}"
+
+
+@pytest.mark.asyncio
+async def test_webhook_form_body(ctx, remote):
+    await _webhook(
+        ctx,
+        body_type="Template",
+        body_template="text={{ doc.description | urlencode }}",
+        content_type="application/x-www-form-urlencoded",
+    )
+    await _send_todo(ctx, "a b")
+    [(_, _, body, headers)] = remote["requests"]
+    assert body == "text=a%20b"
+    assert headers["Content-Type"] == "application/x-www-form-urlencoded"
+
+
+@pytest.mark.asyncio
+async def test_webhook_template_not_json_is_logged_not_sent(ctx, remote):
+    await _webhook(ctx, body_type="Template", body_template='{"text": {{ doc.description }}}')
+    await _send_todo(ctx, "plain words")
+    assert remote["requests"] == []
+    [log] = await ctx.db.get_all("WebhookLog", fields=["success", "error"], limit=None)
+    assert not log["success"] and "not JSON" in log["error"]
+
+
+@pytest.mark.asyncio
+async def test_webhook_template_runtime_error_keeps_the_write(ctx, remote):
+    """``{{ 1 / 0 }}`` used to escape the template error handling and roll back
+    the document write that fired the webhook."""
+    await _webhook(ctx, url="https://hooks.example.com/todo/{{ 1 / 0 }}")
+    await _send_todo(ctx, "still saved")
+    assert remote["requests"] == []
+    assert await ctx.db.count("ToDo", filters={"description": "still saved"}) == 1
+    [log] = await ctx.db.get_all("WebhookLog", fields=["success", "error"], limit=None)
+    assert not log["success"] and "division" in log["error"]
+
+
+@pytest.mark.asyncio
+async def test_webhook_validation(ctx):
+    from grunt.errors import APIError
+
+    async def refused(**values: Any) -> str:
+        with pytest.raises(APIError) as exc:
+            await _webhook(ctx, **values)
+        assert exc.value.status_code == 422
+        return str(exc.value.detail)  # translated - check only what isn't
+
+    assert "end of print statement" in await refused(
+        body_type="Template", body_template="{{ doc.x "
+    )
+    await refused(body_type="Template", body_template="  ")
+    assert "nope" in await refused(payload_fields=["description", "nope"])
+    await refused(doctype_name=None, event="notification", url="https://x/{{ doc.name }}")
+    # The same URL on a document event is fine.
+    await _webhook(ctx, url="https://x/{{ doc.name }}", payload_fields=["description", "owner"])
+
+
+@pytest.mark.asyncio
+async def test_test_delivery_sends_the_latest_document(ctx, remote):
+    from grunt.webhook.service import webhook_service
+
+    name = await _webhook(ctx)
+    await ctx.new_doc("ToDo", {"description": "older"})
+    await ctx.new_doc("ToDo", {"description": "latest"})
+    result = await webhook_service.test_delivery(ctx.db._session(), name, "admin@example.com")
+    assert result["success"]
+    [(_, _, body, _)] = remote["requests"]
+    payload = json.loads(body)
+    assert payload["is_test"] and payload["doc"]["description"] == "latest"

@@ -10,7 +10,7 @@
       "fieldname": "script_type",
       "label": "Type",
       "fieldtype": "Select",
-      "options": "DocType Event\nAPI\nScheduler Event",
+      "options": "DocType Event\nAPI\nScheduler Event\nAutomation",
       "translatable": true,
       "required": true,
       "in_list_view": true,
@@ -35,6 +35,14 @@
       "fieldtype": "Data"
     },
     {
+      "fieldname": "rate_limit",
+      "label": "Requests per minute",
+      "fieldtype": "Int",
+      "default": 0,
+      "depends_on": "eval: doc.script_type == 'API'",
+      "description": "Per user, on top of the site's limits. 0 - no limit of its own"
+    },
+    {
       "fieldname": "cron",
       "label": "Cron expression",
       "fieldtype": "Data"
@@ -52,12 +60,6 @@
       "default": true,
       "in_list_view": true,
       "in_filter": true
-    },
-    {
-      "fieldname": "allow_guest",
-      "label": "Allow guests",
-      "fieldtype": "Check",
-      "default": false
     },
     {
       "fieldname": "is_standard",

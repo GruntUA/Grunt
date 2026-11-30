@@ -64,6 +64,7 @@ from grunt.auth.users import (
     is_account_locked,
     list_users,
     register_failed_attempt,
+    site_apps,
 )
 from grunt.db.api import GruntDB
 from grunt.errors import throw
@@ -295,6 +296,8 @@ async def whoami() -> dict[str, Any]:
         "permissions": sorted(await user_perms(ctx_user.email)),
         # Site-only users don't get the workspace; home_page - where to land.
         **asdict(await user_landing(ctx_user.email)),
+        # Installed on this site - the UI hides the other apps' pieces (users.site_apps).
+        "apps": site_apps(),
     }
 
 

@@ -104,8 +104,8 @@ async def test_auto_assignment_is_idempotent(ctx):
 
     doc = {"name": "inv-42"}
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
-        await assignment_service._create_todo("Invoice", doc, ASSIGNEE)
-        await assignment_service._create_todo("Invoice", doc, ASSIGNEE)
+        await assignment_service.create_todo("Invoice", doc, ASSIGNEE)
+        await assignment_service.create_todo("Invoice", doc, ASSIGNEE)
 
         count = await ctx.db.count(
             "ToDo",
@@ -375,3 +375,30 @@ async def test_sidebar_shows_in_progress_and_overdue_assignees(ctx):
     assert row["status"] == "In Progress"
     assert row["is_overdue"] is True
     assert row["priority"] == "High"
+
+
+@pytest.mark.asyncio
+async def test_list_of_chosen_columns_computes_the_virtual_field(ctx, monkeypatch):
+    """A list asking for some columns gets the virtual ones among them computed
+    (their formulas' inputs fetched too); the rest are not evaluated at all."""
+    from grunt.document import collection, formula
+    from grunt.local import require_session_user
+
+    warnings: list[str] = []
+    monkeypatch.setattr(formula.log, "warning", lambda event, **_kw: warnings.append(event))
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        past = await ctx.new_doc(
+            "ToDo", {"description": "Старе", "status": "Open", "due_date": "2020-01-01"}
+        )
+        session, user = ctx.db._session(), require_session_user()
+        listed = await collection.list_documents(
+            session, "ToDo", user, fields=["description", "is_overdue"]
+        )
+        bare = await collection.list_documents(session, "ToDo", user, fields=["description"])
+
+    [row] = [r for r in listed if r["name"] == past["name"]]
+    assert row["is_overdue"] is True
+    # The formula's inputs were fetched for it, not shown.
+    assert "due_date" not in row and "status" not in row
+    assert all("is_overdue" not in r for r in bare)
+    assert warnings == []
