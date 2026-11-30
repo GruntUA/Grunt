@@ -30,6 +30,7 @@ is logged.  This ensures a bad formula never blocks a save.
 """
 
 import ast
+from collections.abc import Collection
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
@@ -44,6 +45,7 @@ from grunt.metadata.field import get_storage_class
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions import reads
 from grunt.permissions.rbac import permission_checker
+from grunt.store.base import AUDIT_COLUMNS
 lazy from grunt.metadata.doctype import DocType
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -127,15 +129,40 @@ async def compute_formulas(dt: DocType, row: dict[str, Any]) -> dict[str, Any]:
     return await _evaluate_formulas(dt, row, "formula")
 
 
-async def evaluate_read_formulas(dt: DocType, row: dict[str, Any]) -> dict[str, Any]:
-    """Evaluate virtual fields with read_formula in *row*."""
-    return await _evaluate_formulas(dt, row, "read_formula")
+async def evaluate_read_formulas(
+    dt: DocType, row: dict[str, Any], only: Collection[str] | None = None
+) -> dict[str, Any]:
+    """Evaluate virtual fields with read_formula in *row*; *only* - just these
+    (a row of chosen columns: the others' formulas would miss their inputs)."""
+    return await _evaluate_formulas(dt, row, "read_formula", only)
 
 
-async def _evaluate_formulas(dt: DocType, row: dict[str, Any], attr: str) -> dict[str, Any]:
+def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
+    """The stored fields the read formulas of the virtual fields *names* read -
+    what a row of chosen columns must also hold to compute them."""
+    meta = Meta(dt)
+    stored = {f.fieldname for f in meta.get_data_fields() if f.is_physical}
+    stored |= {"name", *AUDIT_COLUMNS}
+    inputs: set[str] = set()
+    for field in meta.get_formula_fields("read_formula"):
+        if field.fieldname not in names:
+            continue
+        try:
+            tree = ast.parse(field.read_formula or "", mode="eval")
+        except SyntaxError:
+            continue  # reported when it is evaluated
+        inputs |= {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} & stored
+    return inputs
+
+
+async def _evaluate_formulas(
+    dt: DocType, row: dict[str, Any], attr: str, only: Collection[str] | None = None
+) -> dict[str, Any]:
     """Generic formula evaluator for a specific attribute (formula or read_formula)."""
     meta = Meta(dt)
     formula_fields = meta.get_formula_fields(attr)
+    if only is not None:
+        formula_fields = [f for f in formula_fields if f.fieldname in only]
     if not formula_fields:
         return row
 
