@@ -38,7 +38,7 @@
 | 21 | Вкладення: `max_attachments`, `protect_attached_files`, `force_private_attachments` | ✔️ (#244) |
 | 22 | Print Format Builder + параметри сторінки | ✔️ крок 1 (#246); конструктор ⏸ |
 | 23 | Raw printing (ZPL / ESC-POS) для етикеток | ⏸ (немає термопринтера) |
-| 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ❓ |
+| 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ✔️ (`feat/webhook-request`) |
 | 25 | ServerScript: rate limit для API, тип Permission Query | ❓ |
 | 26 | DataImport: мапінг значень, журнал пропущених рядків, роздільник, Google Sheets | ❓ |
 | 27 | Automation Flow (візуальні ланцюжки «тригер → дії») | ❓ |
@@ -300,10 +300,10 @@
 - **Умова відновлення:** з’явився термопринтер етикеток. USB / драйвер → спершу A в inventory (ядро не чіпаємо); мережевий принтер і сервер у тій самій мережі → B1 у ядрі.
 
 ### 24. OutgoingWebhook
-**Статус:** ❓
+**Статус:** ✔️ (`feat/webhook-request`, 30.11)
 - **Frappe:** `request_structure` (form/json), `webhook_json` (Jinja), `webhook_data` (вибір полів), `request_method`, `is_dynamic_url`, `max_retries`, черга.
-- **Ґрунт зараз:** подія, URL, секрет, заголовки, умова, тайм-аут.
-- **Рішення:** —
+- **Ґрунт зараз:** подія, URL, секрет, заголовки, умова, тайм-аут; черга й повтори вже були (outbox, 8 спроб з backoff, кожна — у WebhookLog).
+- **Рішення:** `request_method` (POST/PUT/PATCH/DELETE); URL — завжди Jinja без прапорця `is_dynamic_url` (кожне значення percent-encoded — не додасть шляху чи query); «Тіло: Документ / Шаблон»: Документ — колишня обгортка, `payload_fields` (MultiSelect із полів типу) звужує `doc`; Шаблон — Jinja у пісочниці + `content_type` (типово JSON; `tojson` з `default=str`); `request_structure`=form не окремо — шаблон із `application/x-www-form-urlencoded`; `max_retries` не беремо — повторює outbox. Метод, URL і тіло будуються в момент події (`grunt/webhook/request.py`) і лежать у повідомленні outbox; HMAC — від тіла, що реально йде; шаблон, що не дав JSON, — запис у WebhookLog без відправки. Вебхук сповіщень (`notification`) — лише звичайний URL (валідація). «Тест» шле останній документ типу. Гайд: `docs/guide/webhooks.md`.
 
 ### 25. ServerScript
 **Статус:** ❓
