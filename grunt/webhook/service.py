@@ -1,10 +1,11 @@
 """Outgoing Webhook service.
 
-Sends HTTP POST requests to registered webhook URLs when document events occur -
+Sends HTTP requests to registered webhook URLs when document events occur -
 after the commit, through the outbox (:mod:`grunt.outbox`): the save doesn't wait
 on the remote server, a rollback sends nothing, a failed delivery is retried with
-a backoff. Every attempt is written to ``WebhookLog``. Payload is signed with
-HMAC-SHA256 using the webhook secret (if configured).
+a backoff. Every attempt is written to ``WebhookLog``. Method, URL and body
+(:mod:`grunt.webhook.request`) are built when the event happens. The body is
+signed with HMAC-SHA256 using the webhook secret (if configured).
 
 The ``X-Grunt-Signature`` header contains: ``sha256=<hex_digest>``
 Recipients can verify it with their copy of the secret.
@@ -27,6 +28,7 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
 lazy from grunt.webhook.doctypes.OutgoingWebhook.outgoing_webhook import OutgoingWebhook
+lazy from grunt.webhook.request import JSON, Request, WebhookTemplateError, build
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -57,16 +59,6 @@ class WebhookService:
         if not webhooks:
             return
 
-        payload_str = json.dumps(
-            {
-                "event": event,
-                "doctype": doctype,
-                "doc": {k: str(v) if v is not None else None for k, v in doc.items()},
-                "timestamp": int(time.time()),
-            },
-            ensure_ascii=False,
-        )
-
         for wh in webhooks:
             # Evaluate optional condition
             if wh.condition:
@@ -83,9 +75,26 @@ class WebhookService:
                     )
                     continue
 
+            try:
+                request = await build(wh, event, doctype, doc)
+            except WebhookTemplateError as exc:
+                # Nothing to send - the log shows why.
+                await _write_log(
+                    session,
+                    {"webhook": str(wh.name or ""), "event": event, "url": str(wh.url or "")},
+                    error=str(exc),
+                )
+                continue
             await outbox.put(
                 deliver_webhook,
-                {"webhook": str(wh.name or ""), "event": event, "body": payload_str},
+                {
+                    "webhook": str(wh.name or ""),
+                    "event": event,
+                    "body": request.body,
+                    "url": request.url,
+                    "method": request.method,
+                    "content_type": request.content_type,
+                },
                 session=session,
             )
 
@@ -102,44 +111,40 @@ class WebhookService:
         if not wh_data:
             return {"success": False, "error": _("Webhook not found")}
 
-        payload_str = json.dumps(
-            {
-                "event": wh_data.event or "test",
-                "doctype": wh_data.doctype_name or "",
-                "doc": {"id": "test-doc-id", "name": "test-document", "_test": True},
-                "timestamp": int(time.time()),
-                "is_test": True,
-            },
-            ensure_ascii=False,
-        )
+        event = wh_data.event or "test"
+        doctype = wh_data.doctype_name or ""
+        try:
+            request = await build(
+                wh_data, event, doctype, await _sample_doc(session, doctype), is_test=True
+            )
+        except WebhookTemplateError as exc:
+            return {"success": False, "error": str(exc)}
 
-        log = await self._send_and_log(
+        return await self._send_and_log(
             session=session,
             webhook_id=webhook_id,
-            event=wh_data.event or "test",
-            url=str(wh_data.url),
-            payload=payload_str,
+            event=event,
+            request=request,
             secret=wh_data.secret or "",
             extra_headers=wh_data.headers or "",
             timeout=int(wh_data.timeout or 10),
             is_test=True,
         )
-        return log
 
     async def _send_and_log(
         self,
         session: AsyncSession,
         webhook_id: str,
         event: str,
-        url: str,
-        payload: str,
+        request: Request,
         secret: str,
         extra_headers: str,
         timeout: int,
         is_test: bool = False,
     ) -> dict[str, Any]:
-        """Send a webhook POST and write a WebhookLog record. Returns log data."""
-        headers: dict[str, str] = {"Content-Type": "application/json"}
+        """Send a webhook request and write a WebhookLog record. Returns log data."""
+        url, payload = request.url, request.body
+        headers: dict[str, str] = {"Content-Type": request.content_type}
 
         if secret:
             sig = hmac.new(
@@ -165,16 +170,20 @@ class WebhookService:
 
         try:
             async with httpx2.AsyncClient(timeout=timeout) as client:
-                resp = await client.post(url, content=payload, headers=headers)
+                resp = await client.request(request.method, url, content=payload, headers=headers)
                 status_code = resp.status_code
                 response_body = resp.text[:4000]
                 success = 200 <= resp.status_code < 300
-                log.info("webhook.fired", url=url, status=resp.status_code, is_test=is_test)
+                log.info(
+                    "webhook.fired",
+                    method=request.method,
+                    url=url,
+                    status=resp.status_code,
+                    is_test=is_test,
+                )
         except Exception as exc:
             error = str(exc)
             log.warning("webhook.fire_failed", url=url, error=error, is_test=is_test)
-
-        duration_ms = int((time.monotonic() - start) * 1000)
 
         log_entry: dict[str, Any] = {
             "webhook": webhook_id,
@@ -182,21 +191,36 @@ class WebhookService:
             "url": url,
             "status_code": status_code,
             "success": success,
-            "duration_ms": duration_ms,
+            "duration_ms": int((time.monotonic() - start) * 1000),
             "response_body": response_body,
-            "error": error,
             "is_test": is_test,
         }
+        await _write_log(session, log_entry, error=error)
+        return {**log_entry, "error": error, "success": success}
 
-        # Write WebhookLog best-effort
-        if await doctype_registry.get_or_none("WebhookLog") is not None:
-            try:
-                async with system_context(session):
-                    await documents.new_doc("WebhookLog", log_entry)
-            except Exception:
-                log.warning("webhook_log.write_failed", webhook_id=webhook_id)
 
-        return {**log_entry, "success": success}
+async def _write_log(session: AsyncSession, entry: dict[str, Any], *, error: str = "") -> None:
+    """A ``WebhookLog`` record, best-effort."""
+    if await doctype_registry.get_or_none("WebhookLog") is None:
+        return
+    try:
+        async with system_context(session):
+            await documents.new_doc("WebhookLog", {"success": False, **entry, "error": error})
+    except Exception:
+        log.warning("webhook_log.write_failed", webhook_id=entry.get("webhook"))
+
+
+async def _sample_doc(session: AsyncSession, doctype: str) -> dict[str, Any]:
+    """What a test delivery sends: the latest document of the type, else a stand-in."""
+    if doctype and await doctype_registry.get_or_none(doctype) is not None:
+        try:
+            async with system_context(session):
+                rows = await _db.get_all(doctype, order_by="created_at", order="desc", limit=1)
+            if rows:
+                return dict(rows[0])
+        except Exception:
+            log.warning("webhook.sample_doc_failed", doctype=doctype, exc_info=True)
+    return {"id": "test-doc-id", "name": "test-document", "_test": True}
 
 
 webhook_service = WebhookService()
@@ -217,12 +241,19 @@ async def deliver_webhook(message: dict[str, Any]) -> None:
         return
     # No transaction open while the remote server answers.
     await session.commit()
+    # Built when the event happened; a notification's (and an older message) has
+    # only the body - the webhook's own URL and method then.
+    request = Request(
+        method=message.get("method") or str(wh.get("request_method") or "POST"),
+        url=message.get("url") or str(wh.url),
+        body=message["body"],
+        content_type=message.get("content_type") or JSON,
+    )
     result = await webhook_service._send_and_log(
         session=session,
         webhook_id=message["webhook"],
         event=message["event"],
-        url=str(wh.url),
-        payload=message["body"],
+        request=request,
         secret=wh.secret or "",
         extra_headers=wh.headers or "",
         timeout=int(wh.timeout or 10),

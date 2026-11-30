@@ -175,7 +175,8 @@ def app_add_api(app: str, force: bool):
 @click.option("--wide", is_flag=True, help="A wide dialog (previews, settings)")
 @_force_option
 def app_add_file_source(name: str, app: str, label: str, icon: str, wide: bool, force: bool):
-    """A way to add a file: file_sources/NAME.ts + its dialog desk/<Name>Dialog.vue.
+    """A way to add a file: file_sources/NAME.ts + its dialog desk/<Name>Dialog.vue
+    (and its spec, run by `grunt test <app>`).
 
     NAME is snake_case, e.g. scanner. The source shows up in every «add a file»
     menu of the sites the app is installed on.

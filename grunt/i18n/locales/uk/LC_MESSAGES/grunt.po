@@ -85,6 +85,10 @@ msgstr "%(count)s новіших версій"
 msgid "%(count)s overdue"
 msgstr "%(count)s прострочено"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "%(doctype)s has no fields: %(fields)s"
+msgstr "У %(doctype)s немає полів: %(fields)s"
+
 #: grunt/grunt/activity/doctypes/MilestoneTracker/milestone_tracker.py
 msgid "%(doctype)s has no status field - choose the field to track"
 msgstr "%(doctype)s не має поля статусу — оберіть поле для відстеження"
@@ -433,6 +437,10 @@ msgid ""
 msgstr ""
 "Новий користувач не зможе увійти, доки адміністратор не підтвердить його "
 "реєстрацію."
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "A notification webhook takes a plain URL"
+msgstr "Вебхук сповіщень приймає лише звичайний URL, без шаблону"
 
 #: grunt/grunt/auth/doctypes/EmailLoginToken/EmailLoginToken.json
 msgid ""
@@ -1126,10 +1134,6 @@ msgstr "Дозволити дублювання"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Allow guest to view"
 msgstr "Доступно гостям"
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Allow guests"
-msgstr "Дозвіл для гостей"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Allow self sign-up"
@@ -2021,6 +2025,18 @@ msgstr "Дії з блоком"
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 msgid "Blue"
 msgstr "Синій"
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Body"
+msgstr "Тіло"
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Body template (Jinja)"
+msgstr "Шаблон тіла (Jinja)"
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "Body template: %(error)s"
+msgstr "Шаблон тіла: %(error)s"
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Bold"
@@ -3197,6 +3213,7 @@ msgid "Content hash (SHA-256)"
 msgstr "Хеш вмісту (SHA-256)"
 
 #: grunt/grunt/storage/doctypes/File/File.json
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 msgid "Content type"
 msgstr "Тип контенту"
 
@@ -4479,6 +4496,7 @@ msgstr "DocType-и"
 
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
@@ -4488,6 +4506,12 @@ msgstr "DocType-и"
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 msgid "Document"
 msgstr "Документ"
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"Document - event, doctype, doc and timestamp as JSON; Template - your own "
+"body"
+msgstr "Документ — event, doctype, doc і timestamp у JSON; Шаблон — власне тіло"
 
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid "Document DocType"
@@ -5761,6 +5785,7 @@ msgstr ""
 "переходу. Якщо задано, Умова (за наявності) перевіряється за значеннями, "
 "введеними в діалозі."
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Fields"
 msgstr "Поля"
@@ -7603,6 +7628,12 @@ msgstr ""
 "зробив), {{ url }}; при переході робочого процесу також {{ action }}, {{ "
 "from_state }}, {{ to_state }}, {{ comment }}"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"Jinja: {{ doc.name }}, {{ event }} - the values are URL-encoded. A "
+"notification webhook: a plain URL."
+msgstr "Jinja: {{ doc.name }}, {{ event }} — значення екрануються для URL. Вебхук сповіщень — звичайний URL."
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "Job"
 msgstr "Завдання"
@@ -8514,6 +8545,7 @@ msgstr "Виконано із запізненням"
 msgid "Metadata"
 msgstr "Метадані"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerSpan/SqlProfilerSpan.json
 #: grunt/grunt/auth/doctypes/UserSessionLogin/UserSessionLogin.json
@@ -9905,6 +9937,10 @@ msgstr "Видалити коментар може лише автор або а
 msgid "Only the document's own files can be attached"
 msgstr "Вкладати можна лише файли самого документа"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Only these fields of the document (and name); empty - all"
+msgstr "Лише ці поля документа (і name); порожньо — усі"
+
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid ""
 "Only these of the user's roles (with the user's scopes); empty - all of "
@@ -10499,6 +10535,11 @@ msgid ""
 msgstr ""
 "Люди, яким разом надсилають сповіщення, призначають чи відкривають "
 "документи, — відділ, комісія. Група не дає жодних прав."
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Per user, on top of the site's limits. 0 - no limit of its own"
+msgstr ""
+"На кожного користувача, понад загальні ліміти сайту. 0 — без власного ліміту"
 
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Performance Stat"
@@ -11601,6 +11642,10 @@ msgstr "Заголовки запиту"
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Request sent"
 msgstr "Заявку надіслано"
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Requests per minute"
+msgstr "Запитів за хвилину"
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid ""
@@ -13969,6 +14014,7 @@ msgstr ""
 msgid "Technical details"
 msgstr "Технічні дані"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Template"
@@ -15375,6 +15421,10 @@ msgstr ""
 "Частина документа — його поле `route` (заповнюється із заголовка при "
 "збереженні) або name"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "URL template: %(error)s"
+msgstr "Шаблон URL: %(error)s"
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Unanswered letters"
 msgstr "Листи без відповіді"
@@ -16537,6 +16587,10 @@ msgstr ""
 msgid "Write an email"
 msgstr "Написати лист"
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "Write the body template"
+msgstr "Напишіть шаблон тіла"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "YYYY, MM and DD in the name come from this field instead of today's date"
@@ -16770,6 +16824,12 @@ msgstr "і ще %(count)s"
 msgid "and set it in the «Home page» field of the AppMenu settings."
 msgstr "і вкажіть її у полі «Домашня сторінка» в налаштуваннях AppMenu."
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"application/json is checked to be JSON; e.g. application/x-www-form-"
+"urlencoded for a form"
+msgstr "application/json перевіряється на коректний JSON; для форми — напр. application/x-www-form-urlencoded"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "applied «{action}»"
 msgstr "виконав(ла) «{action}»"
@@ -16960,6 +17020,12 @@ msgstr "режим розробки"
 #: grunt/grunt/monitoring/health.py
 msgid "disabled"
 msgstr "вимкнено"
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"doc, event, doctype, timestamp. For JSON put values through tojson: "
+"{\"title\": {{ doc.title | tojson }}}"
+msgstr "doc, event, doctype, timestamp. У JSON значення пропускайте через tojson: {\"title\": {{ doc.title | tojson }}}"
 
 #: grunt/grunt/api/v1/share.py
 msgid "doctype_name and doc_id are required"
@@ -18518,6 +18584,9 @@ msgstr "Відкрито"
 #~ msgstr ""
 #~ "Адреси, які вимкнули листи-сповіщення — усі або одне сповіщення. Створюються"
 #~ " посиланням «Відписатися» в листі; видаліть рядок, щоб знову надсилати."
+
+#~ msgid "Allow guests"
+#~ msgstr "Дозвіл для гостей"
 
 #~ msgid "Also by email"
 #~ msgstr "Також на email"

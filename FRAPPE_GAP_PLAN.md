@@ -38,9 +38,9 @@
 | 21 | Вкладення: `max_attachments`, `protect_attached_files`, `force_private_attachments` | ✔️ (#244) |
 | 22 | Print Format Builder + параметри сторінки | ✔️ крок 1 (#246); конструктор ⏸ |
 | 23 | Raw printing (ZPL / ESC-POS) для етикеток | ⏸ (немає термопринтера) |
-| 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ❓ |
-| 25 | ServerScript: rate limit для API, тип Permission Query | ❓ |
-| 26 | DataImport: мапінг значень, журнал пропущених рядків, роздільник, Google Sheets | ✔️ (`feat/data-import`) |
+| 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ✔️ (#307) |
+| 25 | ServerScript: rate limit для API, тип Permission Query | ✔️ rate limit (#308); Permission Query ❌ |
+| 26 | DataImport: мапінг значень, журнал пропущених рядків, роздільник, Google Sheets | ✔️ (#309) |
 | 27 | Automation Flow (візуальні ланцюжки «тригер → дії») | ❓ |
 | 28 | Contact + Address з прив’язкою до кількох документів | ❓ |
 | 29 | Event (події з учасниками, повтором) + синхронізація календаря | ❓ |
@@ -300,19 +300,19 @@
 - **Умова відновлення:** з’явився термопринтер етикеток. USB / драйвер → спершу A в inventory (ядро не чіпаємо); мережевий принтер і сервер у тій самій мережі → B1 у ядрі.
 
 ### 24. OutgoingWebhook
-**Статус:** ❓
+**Статус:** ✔️ (#307, 30.11)
 - **Frappe:** `request_structure` (form/json), `webhook_json` (Jinja), `webhook_data` (вибір полів), `request_method`, `is_dynamic_url`, `max_retries`, черга.
-- **Ґрунт зараз:** подія, URL, секрет, заголовки, умова, тайм-аут.
-- **Рішення:** —
+- **Ґрунт зараз:** подія, URL, секрет, заголовки, умова, тайм-аут; черга й повтори вже були (outbox, 8 спроб з backoff, кожна — у WebhookLog).
+- **Рішення:** `request_method` (POST/PUT/PATCH/DELETE); URL — завжди Jinja без прапорця `is_dynamic_url` (кожне значення percent-encoded — не додасть шляху чи query); «Тіло: Документ / Шаблон»: Документ — колишня обгортка, `payload_fields` (MultiSelect із полів типу) звужує `doc`; Шаблон — Jinja у пісочниці + `content_type` (типово JSON; `tojson` з `default=str`); `request_structure`=form не окремо — шаблон із `application/x-www-form-urlencoded`; `max_retries` не беремо — повторює outbox. Метод, URL і тіло будуються в момент події (`grunt/webhook/request.py`) і лежать у повідомленні outbox; HMAC — від тіла, що реально йде; шаблон, що не дав JSON, — запис у WebhookLog без відправки. Вебхук сповіщень (`notification`) — лише звичайний URL (валідація). «Тест» шле останній документ типу. Гайд: `docs/guide/webhooks.md`.
 
 ### 25. ServerScript
-**Статус:** ❓
+**Статус:** ✔️ rate limit (#308); Permission Query ❌
 - **Frappe:** `enable_rate_limit` для API-скриптів; тип Permission Query (умова доступу до списку).
-- **Ґрунт зараз:** типи DocType Event / API / Scheduler Event.
-- **Рішення:** —
+- **Ґрунт зараз:** типи DocType Event / API / Scheduler Event; middleware з рівнями (користувач/анонім) і `rate_limits` шляхів у hooks.py — статично, для скриптів із БД не годиться; рядкові умови доступу — `DocPermission.match` (RowCondition).
+- **Рішення (30.11):** `ServerScript.rate_limit` — «Запитів за хвилину» для API-скрипта, на користувача, понад ліміти сайту (0 — без власного); лічильник `FixedWindowCounter` винесено з middleware (Redis або пам'ять), перевірка в `run_server_script`, 429 з `Retry-After`; `rate_limit_enabled=False` вимикає й його. Permission Query ❌ — сирий SQL зі скрипта діяв би лише на список (не на документ, експорт, запис), ламаючи інваріант «одна перевірка скрізь», і відкривав би SQL-ін'єкції; цю роль виконує `match` правила ролі, бракуватиме виразності — розширювати граматику RowCondition. `allow_guest` у ServerScript прибрано (рішення власника): ні на що не впливав — `run_server_script` вимагає входу. Файлові API-скрипти — заголовок `# Rate Limit: N`.
 
 ### 26. DataImport
-**Статус:** ✔️ (`feat/data-import`)
+**Статус:** ✔️ (#309)
 - **Frappe:** `value_mappings`, журнал пропущених рядків, шаблон з попередженнями, імпорт із Google Sheets, вибір роздільника/sniffer, `mute_emails`.
 - **Ґрунт зараз:** мапінг колонок, insert/update, dry run, журнал помилок.
 - **Знайдені вади:** `run()` писав статус і лічильники лише в `self.data` — у БД імпорт назавжди лишався «Pending»; рядки без savepoint (IntegrityError ламав решту); `retryable_task` після збою імпортував усе спочатку (дублікати); `31.12.2025` падав, «Ні» в Check давало True, `1 234,56` у Currency мовчки ставало None; CSV із українського Excel (`;`, cp1251) не читався.

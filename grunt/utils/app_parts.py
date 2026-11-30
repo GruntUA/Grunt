@@ -80,7 +80,8 @@ def add_file_source(
     wide: bool = False,
     force: bool = False,
 ) -> list[Path]:
-    """``file_sources/<name>.ts`` + its dialog ``desk/<Name>Dialog.vue`` (+ the frontend)."""
+    """``file_sources/<name>.ts`` + its dialog ``desk/<Name>Dialog.vue`` and the
+    dialog's spec (+ the frontend)."""
     if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
         raise AppPartError(f"'{name}': a file source name is lower snake_case")
     if not label.strip():
@@ -95,12 +96,16 @@ def add_file_source(
     }
     source = app_dir / "file_sources" / f"{name}.ts"
     dialog = app_dir / "desk" / f"{component}.vue"
-    for path in (source, dialog):
+    spec = app_dir / "desk" / f"{component}.spec.ts"
+    for path in (source, dialog, spec):
         if path.exists() and not force:
             raise AppPartError(f"{path} already exists (use --force to overwrite)")
     written = add_frontend(app_dir)
     written.append(_write(source, render_template("app/file_source.ts.jinja", ctx), force=True))
     written.append(
         _write(dialog, render_template("app/file_source_dialog.vue.jinja", ctx), force=True)
+    )
+    written.append(
+        _write(spec, render_template("app/file_source_dialog.spec.ts.jinja", ctx), force=True)
     )
     return written

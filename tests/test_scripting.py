@@ -217,3 +217,42 @@ class TestScriptResult:
         assert r.success is False
         assert r.error == "boom"
         assert r.response == {}
+
+
+# ── API script rate limit ────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_api_script_rate_limit(ctx, monkeypatch):
+    """``ServerScript.rate_limit`` - requests per minute per user; 0 - none of its own."""
+    from grunt.api.v1 import scripting
+    from grunt.errors import APIError
+    from grunt.middleware import rate_limit
+
+    monkeypatch.setattr(rate_limit.shared, "get", lambda: None)  # in memory
+    monkeypatch.setattr(scripting, "_script_limits", rate_limit.FixedWindowCounter(60))
+    monkeypatch.setattr(scripting.settings, "rate_limit_enabled", True)
+    for method, limit in (("limited_ping", 2), ("free_ping", 0)):
+        await ctx.new_doc(
+            "ServerScript",
+            {
+                "script_type": "API",
+                "api_method": method,
+                "script": "grunt.response = {'pong': True}",
+                "rate_limit": limit,
+            },
+        )
+
+    for _ in range(2):
+        assert (await scripting.run_server_script("limited_ping"))["response"] == {"pong": True}
+    with pytest.raises(APIError) as exc:
+        await scripting.run_server_script("limited_ping")
+    assert exc.value.status_code == 429
+    assert exc.value.headers and int(exc.value.headers["Retry-After"]) <= 60
+
+    for _ in range(5):
+        await scripting.run_server_script("free_ping")
+
+    # The site switch turns the scripts' limits off too.
+    monkeypatch.setattr(scripting.settings, "rate_limit_enabled", False)
+    await scripting.run_server_script("limited_ping")

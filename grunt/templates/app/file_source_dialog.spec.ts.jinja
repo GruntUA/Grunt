@@ -1,0 +1,29 @@
+/**
+ * {{ component }} (file_sources/{{ name }}.ts). Runs on the framework's vitest:
+ * `grunt test <app>`.
+ */
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { createI18n } from 'vue-i18n'
+import {{ component }} from './{{ component }}.vue'
+
+function mountDialog(multiple = true) {
+  return mount({{ component }}, {
+    props: { imageOnly: false, multiple },
+    global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] },
+  })
+}
+
+describe('{{ component }}', () => {
+  it('cancels', async () => {
+    const wrapper = mountDialog()
+    await wrapper.findAll('button')[0]!.trigger('click')
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+
+  it('emits the files it made', async () => {
+    const wrapper = mountDialog()
+    await wrapper.findAll('button').at(-1)!.trigger('click')
+    expect(wrapper.emitted('files')).toEqual([[[]]])
+  })
+})

@@ -72,6 +72,10 @@ msgstr ""
 msgid "%(count)s overdue"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "%(doctype)s has no fields: %(fields)s"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/MilestoneTracker/milestone_tracker.py
 msgid "%(doctype)s has no status field - choose the field to track"
 msgstr ""
@@ -394,6 +398,10 @@ msgstr ""
 msgid ""
 "A new user cannot sign in until an administrator approves their "
 "registration."
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "A notification webhook takes a plain URL"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/EmailLoginToken/EmailLoginToken.json
@@ -1047,10 +1055,6 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Allow guest to view"
-msgstr ""
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Allow guests"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -1899,6 +1903,18 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 msgid "Blue"
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Body"
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Body template (Jinja)"
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "Body template: %(error)s"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -3052,6 +3068,7 @@ msgid "Content hash (SHA-256)"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/File.json
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 msgid "Content type"
 msgstr ""
 
@@ -4298,6 +4315,7 @@ msgstr ""
 
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
@@ -4306,6 +4324,12 @@ msgstr ""
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 msgid "Document"
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"Document - event, doctype, doc and timestamp as JSON; Template - your own "
+"body"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/File.json
@@ -5539,6 +5563,7 @@ msgid ""
 "entered in the dialog."
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Fields"
 msgstr ""
@@ -7290,6 +7315,12 @@ msgid ""
 "}}, {{ to_state }}, {{ comment }}"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"Jinja: {{ doc.name }}, {{ event }} - the values are URL-encoded. A "
+"notification webhook: a plain URL."
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "Job"
 msgstr ""
@@ -8172,6 +8203,7 @@ msgstr ""
 msgid "Metadata"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerSpan/SqlProfilerSpan.json
 #: grunt/grunt/auth/doctypes/UserSessionLogin/UserSessionLogin.json
@@ -9508,6 +9540,10 @@ msgstr ""
 msgid "Only the document's own files can be attached"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid "Only these fields of the document (and name); empty - all"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid ""
 "Only these of the user's roles (with the user's scopes); empty - all of "
@@ -10058,6 +10094,10 @@ msgstr ""
 msgid ""
 "People to notify, assign or share with together - a department, a "
 "commission. A group gives no permissions."
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Per user, on top of the site's limits. 0 - no limit of its own"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
@@ -11109,6 +11149,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Request sent"
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Requests per minute"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
@@ -13397,6 +13441,7 @@ msgstr ""
 msgid "Technical details"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Template"
@@ -14713,6 +14758,10 @@ msgid ""
 "name"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "URL template: %(error)s"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Unanswered letters"
 msgstr ""
@@ -15805,6 +15854,10 @@ msgstr ""
 msgid "Write an email"
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
+msgid "Write the body template"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "YYYY, MM and DD in the name come from this field instead of today's date"
@@ -16027,6 +16080,12 @@ msgstr ""
 msgid "and set it in the «Home page» field of the AppMenu settings."
 msgstr ""
 
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"application/json is checked to be JSON; e.g. application/x-www-form-"
+"urlencoded for a form"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "applied «{action}»"
 msgstr ""
@@ -16215,6 +16274,12 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 msgid "disabled"
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+msgid ""
+"doc, event, doctype, timestamp. For JSON put values through tojson: "
+"{\"title\": {{ doc.title | tojson }}}"
 msgstr ""
 
 #: grunt/grunt/api/v1/share.py

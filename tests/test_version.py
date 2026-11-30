@@ -357,3 +357,9 @@ def test_changed_tests_selection(tmp_path: Path):
 
     assert select(tmp_path, [tmp_path / "conftest.py"]).full == "conftest.py"
     assert select(tmp_path, [tmp_path / "pyproject.toml"]).full is None
+
+    # An app's pieces built by the framework's Vite go to vitest too.
+    _tree(tmp_path, {"desk/Panel.vue": "", "file_sources/scanner.ts": "", "www/x.ts": ""})
+    app = select(tmp_path, [tmp_path / p for p in ("desk/Panel.vue", "file_sources/scanner.ts")])
+    assert app.frontend == [tmp_path / "desk/Panel.vue", tmp_path / "file_sources/scanner.ts"]
+    assert select(tmp_path, [tmp_path / "www/x.ts"]).frontend == []
