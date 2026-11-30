@@ -176,6 +176,31 @@ def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
     return inputs
 
 
+def _dependencies_first(fields: list[Any], attr: str) -> list[Any]:
+    """*fields* in field order, but a formula that reads another of them after it.
+
+    A cycle keeps the field order (one of its formulas then fails, as before)."""
+    by_name = {f.fieldname: f for f in fields}
+    ordered: list[Any] = []
+    done: set[str] = set()
+    visiting: set[str] = set()
+
+    def visit(field: Any) -> None:
+        name = field.fieldname
+        if name in done or name in visiting:
+            return
+        visiting.add(name)
+        for dep in sorted(_names_read(getattr(field, attr)) & by_name.keys() - {name}):
+            visit(by_name[dep])
+        visiting.discard(name)
+        done.add(name)
+        ordered.append(field)
+
+    for field in fields:
+        visit(field)
+    return ordered
+
+
 async def _evaluate_formulas(
     dt: DocType, row: dict[str, Any], attr: str, only: Collection[str] | None = None
 ) -> dict[str, Any]:
@@ -183,11 +208,12 @@ async def _evaluate_formulas(
     meta = Meta(dt)
     formula_fields = meta.get_formula_fields(attr)
     if only is not None:
-        # With the virtual fields they read, in field order as without *only*.
+        # With the virtual fields they read.
         needed = read_formula_closure(dt, only) if attr == "read_formula" else set(only)
         formula_fields = [f for f in formula_fields if f.fieldname in needed]
     if not formula_fields:
         return row
+    formula_fields = _dependencies_first(formula_fields, attr)
 
     # Build evaluation namespace
 

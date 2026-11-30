@@ -123,3 +123,13 @@ async def test_only_a_virtual_field_that_reads_another():
 
     row = await evaluate_read_formulas(_chained(), {"qty": 3}, only=["quad"])
     assert row["quad"] == 12
+
+
+@pytest.mark.asyncio
+async def test_a_virtual_field_declared_before_the_one_it_reads():
+    from grunt.document.formula import evaluate_read_formulas
+
+    dt = _chained()
+    dt.fields = [dt.fields[0], dt.fields[2], dt.fields[1]]  # quad before double
+    assert (await evaluate_read_formulas(dt, {"qty": 3}, only=["quad"]))["quad"] == 12
+    assert (await evaluate_read_formulas(dt, {"qty": 3}))["quad"] == 12
