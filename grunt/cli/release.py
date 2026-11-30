@@ -1,12 +1,14 @@
 """``grunt version`` and ``grunt release``: versions come from git tags ``vX.Y.Z``
 (see :mod:`grunt.version`)."""
 
+import ast
 import json
 import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -30,6 +32,22 @@ _SECTION_ORDER = ("Breaking changes", "Features", "Fixes", "Performance", "Depen
 _CHANGELOG_HEADING = re.compile(r"^## v(?P<version>\d+\.\d+\.\d+)\b", re.MULTILINE)
 _DOCTYPE_JSON = re.compile(r"(^|/)doctypes/[^/]+/[^/]+\.json$")
 _DEPENDENCY_FILES = ("uv.lock", "package-lock.json", "mise.toml")
+#: SQLAlchemy calls that define a table: ``grunt migrate`` creates or alters
+#: the tables declared with them (``create_all``), with no Alembic migration.
+_SCHEMA_CALLS = frozenset(
+    {
+        "Table",
+        "Column",
+        "Index",
+        "ForeignKey",
+        "UniqueConstraint",
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "CheckConstraint",
+    }
+)
+_MIGRATION_FILE = re.compile(r"(^|/)migrations/versions/[^/]+\.py$")
+_TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
 #: A subject longer than this swallowed its body (no blank line after the title,
 #: as a squash merge can leave it): the changelog keeps the part before " - ".
 _MAX_SUBJECT = 120
@@ -95,6 +113,53 @@ def new_migrations(repo: Path, since: str, ref: str = "HEAD") -> list[str]:
         ":(glob)**/migrations/versions/*.py",
     )
     return sorted(Path(line).stem for line in out.splitlines())
+
+
+def _schema_calls(source: str) -> Counter[str]:
+    """The table-defining calls of a module, formatting and positions aside."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return Counter()
+    found: Counter[str] = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+            if name in _SCHEMA_CALLS:
+                found[ast.dump(node)] += 1
+    return found
+
+
+def _source_at(repo: Path, ref: str, path: str) -> str:
+    try:
+        return _git(repo, "show", f"{ref}:{path}")
+    except subprocess.CalledProcessError:
+        return ""
+
+
+def schema_changes(
+    repo: Path, since: str, ref: str, changes: Iterable[tuple[str, str]]
+) -> list[str]:
+    """Python files whose table definitions (``Table``, ``Column``, ``Index``,
+    constraints) differ between ``since`` and ``ref``: core tables that
+    ``grunt migrate`` creates without an Alembic migration (#388).
+    Tests and the migration files themselves are left out."""
+    paths = sorted(
+        {
+            path
+            for _, path in changes
+            if path.endswith(".py")
+            and not _TEST_FILE.search(path)
+            and not _MIGRATION_FILE.search(path)
+        }
+    )
+    return [
+        path
+        for path in paths
+        if _schema_calls(_source_at(repo, since, path))
+        != _schema_calls(_source_at(repo, ref, path))
+    ]
 
 
 def auto_bump(current: Version | None, subjects: list[str]) -> str:
@@ -178,8 +243,12 @@ def changelog_section(
     return "\n".join(lines) + "\n"
 
 
-def deploy_notes(changes: list[tuple[str, str]], migrations: list[str]) -> list[str]:
-    """What a site needs after updating to the release, from the changed files."""
+def deploy_notes(
+    changes: list[tuple[str, str]], migrations: list[str], schema: Iterable[str] = ()
+) -> list[str]:
+    """What a site needs after updating to the release, from the changed files;
+    ``schema`` - the files whose table definitions changed (:func:`schema_changes`)."""
+    schema = list(schema)
     doctypes = [path for status, path in changes if _DOCTYPE_JSON.search(path)]
     new_doctypes = [
         Path(path).parent.name
@@ -193,7 +262,9 @@ def deploy_notes(changes: list[tuple[str, str]], migrations: list[str]) -> list[
             f"Database migrations ({len(migrations)}): back up first (`grunt db backup`)"
             " - rolling back past this release needs a restore."
         )
-    if migrations or doctypes:
+    if schema:
+        notes.append(f"Table definitions changed ({', '.join(schema)}).")
+    if migrations or doctypes or schema:
         notes.append("`grunt migrate --dry-run`, then `grunt migrate` on every site.")
     if new_doctypes:
         notes.append(f"New DocTypes ({', '.join(sorted(new_doctypes))}): restart the worker.")
@@ -253,13 +324,14 @@ def plan_release(repo: Path, ref: str, bump: str) -> ReleasePlan:
         raise click.ClickException(f"no commits since {tag}")
     version = next_version(current, bump, subjects)
     migrations = new_migrations(repo, tag, ref)
+    changes = _changed(repo, tag, ref)
     warnings = [
         f'not a conventional commit, listed under "Other": {s}' for s in non_conventional(subjects)
     ]
     return ReleasePlan(
         version,
         changelog_section(version, subjects, migrations=migrations),
-        deploy_notes(_changed(repo, tag, ref), migrations),
+        deploy_notes(changes, migrations, schema_changes(repo, tag, ref, changes)),
         warnings,
     )
 
