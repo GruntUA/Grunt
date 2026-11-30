@@ -234,6 +234,36 @@ async def test_dry_run_reports_conversion_errors(ctx, target):
 
 
 @pytest.mark.asyncio
+async def test_dry_run_reports_unmapped_required_field(ctx, target):
+    """A required field no column maps fails every row, as the write would (#383)."""
+    from grunt.api.v1.meta import save_doctype
+
+    await save_doctype(
+        doctype_data={
+            "name": "ImportRequired",
+            "label": "Import Required",
+            "module": "core",
+            "fields": [
+                {"fieldname": "title", "label": "Title", "fieldtype": "Data", "required": True},
+                {"fieldname": "qty", "label": "Qty", "fieldtype": "Int"},
+            ],
+            "__is_new": True,
+        }
+    )
+    name = await _import(
+        ctx,
+        b"Qty\n1\n2\n",
+        doctype_name="ImportRequired",
+        mapping={"Qty": "qty"},
+        dry_run=True,
+    )
+    row = await _run(ctx, name)
+    assert row["status"] == "Failed"
+    assert [e["row"] for e in row["error_log"]] == [2, 3]
+    assert "title" in row["error_log"][0]["error"]
+
+
+@pytest.mark.asyncio
 async def test_failed_rows_xlsx(ctx, target):
     from grunt.document.api import documents
 

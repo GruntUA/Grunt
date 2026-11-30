@@ -16,6 +16,7 @@ from typing import Any
 from apscheduler.triggers.cron import CronTrigger
 
 from grunt.automation.dispatch import condition_holds, queue_run
+from grunt.claims import claim
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -101,6 +102,10 @@ async def queue_dated(rule: dict[str, Any], today: date) -> int:
             continue
         passed, error = condition_holds(rule, dict(doc))
         if not passed:
+            continue
+        # The AutomationRun above is written only when the run is delivered:
+        # an overlapping run of this job would pass that check too (#382).
+        if not await claim(f"automation:{rule['name']}:{doc.name}:{today}"):
             continue
         await queue_run(
             rule["name"],

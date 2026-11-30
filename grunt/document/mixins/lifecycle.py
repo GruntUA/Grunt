@@ -169,17 +169,23 @@ class DocumentLifecycleMixin:
         its code maps to - the one place that translates "controller rejected
         the save" into HTTP, shared by insert/update/delete.
 
+        After each controller hook the pipeline extensions take their part in
+        the same event (:func:`grunt.document.pipeline.lifecycle_hook` - DocType
+        Event server scripts); their ``throw()`` rejects the write the same way.
+
         The hooks see child rows as documents of the child controller; the
         pipeline around them, rows.
         """
-        self._wrap_children()
         try:
             for hook_name in hook_names:
-                await getattr(self, hook_name)()
+                self._wrap_children()
+                try:
+                    await getattr(self, hook_name)()
+                finally:
+                    self._unwrap_children()
+                await pipeline.lifecycle_hook(hook_name, self.doctype, self.data, self.session)
         except ApplicationError as e:
             raise e.to_api_error() from e
-        finally:
-            self._unwrap_children()
 
     @staticmethod
     async def _refuse_hidden_writes(
@@ -393,8 +399,12 @@ class DocumentLifecycleMixin:
         await self._refuse_hidden_writes(dt, user, data, existing)
         refuse_set_once_changes(dt, data, existing, user)
 
-        errors = _validate_data(dt, data, partial=True, ignore_required=ignore_required)
-        errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
+        errors = _validate_data(
+            dt, data, partial=True, ignore_required=ignore_required, existing=existing
+        )
+        errors += await validate_child_rows(
+            dt, data, ignore_required=ignore_required, existing=existing
+        )
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 

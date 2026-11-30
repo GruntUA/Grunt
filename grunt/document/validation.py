@@ -6,11 +6,13 @@ from typing import Any
 from grunt.auth.constants import SYSTEM_USER_EMAIL
 from grunt.document.validators import validate_field_value
 from grunt.i18n import _
+from grunt.i18n.meta import option_values
 from grunt.log import log
 from grunt.metadata.field import get_field_type_class, is_physical_fieldtype
 lazy from grunt.document.meta import Meta
 lazy from grunt.errors import forbidden
 lazy from grunt.metadata.doctype import DocType
+lazy from grunt.metadata.dynamic_options import resolve_field_options
 lazy from grunt.metadata.registry import doctype_registry
 
 # "file" fields (Attach / Image) hold a stored file (a site-relative URL) or a
@@ -24,18 +26,46 @@ def _label(field: Any) -> dict[str, str]:
     return {"label": _(field.label or field.fieldname)}
 
 
+def _select_error(field: Any, data: dict[str, Any], existing: dict[str, Any] | None) -> str | None:
+    """A Select value that is not one of the field's options. A field without
+    options (filled at runtime) takes any value, and a stored value the update
+    leaves as it is stays - an option removed later must not lock old documents.
+    An option written in another case (``put`` for ``PUT``) is stored as the option."""
+    value = data.get(field.fieldname)
+    if field.fieldtype != "Select" or value is None or value == "":
+        return None
+    if existing is not None and existing.get(field.fieldname) == value:
+        return None
+    options = option_values(resolve_field_options(field))
+    if not options or str(value) in options:
+        return None
+    folded = str(value).casefold()
+    for option in options:
+        if option.casefold() == folded:
+            data[field.fieldname] = option
+            return None
+    return f"{field.fieldname}: " + _("“%(value)s” is not one of the options of “%(field)s”") % {
+        "value": value,
+        "field": _label(field)["label"],
+    }
+
+
 def _validate_data(
     doctype: DocType,
     data: dict[str, Any],
     partial: bool = False,
     ignore_required: bool = False,
+    existing: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Validate document data against DocType fields."""
+    """Validate document data against DocType fields; *existing* - the stored
+    document an update changes."""
     errors: list[str] = []
     for field in doctype.fields:
         if not is_physical_fieldtype(field.fieldtype):
             continue
 
+        if error := _select_error(field, data, existing):
+            errors.append(error)
         value = data.get(field.fieldname)
 
         if field.required and not ignore_required:
@@ -112,11 +142,15 @@ def _validate_data(
 
 
 async def validate_child_rows(
-    doctype: DocType, data: dict[str, Any], ignore_required: bool = False
+    doctype: DocType,
+    data: dict[str, Any],
+    ignore_required: bool = False,
+    existing: dict[str, Any] | None = None,
 ) -> list[str]:
     """Validate the rows of every child table present in *data* against the
     child DocType - each error is reported on the table field with its row
-    number (``items: Row 2: Field “Qty” is required``)."""
+    number (``items: Row 2: Field “Qty” is required``). A row of the stored
+    document *existing* (matched by ``name``) is the one it updates."""
 
     errors: list[str] = []
     for field in Meta(doctype).get_child_table_fields():
@@ -124,13 +158,21 @@ async def validate_child_rows(
         if not isinstance(rows, list) or not rows:
             continue
         child_dt = await doctype_registry.get(field.options)
+        stored = {
+            r.get("name"): r
+            for r in (existing or {}).get(field.fieldname) or []
+            if isinstance(r, dict) and r.get("name")
+        }
         for idx, row in enumerate(rows, start=1):
             if not isinstance(row, dict):
                 continue
             # A structural row (Tab / Section / Column in a DocField table) holds no data.
             if get_field_type_class(row.get("fieldtype", "")).is_layout:
                 continue
-            for error in _validate_data(child_dt, row, ignore_required=ignore_required):
+            before = stored.get(row.get("name")) if row.get("name") else None
+            for error in _validate_data(
+                child_dt, row, ignore_required=ignore_required, existing=before
+            ):
                 message = error.split(": ", 1)[-1]
                 errors.append(
                     f"{field.fieldname}: "

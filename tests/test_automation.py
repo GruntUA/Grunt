@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 
 from grunt import outbox
@@ -301,12 +302,16 @@ async def test_validation(ctx):
             },
             "not a field",
         ),
-        ({"steps": [{"step_type": "core.nope", "params": {}}]}, "unknown step"),
     ]
     for values, message in cases:
         with use_language("en"), pytest.raises(APIError, match=message):
             await _automation(ctx, **{"steps": [], **values})
         await ctx.db._session().rollback()
+
+    # An unknown step type is not one of the Select's options (#376).
+    with use_language("en"), pytest.raises(HTTPException, match="core.nope"):
+        await _automation(ctx, steps=[{"step_type": "core.nope", "params": {}}])
+    await ctx.db._session().rollback()
 
 
 @pytest.mark.asyncio
@@ -427,6 +432,27 @@ async def test_days_before_date_runs_once_a_day(ctx):
     [run] = await _runs(ctx, name)
     assert run.doc_name == due.name and run.status == "Success"
     assert (await ctx.get_doc("ToDo", due.name)).priority == "Urgent"
+
+
+@pytest.mark.asyncio
+async def test_days_before_date_overlapping_runs_queue_once(ctx):
+    """A second run before the first one's runs are delivered queues nothing (#382)."""
+    name = await _automation(
+        ctx,
+        [_step("core.set_values", values={"priority": "Urgent"})],
+        trigger="Days before date",
+        date_field="due_date",
+        days=3,
+    )
+    today = local_today()
+    await ctx.new_doc("ToDo", {"description": "x", "due_date": (today + timedelta(days=3))})
+    await ctx.db._session().commit()
+    rule = dict(await ctx.get_doc("Automation", name))
+
+    assert await scheduler.queue_dated(rule, today) == 1
+    assert await scheduler.queue_dated(rule, today) == 0  # not delivered yet
+    await _deliver(ctx)
+    assert len(await _runs(ctx, name)) == 1
 
 
 @pytest.mark.asyncio
