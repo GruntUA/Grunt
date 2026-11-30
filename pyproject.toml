@@ -11,23 +11,23 @@ requires-python = ">=3.15"
 dependencies = [
     # Web framework
     "fastapi>=0.165.0",
-    "packaging>=26.3",         # versions and required_grunt specifiers
-    "uvicorn[standard]>=0.54.0",
+    "packaging>=26.4",         # versions and required_grunt specifiers
+    "uvicorn[standard]>=0.55.0",
     "click>=8.5.1",
     # Database (core — SQLAlchemy multi-DB)
     "sqlalchemy[asyncio]>=2.1.9",
     "alembic>=1.20.1",
     "aiosqlite>=0.22.1",       # SQLite async driver (dev/testing)
     # Validation
-    "pydantic>=2.14.3",
+    "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-dotenv>=1.2.4",
     # Auth
     "pyjwt>=2.15.1",
     "bcrypt>=5.0.0",
     "python-multipart>=0.0.34",
-    "pyotp>=2.12.1",              # MFA / TOTP
-    "authlib>=1.9.9",            # OIDC / OAuth login providers
+    "pyotp>=2.12.2",              # MFA / TOTP
+    "authlib>=1.9.10",            # OIDC / OAuth login providers
     "webauthn>=3.0.1",           # passkeys / WebAuthn
     # Logging
     "structlog>=26.1.0",
@@ -75,7 +75,7 @@ redis = [
     # yet and a server has no compiler to build it - redis-py uses its own
     # parser. Back to "redis[hiredis]" once https://pypi.org/project/hiredis/#files
     # lists cp315.
-    "redis>=8.1.0",
+    "redis>=8.2.0",
 ]
 
 # Dev tooling lives in a dependency-group (PEP 735), NOT an extra: `uv sync`
@@ -87,7 +87,7 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",   # -n auto --dist loadfile: each file stays on one worker
-    "ruff>=0.17.5",
+    "ruff>=0.17.6",
     "mypy>=2.4.1",
 ]
 
