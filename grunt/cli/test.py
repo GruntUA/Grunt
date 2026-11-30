@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 import click
@@ -93,7 +94,13 @@ def test(
         for name, code in results:
             mark = click.style("✓", fg="green") if code == 0 else click.style("✗", fg="red")
             click.echo(f"  {mark} {name}")
-    sys.exit(max(code for _, code in results))
+    sys.exit(_exit_code(code for _, code in results))
+
+
+def _exit_code(codes: Iterable[int]) -> int:
+    """One exit status for several runs: 0 only when every run gave 0. A run
+    killed by a signal has a negative returncode - ``max`` would hide it."""
+    return max((abs(code) for code in codes), default=0)
 
 
 def _run_pytest(
@@ -126,6 +133,7 @@ def _run_pytest(
 
 # Where an app keeps the frontend pieces the framework's Vite builds; mirrors
 # APP_SPEC_GLOBS in the framework's vitest.config.ts.
+VITEST_MISSING = "[error] vitest not found: run npm ci in apps/grunt"
 APP_FRONTEND_DIRS = ("desk", "file_sources", "dashboard_widgets")
 
 
@@ -153,7 +161,7 @@ def _run_vitest(app: str, framework: Path, *args: str) -> int:
     """The app's specs on the framework's vitest config (``GRUNT_TEST_APP``)."""
     cmd = _vitest_cmd(framework, *(args or ("run",)))
     if cmd is None:
-        click.echo(click.style("[error] vitest not found: run npm ci in apps/grunt", fg="red"))
+        click.echo(click.style(VITEST_MISSING, fg="red"))
         return 1
     env = {**os.environ, "GRUNT_TEST_APP": app}
     return subprocess.run(cmd, cwd=str(framework), env=env).returncode
@@ -229,6 +237,9 @@ def _run_changed(repo: Path, base: str, pytest_args: tuple[str, ...]) -> int:
         if repo.name == "grunt":
             if cmd := _vitest_cmd(repo, *related):
                 codes.append(subprocess.run(cmd, cwd=str(repo)).returncode)
+            else:
+                click.echo(click.style(VITEST_MISSING, fg="red"))
+                codes.append(1)
         else:
             # vitest runs from the framework: paths relative to the app don't resolve there.
             files = (str(p) for p in sorted(sel.frontend))
@@ -239,4 +250,4 @@ def _run_changed(repo: Path, base: str, pytest_args: tuple[str, ...]) -> int:
         click.echo(click.style("\nNo tests name these changes (CI runs everything):", fg="yellow"))
         for name in rel(sel.uncovered):
             click.echo(f"  {name}")
-    return max(codes, default=0)
+    return _exit_code(codes)

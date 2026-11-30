@@ -151,3 +151,35 @@ def test_changed_app_frontend_runs_related_specs(bench, monkeypatch):
             "shop",
         )
     ]
+
+
+def test_exit_code_keeps_signal_deaths():
+    """A run killed by a signal has a negative returncode - max() hid it."""
+    assert cli_test._exit_code([0, 0]) == 0
+    assert cli_test._exit_code([0, -9]) == 9
+    assert cli_test._exit_code([]) == 0
+
+
+def test_killed_vitest_fails_the_run(bench, monkeypatch):
+    _with_specs(bench)
+    monkeypatch.setattr(
+        "subprocess.run",
+        lambda cmd, cwd, env=None: SimpleNamespace(returncode=-9 if env else 0),
+    )
+    monkeypatch.setattr("shutil.which", lambda name: f"/bin/{name}")
+    result = CliRunner().invoke(cli_test.test, ["shop", "-q"])
+    assert result.exit_code != 0, result.output
+
+
+def test_changed_framework_frontend_without_vitest_fails(bench, monkeypatch):
+    """No vitest for the framework's changed specs: an error, not a silent pass."""
+    _with_specs(bench)
+    grunt = bench / "apps" / "grunt"
+    (grunt / ".git").mkdir()
+    spec = grunt / "frontend" / "a.spec.ts"
+    monkeypatch.setattr(cli_test, "changed_files", lambda repo, base: [spec])
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: SimpleNamespace(returncode=0))
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    result = CliRunner().invoke(cli_test.test, ["grunt", "--changed"])
+    assert result.exit_code == 1, result.output
+    assert "vitest not found" in result.output
