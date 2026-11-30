@@ -11,6 +11,7 @@ from grunt.data_import.values import CellError, ValueResolver, unresolved_values
 from grunt.document.base import Document
 from grunt.i18n import _
 from grunt.io.exporters.registry import get_exporter
+from grunt.io.exporters.sanitize import escape_formula
 from grunt.io.importers.registry import get_importer_for_file
 from grunt.local import muted_notifications
 from grunt.log import log
@@ -51,6 +52,11 @@ def _cell(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)
     return value
+
+
+def _safe_cell(value: Any) -> Any:
+    """A cell for an XLSX the user opens - text that would run as a formula escaped."""
+    return escape_formula(value) if isinstance(value, str) else value
 
 
 def _blank(row: list[Any]) -> bool:
@@ -477,11 +483,13 @@ class DataImport(Document):
         wb = openpyxl.Workbook()
         ws = wb.active
         assert ws is not None
-        ws.append([*headers, _("Import error")])
+        ws.append([_safe_cell(h) for h in [*headers, _("Import error")]])
         for entry in self._errors():
             values = list(entry.get("values") or [])
             values += [None] * (len(headers) - len(values))
-            ws.append([*values[: len(headers)], entry.get("error")])
+            # Cells come from an untrusted file (the error text quotes them):
+            # `=HYPERLINK(...)` must stay text, not a live formula (CWE-1236).
+            ws.append([_safe_cell(v) for v in [*values[: len(headers)], entry.get("error")]])
         out = io.BytesIO()
         wb.save(out)
         return out.getvalue(), f"{str(self.doctype_name).lower()}_failed_rows.xlsx"
