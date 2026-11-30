@@ -348,6 +348,18 @@ async def test_webhook_template_not_json_is_logged_not_sent(ctx, remote):
 
 
 @pytest.mark.asyncio
+async def test_webhook_template_runtime_error_keeps_the_write(ctx, remote):
+    """``{{ 1 / 0 }}`` used to escape the template error handling and roll back
+    the document write that fired the webhook."""
+    await _webhook(ctx, url="https://hooks.example.com/todo/{{ 1 / 0 }}")
+    await _send_todo(ctx, "still saved")
+    assert remote["requests"] == []
+    assert await ctx.db.count("ToDo", filters={"description": "still saved"}) == 1
+    [log] = await ctx.db.get_all("WebhookLog", fields=["success", "error"], limit=None)
+    assert not log["success"] and "division" in log["error"]
+
+
+@pytest.mark.asyncio
 async def test_webhook_validation(ctx):
     from grunt.errors import APIError
 

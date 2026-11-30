@@ -87,7 +87,10 @@ async def _render(template: str, kind: str, context: dict[str, Any]) -> str:
         return template
     try:
         return await _env(kind).from_string(template).render_async(**context)
-    except (TemplateError, ValueError, TypeError, AttributeError) as exc:
+    except Exception as exc:
+        # Anything the template's own code raises (TemplateError, 1 / 0, a bad
+        # filter argument…) - a desk-written template must never fail the
+        # document write that fired the webhook.
         raise WebhookTemplateError(f"{kind}: {exc}") from exc
 
 
