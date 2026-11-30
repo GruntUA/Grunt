@@ -179,7 +179,7 @@ CI проганяє їх на SQLite і PostgreSQL; `test_in_memory.py` — ті
 
 `db/filters.py` розбирає вхідні дані в нейтральний `Query`; права (user permissions,
 shares, власник) — вузли AST; `SqlStore` компілює в SQLAlchemy. Звіти/Query Builder
-(JOIN з правами, IDEAS 2.2) будуються над AST.
+(JOIN з правами) будуються над AST.
 
 **Що є зараз (інвентаризація 2026-11-07):**
 - фільтри: `build_clauses`/`apply_filters` (~20 викликів: `db/api.py` ×8, `collection`, `tree`,
@@ -262,7 +262,7 @@ shares, власник) — вузли AST; `SqlStore` компілює в SQLAl
   сортування/курсор/групування поки в місцях виклику. Переноситься в крок 4: `Store.list(query)` —
   там він і з'явиться разом з `capabilities`. `list_filter_extra` і пошук у списку лишились
   SQL-умовами після предиката (вузли `Raw`/`Search` — теж у кроці 4, коли VirtualStore має їх відхиляти).
-- 3d. ✅ (2026-11-07) JOIN з правами для звітів/Query Builder (IDEAS 2.2).
+- 3d. ✅ (2026-11-07) JOIN з правами для звітів/Query Builder.
   Зроблено: `grunt/reports/joins.py` — `report_source(meta, user, fieldnames)`: поле через Link
   `customer.region` (один хоп, як у `match`) → `LEFT JOIN` цілі (alias `j_<link>`, один на Link) з
   `read_predicate` цілі в `ON`. Колонки — `WriteableColumnCollection` з ключами `customer.region`, тож

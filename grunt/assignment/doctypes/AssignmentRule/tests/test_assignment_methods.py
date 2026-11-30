@@ -1,4 +1,4 @@
-"""Assignment rules choose (FRAPPE_GAP #9): round robin, load balancing, a
+"""Assignment rules choose: round robin, load balancing, a
 field, everyone; priority, days of the week, the due date; close / unassign
 conditions; a rule also assigns on save, once."""
 

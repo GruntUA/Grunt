@@ -1,4 +1,4 @@
-"""Saved list filters (FRAPPE_GAP_PLAN #6).
+"""Saved list filters.
 
 RPC: grunt.api.v1.saved_filters.list_saved_filters / save_saved_filter /
 delete_saved_filter

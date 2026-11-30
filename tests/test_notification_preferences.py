@@ -1,4 +1,4 @@
-"""Personal notification settings (FRAPPE_GAP #18): NotificationPreference,
+"""Personal notification settings: NotificationPreference,
 mandatory rules, the profile's table, the bell's "Don't send these", the
 digest a user chooses and auto-follow."""
 

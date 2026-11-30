@@ -1,4 +1,4 @@
-"""Assignment Service - automatic assignment of documents (FRAPPE_GAP_PLAN #9).
+"""Assignment Service - automatic assignment of documents.
 
 On every insert and save of a document (grunt/core_events.py):
 

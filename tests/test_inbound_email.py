@@ -1,5 +1,5 @@
-"""Incoming mail -> document, letters from a document, mailbox extras
-(FRAPPE_GAP #13): threading, append_to, auto-reply, unanswered letters, UID
+"""Incoming mail -> document, letters from a document, mailbox extras:
+threading, append_to, auto-reply, unanswered letters, UID
 reading, Cc/Bcc/Reply-To."""
 
 import email

@@ -1,4 +1,4 @@
-"""FRAPPE_GAP #4: ``no_copy`` fields stay out of a duplicate, ``set_only_once``
+"""``no_copy`` fields stay out of a duplicate, ``set_only_once``
 fields can't change once they hold a value."""
 
 import pytest

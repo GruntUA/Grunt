@@ -1,4 +1,4 @@
-"""Notification rules, FRAPPE_GAP #10: email attachments and sender, a field
+"""Notification rules: email attachments and sender, a field
 set after notifying, "N minutes before / after", the webhook channel."""
 
 import json
