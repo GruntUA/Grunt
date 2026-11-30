@@ -427,3 +427,46 @@ async def test_days_before_date_runs_once_a_day(ctx):
     [run] = await _runs(ctx, name)
     assert run.doc_name == due.name and run.status == "Success"
     assert (await ctx.get_doc("ToDo", due.name)).priority == "Urgent"
+
+
+@pytest.mark.asyncio
+async def test_days_before_date_checks_the_condition(ctx):
+    name = await _automation(
+        ctx,
+        [_step("core.set_values", values={"priority": "Urgent"})],
+        trigger="Days before date",
+        date_field="due_date",
+        days=3,
+        condition="doc.description == 'match'",
+    )
+    in_3 = (local_today() + timedelta(days=3)).isoformat()
+    match = await ctx.new_doc("ToDo", {"description": "match", "due_date": in_3})
+    await ctx.new_doc("ToDo", {"description": "other", "due_date": in_3})
+    await ctx.db._session().commit()
+    rule = dict(await ctx.get_doc("Automation", name))
+
+    assert await scheduler.queue_dated(rule, local_today()) == 1
+    await _deliver(ctx)
+    [run] = await _runs(ctx, name)
+    assert run.doc_name == match.name
+
+
+@pytest.mark.asyncio
+async def test_schedule_checks_the_condition(ctx):
+    await ctx.new_doc(
+        "ServerScript",
+        {"script_type": "Automation", "script": "grunt.response = {'ok': 1}", "is_enabled": True},
+    )
+    script = await ctx.db.get_value("ServerScript", {"script_type": "Automation"}, "name")
+    name = await _automation(
+        ctx,
+        [_step("core.server_script", script=script)],
+        ref_doctype=None,
+        trigger="Schedule",
+        cron="*/5 * * * *",
+        condition="trigger == 'never'",
+    )
+    first = _utc((await ctx.get_doc("Automation", name)).next_run)
+    assert await scheduler.queue_due(first) == 0
+    # Not run, but the next run still moves on.
+    assert _utc((await ctx.get_doc("Automation", name)).next_run) > first

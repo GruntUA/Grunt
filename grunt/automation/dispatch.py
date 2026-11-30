@@ -75,15 +75,9 @@ async def on_document_event(**kwargs: Any) -> None:
             continue  # its own steps' writes
         if not trigger_matches(rule, doc, before, transition):
             continue
-        error = None
-        try:
-            if not evaluate(
-                rule.get("condition"),
-                {"doc": doc, "before": before or {}, "user": user, "trigger": rule["trigger"]},
-            ):
-                continue
-        except ExpressionError as exc:
-            error = str(exc)  # the run is logged as Failed, with why
+        passed, error = condition_holds(rule, doc, before, user)
+        if not passed:
+            continue
         await queue_run(
             rule["name"],
             doctype=str(doctype),
@@ -95,6 +89,26 @@ async def on_document_event(**kwargs: Any) -> None:
             error=error,
             session=session,
         )
+
+
+def condition_holds(
+    rule: dict[str, Any],
+    doc: dict[str, Any] | None,
+    before: dict[str, Any] | None = None,
+    user: str = "",
+) -> tuple[bool, str | None]:
+    """Whether the rule's condition lets a run be queued, and why it broke.
+
+    A broken condition queues the run anyway, with the error - it is logged as
+    Failed, with why, instead of silently never running."""
+    try:
+        passed = evaluate(
+            rule.get("condition"),
+            {"doc": doc or {}, "before": before or {}, "user": user, "trigger": rule["trigger"]},
+        )
+    except ExpressionError as exc:
+        return True, str(exc)
+    return bool(passed), None
 
 
 async def queue_run(

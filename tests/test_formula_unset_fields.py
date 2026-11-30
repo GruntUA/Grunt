@@ -80,3 +80,56 @@ def test_read_formula_inputs():
     assert read_formula_inputs(dt, ["late"]) == {"due_date"}
     assert read_formula_inputs(dt, ["size"]) == {"members", "owner"}
     assert read_formula_inputs(dt, ["due_date"]) == set()
+
+
+def _chained() -> Any:
+    return DocType.model_validate(
+        {
+            "name": "FormulaChain",
+            "label": "Formula chain",
+            "module": "Core",
+            "fields": [
+                {"fieldname": "qty", "label": "Qty", "fieldtype": "Int"},
+                {
+                    "fieldname": "double",
+                    "label": "Double",
+                    "fieldtype": "Int",
+                    "is_virtual": True,
+                    "read_formula": "qty * 2",
+                },
+                {
+                    "fieldname": "quad",
+                    "label": "Quad",
+                    "fieldtype": "Int",
+                    "is_virtual": True,
+                    "read_formula": "double * 2",
+                },
+            ],
+        }
+    )
+
+
+def test_read_formula_inputs_through_virtual_fields():
+    from grunt.document.formula import read_formula_closure, read_formula_inputs
+
+    dt = _chained()
+    assert read_formula_closure(dt, ["quad"]) == {"quad", "double"}
+    assert read_formula_inputs(dt, ["quad"]) == {"qty"}
+
+
+@pytest.mark.asyncio
+async def test_only_a_virtual_field_that_reads_another():
+    from grunt.document.formula import evaluate_read_formulas
+
+    row = await evaluate_read_formulas(_chained(), {"qty": 3}, only=["quad"])
+    assert row["quad"] == 12
+
+
+@pytest.mark.asyncio
+async def test_a_virtual_field_declared_before_the_one_it_reads():
+    from grunt.document.formula import evaluate_read_formulas
+
+    dt = _chained()
+    dt.fields = [dt.fields[0], dt.fields[2], dt.fields[1]]  # quad before double
+    assert (await evaluate_read_formulas(dt, {"qty": 3}, only=["quad"]))["quad"] == 12
+    assert (await evaluate_read_formulas(dt, {"qty": 3}))["quad"] == 12

@@ -17,7 +17,11 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.document.document_list import DocumentList
-from grunt.document.formula import evaluate_read_formulas, read_formula_inputs
+from grunt.document.formula import (
+    evaluate_read_formulas,
+    read_formula_closure,
+    read_formula_inputs,
+)
 from grunt.document.meta import Meta
 from grunt.document.multi_link import MultiLinkService
 from grunt.document.query import expand_child_of_filters
@@ -167,7 +171,12 @@ async def list_documents(
         raise unprocessable(str(e)) from None
     # name/modified_at always - list views and the cursor rely on them.
     shown = ["name", "modified_at", *(fields or [])]
-    formula_inputs = read_formula_inputs(dt.doc, fields) - set(shown) if fields else set()
+    formula_inputs = (
+        # The stored inputs and the virtual fields the formulas read in between.
+        (read_formula_inputs(dt.doc, fields) | read_formula_closure(dt.doc, fields)) - set(shown)
+        if fields
+        else set()
+    )
     query = Query(
         doctype_name,
         where=await list_where(session, dt, filters),

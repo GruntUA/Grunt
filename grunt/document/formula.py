@@ -137,24 +137,68 @@ async def evaluate_read_formulas(
     return await _evaluate_formulas(dt, row, "read_formula", only)
 
 
+def _names_read(formula: str | None) -> set[str]:
+    try:
+        tree = ast.parse(formula or "", mode="eval")
+    except SyntaxError:
+        return set()  # reported when it is evaluated
+    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+
+
+def read_formula_closure(dt: DocType, names: Collection[str]) -> set[str]:
+    """*names* plus the virtual fields their read formulas read, transitively -
+    the formulas a row of chosen columns has to evaluate."""
+    formulas = {f.fieldname: f.read_formula for f in Meta(dt).get_formula_fields("read_formula")}
+    closure = set(names)
+    pending = [n for n in closure if n in formulas]
+    while pending:
+        for dep in _names_read(formulas[pending.pop()]) & formulas.keys():
+            if dep not in closure:
+                closure.add(dep)
+                pending.append(dep)
+    return closure
+
+
 def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
-    """The stored fields the read formulas of the virtual fields *names* read -
-    what a row of chosen columns must also hold to compute them."""
+    """The stored fields the read formulas of the virtual fields *names* read
+    (also through the virtual fields they read) - what a row of chosen columns
+    must also hold to compute them."""
     meta = Meta(dt)
+    names = read_formula_closure(dt, names)
     stored = {f.fieldname for f in meta.get_data_fields() if f.is_physical}
     # No column, but the store attaches it when it is among the fields.
     stored |= {f.fieldname for f in meta.get_multilink_fields()}
     stored |= {"name", *AUDIT_COLUMNS}
     inputs: set[str] = set()
     for field in meta.get_formula_fields("read_formula"):
-        if field.fieldname not in names:
-            continue
-        try:
-            tree = ast.parse(field.read_formula or "", mode="eval")
-        except SyntaxError:
-            continue  # reported when it is evaluated
-        inputs |= {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} & stored
+        if field.fieldname in names:
+            inputs |= _names_read(field.read_formula) & stored
     return inputs
+
+
+def _dependencies_first(fields: list[Any], attr: str) -> list[Any]:
+    """*fields* in field order, but a formula that reads another of them after it.
+
+    A cycle keeps the field order (one of its formulas then fails, as before)."""
+    by_name = {f.fieldname: f for f in fields}
+    ordered: list[Any] = []
+    done: set[str] = set()
+    visiting: set[str] = set()
+
+    def visit(field: Any) -> None:
+        name = field.fieldname
+        if name in done or name in visiting:
+            return
+        visiting.add(name)
+        for dep in sorted(_names_read(getattr(field, attr)) & by_name.keys() - {name}):
+            visit(by_name[dep])
+        visiting.discard(name)
+        done.add(name)
+        ordered.append(field)
+
+    for field in fields:
+        visit(field)
+    return ordered
 
 
 async def _evaluate_formulas(
@@ -164,9 +208,12 @@ async def _evaluate_formulas(
     meta = Meta(dt)
     formula_fields = meta.get_formula_fields(attr)
     if only is not None:
-        formula_fields = [f for f in formula_fields if f.fieldname in only]
+        # With the virtual fields they read.
+        needed = read_formula_closure(dt, only) if attr == "read_formula" else set(only)
+        formula_fields = [f for f in formula_fields if f.fieldname in needed]
     if not formula_fields:
         return row
+    formula_fields = _dependencies_first(formula_fields, attr)
 
     # Build evaluation namespace
 
