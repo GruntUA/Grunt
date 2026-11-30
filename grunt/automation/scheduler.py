@@ -6,8 +6,8 @@
   once (``next_run`` is recomputed on save) - no scheduler restart.
 - **Days before / after date** - daily at 08:00 :func:`run_date_automations`
   finds the documents whose date field falls on the matching day (the same
-  search the notification date rules use) and queues a run for each - at most
-  one a day per document.
+  search the notification date rules use) and queues a run for each whose
+  condition holds - at most one a day per document.
 """
 
 from datetime import UTC, date, datetime, timedelta
@@ -15,7 +15,7 @@ from typing import Any
 
 from apscheduler.triggers.cron import CronTrigger
 
-from grunt.automation.dispatch import queue_run
+from grunt.automation.dispatch import condition_holds, queue_run
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -52,7 +52,7 @@ async def queue_due(now: datetime) -> int:
     rules = await _db.get_all(
         "Automation",
         filters={"trigger": "Schedule", "is_enabled": True},
-        fields=["name", "cron", "next_run"],
+        fields=["name", "trigger", "cron", "next_run", "condition"],
         limit=None,
     )
     queued = 0
@@ -64,8 +64,10 @@ async def queue_due(now: datetime) -> int:
             log.warning("automation.bad_cron", automation=rule.name, cron=rule.cron)
             continue
         if due is not None and due <= now:
-            await queue_run(rule.name, doctype=None, doc=None, trigger="Schedule")
-            queued += 1
+            passed, error = condition_holds(dict(rule), None)
+            if passed:
+                await queue_run(rule.name, doctype=None, doc=None, trigger="Schedule", error=error)
+                queued += 1
         if due is None or due <= now:
             await _db.set_value("Automation", rule.name, "next_run", following)
     return queued
@@ -97,11 +99,15 @@ async def queue_dated(rule: dict[str, Any], today: date) -> int:
         )
         if already:
             continue
+        passed, error = condition_holds(rule, dict(doc))
+        if not passed:
+            continue
         await queue_run(
             rule["name"],
             doctype=str(rule["ref_doctype"]),
             doc=dict(doc),
             trigger=str(rule["trigger"]),
+            error=error,
             session=require_session(),
         )
         queued += 1
