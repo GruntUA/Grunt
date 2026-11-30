@@ -31,7 +31,12 @@ from grunt.document.update_side_effects import (
     fire_update_services,
     record_update_changes,
 )
-from grunt.document.validation import _validate_data, refuse_set_once_changes, validate_child_rows
+from grunt.document.validation import (
+    _validate_data,
+    refuse_set_once_changes,
+    validate_child_rows,
+    validate_select_values,
+)
 from grunt.errors import ApplicationError, not_found, stale_document
 from grunt.events import fire
 from grunt.i18n import _
@@ -169,17 +174,30 @@ class DocumentLifecycleMixin:
         its code maps to - the one place that translates "controller rejected
         the save" into HTTP, shared by insert/update/delete.
 
+        After each controller hook the pipeline extensions take their part in
+        the same event (:func:`grunt.document.pipeline.lifecycle_hook` - DocType
+        Event server scripts); their ``throw()`` rejects the write the same way.
+
         The hooks see child rows as documents of the child controller; the
         pipeline around them, rows.
         """
-        self._wrap_children()
         try:
             for hook_name in hook_names:
-                await getattr(self, hook_name)()
+                self._wrap_children()
+                try:
+                    await getattr(self, hook_name)()
+                finally:
+                    self._unwrap_children()
+                await pipeline.lifecycle_hook(hook_name, self.doctype, self.data, self.session)
         except ApplicationError as e:
             raise e.to_api_error() from e
-        finally:
-            self._unwrap_children()
+
+    async def _refuse_bad_selects(self, dt: Any, existing: dict[str, Any] | None = None) -> None:
+        """422 when the row about to be stored - after the hooks, which may have
+        set it - holds a Select value that is not one of its options."""
+        errors = await validate_select_values(dt, self.data, existing)
+        if errors:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 
     @staticmethod
     async def _refuse_hidden_writes(
@@ -306,6 +324,7 @@ class DocumentLifecycleMixin:
         try:
             await apply_fetch_from(dt.doc, self.data)
             await self._run_lifecycle_hooks("validate", "before_insert", "before_save")
+            await self._refuse_bad_selects(dt)
             await permission_checker.require_in_scope(dt, "create", self.data, user=user)
             await self._before_store(dt)
             self.data = await store.insert(self.data, input=data, user=stamp_user(user))
@@ -436,6 +455,7 @@ class DocumentLifecycleMixin:
         """The update from the hooks on: store it, record it, tell the services."""
         await apply_fetch_from(dt.doc, self.data, existing)
         await self._run_lifecycle_hooks("validate", "before_save")
+        await self._refuse_bad_selects(dt, existing)
         # The stored row was checked before the change; the new one must stay in scope.
         await permission_checker.require_in_scope(dt, "write", self.data, user=user)
         await self._before_store(dt)

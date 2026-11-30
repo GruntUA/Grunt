@@ -25,18 +25,9 @@ from grunt.storage.cloud import REMOTE_FAILED
 from grunt.storage.references import claim_referenced_files
 from grunt.tasks.enqueue import enqueue
 
-_SERVER_SCRIPT_EVENTS = frozenset(
-    {
-        "before_insert",
-        "after_insert",
-        "before_save",
-        "after_save",
-        "before_delete",
-        "after_delete",
-        "validate",
-        "on_transition",
-    }
-)
+# validate / before_* scripts run inside the write, where they can refuse it
+# (grunt.core_pipeline.ServerScriptExtension).
+_SERVER_SCRIPT_EVENTS = frozenset({"after_insert", "after_save", "after_delete", "on_transition"})
 
 _LINK_EVENTS = frozenset({"after_save", "after_insert", "after_delete"})
 

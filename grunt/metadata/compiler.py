@@ -119,6 +119,18 @@ OUTBOX_TABLE = Table(
 )
 
 
+# Claims - "this was done once" marks for work two runs could both start
+# (grunt.claims). The primary key makes the second claim fail.
+CLAIM_TABLE = Table(
+    "grunt_core_claim",
+    SA_METADATA,
+    Column("key", String(255), primary_key=True),
+    Column("created_at", UtcDateTime(), nullable=False),
+    Index("ix_grunt_core_claim_created_at", "created_at"),
+    extend_existing=True,
+)
+
+
 # Helpers
 
 

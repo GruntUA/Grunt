@@ -13204,6 +13204,10 @@ msgstr "Тека на сервері"
 msgid "Server script"
 msgstr "Серверний скрипт"
 
+#: grunt/grunt/scripting/server_script.py
+msgid "Server script “%(name)s” failed: %(error)s"
+msgstr "Серверний скрипт «%(name)s» завершився з помилкою: %(error)s"
+
 #: grunt/grunt/automation/builtin.py
 msgid "Server script “%(name)s” not found"
 msgstr "Серверний скрипт «%(name)s» не знайдено"
@@ -18638,7 +18642,7 @@ msgstr "«%(value)s» — не дата, з якої можна побудува
 msgid "“%(value)s” is not a valid value for “%(field)s”"
 msgstr "«%(value)s» — неприпустиме значення для «%(field)s»"
 
-#: grunt/grunt/data_import/values.py
+#: grunt/grunt/data_import/values.py grunt/grunt/document/validation.py
 msgid "“%(value)s” is not one of the options of “%(field)s”"
 msgstr "«%(value)s» немає серед варіантів «%(field)s»"
 

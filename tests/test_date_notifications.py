@@ -91,6 +91,22 @@ async def test_days_before_a_date(ctx, contracts):
 
 
 @pytest.mark.asyncio
+async def test_overlapping_runs_notify_once(ctx, contracts, monkeypatch):
+    """Two runs that both pass the delivery-log check still notify once (#382)."""
+    today = date_rules.local_today()
+    rule = await _rule(ctx, event="days_before", date_field="end_date", days=30)
+    await _contract(ctx, "Due", end_date=today + timedelta(days=30))
+
+    async def nothing_logged(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(date_rules._db, "exists", nothing_logged)
+    assert await date_rules.run_rule(rule, today) == 1
+    assert await date_rules.run_rule(rule, today) == 0
+    assert await _subjects(ctx) == ["Due"]
+
+
+@pytest.mark.asyncio
 async def test_days_after_a_datetime_uses_the_local_day(ctx, contracts):
     today = date_rules.local_today()
     rule = await _rule(ctx, event="days_after", date_field="signed_at", days=0)

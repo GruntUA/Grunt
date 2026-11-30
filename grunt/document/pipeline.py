@@ -57,6 +57,13 @@ class WriteExtension:
     async def check_delete(self, doctype: str, existing: dict[str, Any], user: str) -> None:
         """Refuse deleting *existing* with an error, or return."""
 
+    async def lifecycle_hook(
+        self, hook: str, doctype: str, doc: dict[str, Any], session: Any
+    ) -> None:
+        """Right after the controller's *hook* (``validate``, ``before_save``,
+        ``after_insert``...) - may change *doc* before it is stored, or refuse
+        the write with ``throw()``."""
+
     async def after_write(
         self, event: str, session: Any, doctype: str, row: dict[str, Any]
     ) -> None:
@@ -141,6 +148,11 @@ async def begin_update(
 async def check_delete(doctype: str, existing: dict[str, Any], user: str) -> None:
     for extension in extensions():
         await extension.check_delete(doctype, existing, user)
+
+
+async def lifecycle_hook(hook: str, doctype: str, doc: dict[str, Any], session: Any) -> None:
+    for extension in extensions():
+        await extension.lifecycle_hook(hook, doctype, doc, session)
 
 
 async def after_write(event: str, session: Any, doctype: str, row: dict[str, Any]) -> None:

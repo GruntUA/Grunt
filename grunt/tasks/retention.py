@@ -15,6 +15,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+from grunt.claims import prune as prune_claims
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -102,5 +103,15 @@ async def purge_expired_documents() -> None:
             except Exception as e:
                 await session.rollback()
                 log.warning("retention.purge_failed", doctype=dt.name, error=str(e))
+
+        try:
+            pruned = await prune_claims(now)
+            await session.commit()
+        except Exception as e:
+            await session.rollback()
+            log.warning("retention.claims_failed", error=str(e))
+        else:
+            if pruned:
+                log.info("retention.claims_pruned", deleted=pruned)
 
         log.info("retention.done", total_deleted=total)

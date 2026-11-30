@@ -12654,6 +12654,10 @@ msgstr ""
 msgid "Server script"
 msgstr ""
 
+#: grunt/grunt/scripting/server_script.py
+msgid "Server script “%(name)s” failed: %(error)s"
+msgstr ""
+
 #: grunt/grunt/automation/builtin.py
 msgid "Server script “%(name)s” not found"
 msgstr ""
@@ -17850,7 +17854,7 @@ msgstr ""
 msgid "“%(value)s” is not a valid value for “%(field)s”"
 msgstr ""
 
-#: grunt/grunt/data_import/values.py
+#: grunt/grunt/data_import/values.py grunt/grunt/document/validation.py
 msgid "“%(value)s” is not one of the options of “%(field)s”"
 msgstr ""
 
