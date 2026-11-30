@@ -392,8 +392,14 @@ def _write_pyproject(app_dir: Path, module: str, h: dict) -> None:
         "[tool.uv]\n"
         "managed = false\n\n"
         "[tool.hatch.version]\n"
-        'source = "vcs"\n'
-        'raw-options = { fallback_version = "0.0.0" }\n\n'
+        'source = "vcs"\n\n'
+        "[tool.hatch.version.raw-options]\n"
+        'fallback_version = "0.0.0"\n\n'
+        "# Versions are tags vX.Y.Z only, as `grunt release` reads them: other tags\n"
+        "# (say agent-vX.Y.Z for a part released on its own) must not count.\n"
+        "[tool.hatch.version.raw-options.scm.git]\n"
+        'describe_command = ["git", "describe", "--dirty", "--tags", "--long",'
+        ' "--match", "v[0-9]*"]\n\n'
         "[tool.hatch.build.targets.wheel]\n"
         f"packages = [{q(module)}]\n\n"
         "[tool.pytest.ini_options]\n"

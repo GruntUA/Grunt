@@ -38,6 +38,10 @@ def test_create_app_scaffolding(tmp_path):
     project = tomllib.loads((app_dir / "pyproject.toml").read_text())
     assert project["project"]["name"] == "test_app"
     assert project["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == ["core"]
+    # Only vX.Y.Z tags give the version, like `grunt release`.
+    raw = project["tool"]["hatch"]["version"]["raw-options"]
+    assert raw["fallback_version"] == "0.0.0"
+    assert raw["scm"]["git"]["describe_command"][-2:] == ["--match", "v[0-9]*"]
 
     pyright = json.loads((app_dir / "pyrightconfig.json").read_text())
     assert pyright["include"] == ["core", "tests"]
