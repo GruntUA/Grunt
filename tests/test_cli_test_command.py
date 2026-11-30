@@ -80,3 +80,74 @@ def test_doctype_runs_only_its_tests(bench, monkeypatch):
 
     assert result.exit_code == 0, result.output
     assert calls == [(["shop/doctypes/Order/tests", "-q"], str(bench / "apps" / "shop"))]
+
+
+def _with_specs(bench):
+    desk = bench / "apps" / "shop" / "desk"
+    desk.mkdir()
+    (desk / "Panel.spec.ts").write_text("")
+    vendored = bench / "apps" / "shop" / "desk" / "node_modules" / "x"
+    vendored.mkdir(parents=True)
+    (vendored / "x.spec.ts").write_text("")
+    (bench / "apps" / "grunt" / "frontend").mkdir()
+    (bench / "apps" / "grunt" / "frontend" / "a.spec.ts").write_text("")
+    return bench / "apps" / "shop"
+
+
+def test_spec_files(bench):
+    shop = _with_specs(bench)
+    assert cli_test._spec_files(shop) == [shop / "desk" / "Panel.spec.ts"]
+    assert cli_test._spec_files(bench / "apps" / "letter") == []
+
+
+def test_app_specs_run_on_framework_vitest(bench, monkeypatch):
+    _with_specs(bench)
+    calls = []
+
+    def fake_run(cmd, cwd, env=None):
+        calls.append((cmd, cwd, (env or {}).get("GRUNT_TEST_APP")))
+        return SimpleNamespace(returncode=1 if env else 0)
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+    monkeypatch.setattr("shutil.which", lambda name: f"/bin/{name}")
+    result = CliRunner().invoke(cli_test.test, ["shop", "-q"])
+
+    assert result.exit_code == 1, result.output  # vitest failed
+    framework = str(bench / "apps" / "grunt")
+    assert calls == [
+        (["/bin/pytest", "-q"], str(bench / "apps" / "shop"), None),
+        (["/bin/npx", "vitest", "run"], framework, "shop"),
+    ]
+    assert "✓ shop" in result.output and "✗ shop (vitest)" in result.output
+
+    # --doctype runs only that DocType's pytest tests.
+    calls.clear()
+    CliRunner().invoke(cli_test.test, ["shop", "--doctype", "Order"])
+    assert [c[2] for c in calls] == [None]
+
+
+def test_changed_app_frontend_runs_related_specs(bench, monkeypatch):
+    shop = _with_specs(bench)
+    (shop / ".git").mkdir()
+    panel = shop / "desk" / "Panel.vue"
+    panel.write_text("")
+    monkeypatch.setattr(cli_test, "changed_files", lambda repo, base: [panel])
+    calls = []
+    monkeypatch.setattr(
+        "subprocess.run",
+        lambda cmd, cwd, env=None: (
+            calls.append((cmd, cwd, (env or {}).get("GRUNT_TEST_APP")))
+            or SimpleNamespace(returncode=0)
+        ),
+    )
+    monkeypatch.setattr("shutil.which", lambda name: f"/bin/{name}")
+    result = CliRunner().invoke(cli_test.test, ["shop", "--changed"])
+
+    assert result.exit_code == 0, result.output
+    assert calls == [
+        (
+            ["/bin/npx", "vitest", "related", "--run", "--passWithNoTests", str(panel)],
+            str(bench / "apps" / "grunt"),
+            "shop",
+        )
+    ]

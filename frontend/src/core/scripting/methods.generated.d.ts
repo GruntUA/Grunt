@@ -416,16 +416,22 @@ interface GruntMethods {
   "grunt.storage.cloud.oauth.callback": { args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
   /** Store a token pasted from ``rclone authorize``. Permission: grunt.manage_storage. */
   "grunt.storage.cloud.oauth.set_token": { args: { name: string; token: string }; result: GruntApi.grunt.TokenSaved }
+  /** Whitelisted method: attach one of the user's own library files - one attached to no document - to a document they may write («From my files» in the form's «Files» dialog). It stays in its folder. */
+  "grunt.storage.doctypes.File.file.attach": { args: { file_id: string; doctype: string; doc_id: string }; result: boolean }
+  /** Whitelisted method: the file stops being its document's - for whoever may write the document (not only who uploaded it). */
+  "grunt.storage.doctypes.File.file.detach": { args: { file_id: string }; result: boolean }
   /** Whitelisted method: Stream file content from storage (``thumb`` - its preview, ``w`` - a preview that wide, one of ``WEB_WIDTHS``, for ``srcset`` on pages, ``inline`` - open in the browser instead of downloading, for ``INLINE_TYPES``). Allowed for guests. */
   "grunt.storage.doctypes.File.file.get_content": { args: { file_id: string; exp?: number | null; sig?: string | null; thumb?: boolean; w?: number | null; inline?: boolean }; result: unknown }
+  /** Whitelisted method: the files attached to a document (the form's «Files» dialog) - for whoever may read it. */
+  "grunt.storage.doctypes.File.file.get_document_files": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** Whitelisted method: List files. */
   "grunt.storage.doctypes.File.file.get_list": { args: { filters?: Record<string, any> | null; search?: string; limit?: number; page?: number; order_by?: string; order?: string }; result: Record<string, any> }
   /** Whitelisted method: Delete a file (permission-checked by delete_doc). */
   "grunt.storage.doctypes.File.file.remove": { args: { file_id: string }; result: boolean }
   /** Whitelisted method: Upload a file and create a File document. */
-  "grunt.storage.doctypes.File.file.upload": { args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null }; result: Record<string, any> }
-  /** Whitelisted method: download a file from the internet into *folder* (see :mod:`grunt.storage.remote` for what links are allowed). */
-  "grunt.storage.doctypes.File.file.upload_from_url": { args: { url: string; folder?: string | null }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.upload": { args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null; auto_folder?: boolean }; result: Record<string, any> }
+  /** Whitelisted method: download a file from the internet into *folder* (see :mod:`grunt.storage.remote` for what links are allowed) - or, as :func:`upload`, attach it to a document (``auto_folder`` - a quick upload). */
+  "grunt.storage.doctypes.File.file.upload_from_url": { args: { url: string; folder?: string | null; attached_to_doctype?: string | null; attached_to_id?: string | null; auto_folder?: boolean }; result: Record<string, any> }
   /** Whitelisted method: copy files and folders (with all they hold) into *target*. */
   "grunt.storage.doctypes.FileFolder.file_folder.copy_items": { args: { target: string; files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
   /** Whitelisted method: delete files and folders - a folder with everything in it. */
