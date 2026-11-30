@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.27.2 - 2026-12-01
+
+### Fixes
+
+- review of #386
+- server scripts can refuse a write, select options, date-job claims, import dry run (#376, #377, #382, #383)
+
 ## v0.27.1 - 2026-11-30
 
 ### Fixes
