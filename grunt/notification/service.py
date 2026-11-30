@@ -16,6 +16,7 @@ from grunt.log import log
 from grunt.notification import rules
 from grunt.notification.channels import Message
 from grunt.notification.delivery import deliver
+from grunt.utils.changes import field_changed
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.scopes import holders_for
@@ -34,6 +35,7 @@ class NotificationService:
         doc: dict[str, Any],
         user_email: str,
         extra: dict[str, Any] | None = None,
+        before: dict[str, Any] | None = None,
     ) -> int:
         """Evaluate all matching notification rules for a document event.
 
@@ -45,6 +47,9 @@ class NotificationService:
             user_email: Email of the user who triggered the event.
             extra: More template variables - for ``on_transition``: ``action``,
                 ``from_state``, ``to_state``, ``comment``.
+            before: ``value_change`` - the stored document the update changed;
+                a rule matches when its ``value_field`` changed (from / to its
+                values, if set). Templates see it as ``before``.
 
         Returns:
             Number of notifications created.
@@ -55,6 +60,16 @@ class NotificationService:
                 filters={"ref_doctype": doctype, "event": event, "is_enabled": True},
                 limit=100,
             )
+
+        if event == "value_change":
+            rules = [
+                rule
+                for rule in rules
+                if field_changed(
+                    before, doc, str(rule.value_field or ""), rule.from_value, rule.to_value
+                )
+            ]
+            extra = {**(extra or {}), "before": before}
 
         count = 0
         for rule in rules:

@@ -2485,6 +2485,11 @@ msgstr "Змінено правил: {n}"
 msgid "Changed the status"
 msgstr "Змінив статус"
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Changed to"
+msgstr "Стало"
+
 #: grunt/grunt/automation/builtin.py
 #: grunt/grunt/notification/records/notification/followed_document_changed/followed_document_changed.json
 msgid "Changed: %(fields)s"
@@ -2754,6 +2759,10 @@ msgstr "Оберіть тип документа"
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Choose the document type first"
 msgstr "Спершу оберіть тип документа"
+
+#: grunt/grunt/notification/doctypes/Notification/notification.py
+msgid "Choose the field to watch"
+msgstr "Оберіть поле, за яким стежити"
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Choose the first available DocType"
@@ -5238,6 +5247,7 @@ msgstr ""
 "Емодзі, які можна ставити під коментарями, через пробіл. Порожньо - реакції "
 "вимкнено"
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Empty - any"
 msgstr "Порожньо — будь-яке"
@@ -5827,6 +5837,7 @@ msgstr "Мало"
 #: grunt/grunt/site/doctypes/FormTourStep/FormTourStep.json
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/grunt/activity/doctypes/MilestoneTracker/MilestoneTracker.json
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field"
@@ -5848,6 +5859,7 @@ msgstr "Список полів"
 msgid "Field mapping (JSON)"
 msgstr "Маппінг полів (JSON)"
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field name, e.g. status"
 msgstr "Назва поля, напр. status"
@@ -6579,6 +6591,7 @@ msgstr "З комп'ютера"
 msgid "From today"
 msgstr "Від сьогодні"
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "From value"
 msgstr "Було"
@@ -15666,7 +15679,6 @@ msgid "To state"
 msgstr "У стан"
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
-#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "To value"
 msgstr "Значення"
 

@@ -129,17 +129,31 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
 
     # Skip the worker hop entirely unless a rule could actually match -
     # otherwise every document write queues a task and a log row.
-    if not await rule_index.has_rules(doctype, event):
-        return
+    if await rule_index.has_rules(doctype, event):
+        # After the commit: the worker reads the document this transaction saved.
+        enqueue(
+            evaluate_notification_rules_task,
+            event=event,
+            doctype=doctype,
+            doc=kwargs["doc"],
+            user_email=_user_email(kwargs),
+        )
 
-    # After the commit: the worker reads the document this transaction saved.
-    enqueue(
-        evaluate_notification_rules_task,
-        event=event,
-        doctype=doctype,
-        doc=kwargs["doc"],
-        user_email=_user_email(kwargs),
-    )
+    # An update: the rules watching a field compare it with the stored document.
+    before = kwargs.get("before")
+    if (
+        event == "after_update"
+        and before is not None
+        and await rule_index.has_rules(doctype, "value_change")
+    ):
+        enqueue(
+            evaluate_notification_rules_task,
+            event="value_change",
+            doctype=doctype,
+            doc=kwargs["doc"],
+            user_email=_user_email(kwargs),
+            before=dict(before),
+        )
 
 
 async def _evaluate_assignment_rules(**kwargs: Any) -> None:

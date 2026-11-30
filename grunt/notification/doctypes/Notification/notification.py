@@ -2,7 +2,7 @@
 
 import ast
 
-from grunt.document.base import Document
+from grunt.document.base import SYS_FIELDS, Document
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.metadata.registry import doctype_registry
@@ -37,6 +37,9 @@ class Notification(Document):
     event: str  # Event
     event_key: str | None = None  # Code event
     workflow_actions: str | None = None  # Workflow actions
+    value_field: str | None = None  # Field
+    from_value: str | None = None  # From value
+    to_value: str | None = None  # Changed to
     date_field: str | None = None  # Date field
     days: int | None = None  # Days
     minutes: int | None = None  # Minutes
@@ -75,6 +78,20 @@ class Notification(Document):
                 "VALIDATION_ERROR",
             )
 
+    async def _validate_value_field(self) -> None:
+        """A value-change rule watches one field of the document."""
+        field = (self.value_field or "").strip()
+        self.value_field = field
+        if not field:
+            throw(_("Choose the field to watch"), "VALIDATION_ERROR")
+        meta = await doctype_registry.get_meta(self.ref_doctype)
+        if meta is None or (meta.get_field(field) is None and field not in SYS_FIELDS):
+            throw(
+                _("“%(field)s” is not a field of %(doctype)s")
+                % {"field": field, "doctype": self.ref_doctype},
+                "VALIDATION_ERROR",
+            )
+
     async def _validate_minutes(self) -> None:
         """A minutes-before/after rule counts from a date-and-time field."""
         field = (self.date_field or "").strip()
@@ -107,6 +124,9 @@ class Notification(Document):
             return
         if not self.ref_doctype:
             throw(_("Choose the document type"), "VALIDATION_ERROR")
+        if self.event == "value_change":
+            await self._validate_value_field()
+            return
         if self.event in MINUTE_EVENTS:
             await self._validate_minutes()
             return

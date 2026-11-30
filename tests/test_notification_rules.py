@@ -226,6 +226,8 @@ async def test_transition_variables(ctx, tickets):
         ({"subject_template": "{{ doc.title"}, "end of template"),
         ({"condition": "doc.priority =="}, "doc.priority =="),
         ({"recipients": [{"kind": "Author", "condition": "and or"}]}, "and or"),
+        ({"event": "value_change"}, None),
+        ({"event": "value_change", "value_field": "nope"}, "nope"),
     ],
 )
 @pytest.mark.asyncio
@@ -237,6 +239,54 @@ async def test_form_validation(ctx, tickets, values, message):
     if message:  # the text is translated; the variable part is not
         detail = exc.value.detail if isinstance(exc.value, HTTPException) else exc.value
         assert message in str(detail)
+
+
+@pytest.mark.asyncio
+async def test_value_change_rule(ctx, tickets):
+    """``value_change``: the watched field changed - from / to the values, if set (#316)."""
+    session = ctx.db._session()
+    async with ctx.system_context(session, ctx.get_engine()):
+        await _rule(
+            ctx,
+            event="value_change",
+            value_field="priority",
+            to_value="High",
+            subject_template="{{ before.priority }} → {{ doc.priority }}",
+        )
+
+        async def sent(before, doc) -> int:
+            return await notification_service.evaluate_rules(
+                session, "value_change", "NotifTicket", doc, ACTOR, before=before
+            )
+
+        low, high = await _ticket(ctx, priority="Low"), await _ticket(ctx)
+        assert await sent(low, low) == 0  # unchanged
+        assert await sent(high, low) == 0  # changed, but not to High
+        assert await sent(None, high) == 0  # a new document
+        assert await sent(low, high) == 1
+        bell = await ctx.db.get_all("NotificationLog", filters={"user": OWNER}, fields=["subject"])
+
+    assert bell == [{"subject": "Low → High"}]
+
+
+@pytest.mark.asyncio
+async def test_update_queues_value_change_with_the_stored_document(ctx, monkeypatch):
+    from grunt import core_events
+
+    queued: list[dict] = []
+    monkeypatch.setattr(core_events, "enqueue", lambda _task, **kw: queued.append(kw))
+
+    async def has_rules(_doctype, event):
+        return event == "value_change"
+
+    monkeypatch.setattr(core_events.rule_index, "has_rules", has_rules)
+    before, doc = {"name": "T-1", "priority": "Low"}, {"name": "T-1", "priority": "High"}
+    for event in ("after_save", "after_update"):
+        await core_events._evaluate_notification_rules(
+            doctype="ToDo", event=event, doc=doc, before=before, session=ctx.db._session()
+        )
+
+    assert [(q["event"], q["before"]) for q in queued] == [("value_change", before)]
 
 
 migration = importlib.import_module("grunt.db.migrations.versions.0023_notification_rows")
