@@ -24,6 +24,43 @@ async def get_import_preview(data_import_id: str) -> dict[str, Any]:
 
 
 @whitelist()
+async def check_values(data_import_id: str, mapping: str | dict | None = None) -> dict[str, Any]:
+    """Cells the import can't convert (for the value mapping) and mapping warnings.
+
+    *mapping* - the column mapping being edited, as JSON (default: the saved one).
+    """
+    di_doc = cast("DataImport", await documents.get_doc_instance("DataImport", data_import_id))
+    parsed = json.loads(mapping) if isinstance(mapping, str) and mapping else mapping
+    return await di_doc.check_values(parsed if isinstance(parsed, dict) else None)
+
+
+@whitelist()
+async def refresh_google_sheet(data_import_id: str) -> dict[str, Any]:
+    """Download the import's Google Sheet again into a new file."""
+    await write_guard("DataImport", "write")
+    di_doc = cast("DataImport", await documents.get_doc_instance("DataImport", data_import_id))
+    await doctype_guard(di_doc.doctype_name, "import")
+    if not di_doc.google_sheets_url:
+        throw(_("No Google Sheets link"), "VALIDATION")
+    di_doc.file = None
+    await di_doc.save()
+    return {"file": di_doc.file}
+
+
+@whitelist()
+async def download_failed_rows(data_import_id: str) -> dict[str, Any]:
+    """The rows the import skipped as XLSX (base64): the file's columns + the error."""
+    di_doc = cast("DataImport", await documents.get_doc_instance("DataImport", data_import_id))
+    await doctype_guard(di_doc.doctype_name, "import")
+    file_bytes, filename = await di_doc.failed_rows_xlsx()
+    return {
+        "filename": filename,
+        "content": base64.b64encode(file_bytes).decode("utf-8"),
+        "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+
+
+@whitelist()
 async def get_import_status(data_import_id: str) -> dict[str, Any]:
     """Return the current status and progress of a DataImport record."""
     doc = await DataImport.find_doc(data_import_id)

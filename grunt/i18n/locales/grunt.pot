@@ -464,6 +464,12 @@ msgid ""
 " someone allowed to share it at that level can share it."
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"A sheet shared as “Anyone with the link”. The import reads the tab the link "
+"points to"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A special character"
 msgstr ""
@@ -1031,6 +1037,10 @@ msgstr ""
 msgid "All time"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "All values in the file are recognised"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Allow duplicating"
 msgstr ""
@@ -1520,6 +1530,10 @@ msgstr ""
 msgid "Attach a file"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Attach a file or give a Google Sheets link"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Attach/Attach.vue
 msgid "Attach a file…"
 msgstr ""
@@ -1598,6 +1612,7 @@ msgstr ""
 msgid "Authorization URL"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
@@ -1608,6 +1623,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 msgid "Auto Repeat"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Auto detects it from the file"
 msgstr ""
 
 #: grunt/grunt/notification/records/notification/auto_repeat_created_a_document/auto_repeat_created_a_document.json
@@ -2020,6 +2039,14 @@ msgstr ""
 msgid "CAPTCHA (Cloudflare Turnstile)"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "CSV delimiter"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "CSV or Excel file; a Google Sheets link fills it"
+msgstr ""
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Cache"
 msgstr ""
@@ -2326,6 +2353,10 @@ msgstr ""
 
 #: grunt/grunt/db/dialects/sqlite.py
 msgid "Checking the database copy"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Checking the values…"
 msgstr ""
 
 #: grunt/grunt/monitoring/templates/system_health.html
@@ -2725,8 +2756,16 @@ msgstr ""
 msgid "Columns field"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Columns that will not be imported: %(columns)s"
+msgstr ""
+
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "Columns, grouping, sorting"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Comma"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
@@ -3171,6 +3210,10 @@ msgstr ""
 msgid "Could not download the file: %(error)s"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Could not download the sheet: %(error)s"
+msgstr ""
+
 #: grunt/frontend/src/core/composables/useFormActions.ts
 msgid "Could not duplicate the document"
 msgstr ""
@@ -3192,6 +3235,7 @@ msgid "Could not load the fields of the chosen DocType"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Could not load the files"
 msgstr ""
 
@@ -4464,6 +4508,10 @@ msgstr ""
 msgid "Don't copy"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Don't send notifications"
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -4501,6 +4549,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 msgid "Download every file kept in this storage back to the server disk?"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "Download failed rows"
 msgstr ""
 
 #: grunt/grunt/storage/cloud/tasks.py
@@ -5285,6 +5337,10 @@ msgstr ""
 msgid "Failed runs in the last day"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Failed to check the values"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "Failed to load preview"
 msgstr ""
@@ -5524,6 +5580,10 @@ msgid ""
 "File contents are encrypted on the server (rclone crypt, XSalsa20-Poly1305) — the cloud keeps only ciphertext. Names stay readable.\n"
 "\n"
 "Keep the password somewhere outside this system (or use «rclone config»): without it no backup can be restored, and the password itself lives in the database you will be restoring."
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "File is empty"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/File.json
@@ -6177,6 +6237,10 @@ msgstr ""
 msgid "Google Drive of the IT department"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Google Sheets link"
+msgstr ""
+
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Google Workspace of the council"
 msgstr ""
@@ -6186,6 +6250,10 @@ msgid ""
 "Google rejected the sign-in. Use a 16-character «app password» (App "
 "Password), not the regular account password, and make sure 2-Step "
 "Verification is enabled."
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Google returned no table - share the sheet as “Anyone with the link”"
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
@@ -6718,6 +6786,7 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Import error"
 msgstr ""
@@ -6740,6 +6809,12 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Import type"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"Imported documents trigger no notification rules, webhooks or follower "
+"updates"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
@@ -6782,6 +6857,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "In list view"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "In the file"
 msgstr ""
 
 #: grunt/grunt/notification/channels.py
@@ -7695,6 +7774,7 @@ msgstr ""
 msgid "Load Balancing"
 msgstr ""
 
+#: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Load error"
 msgstr ""
@@ -7944,6 +8024,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "Map column “{header}”"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Map the columns first"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
@@ -8512,6 +8596,10 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Next row"
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 msgid "Next run"
@@ -8534,6 +8622,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 msgid "No"
+msgstr ""
+
+#: grunt/grunt/api/v1/data_import.py
+msgid "No Google Sheets link"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
@@ -8616,6 +8708,10 @@ msgstr ""
 msgid "No code returned"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "No column is mapped to the update key “%(field)s”"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No comments yet"
 msgstr ""
@@ -8686,6 +8782,7 @@ msgid "No filename provided"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "No files yet"
 msgstr ""
 
@@ -8876,6 +8973,10 @@ msgstr ""
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid "North America"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Not a Google Sheets link: %(url)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
@@ -10063,6 +10164,10 @@ msgstr ""
 msgid "Ping → pong"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Pipe"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/WorkspaceSection/WorkspaceSection.json
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 msgid "Place after"
@@ -10659,6 +10764,10 @@ msgstr ""
 msgid "Refresh (Ctrl+Enter)"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "Refresh from Google Sheets"
+msgstr ""
+
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 msgid "Refresh token"
 msgstr ""
@@ -11026,6 +11135,10 @@ msgstr ""
 msgid "Required fields not mapped:"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Required fields not mapped: %(fields)s"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "Required when the condition holds (JS, checked in the form)"
 msgstr ""
@@ -11175,6 +11288,7 @@ msgstr ""
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
 msgstr ""
 
@@ -11981,6 +12095,10 @@ msgstr ""
 msgid "Selected: {n}"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Semicolon"
+msgstr ""
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send"
@@ -12240,6 +12358,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Settings field that has to be filled in"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Several columns go to “%(field)s”: %(columns)s - the last one wins"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
@@ -12966,6 +13088,10 @@ msgstr ""
 msgid "Storages"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Store as"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Store images as"
 msgstr ""
@@ -13128,6 +13254,7 @@ msgstr ""
 msgid "TB"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
 msgid "Tab"
 msgstr ""
@@ -13957,6 +14084,10 @@ msgstr ""
 
 #: grunt/grunt/api/v1/view_settings.py
 msgid "The settings are too large"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "The sheet is downloaded again"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -15127,9 +15258,18 @@ msgstr ""
 msgid "Value label"
 msgstr ""
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Value mapping"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 msgid ""
 "Value substitution — {field_name} from the context passed by the caller"
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"Values from the file the import doesn't recognise, and what to store instead"
 msgstr ""
 
 #: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
@@ -15450,6 +15590,10 @@ msgstr ""
 msgid ""
 "When the worker last took a task from the queue. Empty — it has not taken "
 "any yet."
+msgstr ""
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Where an interrupted import resumes"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
@@ -16808,6 +16952,7 @@ msgstr ""
 msgid "{error} - details are in the server log."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
 msgstr ""
@@ -16835,6 +16980,7 @@ msgstr ""
 #: grunt/frontend/src/plugins/i18n.ts
 #: grunt/frontend/src/plugins/__tests__/i18n.spec.ts
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
@@ -17077,6 +17223,22 @@ msgstr ""
 
 #: grunt/grunt/naming/service.py
 msgid "“%(value)s” is not a date the name can be built from"
+msgstr ""
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” is not a valid value for “%(field)s”"
+msgstr ""
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” is not one of the options of “%(field)s”"
+msgstr ""
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” matches several records of “%(doctype)s” - use the ID"
+msgstr ""
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” not found in “%(doctype)s”"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/UserViewSettings/UserViewSettings.json

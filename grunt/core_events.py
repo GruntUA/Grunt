@@ -11,6 +11,7 @@ from typing import Any
 from grunt.assignment import assignment_service
 from grunt.document.links import link_service
 from grunt.events import EventSubscriber, register_subscriber
+from grunt.local import notifications_muted
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.notification import rule_index
@@ -114,7 +115,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
     # ``NotificationLog`` is the fan-out sink itself - evaluating rules on its own
     # writes would recursively enqueue more work. Append-only system logs
     # (``DocType.is_log``) never warrant notification rules either.
-    if doctype == "NotificationLog":
+    if doctype == "NotificationLog" or notifications_muted():
         return
 
     try:

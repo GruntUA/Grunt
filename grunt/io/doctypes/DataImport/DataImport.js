@@ -14,16 +14,33 @@ export function on_change(frm, fieldname) {
 // ── Buttons ──────────────────────────────────────────────────────────────────
 
 const _isDone = (f) => ['Success', 'Partial Success', 'Failed'].includes(f.doc.status)
+const _isRunning = (f) => f.doc.status === 'In Progress'
 const _isPending = (f) => !f.doc.status || f.doc.status === 'Pending'
 
 function _addButtons(frm) {
   frm.actions.add({
     id: 'run_import',
-    label: 'Run import',
+    label: __('Run import'),
     icon: 'play',
     variant: 'default',
     visible: (f) => !f.is_new && (_isPending(f) || _isDone(f)),
     action: (f) => _runImport(f),
+  })
+  frm.actions.add({
+    id: 'refresh_google_sheet',
+    label: __('Refresh from Google Sheets'),
+    icon: 'refresh-cw',
+    variant: 'secondary',
+    visible: (f) => !f.is_new && !!f.doc.google_sheets_url && !_isRunning(f),
+    action: (f) => _refreshSheet(f),
+  })
+  frm.actions.add({
+    id: 'download_failed_rows',
+    label: __('Download failed rows'),
+    icon: 'download',
+    variant: 'secondary',
+    visible: (f) => !f.is_new && _isDone(f) && (f.doc.error_count || 0) > 0,
+    action: (f) => _downloadFailedRows(f),
   })
   frm.actions.add({
     id: 'reset_import',
@@ -100,6 +117,36 @@ async function _runImport(frm) {
   }
 }
 
+// ── Google Sheets ─────────────────────────────────────────────────────────────
+
+async function _refreshSheet(frm) {
+  if (frm.is_dirty) await frm.save()
+  try {
+    await grunt.call('grunt.api.v1.data_import.refresh_google_sheet', { data_import_id: frm.doc.name })
+    await frm.reload()
+    grunt.show_alert(__('The sheet is downloaded again'), 'success')
+  } catch (err) {
+    grunt.show_alert(err.message, 'error')
+  }
+}
+
+// ── Failed rows ───────────────────────────────────────────────────────────────
+
+async function _downloadFailedRows(frm) {
+  try {
+    const res = await grunt.call('grunt.api.v1.data_import.download_failed_rows', { data_import_id: frm.doc.name })
+    const bytes = Uint8Array.from(atob(res.content), (c) => c.charCodeAt(0))
+    const url = URL.createObjectURL(new Blob([bytes], { type: res.mime_type }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = res.filename
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    grunt.show_alert(err.message, 'error')
+  }
+}
+
 // ── Reset ─────────────────────────────────────────────────────────────────────
 
 async function _reset(frm) {
@@ -108,6 +155,7 @@ async function _reset(frm) {
   await frm.set_value('processed_rows', 0)
   await frm.set_value('error_count', 0)
   await frm.set_value('error_log', null)
+  await frm.set_value('next_row', 0)
   await frm.save()
   document.getElementById('grunt-di-result')?.remove()
 }
