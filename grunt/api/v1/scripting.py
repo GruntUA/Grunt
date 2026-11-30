@@ -4,11 +4,16 @@ from typing import Any
 
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
-from grunt.errors import throw
+from grunt.config import settings
+from grunt.errors import throw, too_many_requests
 from grunt.i18n import _
 from grunt.local import require_session
+from grunt.middleware.rate_limit import FixedWindowCounter
 from grunt.scripting.client_script import get_client_scripts as _get
 from grunt.scripting.server_script import server_script_runner
+
+# The scripts' own limits (``ServerScript.rate_limit``), per method and user.
+_script_limits = FixedWindowCounter(60)
 
 
 @whitelist()
@@ -26,6 +31,14 @@ async def run_server_script(method: str, params: dict[str, Any] | None = None) -
         throw(_("API method “%(method)s” not found") % {"method": method}, "NOT_FOUND")
 
     user = acting_user()
+    limit = int(script.get("rate_limit") or 0)
+    if limit > 0 and getattr(settings, "rate_limit_enabled", True):
+        allowed, _left, reset_in = await _script_limits.check(
+            f"script:{method}:{user.email}", limit
+        )
+        if not allowed:
+            raise too_many_requests(headers={"Retry-After": str(reset_in)})
+
     result = await server_script_runner.execute(
         script["script"],
         session=session,

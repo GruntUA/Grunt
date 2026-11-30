@@ -39,7 +39,7 @@
 | 22 | Print Format Builder + параметри сторінки | ✔️ крок 1 (#246); конструктор ⏸ |
 | 23 | Raw printing (ZPL / ESC-POS) для етикеток | ⏸ (немає термопринтера) |
 | 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ❓ |
-| 25 | ServerScript: rate limit для API, тип Permission Query | ❓ |
+| 25 | ServerScript: rate limit для API, тип Permission Query | ✔️ rate limit (`feat/server-script-rate-limit`); Permission Query ❌ |
 | 26 | DataImport: мапінг значень, журнал пропущених рядків, роздільник, Google Sheets | ❓ |
 | 27 | Automation Flow (візуальні ланцюжки «тригер → дії») | ❓ |
 | 28 | Contact + Address з прив’язкою до кількох документів | ❓ |
@@ -308,8 +308,8 @@
 ### 25. ServerScript
 **Статус:** ❓
 - **Frappe:** `enable_rate_limit` для API-скриптів; тип Permission Query (умова доступу до списку).
-- **Ґрунт зараз:** типи DocType Event / API / Scheduler Event.
-- **Рішення:** —
+- **Ґрунт зараз:** типи DocType Event / API / Scheduler Event; middleware з рівнями (користувач/анонім) і `rate_limits` шляхів у hooks.py — статично, для скриптів із БД не годиться; рядкові умови доступу — `DocPermission.match` (RowCondition).
+- **Рішення (30.11):** `ServerScript.rate_limit` — «Запитів за хвилину» для API-скрипта, на користувача, понад ліміти сайту (0 — без власного); лічильник `FixedWindowCounter` винесено з middleware (Redis або пам'ять), перевірка в `run_server_script`, 429 з `Retry-After`; `rate_limit_enabled=False` вимикає й його. Permission Query ❌ — сирий SQL зі скрипта діяв би лише на список (не на документ, експорт, запис), ламаючи інваріант «одна перевірка скрізь», і відкривав би SQL-ін'єкції; цю роль виконує `match` правила ролі, бракуватиме виразності — розширювати граматику RowCondition. `allow_guest` у ServerScript прибрано (рішення власника): ні на що не впливав — `run_server_script` вимагає входу. Файлові API-скрипти — заголовок `# Rate Limit: N`.
 
 ### 26. DataImport
 **Статус:** ❓

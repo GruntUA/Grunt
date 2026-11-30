@@ -1039,10 +1039,6 @@ msgstr ""
 msgid "Allow guest to view"
 msgstr ""
 
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Allow guests"
-msgstr ""
-
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Allow self sign-up"
 msgstr ""
@@ -3192,6 +3188,7 @@ msgid "Could not load the fields of the chosen DocType"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Could not load the files"
 msgstr ""
 
@@ -7695,6 +7692,7 @@ msgstr ""
 msgid "Load Balancing"
 msgstr ""
 
+#: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Load error"
 msgstr ""
@@ -8686,6 +8684,7 @@ msgid "No filename provided"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "No files yet"
 msgstr ""
 
@@ -9959,6 +9958,10 @@ msgid ""
 "commission. A group gives no permissions."
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Per user, on top of the site's limits. 0 - no limit of its own"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Performance Stat"
 msgstr ""
@@ -11002,6 +11005,10 @@ msgstr ""
 msgid "Request sent"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Requests per minute"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid ""
 "Requests with this key may only read: any other method gets 403, and no "
@@ -11175,6 +11182,7 @@ msgstr ""
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
 msgstr ""
 
@@ -16835,6 +16843,7 @@ msgstr ""
 #: grunt/frontend/src/plugins/i18n.ts
 #: grunt/frontend/src/plugins/__tests__/i18n.spec.ts
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
