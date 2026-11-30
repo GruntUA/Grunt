@@ -360,6 +360,8 @@ interface GruntMethods {
   "grunt.auth.user_api.whoami": { args: {}; result: Record<string, any> }
   /** Simple ping-pong whitelisted method. */
   "grunt.auth.user_utils.ping": { args: { message?: string }; result: any }
+  /** The step types usable on *doctype* (none - a scheduled automation) with their parameters, and the document actions a "Run a document action" step may run on it. Roles: System Manager. */
+  "grunt.automation.api.step_types": { args: { doctype?: string | null }; result: Record<string, any> }
   /** Queue a backup of the chosen parts (the worker makes it; it shows up in the list). Permission: grunt.manage_backups. */
   "grunt.backups.api.backup_now": { args: { with_database?: boolean; with_files?: boolean; with_config?: boolean }; result: GruntApi.grunt.Queued }
   /** A backup file, for a valid unexpired signature (see :func:`download_url`). Allowed for guests. */

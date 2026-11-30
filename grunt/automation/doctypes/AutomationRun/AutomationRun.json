@@ -1,0 +1,128 @@
+{
+  "name": "AutomationRun",
+  "label": "Automation Run",
+  "module": "automation",
+  "description": "One run of an automation: what started it, as whom, and each step's result. Old entries are deleted automatically.",
+  "is_log": true,
+  "retention_days": 30,
+  "track_changes": false,
+  "track_activity": false,
+  "track_deletions": false,
+  "table_name": "grunt_automation_run",
+  "title_field": "automation",
+  "indexes": [
+    ["automation", "created_at"],
+    ["ref_doctype", "doc_name"]
+  ],
+  "status_field": "status",
+  "status_indicators": [
+    {
+      "value": "Running",
+      "color": "primary",
+      "label": "Running"
+    },
+    {
+      "value": "Success",
+      "color": "success",
+      "label": "Success"
+    },
+    {
+      "value": "Partially failed",
+      "color": "warning",
+      "label": "Partially failed"
+    },
+    {
+      "value": "Failed",
+      "color": "danger",
+      "label": "Failed"
+    },
+    {
+      "value": "Skipped",
+      "color": "secondary",
+      "label": "Skipped"
+    }
+  ],
+  "fields": [
+    {
+      "fieldname": "automation",
+      "label": "Automation",
+      "fieldtype": "Link",
+      "options": "Automation",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Running\nSuccess\nPartially failed\nFailed\nSkipped",
+      "translatable": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "trigger",
+      "label": "Trigger",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "col_main",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "ref_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "in_filter": true
+    },
+    {
+      "fieldname": "doc_name",
+      "label": "Document",
+      "fieldtype": "DynamicLink",
+      "options": "ref_doctype",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "run_as",
+      "label": "Run as",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "depth",
+      "label": "Depth",
+      "fieldtype": "Int",
+      "description": "1 - started by a user or a schedule; more - by another automation's step"
+    },
+    {
+      "fieldname": "duration_ms",
+      "label": "Time (ms)",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "sec_steps",
+      "label": "Steps",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "steps",
+      "label": "Steps",
+      "fieldtype": "Table",
+      "options": "AutomationRunStep"
+    },
+    {
+      "fieldname": "error",
+      "label": "Error",
+      "fieldtype": "LongText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "actions": ["read", "delete", "export", "report"]
+    }
+  ]
+}

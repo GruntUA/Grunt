@@ -17,11 +17,11 @@
       "fieldname": "event",
       "label": "Event",
       "fieldtype": "Select",
-      "options": "after_insert\nafter_update\nafter_delete\non_submit\non_cancel\nnotification",
+      "options": "after_insert\nafter_update\nafter_delete\non_submit\non_cancel\nnotification\nautomation",
       "required": true,
       "in_list_view": true,
       "in_filter": true,
-      "description": "notification - only from notification rules (their Webhook channel)"
+      "description": "notification - only from notification rules (their Webhook channel); automation - only from an automation's step"
     },
     {
       "fieldname": "url",

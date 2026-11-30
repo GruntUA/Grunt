@@ -10,7 +10,7 @@
       "fieldname": "script_type",
       "label": "Type",
       "fieldtype": "Select",
-      "options": "DocType Event\nAPI\nScheduler Event",
+      "options": "DocType Event\nAPI\nScheduler Event\nAutomation",
       "translatable": true,
       "required": true,
       "in_list_view": true,

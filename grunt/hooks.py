@@ -27,6 +27,7 @@ Usage in app hooks.py:
     }
 """
 
+import functools
 import importlib
 import inspect
 from collections import defaultdict
@@ -108,7 +109,28 @@ async def dispatch(**kwargs: Any) -> None:
             await _call_hook(hook["handler"], f"{doctype}:{event}", **kwargs)
 
 
+@functools.cache
+def _accepted(fn: Callable) -> frozenset[str] | None:
+    """The keyword arguments *fn* takes - ``None`` when it takes any (``**kwargs``)."""
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except TypeError, ValueError:
+        return None
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
+        return None
+    return frozenset(
+        p.name
+        for p in params
+        if p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+    )
+
+
 async def _call_hook(fn: Callable, event_name: str, **kwargs: Any) -> None:
+    # A handler without **kwargs gets only what it names - an event gaining an
+    # argument (``before`` on after_update) doesn't break it.
+    accepted = _accepted(fn)
+    if accepted is not None:
+        kwargs = {k: v for k, v in kwargs.items() if k in accepted}
     try:
         if inspect.iscoroutinefunction(fn):
             await fn(**kwargs)

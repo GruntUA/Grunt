@@ -1,0 +1,11 @@
+{
+    "type": "AutomationParams",
+    "label": "Параметри кроку автоматизації",
+    "icon": "workflow",
+    "category": "Спеціальні",
+    "propertySections": [
+        "core",
+        "display"
+    ],
+    "storage_class": "json"
+}

@@ -329,6 +329,14 @@
       "show_count": true
     },
     {
+      "section": "Завдання та автоматизація",
+      "type": "DocType",
+      "label": "Автоматизації",
+      "link_to": "Automation",
+      "icon": "workflow",
+      "show_count": true
+    },
+    {
       "section": "Дані та файли",
       "type": "DocType",
       "label": "Файли",
@@ -566,6 +574,14 @@
       "label": "Лог вихідних вебхуків",
       "link_to": "WebhookLog",
       "icon": "zap",
+      "show_count": true
+    },
+    {
+      "section": "Журнали",
+      "type": "DocType",
+      "label": "Журнал автоматизацій",
+      "link_to": "AutomationRun",
+      "icon": "list-checks",
       "show_count": true
     }
   ]

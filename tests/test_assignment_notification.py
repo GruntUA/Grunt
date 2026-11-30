@@ -104,8 +104,8 @@ async def test_auto_assignment_is_idempotent(ctx):
 
     doc = {"name": "inv-42"}
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
-        await assignment_service._create_todo("Invoice", doc, ASSIGNEE)
-        await assignment_service._create_todo("Invoice", doc, ASSIGNEE)
+        await assignment_service.create_todo("Invoice", doc, ASSIGNEE)
+        await assignment_service.create_todo("Invoice", doc, ASSIGNEE)
 
         count = await ctx.db.count(
             "ToDo",

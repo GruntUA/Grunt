@@ -24,10 +24,11 @@
       "fieldname": "event",
       "label": "Event",
       "fieldtype": "Select",
-      "options": "after_insert\nafter_save\non_transition\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode",
+      "options": "after_insert\nafter_save\non_transition\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode\nautomation",
       "required": true,
       "in_list_view": true,
-      "in_filter": true
+      "in_filter": true,
+      "description": "automation - sent only by an automation's step"
     },
     {
       "fieldname": "event_key",

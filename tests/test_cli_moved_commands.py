@@ -77,6 +77,18 @@ def test_scaffold_py_only_regenerates_the_controller(bench):
     assert "title: str" in py.read_text()
 
 
+def test_scaffold_into_a_module_of_the_app_package(bench):
+    (bench / "apps" / "shop" / "shop" / "billing").mkdir()
+
+    result = CliRunner().invoke(
+        doctype_cli.doctype_scaffold, ["Invoice", "--app", "shop", "--module", "billing"]
+    )
+
+    assert result.exit_code == 0, result.output
+    dt_dir = bench / "apps" / "shop" / "shop" / "billing" / "doctypes" / "Invoice"
+    assert json.loads((dt_dir / "Invoice.json").read_text())["module"] == "billing"
+
+
 def test_scaffold_unknown_module(bench):
     result = CliRunner().invoke(
         doctype_cli.doctype_scaffold, ["Order", "--app", "shop", "--module", "nope"]

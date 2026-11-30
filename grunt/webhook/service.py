@@ -60,43 +60,60 @@ class WebhookService:
             return
 
         for wh in webhooks:
-            # Evaluate optional condition
-            if wh.condition:
-                try:
-                    from simpleeval import simple_eval
+            await self.queue_one(session, wh, event, doctype, doc)
 
-                    if not simple_eval(wh.condition, names={"doc": doc}):
-                        continue
-                except Exception:
-                    log.warning(
-                        "webhook.condition_eval_error",
-                        webhook=str(wh.get("name") or ""),
-                        condition=wh.condition,
-                    )
-                    continue
-
+    async def queue_one(
+        self,
+        session: AsyncSession,
+        wh: OutgoingWebhook,
+        event: str,
+        doctype: str,
+        doc: dict[str, Any],
+    ) -> bool:
+        """Queue one request of webhook *wh* about *doc* (an outbox message,
+        delivered after the commit). False - its condition said no, or the
+        template gave nothing to send (the WebhookLog shows why)."""
+        if wh.condition:
             try:
-                request = await build(wh, event, doctype, doc)
-            except WebhookTemplateError as exc:
-                # Nothing to send - the log shows why.
-                await _write_log(
-                    session,
-                    {"webhook": str(wh.name or ""), "event": event, "url": str(wh.url or "")},
-                    error=str(exc),
+                from simpleeval import simple_eval
+
+                if not simple_eval(wh.condition, names={"doc": doc}):
+                    return False
+            except Exception:
+                log.warning(
+                    "webhook.condition_eval_error",
+                    webhook=str(wh.name or ""),
+                    condition=wh.condition,
                 )
-                continue
-            await outbox.put(
-                deliver_webhook,
+                return False
+
+        try:
+            request = await build(wh, event, doctype, doc)
+        except WebhookTemplateError as exc:
+            # Nothing to send - the log shows why.
+            await _write_log(
+                session,
                 {
                     "webhook": str(wh.name or ""),
                     "event": event,
-                    "body": request.body,
-                    "url": request.url,
-                    "method": request.method,
-                    "content_type": request.content_type,
+                    "url": str(wh.url or ""),
                 },
-                session=session,
+                error=str(exc),
             )
+            return False
+        await outbox.put(
+            deliver_webhook,
+            {
+                "webhook": str(wh.name or ""),
+                "event": event,
+                "body": request.body,
+                "url": request.url,
+                "method": request.method,
+                "content_type": request.content_type,
+            },
+            session=session,
+        )
+        return True
 
     async def test_delivery(
         self,

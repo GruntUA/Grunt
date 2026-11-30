@@ -1,0 +1,50 @@
+{
+  "name": "AutomationRunStep",
+  "label": "Automation Run Step",
+  "module": "automation",
+  "is_child": true,
+  "table_name": "grunt_automation_run_step",
+  "fields": [
+    {
+      "fieldname": "step_type",
+      "label": "Step",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "label",
+      "label": "Note",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Success\nFailed\nSkipped",
+      "translatable": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "duration_ms",
+      "label": "Time (ms)",
+      "fieldtype": "Int",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "message",
+      "label": "Result",
+      "fieldtype": "LongText",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "output",
+      "label": "Output",
+      "fieldtype": "JSON"
+    },
+    {
+      "fieldname": "traceback",
+      "label": "Traceback",
+      "fieldtype": "Code"
+    }
+  ]
+}
