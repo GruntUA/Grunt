@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.27.0 - 2026-11-30
+
+### Features
+
+- **automation:** trigger -> condition -> chain of steps (FRAPPE_GAP #27)
+- enhance CSV importer to support dynamic delimiter detection and encoding handling
+- **scripting:** per-user rate limit for API server scripts
+- **webhook:** method, URL template and body template for outgoing webhooks
+- **test:** run apps' frontend specs on the framework's vitest
+- **app-create:** implement CLI commands to add app parts (frontend, API, file sources) and enhance DocType scaffolding with field definitions
+- **app-create:** enhance app creation with CLI flags for title, description, author, email, icon, dependencies, and required Grunt version
+- **file-sources:** implement file source integration for apps, including scanner support
+
+### Fixes
+
+- review of #378
+- **list:** compute only the requested virtual fields, with their inputs
+- **calendar:** drag only events the user may reschedule (#326)
+- **notification:** implement the value_change event (#316)
+- **scripting:** save_doc/delete_doc go through the document pipeline (#315)
+- **codemod:** enhance import cycle detection to include top-level packages
+- **backup:** copy SQLite in one step so concurrent writes don't restart it
+- **codemod:** no import cycle between files of one run
+- **data-import:** escape formulas in the failed rows XLSX
+- **webhook:** ensure template runtime errors do not roll back document writes
+- **workspaces:** implement drop_app_menus to remove menus for apps switching to extends
+- **boilerplate:** update pyproject.toml structure for versioning and fallback options
+- **frontend:** scan apps' desk files for Tailwind classes
+- **FRAPPE_GAP_PLAN:** update status for raw printing and clarify conditions for label printer integration
+
+### Dependencies
+
+- update dependencies
+
+### Other
+
+- update documentation for clarity and consistency
+- move the ideas backlog to GitHub issues
+- **codemod:** add test for import cycle detection across packages
+- **cli:** enhance exit code handling and add tests for signal deaths and missing vitest
+
 ## v0.26.0 - 2026-11-29
 
 ### Features
