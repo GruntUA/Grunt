@@ -330,3 +330,29 @@ async def test_script_saving_its_own_document_stops_at_the_depth_limit(ctx):
     await ctx.save_doc("ToDo", todo.name, {"priority": "High"})
     description = await ctx.db.get_value("ToDo", todo.name, "description")
     assert description == "x" + "+" * MAX_SCRIPT_DEPTH
+
+
+@pytest.mark.asyncio
+async def test_scheduled_script_writes_as_the_system(ctx, monkeypatch):
+    """A "Scheduler Event" script has no user of its own: its writes go
+    through the pipeline as the system."""
+    from contextlib import asynccontextmanager
+
+    from grunt.db import session as db_session
+    from grunt.local import _user_ctx
+    from grunt.tasks.scheduler import run_scheduled_script
+
+    @asynccontextmanager
+    async def same_session():
+        yield ctx.db._session()
+
+    monkeypatch.setattr(db_session, "async_session_factory", same_session)
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    token = _user_ctx.set(None)  # the scheduler has no user
+    try:
+        await run_scheduled_script(
+            "close", f'grunt.save_doc("ToDo", "{todo.name}", {{"status": "Closed"}})'
+        )
+    finally:
+        _user_ctx.reset(token)
+    assert await ctx.db.get_value("ToDo", todo.name, "status") == "Closed"

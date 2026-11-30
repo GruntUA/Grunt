@@ -398,5 +398,7 @@ async def test_list_of_chosen_columns_computes_the_virtual_field(ctx, monkeypatc
 
     [row] = [r for r in listed if r["name"] == past["name"]]
     assert row["is_overdue"] is True
+    # The formula's inputs were fetched for it, not shown.
+    assert "due_date" not in row and "status" not in row
     assert all("is_overdue" not in r for r in bare)
     assert warnings == []

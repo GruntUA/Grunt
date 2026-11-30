@@ -165,20 +165,15 @@ async def list_documents(
         sort = Sort.parse(sort_by, sort_order, known=dt.columns)
     except ValueError as e:
         raise unprocessable(str(e)) from None
+    # name/modified_at always - list views and the cursor rely on them.
+    shown = ["name", "modified_at", *(fields or [])]
+    formula_inputs = read_formula_inputs(dt.doc, fields) - set(shown) if fields else set()
     query = Query(
         doctype_name,
         where=await list_where(session, dt, filters),
-        # name/modified_at always - list views and the cursor rely on them.
-        # Plus what the read formulas of the virtual fields asked for read.
-        fields=(
-            tuple(
-                dict.fromkeys(
-                    ["name", "modified_at", *fields, *read_formula_inputs(dt.doc, fields)]
-                )
-            )
-            if fields
-            else None
-        ),
+        # Plus what the read formulas of the virtual fields asked for read
+        # (dropped again once they are computed).
+        fields=tuple(dict.fromkeys([*shown, *formula_inputs])) if fields else None,
         sort=sort,
         limit=per_page,
         offset=(page - 1) * per_page,
@@ -202,6 +197,9 @@ async def list_documents(
         )
 
     await _finalize_rows(session, dt, doctype_name, rows, fields)
+    for row in rows if formula_inputs else ():
+        for name in formula_inputs:
+            row.pop(name, None)
     next_cursor = _build_next_cursor(rows, per_page, sort_by)
 
     return DocumentList(

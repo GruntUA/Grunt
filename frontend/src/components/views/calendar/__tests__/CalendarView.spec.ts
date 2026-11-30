@@ -173,6 +173,13 @@ describe('CalendarView drag and drop', () => {
     expect(list.mock.calls[0][1].fields.split(',')).toContain('status')
   })
 
+  it('reads the bracket form too', async () => {
+    const conditional = [{ ...fields[0], read_only_depends_on: `eval: doc["status"] == 'Approved'` }, fields[1]]
+    expect(await draggable(dt({ fields: conditional, permissions: write } as never)))
+      .toEqual({ Іваненко: 'true', Петренко: 'false' })
+    expect(list.mock.calls[0][1].fields.split(',')).toContain('status')
+  })
+
   it('source events by their own DocType; birthdays never', async () => {
     getMeta.mockResolvedValue({ name: 'Task', fields: [{ fieldname: 'due', fieldtype: 'Date' }], permissions: write })
     list.mockImplementation((doctype: string) => Promise.resolve({

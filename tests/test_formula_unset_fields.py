@@ -40,3 +40,43 @@ async def test_left_out_field_reads_as_none(monkeypatch):
 async def test_given_field_is_used():
     row = await compute_formulas(DT, {"status": "Open", "due_date": "2026-01-01"})
     assert row["is_overdue"]
+
+
+def test_read_formula_inputs():
+    """What a row of chosen columns must also fetch: stored fields and MultiLink
+    ones the formula reads - not names that are no field (``today``, ``len``)."""
+    from grunt.document.formula import read_formula_inputs
+
+    dt: Any = DocType.model_validate(
+        {
+            "name": "FormulaInputs",
+            "label": "Formula inputs",
+            "module": "Core",
+            "fields": [
+                {"fieldname": "due_date", "label": "Due", "fieldtype": "Date"},
+                {
+                    "fieldname": "members",
+                    "label": "Members",
+                    "fieldtype": "MultiLink",
+                    "options": "User",
+                },
+                {
+                    "fieldname": "late",
+                    "label": "Late",
+                    "fieldtype": "Check",
+                    "is_virtual": True,
+                    "read_formula": "bool(due_date) and str(due_date) < str(today)",
+                },
+                {
+                    "fieldname": "size",
+                    "label": "Size",
+                    "fieldtype": "Int",
+                    "is_virtual": True,
+                    "read_formula": "len(members or []) + (1 if owner else 0)",
+                },
+            ],
+        }
+    )
+    assert read_formula_inputs(dt, ["late"]) == {"due_date"}
+    assert read_formula_inputs(dt, ["size"]) == {"members", "owner"}
+    assert read_formula_inputs(dt, ["due_date"]) == set()

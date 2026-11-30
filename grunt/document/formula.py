@@ -142,6 +142,8 @@ def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
     what a row of chosen columns must also hold to compute them."""
     meta = Meta(dt)
     stored = {f.fieldname for f in meta.get_data_fields() if f.is_physical}
+    # No column, but the store attaches it when it is among the fields.
+    stored |= {f.fieldname for f in meta.get_multilink_fields()}
     stored |= {"name", *AUDIT_COLUMNS}
     inputs: set[str] = set()
     for field in meta.get_formula_fields("read_formula"):

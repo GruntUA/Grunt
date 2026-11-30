@@ -118,6 +118,7 @@ function conditionFields(rule: string[] | null) {
   for (const condition of rule ?? []) {
     if (/^[A-Za-z_]\w*$/.test(condition)) names.add(condition)
     for (const m of condition.matchAll(/\bdoc\.([A-Za-z_]\w*)/g)) names.add(m[1])
+    for (const m of condition.matchAll(/\bdoc\[\s*["']([A-Za-z_]\w*)["']\s*\]/g)) names.add(m[1])
   }
   return names
 }
