@@ -138,11 +138,42 @@ async def evaluate_read_formulas(
 
 
 def _names_read(formula: str | None) -> set[str]:
+    """The names *formula* reads from outside - its fields, not the names a
+    comprehension or lambda binds for itself."""
     try:
         tree = ast.parse(formula or "", mode="eval")
     except SyntaxError:
         return set()  # reported when it is evaluated
-    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    return _free_names(tree)
+
+
+def _free_names(node: ast.AST) -> set[str]:
+    if isinstance(node, ast.Name):
+        return {node.id} if isinstance(node.ctx, ast.Load) else set()
+    if isinstance(node, ast.Lambda):
+        params = {a.arg for a in ast.walk(node.args) if isinstance(a, ast.arg)}
+        defaults = [*node.args.defaults, *(d for d in node.args.kw_defaults if d)]
+        return _union(defaults) | (_free_names(node.body) - params)
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+        # The first iterable is read outside; the rest sees the loop targets.
+        first, *more = node.generators
+        bound = {
+            n.id for g in node.generators for n in ast.walk(g.target) if isinstance(n, ast.Name)
+        }
+        inner: list[ast.AST] = [
+            *(g.iter for g in more),
+            *(i for g in node.generators for i in g.ifs),
+        ]
+        inner += [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]
+        return _free_names(first.iter) | (_union(inner) - bound)
+    return _union(ast.iter_child_nodes(node))
+
+
+def _union(nodes: Any) -> set[str]:
+    names: set[str] = set()
+    for child in nodes:
+        names |= _free_names(child)
+    return names
 
 
 def read_formula_closure(dt: DocType, names: Collection[str]) -> set[str]:
@@ -179,25 +210,38 @@ def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
 def _dependencies_first(fields: list[Any], attr: str) -> list[Any]:
     """*fields* in field order, but a formula that reads another of them after it.
 
-    A cycle keeps the field order (one of its formulas then fails, as before)."""
+    Formulas that read each other (a cycle) keep the field order among them."""
     by_name = {f.fieldname: f for f in fields}
+    reads = {
+        f.fieldname: [d for d in by_name if d != f.fieldname and d in _names_read(getattr(f, attr))]
+        for f in fields
+    }
+
+    def reachable(start: str) -> set[str]:
+        seen: set[str] = set()
+        pending = [start]
+        while pending:
+            for dep in reads[pending.pop()]:
+                if dep not in seen:
+                    seen.add(dep)
+                    pending.append(dep)
+        return seen
+
+    # Only what does not read the field back: no cycles left to follow.
+    deps = {name: [d for d in reads[name] if name not in reachable(d)] for name in reads}
     ordered: list[Any] = []
     done: set[str] = set()
-    visiting: set[str] = set()
 
-    def visit(field: Any) -> None:
-        name = field.fieldname
-        if name in done or name in visiting:
+    def visit(name: str) -> None:
+        if name in done:
             return
-        visiting.add(name)
-        for dep in sorted(_names_read(getattr(field, attr)) & by_name.keys() - {name}):
-            visit(by_name[dep])
-        visiting.discard(name)
         done.add(name)
-        ordered.append(field)
+        for dep in deps[name]:
+            visit(dep)
+        ordered.append(by_name[name])
 
     for field in fields:
-        visit(field)
+        visit(field.fieldname)
     return ordered
 
 
