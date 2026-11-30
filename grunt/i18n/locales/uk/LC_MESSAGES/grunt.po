@@ -523,6 +523,14 @@ msgstr ""
 "редагування, до дати, з правом поширювати далі). Бачить кожен, хто може "
 "читати документ; поширити може лише той, кому це дозволено на такому рівні."
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"A sheet shared as “Anyone with the link”. The import reads the tab the link "
+"points to"
+msgstr ""
+"Таблиця з доступом «Усі, хто має посилання». Імпорт читає вкладку, на яку "
+"веде посилання"
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A special character"
 msgstr "Спеціальний символ"
@@ -1115,6 +1123,10 @@ msgstr ""
 msgid "All time"
 msgstr "Весь час"
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "All values in the file are recognised"
+msgstr "Усі значення у файлі розпізнано"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Allow duplicating"
 msgstr "Дозволити дублювання"
@@ -1632,6 +1644,10 @@ msgstr ""
 msgid "Attach a file"
 msgstr "Прикріпити файл"
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Attach a file or give a Google Sheets link"
+msgstr "Додайте файл або посилання на Google Sheets"
+
 #: grunt/frontend/src/components/fields/Attach/Attach.vue
 msgid "Attach a file…"
 msgstr "Прикріпити файл…"
@@ -1712,6 +1728,7 @@ msgstr "Автор"
 msgid "Authorization URL"
 msgstr "Адреса авторизації"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
@@ -1723,6 +1740,10 @@ msgstr "Авто"
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 msgid "Auto Repeat"
 msgstr "Автоповтор"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Auto detects it from the file"
+msgstr "«Авто» визначає його за файлом"
 
 #: grunt/grunt/notification/records/notification/auto_repeat_created_a_document/auto_repeat_created_a_document.json
 msgid "Auto repeat %(rule)s"
@@ -2159,6 +2180,14 @@ msgstr "По роках"
 msgid "CAPTCHA (Cloudflare Turnstile)"
 msgstr "CAPTCHA (Cloudflare Turnstile)"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "CSV delimiter"
+msgstr "Роздільник CSV"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "CSV or Excel file; a Google Sheets link fills it"
+msgstr "Файл CSV або Excel; посилання на Google Sheets заповнює його"
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Cache"
 msgstr "Кеш"
@@ -2473,6 +2502,10 @@ msgstr "Перевіряємо з'єднання…"
 #: grunt/grunt/db/dialects/sqlite.py
 msgid "Checking the database copy"
 msgstr "Перевірка копії бази даних"
+
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Checking the values…"
+msgstr "Перевірка значень…"
 
 #: grunt/grunt/monitoring/templates/system_health.html
 msgid "Checking…"
@@ -2876,9 +2909,17 @@ msgstr "Колонки (JSON)"
 msgid "Columns field"
 msgstr "Поле колонок"
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Columns that will not be imported: %(columns)s"
+msgstr "Колонки, які не імпортуються: %(columns)s"
+
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "Columns, grouping, sorting"
 msgstr "Стовпці, групування, сортування"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Comma"
+msgstr "Кома"
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Comma-separated list: usb, nfc, ble, internal, hybrid"
@@ -3332,6 +3373,10 @@ msgstr "Не вдалося завантажити файл"
 #: grunt/grunt/storage/doctypes/File/file.py
 msgid "Could not download the file: %(error)s"
 msgstr "Не вдалося завантажити файл: %(error)s"
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Could not download the sheet: %(error)s"
+msgstr "Не вдалося завантажити таблицю: %(error)s"
 
 #: grunt/frontend/src/core/composables/useFormActions.ts
 msgid "Could not duplicate the document"
@@ -4672,6 +4717,10 @@ msgstr "Домен"
 msgid "Don't copy"
 msgstr "Не копіювати"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Don't send notifications"
+msgstr "Не надсилати сповіщення"
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -4710,6 +4759,10 @@ msgstr "Завантажити Excel"
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 msgid "Download every file kept in this storage back to the server disk?"
 msgstr "Завантажити всі файли з цього сховища назад на диск сервера?"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "Download failed rows"
+msgstr "Завантажити рядки з помилками"
 
 #: grunt/grunt/storage/cloud/tasks.py
 msgid "Download from cloud storage"
@@ -5524,6 +5577,10 @@ msgstr "Невдалі спроби входу"
 msgid "Failed runs in the last day"
 msgstr "Невдалі запуски за добу"
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Failed to check the values"
+msgstr "Не вдалося перевірити значення"
+
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "Failed to load preview"
 msgstr "Не вдалося завантажити попередній перегляд"
@@ -5776,6 +5833,10 @@ msgstr ""
 "Вміст файлів шифрується на сервері (rclone crypt, XSalsa20-Poly1305) — у хмарі лежить лише шифротекст. Імена лишаються читабельними.\n"
 "\n"
 "Збережіть пароль десь поза цією системою (або скористайтеся «rclone config»): без нього жодну копію не відновити, а сам пароль зберігається в базі, яку ви відновлюватимете."
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "File is empty"
+msgstr "Файл порожній"
 
 #: grunt/grunt/storage/doctypes/File/File.json
 #: grunt/grunt/email/doctypes/EmailAttachment/EmailAttachment.json
@@ -6456,6 +6517,10 @@ msgstr "Google Drive"
 msgid "Google Drive of the IT department"
 msgstr "Google Drive ІТ-відділу"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Google Sheets link"
+msgstr "Посилання на Google Sheets"
+
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Google Workspace of the council"
 msgstr "Google Workspace міськради"
@@ -6469,6 +6534,10 @@ msgstr ""
 "Google відхилив вхід. Використайте 16-значний «пароль додатка» (App "
 "Password), а не звичайний пароль акаунта, і переконайтесь, що увімкнена "
 "двоетапна перевірка."
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Google returned no table - share the sheet as “Anyone with the link”"
+msgstr "Google не віддав таблицю — відкрийте доступ «Усі, хто має посилання»"
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid ""
@@ -7032,6 +7101,7 @@ msgstr ""
 msgid "Import"
 msgstr "Імпорт"
 
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Import error"
 msgstr "Помилка імпорту"
@@ -7055,6 +7125,14 @@ msgstr "Імпорт запущено"
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Import type"
 msgstr "Тип імпорту"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"Imported documents trigger no notification rules, webhooks or follower "
+"updates"
+msgstr ""
+"Імпортовані документи не запускають правил сповіщень, вебхуків і сповіщень "
+"підписникам"
 
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 msgid "Imported with warnings"
@@ -7099,6 +7177,10 @@ msgstr "У глобальному пошуку"
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "In list view"
 msgstr "У списку"
+
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "In the file"
+msgstr "У файлі"
 
 #: grunt/grunt/notification/channels.py
 msgid "In the system"
@@ -8311,6 +8393,10 @@ msgstr "Карта"
 msgid "Map column “{header}”"
 msgstr "Прив'язати колонку «{header}»"
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Map the columns first"
+msgstr "Спершу зіставте колонки"
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "March"
 msgstr "Березень"
@@ -8896,6 +8982,10 @@ msgstr "Наступна назва"
 msgid "Next page"
 msgstr "Наступна сторінка"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Next row"
+msgstr "Наступний рядок"
+
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 msgid "Next run"
@@ -8921,6 +9011,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 msgid "No"
 msgstr "Ні"
+
+#: grunt/grunt/api/v1/data_import.py
+msgid "No Google Sheets link"
+msgstr "Немає посилання на Google Sheets"
 
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
 msgid "No TABLE fields in this DocType"
@@ -9001,6 +9095,10 @@ msgstr "Поки що немає змін"
 #: grunt/grunt/integrations/oauth.py grunt/grunt/storage/cloud/oauth.py
 msgid "No code returned"
 msgstr "Код авторизації не повернуто"
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "No column is mapped to the update key “%(field)s”"
+msgstr "Жодну колонку не зіставлено з ключем оновлення «%(field)s»"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No comments yet"
@@ -9273,6 +9371,10 @@ msgstr "Звичайний"
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid "North America"
 msgstr "Північна Америка"
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Not a Google Sheets link: %(url)s"
+msgstr "Це не посилання на Google Sheets: %(url)s"
 
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 msgid ""
@@ -10546,6 +10648,10 @@ msgstr "Кругова"
 msgid "Ping → pong"
 msgstr "Ping → pong"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Pipe"
+msgstr "Вертикальна риска"
+
 #: grunt/grunt/site/doctypes/WorkspaceSection/WorkspaceSection.json
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 msgid "Place after"
@@ -11177,6 +11283,10 @@ msgstr "Оновити"
 msgid "Refresh (Ctrl+Enter)"
 msgstr "Оновити (Ctrl+Enter)"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "Refresh from Google Sheets"
+msgstr "Оновити з Google Sheets"
+
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 msgid "Refresh token"
 msgstr "Токен оновлення"
@@ -11562,6 +11672,10 @@ msgstr "Обов'язкові поля відсутні або порожні: %
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "Required fields not mapped:"
 msgstr "Обов'язкові поля без прив'язки:"
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Required fields not mapped: %(fields)s"
+msgstr "Обов'язкові поля без прив'язки: %(fields)s"
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "Required when the condition holds (JS, checked in the form)"
@@ -12556,6 +12670,10 @@ msgstr "Вибрано:"
 msgid "Selected: {n}"
 msgstr "Вибрано: {n}"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Semicolon"
+msgstr "Крапка з комою"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send"
@@ -12825,6 +12943,10 @@ msgstr "Налаштування"
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Settings field that has to be filled in"
 msgstr "Поле налаштувань, яке має бути заповнене"
+
+#: grunt/grunt/io/doctypes/DataImport/data_import.py
+msgid "Several columns go to “%(field)s”: %(columns)s - the last one wins"
+msgstr "Кілька колонок ідуть у «%(field)s»: %(columns)s — береться остання"
 
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 msgid "Shading"
@@ -13576,6 +13698,10 @@ msgstr "Сховище «%(name)s» не знайдено"
 msgid "Storages"
 msgstr "Сховища"
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
+msgid "Store as"
+msgstr "Записати як"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Store images as"
 msgstr "Зберігати зображення як"
@@ -13739,6 +13865,7 @@ msgstr "Налаштування системи"
 msgid "TB"
 msgstr "ТБ"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
 msgid "Tab"
 msgstr "Вкладка"
@@ -14634,6 +14761,10 @@ msgstr "Service worker працює лише через HTTPS (або localhost)
 #: grunt/grunt/api/v1/view_settings.py
 msgid "The settings are too large"
 msgstr "Налаштування завеликі"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.js
+msgid "The sheet is downloaded again"
+msgstr "Таблицю завантажено заново"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "The shell is cached after the first page load with the network."
@@ -15859,10 +15990,19 @@ msgstr "Колонки-значення"
 msgid "Value label"
 msgstr "Підпис значення"
 
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Value mapping"
+msgstr "Зіставлення значень"
+
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 msgid ""
 "Value substitution — {field_name} from the context passed by the caller"
 msgstr "Підстановка значень — {ім'я_поля} з контексту, який передає викликач"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid ""
+"Values from the file the import doesn't recognise, and what to store instead"
+msgstr "Значення з файлу, яких імпорт не розпізнає, і що записати замість них"
 
 #: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
@@ -16209,6 +16349,10 @@ msgid ""
 "any yet."
 msgstr ""
 "Коли воркер востаннє взяв задачу з черги. Порожньо — ще жодної не брав."
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgid "Where an interrupted import resumes"
+msgstr "З якого рядка продовжиться перерваний імпорт"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Where replies should go, when not to this mailbox"
@@ -17626,6 +17770,7 @@ msgstr "{conflicts} конфліктів, {failed} відхилено"
 msgid "{error} - details are in the server log."
 msgstr "{error} - подробиці в журналі сервера."
 
+#: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
 msgstr "{mapped} з {total} прив'язано"
@@ -17909,6 +18054,22 @@ msgstr "листи «%(name)s»"
 #: grunt/grunt/naming/service.py
 msgid "“%(value)s” is not a date the name can be built from"
 msgstr "«%(value)s» — не дата, з якої можна побудувати назву"
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” is not a valid value for “%(field)s”"
+msgstr "«%(value)s» — неприпустиме значення для «%(field)s»"
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” is not one of the options of “%(field)s”"
+msgstr "«%(value)s» немає серед варіантів «%(field)s»"
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” matches several records of “%(doctype)s” - use the ID"
+msgstr "«%(value)s» відповідає кільком записам «%(doctype)s» — вкажіть ID"
+
+#: grunt/grunt/data_import/values.py
+msgid "“%(value)s” not found in “%(doctype)s”"
+msgstr "«%(value)s» не знайдено в «%(doctype)s»"
 
 #: grunt/grunt/site/doctypes/UserViewSettings/UserViewSettings.json
 msgid "“*” - not tied to a DocType (recent documents)"
@@ -18290,6 +18451,11 @@ msgstr "Користувач"
 msgctxt "select:Comment.comment_type"
 msgid "Warning"
 msgstr "Попередження"
+
+#: grunt/grunt/io/doctypes/DataImport/DataImport.json
+msgctxt "select:DataImport.delimiter"
+msgid "Tab"
+msgstr "Табуляція"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgctxt "select:EmailAccount.provider"

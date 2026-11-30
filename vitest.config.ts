@@ -58,6 +58,9 @@ export default defineConfig({
     },
   },
   resolve: {
+    // As in vite.config.ts: app pieces (@apps/<app>/file_sources, desk/…) have
+    // no node_modules of their own, so bare imports resolve to the framework's.
+    dedupe: ['vue', 'vue-router', 'pinia', 'vue-i18n', 'reka-ui', '@lucide/vue'],
     alias: {
       '@': path.resolve(rootDir, './frontend/src'),
       '@apps': path.resolve(rootDir, '../'),

@@ -1,0 +1,11 @@
+{
+    "type": "ValueMapping",
+    "label": "Маппінг значень",
+    "icon": "replace",
+    "category": "Спеціальні",
+    "propertySections": [
+        "core",
+        "display"
+    ],
+    "storage_class": "json"
+}

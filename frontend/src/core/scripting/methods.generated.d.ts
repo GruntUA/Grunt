@@ -39,6 +39,10 @@ interface GruntMethods {
   "grunt.api.v1.dashboard.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
   /** Return computed data for all widgets of a Page document. */
   "grunt.api.v1.dashboard_data.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
+  /** Cells the import can't convert (for the value mapping) and mapping warnings. */
+  "grunt.api.v1.data_import.check_values": { args: { data_import_id: string; mapping?: string | Record<string, any> | null }; result: Record<string, any> }
+  /** The rows the import skipped as XLSX (base64): the file's columns + the error. */
+  "grunt.api.v1.data_import.download_failed_rows": { args: { data_import_id: string }; result: Record<string, any> }
   /** Return template data (base64) and filename. */
   "grunt.api.v1.data_import.download_template": { args: { doctype: string; fmt?: string }; result: Record<string, any> }
   /** Quick one-shot export returning base64 content. */
@@ -47,6 +51,8 @@ interface GruntMethods {
   "grunt.api.v1.data_import.get_import_preview": { args: { data_import_id: string }; result: Record<string, any> }
   /** Return the current status and progress of a DataImport record. */
   "grunt.api.v1.data_import.get_import_status": { args: { data_import_id: string }; result: Record<string, any> }
+  /** Download the import's Google Sheet again into a new file. */
+  "grunt.api.v1.data_import.refresh_google_sheet": { args: { data_import_id: string }; result: Record<string, any> }
   /** Start an import job via the background task queue. */
   "grunt.api.v1.data_import.run_import_job": { args: { data_import_id: string }; result: Record<string, any> }
   /** Clear both ring buffers. Permission: grunt.system_monitor. */

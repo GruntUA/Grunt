@@ -16,7 +16,7 @@ from grunt.auth.constants import SYSTEM_USER_EMAIL
 from grunt.db.api import GruntDB
 from grunt.document.titles import resolve_reference_titles
 from grunt.i18n import _
-from grunt.local import system_context
+from grunt.local import notifications_muted, system_context
 from grunt.log import log
 from grunt.notification.events import trigger
 lazy from grunt.document.api import documents
@@ -66,7 +66,7 @@ async def notify_followers_of_update(
     actor_email: str | None,
 ) -> None:
     """Called from the update pipeline with the fields that actually changed."""
-    if not changed_fields or doctype == "DocFollow":
+    if not changed_fields or doctype == "DocFollow" or notifications_muted():
         return
     async with system_context(session):
         users = await _followers(doctype, doc_id, actor_email)
@@ -94,7 +94,7 @@ async def notify_followers_of_comment(
     event: str = "", *, doc: Any = None, user: Any = None, session: Any = None, **kwargs: Any
 ) -> None:
     """``Comment`` ``after_insert`` hook."""
-    if not isinstance(doc, dict) or session is None:
+    if not isinstance(doc, dict) or session is None or notifications_muted():
         return
     doctype, doc_id = doc.get("reference_doctype"), doc.get("reference_id")
     if not doctype or not doc_id:

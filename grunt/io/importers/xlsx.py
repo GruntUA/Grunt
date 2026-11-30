@@ -13,7 +13,7 @@ class XlsxImporter(Importer):
     label = "Excel (XLSX)"
     accepted_extensions = ["xlsx", "xls"]
 
-    def read(self, file_path: Path, limit: int | None = None) -> list[list[Any]]:
+    def read(self, file_path: Path, limit: int | None = None, **_options: Any) -> list[list[Any]]:
         # A file object, not the path: stored blobs have no extension, and
         # openpyxl rejects a path that doesn't end in .xlsx.
         with open(file_path, "rb") as f:

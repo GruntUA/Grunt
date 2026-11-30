@@ -24,7 +24,7 @@
       "fieldtype": "Select",
       "in_list_view": true,
       "required": true,
-      "options": "Data\nLongText\nRichText\nHTMLView\nCode\nJSON\nPassword\nInt\nFloat\nCurrency\nPercent\nDuration\nRating\nCheck\nDate\nDatetime\nTime\nSelect\nMultiSelect\nLink\nDynamicLink\nMultiLink\nTable\nEmbeddedForm\nAttach\nImage\nSignature\nGeolocation\nBarCode\nColor\nIcon\nColumnMapping\nButton\nHTML\nSection\nColumn\nTab"
+      "options": "Data\nLongText\nRichText\nHTMLView\nCode\nJSON\nPassword\nInt\nFloat\nCurrency\nPercent\nDuration\nRating\nCheck\nDate\nDatetime\nTime\nSelect\nMultiSelect\nLink\nDynamicLink\nMultiLink\nTable\nEmbeddedForm\nAttach\nImage\nSignature\nGeolocation\nBarCode\nColor\nIcon\nColumnMapping\nValueMapping\nButton\nHTML\nSection\nColumn\nTab"
     },
     {
       "fieldname": "options",
