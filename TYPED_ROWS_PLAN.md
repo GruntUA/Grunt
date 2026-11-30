@@ -164,7 +164,7 @@ opendata + crystal_finance + hromada_it + lagoo. У дужках — скіль�
 - **Проти:**
   - 0 використань у застосунках проти ~1100 викликів у стилі Frappe;
   - бракує `pluck`, `or_filters`, `ignore_permissions`, `search`/`cursor`/`meta`, агрегатів;
-  - API в стилі Django йде проти курсу FRAPPE_GAP;
+  - API в стилі Django йде проти курсу ядра;
   - переписування ~800 викликів на ланцюжки дає найбільший diff.
 - **Вердикт:** не основний шлях. QuerySet як дублікат `get_list(Class)` — прибрати (див. §6). Frappe-шний `docs` — лише нотатка на майбутнє.
 
