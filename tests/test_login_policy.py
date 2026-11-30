@@ -1,4 +1,4 @@
-"""Sign-in policy (FRAPPE_GAP #20): password expiry, sessions per user, sign-in
+"""Sign-in policy: password expiry, sessions per user, sign-in
 hours and IPs per user, SSO only, and other sessions ended on a password change."""
 
 from contextlib import asynccontextmanager

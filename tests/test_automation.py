@@ -1,4 +1,4 @@
-"""Automation (FRAPPE_GAP_PLAN #27): trigger -> condition -> steps, run after the
+"""Automation: trigger -> condition -> steps, run after the
 commit through the outbox, logged in AutomationRun."""
 
 from datetime import UTC, datetime, timedelta

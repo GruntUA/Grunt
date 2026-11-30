@@ -1,4 +1,4 @@
-"""UserGroup (FRAPPE_GAP #12): members once and active only; the manager may
+"""UserGroup: members once and active only; the manager may
 change the members, not appoint a manager; a group gives no permissions; a
 notification to a group; an assignment rule to a group."""
 

@@ -1,4 +1,4 @@
-"""Rounding of numbers to a field's precision (FRAPPE_GAP_PLAN #5).
+"""Rounding of numbers to a field's precision.
 
 Through :class:`~decimal.Decimal` from the number's shortest text form, so the
 binary float doesn't leak in: ``round(1.005, 2)`` is ``1.0`` in Python (1.005

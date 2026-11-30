@@ -1,4 +1,4 @@
-"""A user's list settings on the server (FRAPPE_GAP #6): per DocType and view,
+"""A user's list settings on the server: per DocType and view,
 each user sees only their own."""
 
 import pytest

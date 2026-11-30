@@ -291,4 +291,4 @@ Vue 3 + TypeScript + shadcn-vue, Pinia, Vue Router, Vite.
 
 `DB_LAYERS_PLAN.md` (частина 2), `PERMISSIONS_PLAN.md` (5), `NOTIFICATIONS_PLAN.md` (8),
 `EXTENSIONS_PLAN.md` (7), `IMPORT_CYCLES_PLAN.md` (DAG імпортів, усе ядро),
-`FRAPPE_GAP_PLAN.md` (порівняння з Frappe), `REFACTOR_PLAN.md`, `IDEAS.md`.
+`REFACTOR_PLAN.md`. Ідеї й беклог — GitHub issues.

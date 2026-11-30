@@ -1,4 +1,4 @@
-"""A user's list settings on the server (FRAPPE_GAP_PLAN #6).
+"""A user's list settings on the server.
 
 RPC: grunt.api.v1.view_settings.get_view_settings / save_view_settings
 

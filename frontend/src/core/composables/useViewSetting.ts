@@ -1,5 +1,5 @@
 /**
- * One of the user's list settings (FRAPPE_GAP_PLAN #6) - kept on the server per
+ * One of the user's list settings - kept on the server per
  * DocType and view (grunt/api/v1/view_settings.py), so it follows the user
  * across devices; localStorage is only a cache:
  *

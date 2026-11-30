@@ -1,4 +1,4 @@
-"""``EmailUnsubscribe`` becomes ``NotificationPreference`` (FRAPPE_GAP #18).
+"""``EmailUnsubscribe`` becomes ``NotificationPreference``.
 
 An unsubscribe row turned off one rule's letters (or all of them); a
 preference turns off a rule (or all) in one channel or in every one - set in

@@ -1,4 +1,4 @@
-"""Sign-in policy beyond the password itself (FRAPPE_GAP_PLAN #20).
+"""Sign-in policy beyond the password itself.
 
 Checked by :func:`grunt.auth.login.issue_login` (every sign-in path ends there)
 and by the password endpoints:

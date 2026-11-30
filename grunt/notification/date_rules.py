@@ -9,7 +9,7 @@ them - contract ends, probation periods, certificate expiry; with
 A rule notifies about a document at most once per day, so a rerun of the job
 (restart, second worker) sends nothing twice.
 
-``minutes_before`` / ``minutes_after`` (FRAPPE_GAP_PLAN #10) count from a
+``minutes_before`` / ``minutes_after`` count from a
 date-and-time field instead: every 5 minutes :func:`check_minute_rules` runs
 the rule on the documents whose moment - the field minus / plus ``minutes`` -
 fell within the last :data:`MINUTE_WINDOW` ("30 minutes before the meeting").

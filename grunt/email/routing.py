@@ -1,4 +1,4 @@
-"""Incoming letter -> document (FRAPPE_GAP #13).
+"""Incoming letter -> document.
 
 :func:`file_inbound` files one letter from a mailbox:
 

@@ -1,4 +1,4 @@
-"""FRAPPE_GAP #5: fields round to their ``precision`` by the site's
+"""Fields round to their ``precision`` by the site's
 ``rounding_method``, through Decimal - the same rules as
 frontend/src/core/numbers.ts."""
 

@@ -1,4 +1,4 @@
-"""Awaiting my action (FRAPPE_GAP #19, step 2): workflow documents a user can
+"""Awaiting my action: workflow documents a user can
 move on now, for the home page's "My work" panel (grunt/workflow/inbox.py)."""
 
 import pytest
