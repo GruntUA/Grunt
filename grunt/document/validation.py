@@ -55,17 +55,13 @@ def _validate_data(
     data: dict[str, Any],
     partial: bool = False,
     ignore_required: bool = False,
-    existing: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Validate document data against DocType fields; *existing* - the stored
-    document an update changes."""
+    """Validate document data against DocType fields."""
     errors: list[str] = []
     for field in doctype.fields:
         if not is_physical_fieldtype(field.fieldtype):
             continue
 
-        if error := _select_error(field, data, existing):
-            errors.append(error)
         value = data.get(field.fieldname)
 
         if field.required and not ignore_required:
@@ -142,15 +138,11 @@ def _validate_data(
 
 
 async def validate_child_rows(
-    doctype: DocType,
-    data: dict[str, Any],
-    ignore_required: bool = False,
-    existing: dict[str, Any] | None = None,
+    doctype: DocType, data: dict[str, Any], ignore_required: bool = False
 ) -> list[str]:
     """Validate the rows of every child table present in *data* against the
     child DocType - each error is reported on the table field with its row
-    number (``items: Row 2: Field “Qty” is required``). A row of the stored
-    document *existing* (matched by ``name``) is the one it updates."""
+    number (``items: Row 2: Field “Qty” is required``)."""
 
     errors: list[str] = []
     for field in Meta(doctype).get_child_table_fields():
@@ -158,21 +150,13 @@ async def validate_child_rows(
         if not isinstance(rows, list) or not rows:
             continue
         child_dt = await doctype_registry.get(field.options)
-        stored = {
-            r.get("name"): r
-            for r in (existing or {}).get(field.fieldname) or []
-            if isinstance(r, dict) and r.get("name")
-        }
         for idx, row in enumerate(rows, start=1):
             if not isinstance(row, dict):
                 continue
             # A structural row (Tab / Section / Column in a DocField table) holds no data.
             if get_field_type_class(row.get("fieldtype", "")).is_layout:
                 continue
-            before = stored.get(row.get("name")) if row.get("name") else None
-            for error in _validate_data(
-                child_dt, row, ignore_required=ignore_required, existing=before
-            ):
+            for error in _validate_data(child_dt, row, ignore_required=ignore_required):
                 message = error.split(": ", 1)[-1]
                 errors.append(
                     f"{field.fieldname}: "
@@ -201,3 +185,39 @@ def refuse_set_once_changes(
             _("“%(fields)s” can't be changed once set")
             % {"fields": ", ".join(dt.get_label(f) for f in locked)}
         )
+
+
+async def validate_select_values(
+    doctype: DocType, row: dict[str, Any], existing: dict[str, Any] | None = None
+) -> list[str]:
+    """Select values of the row about to be stored - its child rows too - that
+    are not one of their options (:func:`_select_error`). Run after the save
+    hooks, so a value a controller or a server script set is checked as well;
+    *existing* - the stored document an update changes (a child row is matched
+    by ``name``)."""
+    errors = [e for f in doctype.fields if (e := _select_error(f, row, existing))]
+    for field in Meta(doctype).get_child_table_fields():
+        rows = row.get(field.fieldname)
+        if not isinstance(rows, list) or not rows:
+            continue
+        child_dt = await doctype_registry.get(field.options)
+        stored = {
+            r.get("name"): r
+            for r in (existing or {}).get(field.fieldname) or []
+            if isinstance(r, dict) and r.get("name")
+        }
+        for idx, child in enumerate(rows, start=1):
+            if not isinstance(child, dict):
+                continue
+            # A structural row (Tab / Section / Column in a DocField table) holds no data.
+            if get_field_type_class(child.get("fieldtype", "")).is_layout:
+                continue
+            before = stored.get(child.get("name")) if child.get("name") else None
+            for f in child_dt.fields:
+                if error := _select_error(f, child, before):
+                    errors.append(
+                        f"{field.fieldname}: "
+                        + _("Row %(idx)s: %(error)s")
+                        % {"idx": idx, "error": error.split(": ", 1)[-1]}
+                    )
+    return errors

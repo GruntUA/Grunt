@@ -21,7 +21,7 @@ import calendar
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from grunt.claims import claim
+from grunt.claims import claim, release
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -126,11 +126,15 @@ async def run_rule(rule: dict[str, Any], today: date) -> int:
         if already:
             continue
         # Two overlapping runs would both pass the check above (#382).
-        if not await claim(f"notification:{rule['name']}:{doc.name}:{today}"):
+        key = f"notification:{rule['name']}:{doc.name}:{today}"
+        if not await claim(key):
             continue
-        sent += await notification_service.apply_rule(
+        count = await notification_service.apply_rule(
             session, rule, rule["ref_doctype"], dict(doc), "", rule["event"]
         )
+        if not count:
+            await release(key)  # nothing sent (condition, recipients): a later run may
+        sent += count
     return sent
 
 
@@ -201,11 +205,15 @@ async def run_minute_rule(rule: dict[str, Any], now: datetime) -> int:
         if already:
             continue
         # Two overlapping runs would both pass the check above (#382).
-        if not await claim(f"notification:{rule['name']}:{doc.name}:{moment.isoformat()}"):
+        key = f"notification:{rule['name']}:{doc.name}:{moment.isoformat()}"
+        if not await claim(key):
             continue
-        sent += await notification_service.apply_rule(
+        count = await notification_service.apply_rule(
             session, rule, doctype, dict(doc), "", rule["event"]
         )
+        if not count:
+            await release(key)  # nothing sent: the next tick in the window may
+        sent += count
     return sent
 
 

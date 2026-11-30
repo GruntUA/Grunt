@@ -75,3 +75,29 @@ async def test_field_without_options_and_child_rows(ctx, order_doctype):
     items = [dict(r) for r in stored["items"]]
     await ctx.save_doc("SvOrder", order.name, {"kind": "B", "items": items})
     assert await ctx.db.get_value("SvOrder", order.name, "kind") == "B"
+
+
+async def _script(ctx, event: str, script: str) -> None:
+    await ctx.new_doc(
+        "ServerScript",
+        {"script_type": "DocType Event", "ref_doctype": "ToDo", "event": event, "script": script},
+    )
+
+
+@pytest.mark.asyncio
+async def test_value_set_by_a_hook_is_checked(ctx):
+    """The check runs on the row about to be stored, after the save hooks."""
+    await _script(
+        ctx, "before_save", 'if doc["description"] == "bad":\n    doc["status"] = "Bogus"'
+    )
+    await _script(
+        ctx, "validate", 'if doc["description"] == "lower":\n    doc["status"] = "closed"'
+    )
+    with pytest.raises(HTTPException, match="Bogus"):
+        await ctx.new_doc("ToDo", {"description": "bad"})
+    todo = await ctx.new_doc("ToDo", {"description": "lower"})
+    assert await ctx.db.get_value("ToDo", todo.name, "status") == "Closed"
+
+    other = await ctx.new_doc("ToDo", {"description": "x"})
+    with pytest.raises(HTTPException, match="Bogus"):
+        await ctx.save_doc("ToDo", other.name, {"description": "bad"})

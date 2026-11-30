@@ -9,9 +9,10 @@ the other and fails. A rollback takes the claim back with the work.
 
 A claim says "done" until :func:`prune` removes it - keys name a period
 (``automation:<name>:<doc>:<day>``) and the nightly retention job drops the
-old ones.
+old ones. The key is stored as its SHA-256, so any length fits the column.
 """
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
@@ -25,17 +26,27 @@ from grunt.metadata.compiler import CLAIM_TABLE
 KEEP = timedelta(days=7)
 
 
+def _digest(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
 async def claim(key: str) -> bool:
     """Claim *key* in the current transaction; ``False`` if it is claimed already."""
     session = require_session()
     try:
         async with session.begin_nested():
             await session.execute(
-                CLAIM_TABLE.insert().values(key=key[:255], created_at=datetime.now(UTC))
+                CLAIM_TABLE.insert().values(key=_digest(key), created_at=datetime.now(UTC))
             )
     except IntegrityError:
         return False
     return True
+
+
+async def release(key: str) -> None:
+    """Take back a claim of the current transaction - the work turned out to
+    be nothing to do, and a later run may try again."""
+    await require_session().execute(delete(CLAIM_TABLE).where(CLAIM_TABLE.c.key == _digest(key)))
 
 
 async def prune(now: datetime | None = None) -> int:

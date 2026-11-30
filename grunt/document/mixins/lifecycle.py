@@ -31,7 +31,12 @@ from grunt.document.update_side_effects import (
     fire_update_services,
     record_update_changes,
 )
-from grunt.document.validation import _validate_data, refuse_set_once_changes, validate_child_rows
+from grunt.document.validation import (
+    _validate_data,
+    refuse_set_once_changes,
+    validate_child_rows,
+    validate_select_values,
+)
 from grunt.errors import ApplicationError, not_found, stale_document
 from grunt.events import fire
 from grunt.i18n import _
@@ -187,6 +192,13 @@ class DocumentLifecycleMixin:
         except ApplicationError as e:
             raise e.to_api_error() from e
 
+    async def _refuse_bad_selects(self, dt: Any, existing: dict[str, Any] | None = None) -> None:
+        """422 when the row about to be stored - after the hooks, which may have
+        set it - holds a Select value that is not one of its options."""
+        errors = await validate_select_values(dt, self.data, existing)
+        if errors:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
+
     @staticmethod
     async def _refuse_hidden_writes(
         dt: Any, user: str | None, data: dict[str, Any], existing: dict[str, Any] | None = None
@@ -312,6 +324,7 @@ class DocumentLifecycleMixin:
         try:
             await apply_fetch_from(dt.doc, self.data)
             await self._run_lifecycle_hooks("validate", "before_insert", "before_save")
+            await self._refuse_bad_selects(dt)
             await permission_checker.require_in_scope(dt, "create", self.data, user=user)
             await self._before_store(dt)
             self.data = await store.insert(self.data, input=data, user=stamp_user(user))
@@ -399,12 +412,8 @@ class DocumentLifecycleMixin:
         await self._refuse_hidden_writes(dt, user, data, existing)
         refuse_set_once_changes(dt, data, existing, user)
 
-        errors = _validate_data(
-            dt, data, partial=True, ignore_required=ignore_required, existing=existing
-        )
-        errors += await validate_child_rows(
-            dt, data, ignore_required=ignore_required, existing=existing
-        )
+        errors = _validate_data(dt, data, partial=True, ignore_required=ignore_required)
+        errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 
@@ -446,6 +455,7 @@ class DocumentLifecycleMixin:
         """The update from the hooks on: store it, record it, tell the services."""
         await apply_fetch_from(dt.doc, self.data, existing)
         await self._run_lifecycle_hooks("validate", "before_save")
+        await self._refuse_bad_selects(dt, existing)
         # The stored row was checked before the change; the new one must stay in scope.
         await permission_checker.require_in_scope(dt, "write", self.data, user=user)
         await self._before_store(dt)
