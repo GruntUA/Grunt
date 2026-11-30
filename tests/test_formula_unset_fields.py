@@ -164,3 +164,12 @@ async def test_a_comprehension_variable_is_no_dependency():
     dt = _formulas(("total", "sum(amount for amount in [qty, qty])"), ("amount", "total // 2"))
     row = await compute_formulas(dt, {"qty": 3})
     assert (row["total"], row["amount"]) == (6, 3)
+
+
+def test_names_read_through_scopes():
+    from grunt.document.formula import _names_read
+
+    assert _names_read("amount + sum(amount for amount in [qty])") == {"amount", "sum", "qty"}
+    assert _names_read("[x for x in items if x > limit]") == {"items", "limit"}
+    assert _names_read("(lambda v, w=base: v + w + extra)(1)") == {"base", "extra"}
+    assert _names_read("(n := qty) * n") == {"qty", "n"}

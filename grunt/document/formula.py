@@ -138,18 +138,42 @@ async def evaluate_read_formulas(
 
 
 def _names_read(formula: str | None) -> set[str]:
+    """The names *formula* reads from outside - its fields, not the names a
+    comprehension or lambda binds for itself."""
     try:
         tree = ast.parse(formula or "", mode="eval")
     except SyntaxError:
         return set()  # reported when it is evaluated
-    loaded: set[str] = set()
-    bound: set[str] = set()  # comprehension targets, walrus, lambda parameters
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Name):
-            (loaded if isinstance(node.ctx, ast.Load) else bound).add(node.id)
-        elif isinstance(node, ast.arg):
-            bound.add(node.arg)
-    return loaded - bound
+    return _free_names(tree)
+
+
+def _free_names(node: ast.AST) -> set[str]:
+    if isinstance(node, ast.Name):
+        return {node.id} if isinstance(node.ctx, ast.Load) else set()
+    if isinstance(node, ast.Lambda):
+        params = {a.arg for a in ast.walk(node.args) if isinstance(a, ast.arg)}
+        defaults = [*node.args.defaults, *(d for d in node.args.kw_defaults if d)]
+        return _union(defaults) | (_free_names(node.body) - params)
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+        # The first iterable is read outside; the rest sees the loop targets.
+        first, *more = node.generators
+        bound = {
+            n.id for g in node.generators for n in ast.walk(g.target) if isinstance(n, ast.Name)
+        }
+        inner: list[ast.AST] = [
+            *(g.iter for g in more),
+            *(i for g in node.generators for i in g.ifs),
+        ]
+        inner += [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]
+        return _free_names(first.iter) | (_union(inner) - bound)
+    return _union(ast.iter_child_nodes(node))
+
+
+def _union(nodes: Any) -> set[str]:
+    names: set[str] = set()
+    for child in nodes:
+        names |= _free_names(child)
+    return names
 
 
 def read_formula_closure(dt: DocType, names: Collection[str]) -> set[str]:
