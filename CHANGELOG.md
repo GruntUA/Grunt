@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.27.1 - 2026-11-30
+
+### Fixes
+
+- **formula:** keep field order in a cycle, read names by scope (#384)
+- automation conditions on timed triggers, chained virtual formulas in lists (#381)
+
+### Other
+
+- patch _git_config by path (CodeQL 1148, 1149) (#380)
+
 ## v0.27.0 - 2026-11-30
 
 ### Features
