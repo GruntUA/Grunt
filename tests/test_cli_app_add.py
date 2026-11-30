@@ -70,6 +70,8 @@ def test_add_file_source(app_dir):
     dialog = (app_dir / "desk" / "ScannerDialog.vue").read_text()
     assert "defineProps<FileSourceProps>()" in dialog
     assert "{{ t('Cancel') }}" in dialog
+    spec = (app_dir / "desk" / "ScannerDialog.spec.ts").read_text()
+    assert "import ScannerDialog from './ScannerDialog.vue'" in spec
     assert (app_dir / "tsconfig.json").exists()
     # Without --wide: no line at all.
     assert _add("file-source", "camera", "--label", "X").exit_code == 0

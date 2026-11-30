@@ -23,6 +23,31 @@ export function on_load(frm) {
     visible: (f) => !f.is_new,
     action: (f) => _toggleLogs(f),
   })
+  _loadFieldOptions(frm)
+}
+
+export function on_change(frm, fieldname) {
+  if (fieldname === 'doctype_name') _loadFieldOptions(frm)
+}
+
+// «Fields» offers the fields of the chosen document type.
+const LAYOUT_TYPES = ['Tab', 'Section', 'Column', 'HTML', 'Heading', 'Button']
+
+async function _loadFieldOptions(frm) {
+  const doctype = frm.get_value('doctype_name')
+  if (!doctype) {
+    frm.set_df_property('payload_fields', 'options', '')
+    return
+  }
+  try {
+    const meta = await grunt.call('grunt.api.v1.meta.get_doctype', { name: doctype })
+    const names = (meta?.fields || [])
+      .filter((f) => f.fieldname && !LAYOUT_TYPES.includes(f.fieldtype))
+      .map((f) => f.fieldname)
+    frm.set_df_property('payload_fields', 'options', [...names, 'created_at', 'modified_at', 'owner'].join('\n'))
+  } catch {
+    // No access to the type's definition - the field stays free text.
+  }
 }
 
 

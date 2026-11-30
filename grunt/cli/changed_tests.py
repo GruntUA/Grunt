@@ -11,7 +11,9 @@ The full suite runs in CI; locally only what the change can break:
 * a change to the test harness (``conftest.py``, ``tests/support.py``) needs
   the full suite.
 
-Frontend files are handed to ``vitest related``, which follows imports itself.
+Frontend files are handed to ``vitest related``, which follows imports itself;
+an app's (``desk/``, ``file_sources/``, ``dashboard_widgets/``) run on the
+framework's vitest with ``GRUNT_TEST_APP``.
 """
 
 import re
@@ -20,6 +22,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 FRONTEND_SUFFIXES = (".ts", ".vue", ".js", ".mjs")
+# The framework's frontend/ and an app's pieces built by the framework's Vite.
+FRONTEND_DIRS = {"frontend", "desk", "file_sources", "dashboard_widgets"}
 HARNESS_FILES = {"conftest.py", "support.py"}
 # Too common to say anything about which tests cover them.
 GENERIC_STEMS = {"__init__", "base", "utils", "service", "models", "types", "main", "api", "hooks"}
@@ -94,7 +98,7 @@ def select(repo: Path, changed: list[Path]) -> Selection:
 
     for path in changed:
         rel = path.relative_to(repo)
-        if path.suffix in FRONTEND_SUFFIXES and rel.parts[0] == "frontend":
+        if path.suffix in FRONTEND_SUFFIXES and rel.parts[0] in FRONTEND_DIRS:
             sel.frontend.append(path)
             continue
         if path.suffix == ".py":
