@@ -423,3 +423,18 @@ def test_two_files_of_one_run_do_not_import_each_other(app: Path):
     assert rewrite(invoice, "Order") is None
     assert result.skipped["import cycle"] == 1
     assert result.cycles[0].endswith("Order")
+
+
+def test_an_import_added_earlier_in_the_run_counts_across_packages(tmp_path: Path):
+    """Package B got an import of A earlier in the run (not on disk yet):
+    importing B into A now would close the cycle."""
+    cms = tmp_path / "cms"
+    (cms / "doctypes" / "Page").mkdir(parents=True)
+    (cms / "__init__.py").write_text("")
+    page = cms / "doctypes" / "Page" / "page.py"
+    page.write_text("class Page: ...\n")
+    ctrl = _Controller("Page", "cms.doctypes.Page.page", page, cms, {})
+    reader = tmp_path / "portal" / "reader.py"
+    assert not Rewriter._cycle(reader, "portal.reader", ctrl)
+    added = {"cms.doctypes.Page.page": {"portal.doctypes.Post.post"}}
+    assert Rewriter._cycle(reader, "portal.reader", ctrl, added)

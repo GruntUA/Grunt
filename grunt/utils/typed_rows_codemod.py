@@ -577,10 +577,20 @@ class Rewriter:
         if module is None:
             return True
         package = module.split(".")[0]
-        if package != ctrl.module.split(".")[0]:
+        target = ctrl.module.split(".")[0]
+        if package != target:
             # Another package: an app may import the core, never the other way;
-            # an app it depends on - unless that one imports this package back.
-            return package == "grunt" or package in _packages_imported(ctrl.top)
+            # an app it depends on - unless that one imports this package back,
+            # on disk or by an import added earlier in this run.
+            if package == "grunt":
+                return True
+            pending = {
+                dest.split(".")[0]
+                for src, dests in (added or {}).items()
+                if src.split(".")[0] == target
+                for dest in dests
+            }
+            return package in pending or package in _packages_imported(ctrl.top)
         try:
             return codegen._imports_reach(ctrl.top, ctrl.module, module, added)
         except SyntaxError:
