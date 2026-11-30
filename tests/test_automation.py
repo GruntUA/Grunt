@@ -439,13 +439,14 @@ async def test_days_before_date_checks_the_condition(ctx):
         days=3,
         condition="doc.description == 'match'",
     )
-    in_3 = (local_today() + timedelta(days=3)).isoformat()
+    today = local_today()
+    in_3 = (today + timedelta(days=3)).isoformat()
     match = await ctx.new_doc("ToDo", {"description": "match", "due_date": in_3})
     await ctx.new_doc("ToDo", {"description": "other", "due_date": in_3})
     await ctx.db._session().commit()
     rule = dict(await ctx.get_doc("Automation", name))
 
-    assert await scheduler.queue_dated(rule, local_today()) == 1
+    assert await scheduler.queue_dated(rule, today) == 1
     await _deliver(ctx)
     [run] = await _runs(ctx, name)
     assert run.doc_name == match.name

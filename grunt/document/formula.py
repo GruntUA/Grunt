@@ -142,7 +142,14 @@ def _names_read(formula: str | None) -> set[str]:
         tree = ast.parse(formula or "", mode="eval")
     except SyntaxError:
         return set()  # reported when it is evaluated
-    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    loaded: set[str] = set()
+    bound: set[str] = set()  # comprehension targets, walrus, lambda parameters
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            (loaded if isinstance(node.ctx, ast.Load) else bound).add(node.id)
+        elif isinstance(node, ast.arg):
+            bound.add(node.arg)
+    return loaded - bound
 
 
 def read_formula_closure(dt: DocType, names: Collection[str]) -> set[str]:
@@ -179,25 +186,38 @@ def read_formula_inputs(dt: DocType, names: Collection[str]) -> set[str]:
 def _dependencies_first(fields: list[Any], attr: str) -> list[Any]:
     """*fields* in field order, but a formula that reads another of them after it.
 
-    A cycle keeps the field order (one of its formulas then fails, as before)."""
+    Formulas that read each other (a cycle) keep the field order among them."""
     by_name = {f.fieldname: f for f in fields}
+    reads = {
+        f.fieldname: [d for d in by_name if d != f.fieldname and d in _names_read(getattr(f, attr))]
+        for f in fields
+    }
+
+    def reachable(start: str) -> set[str]:
+        seen: set[str] = set()
+        pending = [start]
+        while pending:
+            for dep in reads[pending.pop()]:
+                if dep not in seen:
+                    seen.add(dep)
+                    pending.append(dep)
+        return seen
+
+    # Only what does not read the field back: no cycles left to follow.
+    deps = {name: [d for d in reads[name] if name not in reachable(d)] for name in reads}
     ordered: list[Any] = []
     done: set[str] = set()
-    visiting: set[str] = set()
 
-    def visit(field: Any) -> None:
-        name = field.fieldname
-        if name in done or name in visiting:
+    def visit(name: str) -> None:
+        if name in done:
             return
-        visiting.add(name)
-        for dep in sorted(_names_read(getattr(field, attr)) & by_name.keys() - {name}):
-            visit(by_name[dep])
-        visiting.discard(name)
         done.add(name)
-        ordered.append(field)
+        for dep in deps[name]:
+            visit(dep)
+        ordered.append(by_name[name])
 
     for field in fields:
-        visit(field)
+        visit(field.fieldname)
     return ordered
 
 
