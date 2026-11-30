@@ -438,3 +438,34 @@ def test_an_import_added_earlier_in_the_run_counts_across_packages(tmp_path: Pat
     assert not Rewriter._cycle(reader, "portal.reader", ctrl)
     added = {"cms.doctypes.Page.page": {"portal.doctypes.Post.post"}}
     assert Rewriter._cycle(reader, "portal.reader", ctrl, added)
+
+
+def _package(root: Path, name: str, imports: str = "") -> Path:
+    top = root / name
+    top.mkdir()
+    (top / "__init__.py").write_text(imports)
+    return top
+
+
+def test_a_cycle_through_a_third_package_is_found(tmp_path: Path):
+    """a -> b -> c, then c imports a: the cycle goes through b - on disk or
+    added in this run, the check follows the whole chain."""
+    a = _package(tmp_path, "pa")
+    page = a / "page.py"
+    page.write_text("class Page: ...\n")
+    ctrl = _Controller("Page", "pa.page", page, a, {})
+    reader = tmp_path / "pc" / "reader.py"
+    tops = [a, _package(tmp_path, "pb"), _package(tmp_path, "pc")]
+
+    assert not Rewriter._cycle(reader, "pc.reader", ctrl, None, tops)  # acyclic
+    added = {"pa.x": {"pb.y"}, "pb.y": {"pc.z"}}  # this run: a -> b -> c
+    assert Rewriter._cycle(reader, "pc.reader", ctrl, added, tops)
+    assert not Rewriter._cycle(reader, "pc.reader", ctrl, {"pa.x": {"pb.y"}}, tops)
+
+    # On disk (fresh packages - what a package imports is read once per run).
+    d = _package(tmp_path, "pd", "import pe\n")
+    doc = d / "doc.py"
+    doc.write_text("class Doc: ...\n")
+    on_disk = _Controller("Doc", "pd.doc", doc, d, {})
+    tops = [d, _package(tmp_path, "pe", "import pf\n"), _package(tmp_path, "pf")]
+    assert Rewriter._cycle(tmp_path / "pf" / "r.py", "pf.r", on_disk, None, tops)

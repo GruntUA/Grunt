@@ -548,7 +548,9 @@ class Rewriter:
             elif have != "missing":
                 result.skipped["class name taken"] += 1
                 continue
-            elif module is None or self._cycle(path, module, ctrl, self.added):
+            elif module is None or self._cycle(
+                path, module, ctrl, self.added, self.controllers.tops
+            ):
                 result.cycles.append(f"{path}:{s.call.lineno} {ctrl.name}")
                 result.skipped["import cycle"] += 1
                 continue
@@ -571,9 +573,11 @@ class Rewriter:
         module: str | None,
         ctrl: _Controller,
         added: Mapping[str, Iterable[str]] | None = None,
+        tops: Iterable[Path] = (),
     ) -> bool:
         """Whether importing *ctrl* into *path* closes an import cycle (or the
-        core would import an app). *added*: imports added earlier in this run."""
+        core would import an app). *added*: imports added earlier in this run;
+        *tops*: the project's packages, followed for imports between packages."""
         if module is None:
             return True
         package = module.split(".")[0]
@@ -584,13 +588,9 @@ class Rewriter:
             # on disk or by an import added earlier in this run.
             if package == "grunt":
                 return True
-            pending = {
-                dest.split(".")[0]
-                for src, dests in (added or {}).items()
-                if src.split(".")[0] == target
-                for dest in dests
-            }
-            return package in pending or package in _packages_imported(ctrl.top)
+            return _package_reaches(
+                target, package, {**{t.name: t for t in tops}, target: ctrl.top}, added
+            )
         try:
             return codegen._imports_reach(ctrl.top, ctrl.module, module, added)
         except SyntaxError:
@@ -1121,6 +1121,35 @@ def run(
     return result
 
 
+def _package_reaches(
+    start: str,
+    goal: str,
+    tops: Mapping[str, Path],
+    added: Mapping[str, Iterable[str]] | None,
+) -> bool:
+    """Whether package *start* imports *goal*, directly or through other
+    packages: imports on disk (followed only within *tops* - the project's own
+    packages, never site-packages) and those *added* earlier in this run."""
+    pending: dict[str, set[str]] = defaultdict(set)
+    for src, dests in (added or {}).items():
+        pending[src.split(".")[0]].update(d.split(".")[0] for d in dests)
+    seen: set[str] = set()
+    stack = [start]
+    while stack:
+        pkg = stack.pop()
+        if pkg in seen:
+            continue
+        seen.add(pkg)
+        nxt = set(pending.get(pkg, ()))
+        if pkg in tops:
+            nxt |= _packages_imported(tops[pkg])
+        nxt.discard(pkg)
+        if goal in nxt:
+            return True
+        stack.extend(nxt - seen)
+    return False
+
+
 @cache
 def _packages_imported(top: Path) -> frozenset[str]:
     """Top-level packages the modules of *top* import (anywhere in a module)."""
@@ -1149,7 +1178,7 @@ def _importer(
         ctrl = controllers.get(name)
         if ctrl is None or ctrl.path.resolve() == path or module is None:
             return None
-        if Rewriter._cycle(path, module, ctrl, added):
+        if Rewriter._cycle(path, module, ctrl, added, controllers.tops):
             return None
         added[module].add(ctrl.module)
         return ctrl.module
