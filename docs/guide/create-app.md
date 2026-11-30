@@ -122,6 +122,12 @@ removes them. Placement, worked out when the menu is read:
 
 Several apps contributing to one menu are placed in app-name order.
 
+To put settings among the system ones instead of giving the app an icon, extend
+the framework's own menu: `extends = ["grunt"]` (no dependency is added for it)
+and items in its `Налаштування` section. An app that had its own menu and
+switches to `extends` loses that menu on the next `grunt migrate`: the menus
+with `app` = the app are removed, with their rows.
+
 A dashboard of your own (`Page` with `"app": "<your app>"`) appears in the
 dashboard switcher of every app you extend. `grunt app uninstall` removes the
 records an app shipped into core DocTypes - its standard records (`app` = the

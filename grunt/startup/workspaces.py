@@ -314,6 +314,23 @@ async def _apply_menu_contribution(rec: dict[str, Any], app_name: str) -> bool:
     return written
 
 
+async def drop_app_menus(app_name: str) -> list[str]:
+    """Remove the menus *app_name* owns (``AppMenu.app``) - for an app that has none any more.
+
+    An app that switches to only extending others (``extends``, ``workspace = false``)
+    still has the AppMenu an earlier sync made for it, and its icon stays in the app
+    list: nothing else removes it. Rows other apps contributed to such a menu go with
+    it. Returns the names of the removed menus.
+    """
+    names = await _db.get_all("AppMenu", filters={"app": app_name}, pluck="name", limit=None)
+    for name in names:
+        for child in _CHILD_DOCTYPE.values():
+            await _db.delete(child, {"parent_name": name})
+        await documents.delete_doc("AppMenu", name)
+        log.info("startup.app_menu_removed", app=app_name, workspace=name)
+    return names
+
+
 async def _auto_seed_workspace(
     app_name: str,
     app_meta: dict,
