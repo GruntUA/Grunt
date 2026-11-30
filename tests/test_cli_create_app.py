@@ -100,10 +100,9 @@ def test_create_app_flags_without_terminal(tmp_path):
 
 
 def test_create_app_defaults(tmp_path, monkeypatch):
-    import grunt.utils.boilerplate as bp
-
     monkeypatch.setattr(
-        bp, "_git_config", lambda key: {"user.name": "Git User", "user.email": "g@example.com"}[key]
+        "grunt.utils.boilerplate._git_config",
+        lambda key: {"user.name": "Git User", "user.email": "g@example.com"}[key],
     )
     monkeypatch.setattr("grunt.version.framework_version", lambda: "0.26.1.dev1+gabc")
     result = _create(tmp_path)
@@ -123,9 +122,7 @@ def test_create_app_any_framework(tmp_path):
 
 
 def test_create_app_rejects_bad_values(tmp_path, monkeypatch):
-    import grunt.utils.boilerplate as bp
-
-    monkeypatch.setattr(bp, "_git_config", lambda key: "")
+    monkeypatch.setattr("grunt.utils.boilerplate._git_config", lambda key: "")
     # No author anywhere: a clear error, not a prompt that aborts.
     result = _create(tmp_path, "--email", "t@example.com")
     assert result.exit_code == 1
