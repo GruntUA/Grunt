@@ -39,6 +39,7 @@ from typing import Any, NoReturn, TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from grunt.i18n import _
 from grunt.log import log
 from grunt.scripting.doctypes.ServerScript.server_script import ServerScript
 from grunt.scripting.safe_globals import build_safe_globals, compile_script, validate_script
@@ -435,11 +436,14 @@ class ScriptResult:
         output: str = "",
         error: str = "",
         response: dict[str, Any] | None = None,
+        thrown: bool = False,
     ) -> None:
         self.success = success
         self.output = output
         self.error = error
         self.response = response or {}
+        # The script refused with grunt.throw() - its message is meant for the user.
+        self.thrown = thrown
 
 
 class ServerScriptRunner:
@@ -618,6 +622,7 @@ class ServerScriptRunner:
                 success=False,
                 output=stdout_buf.getvalue()[:_MAX_OUTPUT],
                 error=str(e),
+                thrown=True,
             )
         except Exception as e:
             log.warning(
@@ -639,8 +644,13 @@ class ServerScriptRunner:
         doc: dict[str, Any],
         user_email: str = "",
         extra_context: dict[str, Any] | None = None,
+        stop_on_error: bool = False,
     ) -> list[ScriptResult]:
-        """Load and execute all server scripts for a DocType event."""
+        """Load and execute all server scripts for a DocType event.
+
+        *stop_on_error* - the event can still be refused (``validate``,
+        ``before_*``): the first failing script ends the run, its result last.
+        """
         scripts = await self.load_doctype_scripts(session, doctype, event)
         if not scripts:
             return []
@@ -656,7 +666,7 @@ class ServerScriptRunner:
         token = _script_depth.set(depth + 1)
         try:
             return await self._run_event_scripts(
-                scripts, session, doctype, event, doc, user_email, extra_context
+                scripts, session, doctype, event, doc, user_email, extra_context, stop_on_error
             )
         finally:
             _script_depth.reset(token)
@@ -670,6 +680,7 @@ class ServerScriptRunner:
         doc: dict[str, Any],
         user_email: str,
         extra_context: dict[str, Any] | None,
+        stop_on_error: bool = False,
     ) -> list[ScriptResult]:
         results = []
         for s in scripts:
@@ -690,6 +701,14 @@ class ServerScriptRunner:
                     error=result.error,
                 )
             results.append(result)
+            if stop_on_error and not result.success:
+                if not result.thrown:
+                    # Not the script's own message: say which script broke.
+                    result.error = _("Server script “%(name)s” failed: %(error)s") % {
+                        "name": s["name"],
+                        "error": result.error,
+                    }
+                break
         return results
 
     async def run_api(

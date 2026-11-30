@@ -356,3 +356,65 @@ async def test_scheduled_script_writes_as_the_system(ctx, monkeypatch):
     finally:
         _user_ctx.reset(token)
     assert await ctx.db.get_value("ToDo", todo.name, "status") == "Closed"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("event", ["validate", "before_insert", "before_save"])
+async def test_script_throw_refuses_the_insert(ctx, event):
+    """A ``validate`` / ``before_*`` script rejects the write with its message (#377)."""
+    from fastapi import HTTPException
+
+    await _doc_event_script(
+        ctx, event, 'if doc.get("priority") == "High":\n    grunt.throw("No high priority")'
+    )
+    with pytest.raises(HTTPException) as exc:
+        await ctx.new_doc("ToDo", {"description": "x", "priority": "High"})
+    assert exc.value.status_code == 422
+    assert "No high priority" in str(exc.value.detail)
+    assert not await ctx.db.exists("ToDo", {"description": "x"})
+    assert await ctx.new_doc("ToDo", {"description": "y", "priority": "Low"})
+
+
+@pytest.mark.asyncio
+async def test_script_throw_refuses_the_update_and_delete(ctx):
+    from fastapi import HTTPException
+
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    await _doc_event_script(
+        ctx, "before_save", 'if doc["status"] == "Closed":\n    grunt.throw("Not yet")'
+    )
+    await _doc_event_script(ctx, "before_delete", 'grunt.throw("Keep it")')
+    with pytest.raises(HTTPException, match="Not yet"):
+        await ctx.save_doc("ToDo", todo.name, {"status": "Closed"})
+    assert await ctx.db.get_value("ToDo", todo.name, "status") != "Closed"
+    with pytest.raises(HTTPException, match="Keep it"):
+        await ctx.delete_doc("ToDo", todo.name)
+    assert await ctx.db.exists("ToDo", todo.name)
+
+
+@pytest.mark.asyncio
+async def test_script_error_refuses_the_write_and_names_the_script(ctx):
+    from fastapi import HTTPException
+
+    await _doc_event_script(ctx, "validate", "x = 1 / 0")
+    with pytest.raises(HTTPException) as exc:
+        await ctx.new_doc("ToDo", {"description": "x"})
+    assert exc.value.status_code == 422
+    assert "ZeroDivisionError" in str(exc.value.detail)
+    assert not await ctx.db.exists("ToDo", {"description": "x"})
+
+
+@pytest.mark.asyncio
+async def test_before_save_script_changes_the_stored_document(ctx):
+    """The script sees the whole document about to be stored, not a copy of the payload."""
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    await _doc_event_script(ctx, "before_save", 'doc["description"] = doc["description"] + "!"')
+    await ctx.save_doc("ToDo", todo.name, {"priority": "High"})
+    assert await ctx.db.get_value("ToDo", todo.name, "description") == "x!"
+
+
+@pytest.mark.asyncio
+async def test_after_save_script_error_does_not_undo_the_write(ctx):
+    await _doc_event_script(ctx, "after_save", 'grunt.throw("too late")')
+    todo = await ctx.new_doc("ToDo", {"description": "x"})
+    assert await ctx.db.exists("ToDo", todo.name)

@@ -1,7 +1,8 @@
 """The framework's own parts in the document write pipeline (:mod:`grunt.document.pipeline`).
 
 Workflow guards and transitions, web-page routes, outgoing webhooks, the
-activity feed and realtime progress - subsystems above the document layer.
+activity feed, realtime progress and the server scripts that may still refuse a
+write - subsystems above the document layer.
 The pipeline imports this module by path before the first write; the document
 layer itself imports none of them.
 """
@@ -14,8 +15,10 @@ from grunt.activity import record_activity
 from grunt.activity.follow import notify_followers_of_update
 from grunt.api.v1.ws import manager
 from grunt.document.pipeline import UpdateScope, WriteExtension, register
-from grunt.local import notifications_muted, rebound
+from grunt.errors import throw
+from grunt.local import notifications_muted, rebound, session_user
 from grunt.log import log
+from grunt.scripting.server_script import server_script_runner
 from grunt.webhook.service import webhook_service
 from grunt.website.generator import fill_route
 from grunt.workflow.engine import workflow_engine
@@ -148,11 +151,42 @@ class RealtimeExtension(WriteExtension):
         await manager.broadcast_doc(doctype, doc_id, "import_progress", payload)
 
 
+class ServerScriptExtension(WriteExtension):
+    """DocType Event server scripts of the events that come before the write
+    (``validate``, ``before_insert``, ``before_save``, ``before_delete``): they
+    see the document about to be stored, may change it, and their
+    ``grunt.throw()`` - or any error - refuses the write. The ``after_*`` and
+    ``on_transition`` scripts run on the event bus (:mod:`grunt.core_events`).
+    """
+
+    name = "server_scripts"
+
+    async def lifecycle_hook(
+        self, hook: str, doctype: str, doc: dict[str, Any], session: Any
+    ) -> None:
+        if hook not in BLOCKING_SCRIPT_EVENTS:
+            return
+        results = await server_script_runner.run_doctype_event(
+            session=session,
+            doctype=doctype,
+            event=hook,
+            doc=doc,
+            user_email=session_user() or "",
+            stop_on_error=True,
+        )
+        if results and not results[-1].success:
+            throw(results[-1].error, code="VALIDATION_ERROR")
+
+
+BLOCKING_SCRIPT_EVENTS = frozenset({"validate", "before_insert", "before_save", "before_delete"})
+
+
 for _extension in (
     WorkflowExtension(),
     WebsiteExtension(),
     WebhookExtension(),
     ActivityExtension(),
     RealtimeExtension(),
+    ServerScriptExtension(),
 ):
     register(_extension)

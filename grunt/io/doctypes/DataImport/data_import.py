@@ -337,7 +337,8 @@ class DataImport(Document):
 
         resolver = ValueResolver(dt, self._value_mapping())
         mapping = self._mapping()
-        required_fields = {f.fieldname for f in dt.get_required_fields()}
+        # What the write requires: a required field without a default.
+        required_fields = {f.fieldname for f in dt.get_required_fields() if f.default is None}
         session = self.session
 
         with muted_notifications(bool(self.mute_notifications)):
@@ -346,7 +347,7 @@ class DataImport(Document):
                 try:
                     data = await self._row_data(headers, row, mapping, resolver)
                     if self.dry_run:
-                        await self._check_row(data, mapping, required_fields)
+                        await self._check_row(data, required_fields)
                     else:
                         async with session.begin_nested():
                             await self._write_row(data)
@@ -389,13 +390,11 @@ class DataImport(Document):
                 data[fieldname] = await resolver.convert(fieldname, cells[col])
         return data
 
-    async def _check_row(
-        self, data: dict[str, Any], mapping: dict[str, str], required_fields: set[str]
-    ) -> None:
+    async def _check_row(self, data: dict[str, Any], required_fields: set[str]) -> None:
         """Dry run: what the write would refuse without writing."""
         if not self.skip_required_validation and self.import_type != "Update Existing":
-            mapped = set(mapping.values())
-            missing = [f for f in required_fields if f in mapped and data.get(f) in (None, "")]
+            # A field no column maps is missing in every row, as in the write (#383).
+            missing = [f for f in required_fields if data.get(f) in (None, "")]
             if missing:
                 raise CellError(
                     _("Required fields are missing or empty: %(fields)s")

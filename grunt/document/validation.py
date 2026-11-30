@@ -6,11 +6,13 @@ from typing import Any
 from grunt.auth.constants import SYSTEM_USER_EMAIL
 from grunt.document.validators import validate_field_value
 from grunt.i18n import _
+from grunt.i18n.meta import option_values
 from grunt.log import log
 from grunt.metadata.field import get_field_type_class, is_physical_fieldtype
 lazy from grunt.document.meta import Meta
 lazy from grunt.errors import forbidden
 lazy from grunt.metadata.doctype import DocType
+lazy from grunt.metadata.dynamic_options import resolve_field_options
 lazy from grunt.metadata.registry import doctype_registry
 
 # "file" fields (Attach / Image) hold a stored file (a site-relative URL) or a
@@ -22,6 +24,30 @@ _FILE_URL = re.compile(r"^(?:/(?!/)|https?://[^\s/]+)", re.IGNORECASE)
 def _label(field: Any) -> dict[str, str]:
     """``{"label": <translated field label>}`` for message interpolation."""
     return {"label": _(field.label or field.fieldname)}
+
+
+def _select_error(field: Any, data: dict[str, Any], existing: dict[str, Any] | None) -> str | None:
+    """A Select value that is not one of the field's options. A field without
+    options (filled at runtime) takes any value, and a stored value the update
+    leaves as it is stays - an option removed later must not lock old documents.
+    An option written in another case (``put`` for ``PUT``) is stored as the option."""
+    value = data.get(field.fieldname)
+    if field.fieldtype != "Select" or value is None or value == "":
+        return None
+    if existing is not None and existing.get(field.fieldname) == value:
+        return None
+    options = option_values(resolve_field_options(field))
+    if not options or str(value) in options:
+        return None
+    folded = str(value).casefold()
+    for option in options:
+        if option.casefold() == folded:
+            data[field.fieldname] = option
+            return None
+    return f"{field.fieldname}: " + _("“%(value)s” is not one of the options of “%(field)s”") % {
+        "value": value,
+        "field": _label(field)["label"],
+    }
 
 
 def _validate_data(
@@ -159,3 +185,39 @@ def refuse_set_once_changes(
             _("“%(fields)s” can't be changed once set")
             % {"fields": ", ".join(dt.get_label(f) for f in locked)}
         )
+
+
+async def validate_select_values(
+    doctype: DocType, row: dict[str, Any], existing: dict[str, Any] | None = None
+) -> list[str]:
+    """Select values of the row about to be stored - its child rows too - that
+    are not one of their options (:func:`_select_error`). Run after the save
+    hooks, so a value a controller or a server script set is checked as well;
+    *existing* - the stored document an update changes (a child row is matched
+    by ``name``)."""
+    errors = [e for f in doctype.fields if (e := _select_error(f, row, existing))]
+    for field in Meta(doctype).get_child_table_fields():
+        rows = row.get(field.fieldname)
+        if not isinstance(rows, list) or not rows:
+            continue
+        child_dt = await doctype_registry.get(field.options)
+        stored = {
+            r.get("name"): r
+            for r in (existing or {}).get(field.fieldname) or []
+            if isinstance(r, dict) and r.get("name")
+        }
+        for idx, child in enumerate(rows, start=1):
+            if not isinstance(child, dict):
+                continue
+            # A structural row (Tab / Section / Column in a DocField table) holds no data.
+            if get_field_type_class(child.get("fieldtype", "")).is_layout:
+                continue
+            before = stored.get(child.get("name")) if child.get("name") else None
+            for f in child_dt.fields:
+                if error := _select_error(f, child, before):
+                    errors.append(
+                        f"{field.fieldname}: "
+                        + _("Row %(idx)s: %(error)s")
+                        % {"idx": idx, "error": error.split(": ", 1)[-1]}
+                    )
+    return errors
