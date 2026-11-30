@@ -1123,10 +1123,6 @@ msgstr "Дозволити дублювання"
 msgid "Allow guest to view"
 msgstr "Доступно гостям"
 
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Allow guests"
-msgstr "Дозвіл для гостей"
-
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Allow self sign-up"
 msgstr "Дозволити самостійну реєстрацію"
@@ -10438,6 +10434,11 @@ msgstr ""
 "Люди, яким разом надсилають сповіщення, призначають чи відкривають "
 "документи, — відділ, комісія. Група не дає жодних прав."
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Per user, on top of the site's limits. 0 - no limit of its own"
+msgstr ""
+"На кожного користувача, понад загальні ліміти сайту. 0 — без власного ліміту"
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Performance Stat"
 msgstr "Статистика продуктивності"
@@ -11531,6 +11532,10 @@ msgstr "Заголовки запиту"
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Request sent"
 msgstr "Заявку надіслано"
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Requests per minute"
+msgstr "Запитів за хвилину"
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid ""
@@ -18413,6 +18418,9 @@ msgstr "Відкрито"
 #~ msgstr ""
 #~ "Адреси, які вимкнули листи-сповіщення — усі або одне сповіщення. Створюються"
 #~ " посиланням «Відписатися» в листі; видаліть рядок, щоб знову надсилати."
+
+#~ msgid "Allow guests"
+#~ msgstr "Дозвіл для гостей"
 
 #~ msgid "Also by email"
 #~ msgstr "Також на email"

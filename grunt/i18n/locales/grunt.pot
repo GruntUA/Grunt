@@ -1047,10 +1047,6 @@ msgstr ""
 msgid "Allow guest to view"
 msgstr ""
 
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Allow guests"
-msgstr ""
-
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Allow self sign-up"
 msgstr ""
@@ -10002,6 +9998,10 @@ msgid ""
 "commission. A group gives no permissions."
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Per user, on top of the site's limits. 0 - no limit of its own"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Performance Stat"
 msgstr ""
@@ -11043,6 +11043,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Request sent"
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Requests per minute"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json

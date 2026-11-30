@@ -142,41 +142,18 @@ class _Window:
         self.reset_at = reset_at
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-user / per-IP rate limiting with three tiers.
+class FixedWindowCounter:
+    """Requests per key in fixed windows - in Redis when configured (shared by
+    every web worker), else in this process. The middleware's tiers use one;
+    code with a limit of its own (an API server script) another."""
 
-    Configuration via settings:
-        rate_limit_user - max requests per minute for authenticated users
-        rate_limit_anon - max requests per minute for anonymous (IP-based) API calls
-        rate_limit_pages - the same for anonymous website page views
-        rate_limit_enabled - set False to disable entirely
-    """
-
-    def __init__(self, app: Any, window_seconds: int = 60) -> None:
-        super().__init__(app)
+    def __init__(self, window_seconds: int = 60) -> None:
         self._window = window_seconds
         # {key: _Window}
         self._counters: dict[str, _Window] = defaultdict(lambda: _Window(0.0))
         self._lock = asyncio.Lock()
 
-    # Core logic
-
-    def _decode_token(self, authorization: str | None) -> dict | None:
-        """Decode JWT bearer token and return payload, or None on any failure."""
-        if not authorization or not authorization.startswith("Bearer "):
-            return None
-        token = authorization[7:]
-        try:
-            return jwt.decode(
-                token,
-                settings.secret_key,
-                algorithms=[settings.algorithm],
-                options={"verify_exp": False},  # expiry enforced by auth layer
-            )
-        except jwt.PyJWTError:
-            return None
-
-    async def _check(self, key: str, limit: int) -> tuple[bool, int, int]:
+    async def check(self, key: str, limit: int) -> tuple[bool, int, int]:
         """Check and increment counter.
 
         Returns:
@@ -212,9 +189,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             reset_in = max(0, int(win.reset_at - now))
         return allowed, remaining, reset_in
 
-    def _client_ip(self, request: Request) -> str:
-        return client_ip(request) or "unknown"
-
     async def _cleanup(self) -> None:
         """Evict stale windows (called periodically; best-effort)."""
         now = time.monotonic()
@@ -222,6 +196,44 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             stale = [k for k, w in self._counters.items() if now > w.reset_at + self._window]
             for k in stale:
                 del self._counters[k]
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """Per-user / per-IP rate limiting with three tiers.
+
+    Configuration via settings:
+        rate_limit_user - max requests per minute for authenticated users
+        rate_limit_anon - max requests per minute for anonymous (IP-based) API calls
+        rate_limit_pages - the same for anonymous website page views
+        rate_limit_enabled - set False to disable entirely
+    """
+
+    def __init__(self, app: Any, window_seconds: int = 60) -> None:
+        super().__init__(app)
+        self._counter = FixedWindowCounter(window_seconds)
+
+    # Core logic
+
+    def _decode_token(self, authorization: str | None) -> dict | None:
+        """Decode JWT bearer token and return payload, or None on any failure."""
+        if not authorization or not authorization.startswith("Bearer "):
+            return None
+        token = authorization[7:]
+        try:
+            return jwt.decode(
+                token,
+                settings.secret_key,
+                algorithms=[settings.algorithm],
+                options={"verify_exp": False},  # expiry enforced by auth layer
+            )
+        except jwt.PyJWTError:
+            return None
+
+    async def _check(self, key: str, limit: int) -> tuple[bool, int, int]:
+        return await self._counter.check(key, limit)
+
+    def _client_ip(self, request: Request) -> str:
+        return client_ip(request) or "unknown"
 
     # Middleware dispatch
 
