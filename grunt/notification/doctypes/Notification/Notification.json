@@ -49,6 +49,28 @@
       "description": "Only these transitions (their button labels), one per line; empty: every transition"
     },
     {
+      "fieldname": "value_field",
+      "label": "Field",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "mandatory_depends_on": "eval: doc.event == 'value_change'",
+      "description": "Field name, e.g. status"
+    },
+    {
+      "fieldname": "from_value",
+      "label": "From value",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "description": "Empty - any"
+    },
+    {
+      "fieldname": "to_value",
+      "label": "Changed to",
+      "fieldtype": "Data",
+      "depends_on": "eval: doc.event == 'value_change'",
+      "description": "Empty - any"
+    },
+    {
       "fieldname": "col_when",
       "fieldtype": "Column"
     },

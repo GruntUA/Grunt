@@ -15,6 +15,7 @@ Each delivery is logged in **Notification Delivery**: one row per recipient and 
 |---|---|
 | `after_insert`, `after_save` | when a document of the rule's type is created or saved |
 | `on_transition` | on a workflow transition (only the **Workflow actions** listed, if any); templates also get `action`, `from_state`, `to_state`, `from_label`, `to_label`, `comment` |
+| `value_change` | when a saved document's **Field** changed; with **From value** / **Changed to** only that change (empty: any). Templates also get `before`, the document as it was: `{{ before.status }} → {{ doc.status }}` |
 | `days_before`, `days_after` | once a day, N days before or after a date field |
 | `minutes_before`, `minutes_after` | N minutes before or after a date-and-time field (checked every 5 minutes; once per moment, so a document moved to another time is notified again) |
 | `code` | when code triggers the rule's **Code event** (`event_key`) |

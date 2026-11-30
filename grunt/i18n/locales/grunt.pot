@@ -2352,6 +2352,11 @@ msgstr ""
 msgid "Changed the status"
 msgstr ""
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Changed to"
+msgstr ""
+
 #: grunt/grunt/automation/builtin.py
 #: grunt/grunt/notification/records/notification/followed_document_changed/followed_document_changed.json
 msgid "Changed: %(fields)s"
@@ -2616,6 +2621,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Choose the document type first"
+msgstr ""
+
+#: grunt/grunt/notification/doctypes/Notification/notification.py
+msgid "Choose the field to watch"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -5035,6 +5044,7 @@ msgid ""
 "are off"
 msgstr ""
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Empty - any"
 msgstr ""
@@ -5604,6 +5614,7 @@ msgstr ""
 #: grunt/grunt/site/doctypes/FormTourStep/FormTourStep.json
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/grunt/activity/doctypes/MilestoneTracker/MilestoneTracker.json
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field"
@@ -5625,6 +5636,7 @@ msgstr ""
 msgid "Field mapping (JSON)"
 msgstr ""
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field name, e.g. status"
 msgstr ""
@@ -6323,6 +6335,7 @@ msgstr ""
 msgid "From today"
 msgstr ""
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "From value"
 msgstr ""
@@ -14984,7 +14997,6 @@ msgid "To state"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
-#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "To value"
 msgstr ""
 

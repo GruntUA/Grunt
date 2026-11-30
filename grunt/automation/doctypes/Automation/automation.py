@@ -34,7 +34,7 @@ class Automation(Document):
     trigger: str | None = None  # Trigger
     watch_field: str | None = None  # Field
     from_value: str | None = None  # From value
-    to_value: str | None = None  # To value
+    to_value: str | None = None  # Changed to
     workflow_actions: str | None = None  # Workflow actions
     date_field: str | None = None  # Date field
     days: int | None = None  # Days

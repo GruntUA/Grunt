@@ -1,10 +1,17 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: () => ({ params: {} }) }))
 
 const list = vi.fn()
 vi.mock('@/core/api/docs', () => ({ docsApi: { list: (...a: unknown[]) => list(...a), update: vi.fn() } }))
+
+const auth = { user: { email: 'u@example.com', roles: ['HR User'] } }
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
+
+const getMeta = vi.fn()
+vi.mock('@/core/api/meta', () => ({ metaApi: { get: (...a: unknown[]) => getMeta(...a) } }))
 
 import CalendarView from '../CalendarView.vue'
 import { i18n } from '@/plugins/i18n'
@@ -13,6 +20,7 @@ import type { DocType } from '@/types'
 let w: VueWrapper | undefined
 afterEach(() => { w?.unmount(); list.mockReset(); vi.useRealTimers() })
 beforeEach(() => {
+  setActivePinia(createPinia())
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 18)) // листопад 2026: сітка 2026-10-26 … 2026-12-06
 })
@@ -97,7 +105,7 @@ describe('CalendarView status colours', () => {
     })
     await flushPromises()
     expect(list.mock.calls[0][1].fields.split(',')).toContain('absence_type')
-    const dotOf = (title: string) => w!.findAll('[draggable="true"]')
+    const dotOf = (title: string) => w!.findAll('[draggable]')
       .find(el => el.text() === title)!.find('span').classes()
     expect(dotOf('Іваненко')).toContain('bg-green-500')
     expect(dotOf('Петренко')).toContain('bg-red-500')
@@ -107,5 +115,93 @@ describe('CalendarView status colours', () => {
   it('does not fetch the status field without indicators', async () => {
     await mountView(dt({ status_field: 'absence_type' }))
     expect(list.mock.calls[0][1].fields.split(',')).not.toContain('absence_type')
+  })
+})
+
+describe('CalendarView drag and drop', () => {
+  const write = [{ role: 'HR User', actions: ['read', 'write'] }]
+  const fields = [
+    { fieldname: 'from_date', fieldtype: 'Date' },
+    { fieldname: 'to_date', fieldtype: 'Date' },
+  ]
+  const rows = [
+    { id: 'a1', name: 'a1', employee: 'Іваненко', from_date: '2026-11-10', status: 'Draft' },
+    { id: 'a2', name: 'a2', employee: 'Петренко', from_date: '2026-11-11', status: 'Approved' },
+  ]
+
+  async function draggable(doctype: DocType) {
+    list.mockResolvedValue({ data: rows })
+    w = mount(CalendarView, {
+      props: { doctype, dateField: 'from_date' },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    return Object.fromEntries(w.findAll('[draggable]').map(el => [el.text(), el.attributes('draggable')]))
+  }
+
+  it('lets a user with write move the events', async () => {
+    expect(await draggable(dt({ fields, permissions: write } as never)))
+      .toEqual({ Іваненко: 'true', Петренко: 'true' })
+  })
+
+  it('not without write on the DocType', async () => {
+    const perms = [{ role: 'HR User', actions: ['read'] }]
+    expect(await draggable(dt({ fields, permissions: perms } as never)))
+      .toEqual({ Іваненко: 'false', Петренко: 'false' })
+  })
+
+  it('not when the date field is read-only, or read-only for the role', async () => {
+    const readOnly = [{ ...fields[0], read_only: true }, fields[1]]
+    expect(await draggable(dt({ fields: readOnly, permissions: write } as never)))
+      .toEqual({ Іваненко: 'false', Петренко: 'false' })
+    w!.unmount()
+    const locked = [{ ...write[0], readonly_fields: ['from_date'] }]
+    expect(await draggable(dt({ fields, permissions: locked } as never)))
+      .toEqual({ Іваненко: 'false', Петренко: 'false' })
+  })
+
+  it('not when the end field is read-only', async () => {
+    const readOnly = [fields[0], { ...fields[1], read_only: true }]
+    const doctype = dt({ fields: readOnly, permissions: write, calendar_end_date_field: 'to_date' } as never)
+    expect(Object.values(await draggable(doctype))).not.toContain('true')
+  })
+
+  it('per document by read_only_depends_on, fetching the fields it reads', async () => {
+    const conditional = [{ ...fields[0], read_only_depends_on: "eval: doc.status == 'Approved'" }, fields[1]]
+    expect(await draggable(dt({ fields: conditional, permissions: write } as never)))
+      .toEqual({ Іваненко: 'true', Петренко: 'false' })
+    expect(list.mock.calls[0][1].fields.split(',')).toContain('status')
+  })
+
+  it('reads the bracket form too', async () => {
+    const conditional = [{ ...fields[0], read_only_depends_on: `eval: doc["status"] == 'Approved'` }, fields[1]]
+    expect(await draggable(dt({ fields: conditional, permissions: write } as never)))
+      .toEqual({ Іваненко: 'true', Петренко: 'false' })
+    expect(list.mock.calls[0][1].fields.split(',')).toContain('status')
+  })
+
+  it('source events by their own DocType; birthdays never', async () => {
+    getMeta.mockResolvedValue({ name: 'Task', fields: [{ fieldname: 'due', fieldtype: 'Date' }], permissions: write })
+    list.mockImplementation((doctype: string) => Promise.resolve({
+      data: doctype === 'Task'
+        ? [{ id: 't1', name: 't1', due: '2026-11-12' }]
+        : [{ id: 'e1', name: 'e1', birth: '1990-11-13' }],
+    }))
+    w = mount(CalendarView, {
+      props: {
+        doctype: dt({
+          calendar_sources: [
+            { ref_doctype: 'Task', date_field: 'due' },
+            { ref_doctype: 'Employee', date_field: 'birth', event_type: 'birthday' },
+          ],
+        } as never),
+        dateField: 'from_date',
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    const chips = Object.fromEntries(w.findAll('[draggable]').map(el => [el.text(), el.attributes('draggable')]))
+    expect(chips).toEqual({ t1: 'true', '🎂 e1': 'false' })
+    expect(getMeta).toHaveBeenCalledTimes(1)
   })
 })

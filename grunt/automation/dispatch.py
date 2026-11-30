@@ -18,6 +18,7 @@ from grunt.automation.chain import current_chain
 from grunt.automation.expressions import ExpressionError, evaluate
 from grunt.automation.index import automations_for
 from grunt.log import log
+from grunt.utils.changes import field_changed
 lazy from grunt.automation.runner import run_automation
 
 MAX_DEPTH = 5
@@ -31,10 +32,6 @@ def _user(kwargs: dict[str, Any]) -> str:
     return str(getattr(user, "email", user) or "")
 
 
-def _same(a: Any, b: Any) -> bool:
-    return ("" if a is None else str(a)) == ("" if b is None else str(b))
-
-
 def trigger_matches(
     rule: dict[str, Any],
     doc: dict[str, Any],
@@ -45,15 +42,13 @@ def trigger_matches(
     how, or the workflow action."""
     trigger = rule.get("trigger")
     if trigger == "Field changed":
-        if before is None:
-            return False
-        field = str(rule.get("watch_field") or "")
-        old, new = before.get(field), doc.get(field)
-        if _same(old, new):
-            return False
-        if rule.get("from_value") not in (None, "") and not _same(old, rule["from_value"]):
-            return False
-        return rule.get("to_value") in (None, "") or _same(new, rule["to_value"])
+        return field_changed(
+            before,
+            doc,
+            str(rule.get("watch_field") or ""),
+            rule.get("from_value"),
+            rule.get("to_value"),
+        )
     if trigger == "Workflow transition":
         wanted = {a.strip() for a in str(rule.get("workflow_actions") or "").splitlines()}
         wanted.discard("")

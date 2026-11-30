@@ -63,7 +63,7 @@
     },
     {
       "fieldname": "to_value",
-      "label": "To value",
+      "label": "Changed to",
       "fieldtype": "Data",
       "depends_on": "eval: doc.trigger == 'Field changed'",
       "description": "Empty - any"
