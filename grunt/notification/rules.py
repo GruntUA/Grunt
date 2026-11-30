@@ -74,6 +74,14 @@ async def render(template: str, context: dict[str, Any]) -> str:
         return template
 
 
+async def render_strict(template: str, context: dict[str, Any]) -> str:
+    """:func:`render` that raises - for callers where a broken template must
+    fail the work, not be sent as is (an automation step)."""
+    if not template or ("{{" not in template and "{%" not in template):
+        return template or ""
+    return await _jinja().from_string(template).render_async(**context)
+
+
 async def check_template(template: str) -> str | None:
     """The syntax error in *template*, or None - for the rule form's validation."""
     try:

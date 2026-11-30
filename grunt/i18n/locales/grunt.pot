@@ -72,6 +72,7 @@ msgstr ""
 msgid "%(count)s overdue"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "%(doctype)s has no fields: %(fields)s"
 msgstr ""
@@ -209,6 +210,11 @@ msgstr ""
 msgid "0: no early warning"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid ""
+"1 - started by a user or a schedule; more - by another automation's step"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "1-100; 85 is indistinguishable from the original for photos"
 msgstr ""
@@ -313,12 +319,26 @@ msgid ""
 "permissions, no document access, no notifications or assignments through it."
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"A document action registered in code (the buttons of the Actions tab), with "
+"its arguments"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "A document's stay in one value of a tracked field"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "A failed step stops the rest"
+msgstr ""
+
 #: grunt/grunt/site/records/module_onboarding/system_setup/system_setup.json
 msgid "A few steps to get the system ready for your team"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "A field holding a user, e.g. manager"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
@@ -457,6 +477,12 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "A saved secret is not shown again — to change it, enter a new one."
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"A server script of type “Automation”; what it puts in grunt.response is the "
+"step's output"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/RoleProfile/RoleProfile.json
@@ -676,13 +702,14 @@ msgstr ""
 msgid "Account temporarily locked. Try again later."
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 #: grunt/grunt/activity/doctypes/ActivityLog/ActivityLog.json
 #: grunt/grunt/metadata/doctypes/DocTypeAction/DocTypeAction.json
-#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Action"
 msgstr ""
 
@@ -699,7 +726,11 @@ msgstr ""
 msgid "Action “%(action)s” is not bound to %(doctype)s"
 msgstr ""
 
-#: grunt/grunt/actions/__init__.py
+#: grunt/grunt/automation/builtin.py
+msgid "Action “%(action)s” is not for %(doctype)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py grunt/grunt/actions/__init__.py
 msgid "Action “%(action)s” is not registered"
 msgstr ""
 
@@ -734,6 +765,7 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/User/user.py
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/scripting/doctypes/ClientScript/ClientScript.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/Workflow/Workflow.json
@@ -795,12 +827,20 @@ msgstr ""
 msgid "Add a comment"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "Add a field"
+msgstr ""
+
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 msgid "Add a file from the computer, the camera, a link or your files."
 msgstr ""
 
 #: grunt/grunt/site/records/module_onboarding/system_setup/system_setup.json
 msgid "Add a logo"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Add an amount to a number field of the document (negative - subtract)"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/notification.py
@@ -813,6 +853,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 msgid "Add at least one recipient"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Add at least one step"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -870,6 +914,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
 msgid "Add to Home Screen"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Add to a number"
 msgstr ""
 
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
@@ -1088,6 +1136,10 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Allows this account to send emails."
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Already assigned"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
@@ -1371,8 +1423,17 @@ msgstr ""
 msgid "Area"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Arguments"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Arguments are not JSON: %(error)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Arguments must be an object"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -1415,13 +1476,22 @@ msgstr ""
 msgid "Ask “Are you sure?” before applying"
 msgstr ""
 
-#: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
+#: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
+#: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Assign"
 msgstr ""
 
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Assign only on these days (site time zone); empty - every day"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Assign to"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Assign to %(kind)s: choose whom it means"
 msgstr ""
 
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
@@ -1466,6 +1536,10 @@ msgstr ""
 
 #: grunt/grunt/notification/records/notification/task_assigned/task_assigned.json
 msgid "Assigned to you: %(target)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Assigned: %(users)s"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
@@ -1674,6 +1748,24 @@ msgstr ""
 #: grunt/grunt/email/templates/notification_digest.html
 #: grunt/grunt/email/templates/password_reset.html
 msgid "Automated message, please do not reply."
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Automation"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "Automation Run"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+msgid "Automation Run Step"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+msgid "Automation Step"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -2039,6 +2131,10 @@ msgstr ""
 msgid "By grouping"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "By how much"
+msgstr ""
+
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "By month"
 msgstr ""
@@ -2099,6 +2195,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 msgid "Calendar source"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Call a webhook"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
@@ -2220,6 +2320,10 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Change fields"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Change password"
 msgstr ""
@@ -2248,6 +2352,7 @@ msgstr ""
 msgid "Changed the status"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
 #: grunt/grunt/notification/records/notification/followed_document_changed/followed_document_changed.json
 msgid "Changed: %(fields)s"
 msgstr ""
@@ -2505,11 +2610,24 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
+#: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "Choose the document type"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "Choose the document type first"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Choose the first available DocType"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "Choose the step first"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Choose the user to run as"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/notification.py
@@ -2532,6 +2650,10 @@ msgstr ""
 msgid ""
 "Choose which notifications you get, and through which channels. Mandatory "
 "ones can’t be turned off."
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Choose whom to assign"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -2891,11 +3013,13 @@ msgstr ""
 #: grunt/grunt/naming/doctypes/DocumentNamingRule/DocumentNamingRule.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Condition"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Condition (Python)"
 msgstr ""
 
@@ -2904,8 +3028,20 @@ msgstr ""
 msgid "Condition (eval:)"
 msgstr ""
 
+#: grunt/grunt/automation/runner.py
+msgid "Condition not met"
+msgstr ""
+
+#: grunt/grunt/automation/expressions.py
+msgid "Condition “%(condition)s” failed: %(error)s"
+msgstr ""
+
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 msgid "Condition “%(condition)s” is not a valid expression: %(error)s"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Condition: %(error)s"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
@@ -3402,6 +3538,16 @@ msgstr ""
 msgid "Create a"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Create a document"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Create a task (ToDo) on the document for a user, a role's holders, a group "
+"or the user in a field"
+msgstr ""
+
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Create an account"
 msgstr ""
@@ -3450,11 +3596,13 @@ msgstr ""
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/components/dashboard/ActivityStream.vue
 #: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 msgid "Created"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
 #: grunt/grunt/notification/records/notification/auto_repeat_created_a_document/auto_repeat_created_a_document.json
 msgid "Created %(doctype)s %(name)s"
 msgstr ""
@@ -3496,6 +3644,7 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Cron expression"
 msgstr ""
@@ -3649,11 +3798,16 @@ msgstr ""
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
 #: grunt/frontend/src/components/dashboard/sections/DateRangeSection.vue
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 msgid "Date field"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Date field of the document, e.g. contract_end. Checked daily at 08:00."
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -3715,12 +3869,22 @@ msgid "Daylight saving time"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/duration.ts
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Days"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Days after date"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Days before date"
+msgstr ""
+
 #: grunt/grunt/notification/doctypes/Notification/notification.py
+#: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "Days cannot be negative"
 msgstr ""
 
@@ -3963,6 +4127,7 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/composables/useFormActions.ts
 #: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
@@ -4049,6 +4214,10 @@ msgstr ""
 msgid "Deprecated"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "Depth"
+msgstr ""
+
 #: grunt/frontend/src/core/filterOps.ts
 msgid "Descendant of"
 msgstr ""
@@ -4072,6 +4241,7 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/RoleProfile/RoleProfile.json
 #: grunt/grunt/auth/doctypes/Role/Role.json
 #: grunt/grunt/auth/doctypes/UserGroup/UserGroup.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 #: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
@@ -4302,10 +4472,11 @@ msgid "DocType “%(doctype)s” no longer exists"
 msgstr ""
 
 #: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
-#: grunt/grunt/store/virtual.py grunt/grunt/notification/rule_index.py
-#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
-#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
-#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
+#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
+#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
+#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
+#: grunt/grunt/document/links.py
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
@@ -4323,6 +4494,7 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid "Document"
 msgstr ""
 
@@ -4412,6 +4584,10 @@ msgstr ""
 msgid "Document not found"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Document owner"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid "Document re-saved; formulas and hooks recalculated"
 msgstr ""
@@ -4424,6 +4600,9 @@ msgstr ""
 msgid "Document shared"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py grunt/grunt/website/www/share/{token}.py
+#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/naming/doctypes/DocumentNamingRule/DocumentNamingRule.json
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
@@ -4460,9 +4639,8 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
-#: grunt/grunt/website/www/share/{token}.py
-#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/scripting/doctypes/ClientScript/ClientScript.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -4857,6 +5035,10 @@ msgid ""
 "are off"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Empty - any"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr ""
@@ -5093,6 +5275,7 @@ msgstr ""
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid "Error"
 msgstr ""
 
@@ -5208,6 +5391,7 @@ msgid "Every signed-in user gets access. Nobody is notified."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Every year"
 msgstr ""
 
@@ -5349,6 +5533,8 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 #: grunt/frontend/src/components/desk/TaskProgressPanel.vue
 msgid "Failed"
 msgstr ""
@@ -5367,6 +5553,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "Failed to load preview"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "Failed to load the steps"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
@@ -5401,11 +5591,12 @@ msgstr ""
 msgid "Few"
 msgstr ""
 
-#: grunt/grunt/api/v1/docs/utils.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/FilterBar.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListHeader.vue
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
@@ -5414,11 +5605,16 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/grunt/activity/doctypes/MilestoneTracker/MilestoneTracker.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field"
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useFormValidation.ts
 msgid "Field \"{label}\" is required"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Field changed"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -5427,6 +5623,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 msgid "Field mapping (JSON)"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Field name, e.g. status"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
@@ -5449,6 +5649,18 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 #: grunt/grunt/metadata/doctypes/DocTypeStatusIndicator/DocTypeStatusIndicator.json
 msgid "Field value"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Field values"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Field values are not JSON: %(error)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Field values must be an object {field: value}"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -6109,6 +6321,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/common/RelativeDateFilter.vue
 msgid "From today"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "From value"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/WidthSection.vue
@@ -7017,6 +7233,10 @@ msgstr ""
 msgid "Insert New"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Insert a new document; later steps see its name as steps[N].name"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/RichText/ui/SlashMenu.vue
 msgid "Insert block"
 msgstr ""
@@ -7298,6 +7518,10 @@ msgstr ""
 msgid ""
 "Jinja HTML at the top of the document. Available: doc, letter_head.logo, "
 "site_url, now; filters such as | qr"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "Jinja templates, e.g."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -8634,6 +8858,7 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Next run"
 msgstr ""
 
@@ -8983,6 +9208,10 @@ msgstr ""
 msgid "Nobody is assigned"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Nobody to assign"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/Workflow/Workflow.json
 msgid "Node positions"
 msgstr ""
@@ -9145,8 +9374,20 @@ msgstr ""
 msgid "Not published - open preview"
 msgstr ""
 
+#: grunt/grunt/automation/runner.py
+msgid "Not run: an earlier step failed"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run: automations set each other off too deep (%(chain)s)"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Not sent"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Not sent: the webhook's condition or template (see Webhook Log)"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
@@ -9178,6 +9419,8 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/DescriptionSection.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Note"
 msgstr ""
 
@@ -9221,11 +9464,12 @@ msgstr ""
 msgid "Nothing to back up"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/desk/dialogs/NotificationPreferences.vue
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
-#: grunt/frontend/src/components/desk/dialogs/NotificationPreferences.vue
 msgid "Notification"
 msgstr ""
 
@@ -9260,6 +9504,10 @@ msgstr ""
 msgid "Notification settings"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Notification “%(name)s” not found"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -9283,6 +9531,10 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useWebPush.ts
 #: grunt/frontend/src/components/layout/NotificationsPopover.vue
 msgid "Notifications are blocked in the browser settings for this site"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Notified: %(count)s"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -9409,6 +9661,16 @@ msgstr ""
 msgid "On date"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid ""
+"On doc, before (the values before the save), user; e.g. doc.status == "
+"'Open'. Empty - always"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+msgid "On doc, before, user, steps (outputs of earlier steps); empty - always"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid ""
 "On entering this state, write “Field value” into this field of the document "
@@ -9448,6 +9710,10 @@ msgstr ""
 msgid "Once saved with a value, it can't be changed"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "One action per line; empty - any transition"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
 msgid "One option per line"
 msgstr ""
@@ -9472,6 +9738,12 @@ msgid ""
 "One row per scheduled job: when it last ran and how it ended. Updated on "
 "every run, including the frequent jobs whose successful runs the Scheduled "
 "Job Log does not keep."
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid ""
+"One run of an automation: what started it, as whom, and each step's result. "
+"Old entries are deleted automatically."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -9500,6 +9772,10 @@ msgstr ""
 msgid "Only a superadmin can run a fast delete"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Only day and month count (birthdays, anniversaries)"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Only document types with “Create from incoming mail” on"
 msgstr ""
@@ -9514,6 +9790,10 @@ msgstr ""
 
 #: grunt/grunt/storage/remote.py
 msgid "Only http:// and https:// links can be downloaded"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+msgid "Only if (Python)"
 msgstr ""
 
 #: grunt/frontend/src/components/files/QuickUploadMenu.vue
@@ -9834,6 +10114,10 @@ msgstr ""
 msgid "Outgoing mail (SMTP)"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+msgid "Output"
+msgstr ""
+
 #: grunt/grunt/monitoring/updates.py
 msgid "Outside the ranges in package.json - change them by hand and test:"
 msgstr ""
@@ -9931,6 +10215,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerQuery/SqlProfilerQuery.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
 msgid "Parameters"
 msgstr ""
 
@@ -9952,6 +10237,10 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Partial success"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "Partially failed"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
@@ -10532,10 +10821,17 @@ msgstr ""
 msgid "Queue Workers"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Queue an outgoing webhook with the event “automation”: sent after the run, "
+"retried, logged"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
-#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Queued"
 msgstr ""
 
@@ -10927,6 +11223,7 @@ msgid "Reminder: %(title)s"
 msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 #: grunt/frontend/src/pages/app/AppPage.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -11300,6 +11597,7 @@ msgstr ""
 msgid "Restrictions"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Result"
 msgstr ""
@@ -11352,6 +11650,10 @@ msgstr ""
 msgid "Rich text"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
+#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/grunt/auth/doctypes/RoleProfileRole/RoleProfileRole.json
 #: grunt/grunt/auth/doctypes/UserRole/UserRole.json
@@ -11359,9 +11661,6 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/Role/Role.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
-#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
-#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Role"
 msgstr ""
 
@@ -11522,6 +11821,10 @@ msgstr ""
 msgid "Rules with a higher priority are tried first"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Run"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "Run `grunt app deps`. Missing:"
 msgstr ""
@@ -11532,6 +11835,25 @@ msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
 msgid "Run `sudo apt upgrade`."
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Run a document action"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Run a notification rule with the event “automation”: its recipients, text "
+"and channels"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Run a server script"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Run as"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
@@ -11566,6 +11888,7 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid "Running"
 msgstr ""
 
@@ -11766,6 +12089,11 @@ msgid ""
 "mailbox and allow access."
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Save the document with new values - validation and its events run as usual"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 msgid "Save the storage first"
 msgstr ""
@@ -11778,10 +12106,15 @@ msgstr ""
 msgid "Save your backup codes! They are shown in the form."
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/QuickEntryDialog.vue
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Saved"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Saved - created or updated. Schedule - by cron, without a document."
 msgstr ""
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
@@ -11826,6 +12159,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Schedule"
 msgstr ""
 
@@ -12148,6 +12482,10 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Send a notification"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 msgid "Send after"
 msgstr ""
@@ -12286,6 +12624,14 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Server folder"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Server script"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Server script “%(name)s” not found"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -12788,6 +13134,10 @@ msgstr ""
 msgid "Site only"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Site time, e.g. 0 9 * * 1 - Mondays at 09:00"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/backups/doctypes/Backup/Backup.js
@@ -12815,6 +13165,8 @@ msgid "Skip required fields"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Skipped"
 msgstr ""
 
@@ -13029,6 +13381,8 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Status"
 msgstr ""
 
@@ -13049,7 +13403,17 @@ msgid "Stay"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Step"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Step %(n)s: %(error)s"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Step %(n)s: the parameters are not a JSON object"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/background_job.py
@@ -13088,8 +13452,14 @@ msgstr ""
 msgid "Step “%(step)s”: field “%(field)s” not found"
 msgstr ""
 
+#: grunt/grunt/automation/steps.py
+msgid "Step “%(step)s”: fill in “%(param)s”"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/FormTour/FormTour.json
 #: grunt/grunt/site/doctypes/ModuleOnboarding/ModuleOnboarding.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Steps"
 msgstr ""
 
@@ -13105,6 +13475,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/BarCode/BarCode.vue
 msgid "Stop"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Stop on error"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
@@ -13207,6 +13581,8 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Success"
 msgstr ""
 
@@ -13373,9 +13749,10 @@ msgstr ""
 msgid "Target type"
 msgstr ""
 
-#: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
+#: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/core/composables/useTaskTracker.ts
 #: grunt/frontend/src/core/composables/useNotifications.ts
+#: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Task"
 msgstr ""
 
@@ -13457,6 +13834,10 @@ msgstr ""
 
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 msgid "Template type"
+msgstr ""
+
+#: grunt/grunt/automation/expressions.py
+msgid "Template “%(template)s” failed: %(error)s"
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
@@ -13570,6 +13951,10 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "The account that allowed access. Sign in as the owner of the mailbox."
+msgstr ""
+
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "The action takes no arguments"
 msgstr ""
 
 #: grunt/grunt/permissions/warnings.py
@@ -13746,6 +14131,10 @@ msgstr ""
 
 #: grunt/grunt/workflow/engine.py
 msgid "The document has no Workflow configured"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "The document no longer exists"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocTypeCalendarSource/DocTypeCalendarSource.json
@@ -13956,6 +14345,18 @@ msgid ""
 "counter"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "The notification is about %(doctype)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The notification is turned off"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The notification's event must be “automation”"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "The oldest versions past this number are deleted. 0 - keep all"
 msgstr ""
@@ -14111,6 +14512,18 @@ msgstr ""
 msgid "The server is not set up for push notifications (VAPID key missing)"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "The server script failed"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The server script is turned off"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The server script's type must be “Automation”"
+msgstr ""
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid ""
 "The server sent an event but the browser did not receive it — check the "
@@ -14172,6 +14585,10 @@ msgstr ""
 msgid "The state changes only through workflow actions"
 msgstr ""
 
+#: grunt/grunt/automation/runner.py
+msgid "The step's parameters are not JSON"
+msgstr ""
+
 #: grunt/grunt/webpush/service.py
 msgid "The stored VAPID key is invalid: %(error)s"
 msgstr ""
@@ -14226,6 +14643,10 @@ msgstr ""
 msgid "The user has not enabled push notifications in any browser"
 msgstr ""
 
+#: grunt/grunt/automation/runner.py
+msgid "The user to run as (%(user)s) is missing or inactive"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "The user's roles. Only a System Manager can edit these."
 msgstr ""
@@ -14244,6 +14665,18 @@ msgstr ""
 
 #: grunt/grunt/api/v1/document/history.py
 msgid "The version does not belong to this document"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The webhook is about %(doctype)s"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The webhook is turned off"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The webhook's event must be “automation”"
 msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
@@ -14379,6 +14812,14 @@ msgstr ""
 msgid "This rewrites the table under an exclusive lock. Continue?"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
+msgid "This step does not fit the automation’s document type"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py grunt/grunt/automation/runner.py
+msgid "This step needs a document"
+msgstr ""
+
 #: grunt/grunt/storage/cloud/oauth.py
 msgid "This storage type does not sign in through a browser"
 msgstr ""
@@ -14440,6 +14881,8 @@ msgstr ""
 #: grunt/grunt/webhook/doctypes/WebhookLog/WebhookLog.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerQuery/SqlProfilerQuery.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerSpan/SqlProfilerSpan.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Time (ms)"
 msgstr ""
 
@@ -14511,6 +14954,7 @@ msgstr ""
 #: grunt/grunt/site/doctypes/SavedFilter/SavedFilter.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Title"
 msgstr ""
 
@@ -14540,6 +14984,7 @@ msgid "To state"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "To value"
 msgstr ""
 
@@ -14620,6 +15065,10 @@ msgstr ""
 msgid "Totals for the current page"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+msgid "Traceback"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Track changes"
 msgstr ""
@@ -14651,6 +15100,15 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/views/tree/index.ts
 msgid "Tree"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Trigger"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid "Triggering user"
 msgstr ""
 
 #: grunt/frontend/src/components/views/ListEmptyState.vue
@@ -14878,6 +15336,10 @@ msgstr ""
 msgid "Unknown step status"
 msgstr ""
 
+#: grunt/grunt/automation/runner.py
+msgid "Unknown step “%(step)s”"
+msgstr ""
+
 #: grunt/grunt/storage/cloud/providers.py
 msgid "Unknown storage type: %(name)s"
 msgstr ""
@@ -14979,6 +15441,7 @@ msgstr ""
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/components/dashboard/ActivityStream.vue
 #: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Updated"
 msgstr ""
 
@@ -15106,6 +15569,10 @@ msgstr ""
 msgid "Used to display dates and times."
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
+#: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
@@ -15125,9 +15592,7 @@ msgstr ""
 #: grunt/grunt/webpush/doctypes/PushSubscription/PushSubscription.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
-#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
-#: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "User"
 msgstr ""
 
@@ -15139,11 +15604,12 @@ msgstr ""
 msgid "User field"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
+#: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/grunt/auth/doctypes/UserGroup/UserGroup.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
-#: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
-#: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "User group"
 msgstr ""
 
@@ -15286,6 +15752,7 @@ msgstr ""
 #: grunt/grunt/monitoring/templates/system_health.html
 #: grunt/frontend/src/components/dashboard/widgets/Table/Table.vue
 #: grunt/frontend/src/components/views/list/ListHeader.vue
+#: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 #: grunt/frontend/src/components/fields/Default/FilterInput.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -15504,7 +15971,7 @@ msgstr ""
 msgid "WebSockets"
 msgstr ""
 
-#: grunt/grunt/notification/channels.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/notification/channels.py
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
 #: grunt/grunt/webhook/doctypes/WebhookLog/WebhookLog.json
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
@@ -15521,6 +15988,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/service.py
 msgid "Webhook not found"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "Webhook “%(name)s” not found"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -15579,6 +16050,10 @@ msgstr ""
 msgid "What the key may do"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
+msgid "What the step is for"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid ""
 "What this role may do. Field picker - search Link-field values without the "
@@ -15598,8 +16073,16 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "When"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid ""
+"When something happens to a document (or on a schedule), run a chain of "
+"steps: change fields, create a document, notify, call a webhook, assign, run"
+" a script or a document action. Every run is logged in Automation Run."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -15746,6 +16229,12 @@ msgid ""
 "Whose personal space the folder belongs to - taken from the parent folder"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
+msgid ""
+"Whose rights the steps run with. On a schedule or a date the triggering user"
+" is the automation's author."
+msgstr ""
+
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Why a user may or may not act on {doctype} documents."
 msgstr ""
@@ -15819,6 +16308,7 @@ msgid "Workflow"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Workflow actions"
 msgstr ""
 
@@ -15826,6 +16316,7 @@ msgstr ""
 msgid "Workflow state"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 msgid "Workflow transition"
 msgstr ""
@@ -15856,6 +16347,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "Write the body template"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "Write the cron expression"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -16107,6 +16602,10 @@ msgstr ""
 msgid "attached_to_id needs attached_to_doctype"
 msgstr ""
 
+#: grunt/grunt/notification/doctypes/Notification/Notification.json
+msgid "automation - sent only by an automation's step"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "available"
 msgstr ""
@@ -16181,6 +16680,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "condition cannot be applied - grants nothing"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "condition: %(error)s"
 msgstr ""
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
@@ -16610,7 +17113,9 @@ msgid "not working"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
-msgid "notification - only from notification rules (their Webhook channel)"
+msgid ""
+"notification - only from notification rules (their Webhook channel); "
+"automation - only from an automation's step"
 msgstr ""
 
 #: grunt/grunt/email/unsubscribe.py
@@ -16847,6 +17352,10 @@ msgstr ""
 msgid "task"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "template error - %(error)s"
+msgstr ""
+
 #: grunt/grunt/api/v1/document/export.py
 msgid "template is required"
 msgstr ""
@@ -16893,6 +17402,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "unknown"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "unknown step “%(step)s”"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/background_worker.py
@@ -17220,6 +17733,10 @@ msgstr ""
 msgid "— not set —"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "“%(cron)s” is not a cron expression"
+msgstr ""
+
 #: grunt/grunt/document/mixins/lifecycle.py
 msgid "“%(doctype)s” does not support replacing references"
 msgstr ""
@@ -17263,6 +17780,7 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
+#: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "“%(field)s” is not a date field of %(doctype)s"
 msgstr ""
 
@@ -17271,11 +17789,16 @@ msgid "“%(field)s” is not a date-and-time field of %(doctype)s"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/notification.py
+#: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "“%(field)s” is not a field of %(doctype)s"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/MilestoneTracker/milestone_tracker.py
 msgid "“%(field)s” is not a field of %(doctype)s that can be tracked"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "“%(field)s” is not a number field"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -17284,6 +17807,14 @@ msgstr ""
 
 #: grunt/grunt/email/unsubscribe.py
 msgid "“%(name)s” letters"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "“%(step)s” is not for %(doctype)s"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/automation.py
+msgid "“%(step)s” needs a document - not on a schedule"
 msgstr ""
 
 #: grunt/grunt/naming/service.py
@@ -17308,6 +17839,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/UserViewSettings/UserViewSettings.json
 msgid "“*” - not tied to a DocType (recent documents)"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "“By how much” is not a number"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/notification.py

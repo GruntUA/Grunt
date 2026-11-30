@@ -41,7 +41,7 @@
 | 24 | OutgoingWebhook: тіло за шаблоном, метод, динамічний URL, повтори | ✔️ (#307) |
 | 25 | ServerScript: rate limit для API, тип Permission Query | ✔️ rate limit (#308); Permission Query ❌ |
 | 26 | DataImport: мапінг значень, журнал пропущених рядків, роздільник, Google Sheets | ✔️ (#309) |
-| 27 | Automation Flow (візуальні ланцюжки «тригер → дії») | ❓ |
+| 27 | Automation Flow (візуальні ланцюжки «тригер → дії») | ✅ крок 1 (`feat/automation-flow`); крок 2 #313; решта ⏸ #314 |
 | 28 | Contact + Address з прив’язкою до кількох документів | ❓ |
 | 29 | Event (події з учасниками, повтором) + синхронізація календаря | ❓ |
 | 30 | LDAP / Active Directory | ❓ |
@@ -326,10 +326,11 @@
   - **Google Sheets:** `google_sheets_url` → `/export?format=csv&gid=…` лише з `https://docs.google.com/spreadsheets/d/…`, завантаження через `grunt.storage.remote.fetch_file` (SSRF-захист, ліміт розміру); не CSV у відповіді — «відкрийте доступ усім, хто має посилання». Файл береться при збереженні без `file`, кнопка «Оновити з Google Sheets». Приватні таблиці через OAuth ❌.
 
 ### 27. Automation Flow
-**Статус:** ❓
+**Статус:** ✅ крок 1 (`feat/automation-flow`); крок 2 — #313; решта ⏸ — #314
 - **Frappe (новинка develop):** Automation Flow / Action / Trigger Queue / Run / Run Step — візуальний ланцюжок «тригер → умови → дії» з журналом виконання.
-- **Ґрунт зараз:** ServerScript, NotificationRule, OutgoingWebhook, AssignmentRule — окремо.
-- **Рішення:** —
+- **Ґрунт зараз:** ServerScript, NotificationRule, OutgoingWebhook, AssignmentRule — окремо, кожне правило = одна подія → одна дія; журнали розкидані (ErrorLog, NotificationLog, WebhookLog, AssignmentLog); ліміту глибини немає.
+- **Рішення (30.11):** варіант Б — лінійне правило без дублювання сутностей. DocType `Automation`: тригер як у Notification (події документа, зміна поля, дата ± зсув) + cron, умова, `run_as`; таблиця кроків `AutomationStep` (тип, параметри JSON, умова кроку — замість If/Else). Реєстр типів кроків зі схемою параметрів: примітиви «змінити поля», «створити документ», «додати до числа»; посилання на наявне — Notification і OutgoingWebhook з подією «З автоматизації», призначення через сервіс AssignmentRule, ServerScript, будь-який `@doc_action`. Виконання — outbox після коміту, окрема транзакція, ліміт глибини; журнал `AutomationRun` з кроками. UI — форма з дочірньою таблицею й редактором параметрів за схемою. Наявні правила не чіпаємо. Крок 2 (#313): «Чекати» через `due_at` outbox + пробний запуск. ⏸ (#314): полотно, події/WaitForEvent, relationships. Попутно: `save_doc` у ServerScript оминає конвеєр (#315).
+- **Реалізація (30.11, `feat/automation-flow`):** модуль `grunt/automation/` — `steps.py` (реєстр `@automation_step`, параметри як `DialogField` + `control`: `field` / `field_values` / `doc_action` / `action_args`, `templatable`), `builtin.py` (8 кроків: `core.set_values` через повний `documents.save_doc`, `core.create_document`, `core.increment`, `core.notify`, `core.webhook`, `core.assign`, `core.server_script`, `core.doc_action`), `dispatch.py` (стадія шини `automations`, пріоритет 65: тригер + умова → `outbox.put`), `runner.py` (обробник outbox: запуск = одна транзакція, крок = savepoint, `run_as` через `user_context`, системний запуск — `system_context`), `scheduler.py` (`run_scheduled` щохвилини за `next_run`, `run_date_automations` о 08:00 через `notification.date_rules.due_documents`), `chain.py` (ContextVar ланцюжка: автоматизація не запускає себе, глибина ≤ 5 → Skipped). Тип поля `AutomationParams` (редактор за схемою кроку, PARENT_DOC). Гайд `docs/guide/automation.md`. Зміни ядра: `after_update`/`after_save` несуть `before`; `_call_hook` дає обробнику без `**kwargs` лише названі аргументи; `actions.authorize()`; `webhook_service.queue_one()`; `assignment_service.create_todo()` (публічний, `description`); `rules.render_strict()`; події `automation` у Notification / OutgoingWebhook, тип `Automation` у ServerScript. Попутні виправлення: `grunt doctype scaffold --module` шукав модуль поза пакетом застосунку; `live._owner_of` падав на ToDo без посилання. Знайдено: `Notification.event = value_change` ніколи не спрацьовує (#316). Перевірено на dev2 (два запуски Success); форму в браузері не перевіряв.
 
 ### 28. Contact + Address
 **Статус:** ❓

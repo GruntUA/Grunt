@@ -1,0 +1,36 @@
+{
+  "name": "AutomationStep",
+  "label": "Automation Step",
+  "module": "automation",
+  "is_child": true,
+  "table_name": "grunt_automation_step",
+  "fields": [
+    {
+      "fieldname": "step_type",
+      "label": "Step",
+      "fieldtype": "Select",
+      "options_source": "grunt.automation.step",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "label",
+      "label": "Note",
+      "fieldtype": "Data",
+      "in_list_view": true,
+      "description": "What the step is for"
+    },
+    {
+      "fieldname": "condition",
+      "label": "Only if (Python)",
+      "fieldtype": "Data",
+      "in_list_view": true,
+      "description": "On doc, before, user, steps (outputs of earlier steps); empty - always"
+    },
+    {
+      "fieldname": "params",
+      "label": "Parameters",
+      "fieldtype": "AutomationParams"
+    }
+  ]
+}

@@ -28,6 +28,11 @@ doc_events: dict[str, dict[str, list[str]]] = {
         "after_save": ["grunt.notification.rule_index.invalidate_on_change"],
         "after_delete": ["grunt.notification.rule_index.invalidate_on_change"],
     },
+    # Keep the automation index (grunt.events "automations" stage) fresh.
+    "Automation": {
+        "after_save": ["grunt.automation.index.invalidate_on_change"],
+        "after_delete": ["grunt.automation.index.invalidate_on_change"],
+    },
     # Keep the i18n request-language negotiator in sync with active languages.
     "Language": {
         "after_save": ["grunt.i18n.hooks.refresh_supported_languages"],

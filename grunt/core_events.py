@@ -9,6 +9,8 @@ subsystems below.
 from typing import Any
 
 from grunt.assignment import assignment_service
+from grunt.automation import dispatch as automation_dispatch
+from grunt.automation.index import EVENTS as _AUTOMATION_EVENTS
 from grunt.document.links import link_service
 from grunt.events import EventSubscriber, register_subscriber
 from grunt.local import notifications_muted
@@ -173,6 +175,10 @@ for _core_stage in (
     ),
     EventSubscriber(
         "assignment_rules", _evaluate_assignment_rules, _ASSIGNMENT_EVENTS, priority=60
+    ),
+    # After the rules above: an automation's run reads what they wrote.
+    EventSubscriber(
+        "automations", automation_dispatch.on_document_event, _AUTOMATION_EVENTS, priority=65
     ),
     EventSubscriber(
         "storage_remote_alert", _alert_remote_failure, frozenset({REMOTE_FAILED}), priority=70

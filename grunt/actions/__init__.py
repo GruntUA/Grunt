@@ -38,6 +38,7 @@ bare string (treated as ``{"message": ...}``), or nothing.
 """
 
 import importlib
+from typing import Any
 
 from grunt.actions.registry import (
     _REGISTRY,
@@ -155,6 +156,24 @@ def _all_specs():
     return _REGISTRY.values()
 
 
+async def authorize(spec: DocAction, dt: Any, doc_id: str) -> dict:
+    """The document *doc_id* of *dt*, once the session user may run *spec* on it
+    (its ``perm``, ``roles``, and ``requires`` on the document) - else 403.
+
+    The handler can always read ``doctype`` / ``name`` off the result."""
+    if spec.perm and not await has_perm(spec.perm):
+        raise forbidden(_("Not permitted to run this action"))
+    if spec.roles and not (acting_user().has_role(*spec.roles) or ALL in await user_perms()):
+        raise forbidden(_("Not permitted to run this action"))
+
+    doc = await documents.get_doc(dt.name, doc_id)  # enforces read permission
+    if spec.requires != "read":
+        await permission_checker.require(dt, spec.requires, doc)
+    doc.setdefault("doctype", dt.name)
+    doc.setdefault("name", doc_id)
+    return doc
+
+
 @whitelist()
 async def run(doctype: str, action: str, doc_id: str, args: dict | None = None) -> dict:
     """Execute a document action.
@@ -179,18 +198,7 @@ async def run(doctype: str, action: str, doc_id: str, args: dict | None = None) 
     if spec is None:
         throw(_("Action “%(action)s” is not registered") % {"action": action}, "NOT_FOUND")
 
-    if spec.perm and not await has_perm(spec.perm):
-        raise forbidden(_("Not permitted to run this action"))
-    if spec.roles and not (acting_user().has_role(*spec.roles) or ALL in await user_perms()):
-        raise forbidden(_("Not permitted to run this action"))
-
-    doc = await documents.get_doc(doctype, doc_id)  # enforces read permission
-    if spec.requires != "read":
-        await permission_checker.require(dt, spec.requires, doc)
-    # Guarantee the handler can always read the DocType/id off `doc`, even if
-    # the serializer omitted them.
-    doc.setdefault("doctype", doctype)
-    doc.setdefault("name", doc_id)
+    doc = await authorize(spec, dt, doc_id)
 
     log.info("doc_action.run", doctype=doctype, action=action, doc_id=doc_id)
     result = await spec.run(doc, args=args or {})

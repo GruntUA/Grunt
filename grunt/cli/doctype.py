@@ -372,7 +372,9 @@ def doctype_scaffold(
         click.echo(f"Error: app '{app}' not found at {app_path}.", err=True)
         raise SystemExit(1)
 
-    module_path = app_path / (module or app_path.name)
+    # Modules live inside the app's package: apps/{app}/{app}/{module}.
+    package = app_path / app_path.name
+    module_path = package if module in (None, "", app_path.name) else package / module
     if not module_path.is_dir():
         click.echo(f"Error: module package {module_path} not found.", err=True)
         raise SystemExit(1)
