@@ -18,6 +18,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.permissions.roles import role_access
 from grunt.reports.delivery import send_report_now
 from grunt.standard_records import reset as reset_standard_record
+lazy from grunt.automation.runner import cancel_run
 lazy from grunt.document.api import documents
 lazy from grunt.webpush.doctypes.PushSubscription.push_subscription import PushSubscription
 lazy from grunt.webpush.service import PushUnavailableError, webpush_service
@@ -130,6 +131,22 @@ async def trash_restore_as_copy(doc: dict[str, Any], *, args: dict[str, Any]) ->
     """Restore even when the original id is taken - a fresh id is generated."""
     restored = await restore(doc["name"], allow_rename=True)
     return {"message": _("Restored as: %(name)s") % {"name": restored["name"]}, "refresh": True}
+
+
+@doc_action(
+    "automation.cancel_run",
+    label="Cancel the wait",
+    doctypes=["AutomationRun"],
+    icon="circle-stop",
+    variant="outline",
+    roles=["System Manager"],
+    confirm="Cancel this run? The steps after the wait will not run.",
+)
+async def automation_cancel_run(doc: dict[str, Any], *, args: dict[str, Any]) -> dict[str, Any]:
+    """Stop a run waiting on a "Wait" step - the rest of its steps never run."""
+    if not await cancel_run(doc["name"], session_user() or ""):
+        throw(_("The run is not waiting"), "VALIDATION_ERROR")
+    return {"message": _("The run is cancelled"), "refresh": True}
 
 
 async def _set_todo_status(name: str, status: str) -> dict[str, Any]:

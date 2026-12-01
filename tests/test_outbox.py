@@ -391,3 +391,33 @@ async def test_test_delivery_sends_the_latest_document(ctx, remote):
     [(_, _, body, _)] = remote["requests"]
     payload = json.loads(body)
     assert payload["is_test"] and payload["doc"]["description"] == "latest"
+
+
+@pytest.mark.asyncio
+async def test_a_message_due_later_waits_for_its_time(ctx):
+    session = ctx.db._session()
+    before = len(sent_tasks)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    await outbox.put(record, {"n": 1}, due_at=later)
+    await session.commit()
+    await drain()
+    # Nothing to kick a worker for - the minute tick takes it when it is due.
+    assert not [m for m in sent_tasks[before:] if m.task_name.endswith("outbox:deliver")]
+
+    assert await outbox.deliver_due(session) == 0
+    [row] = await _rows(session)
+    due = row["due_at"] if row["due_at"].tzinfo else row["due_at"].replace(tzinfo=UTC)
+    assert abs(due - later) < timedelta(seconds=1)
+
+    await session.execute(update(OUTBOX_TABLE).values(due_at=datetime.now(UTC)))
+    await session.commit()
+    assert await outbox.deliver_due(session) == 1
+    assert DELIVERED == [{"n": 1}]
+
+
+@pytest.mark.asyncio
+async def test_a_due_at_in_the_past_is_due_now(ctx):
+    session = ctx.db._session()
+    await outbox.put(record, {"n": 1}, due_at=datetime.now(UTC) - timedelta(days=1))
+    await session.commit()
+    assert await outbox.deliver_due(session) == 1
