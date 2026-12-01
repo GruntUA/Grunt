@@ -25,7 +25,7 @@
 - [x] 2. Wait-крок: паркування, resume, claim, скасування, recheck + тести
 - [x] 3. Пробний запуск: API, `trial_safe`, звіт + тести (нічого не лишається в БД/outbox)
 - [x] 4. UI: діалог `grunt/AutomationTrial` (кнопка в Automation.js), Waiting/Cancelled у AutomationRun
-- [ ] 5. PR у develop (після рев'ю власника; коміти робить він)
+- [x] 5. PR у develop - Grunt#391 (01.12)
 
 ## Попутно
 
@@ -39,6 +39,6 @@
 
 ## Приклад на dev2
 
-Automation `d9a2cfc5ad` «Вхідний лист: контроль взяття в роботу» (вимкнена) + Notification
+Automation `d9a2cfc5ad` «Вхідний лист: контроль взяття в роботу» (увімкнено 01.12) + Notification
 `e0a47ab475` (виконавцю), `c9fee4d85d` (реєстратору). Проба на ВХ-2026-0022 - чисто.
-Desk на dev2 - стара збірка dist (13.11): діалог проби з'явиться після `npm run build`.
+Desk на dev2 іде через Vite dev-сервер (не dist) - діалог проби доступний одразу.
