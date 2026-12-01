@@ -20,7 +20,9 @@ transaction would hold the database (SQLite: the write lock) while it waits.
 """
 
 import importlib
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -43,6 +45,11 @@ _BATCH = 200
 
 type Handler = Callable[[dict[str, Any]], Awaitable[Any]]
 
+# The messages put while :func:`capture` is on (``None`` - it is off).
+_captured: ContextVar[list[dict[str, Any]] | None] = ContextVar(
+    "grunt_outbox_capture", default=None
+)
+
 
 def _path(handler: Handler) -> str:
     path = f"{handler.__module__}.{handler.__qualname__}"
@@ -63,18 +70,63 @@ def backoff(attempts: int) -> timedelta:
 
 
 async def put(
-    handler: Handler, payload: dict[str, Any], *, session: AsyncSession | None = None
+    handler: Handler,
+    payload: dict[str, Any],
+    *,
+    session: AsyncSession | None = None,
+    due_at: datetime | None = None,
 ) -> None:
     """Write a message for *handler* in the current transaction; it is delivered
-    once the transaction commits (a rollback drops it with the change)."""
+    once the transaction commits (a rollback drops it with the change).
+
+    *due_at* - not before then (a paused automation run): the minute tick of
+    :func:`deliver` takes it once it comes, so it is late by up to a minute."""
     session = session if session is not None else require_session()
     now = datetime.now(UTC)
+    due = max(due_at, now) if due_at is not None else now
     await session.execute(
         OUTBOX_TABLE.insert().values(
-            handler=_path(handler), payload=payload, attempts=0, due_at=now, created_at=now
+            handler=_path(handler), payload=payload, attempts=0, due_at=due, created_at=now
         )
     )
-    on_commit(_kick, session=session, key="outbox.kick")
+    captured = _captured.get()
+    if captured is not None:
+        captured.append({"handler": _path(handler), "payload": payload, "due_at": due})
+    if due <= now:
+        on_commit(_kick, session=session, key="outbox.kick")
+
+
+@contextmanager
+def capture() -> Iterator[list[dict[str, Any]]]:
+    """Collect the messages :func:`put` writes inside the block - what a change
+    would send out (an automation's trial run reports it, then rolls back).
+    They are written as usual: a commit would send them."""
+    found: list[dict[str, Any]] = []
+    token = _captured.set(found)
+    try:
+        yield found
+    finally:
+        _captured.reset(token)
+
+
+async def drop(
+    handler: Handler,
+    match: Callable[[dict[str, Any]], bool],
+    *,
+    session: AsyncSession | None = None,
+) -> int:
+    """Take back the queued messages for *handler* whose payload *match* says
+    yes to (a cancelled wait) - in the current transaction; how many. A
+    message being delivered right now is not stopped."""
+    session = session if session is not None else require_session()
+    t = OUTBOX_TABLE
+    rows = (
+        await session.execute(select(t.c.id, t.c.payload).where(t.c.handler == _path(handler)))
+    ).all()
+    ids = [row.id for row in rows if match(row.payload or {})]
+    if ids:
+        await session.execute(delete(t).where(t.c.id.in_(ids)))
+    return len(ids)
 
 
 async def _kick() -> None:
@@ -159,4 +211,4 @@ async def deliver() -> int:
         return await deliver_due(session)
 
 
-__all__ = ["MAX_ATTEMPTS", "backoff", "deliver", "deliver_due", "put"]
+__all__ = ["MAX_ATTEMPTS", "backoff", "capture", "deliver", "deliver_due", "drop", "put"]

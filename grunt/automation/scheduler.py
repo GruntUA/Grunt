@@ -15,7 +15,8 @@ from typing import Any
 
 from apscheduler.triggers.cron import CronTrigger
 
-from grunt.automation.dispatch import condition_holds, queue_run
+from grunt.automation.dispatch import queue_run
+from grunt.automation.expressions import condition_holds
 from grunt.claims import claim
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context

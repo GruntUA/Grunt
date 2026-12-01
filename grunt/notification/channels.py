@@ -77,6 +77,10 @@ class Channel:
 
     name: ClassVar[str]
     label: ClassVar[str]
+    #: What it sends goes out after the commit (the outbox, ``on_commit``, a
+    #: queue table) - a rollback takes it back, so a trial run may use it. A
+    #: channel that calls out at once (an SMS gateway) leaves it ``False``.
+    trial_safe: ClassVar[bool] = False
 
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
@@ -110,6 +114,7 @@ class InAppChannel(Channel):
 
     name = "in_app"
     label = N_("In the system")
+    trial_safe = True
 
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
@@ -161,6 +166,7 @@ class WebPushChannel(Channel):
 
     name = "web_push"
     label = N_("Browser push")
+    trial_safe = True
 
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
@@ -185,6 +191,7 @@ class EmailChannel(Channel):
 
     name = "email"
     label = N_("Email")
+    trial_safe = True
 
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
@@ -224,6 +231,7 @@ class WebhookChannel(Channel):
 
     name = "webhook"
     label = N_("Webhook")
+    trial_safe = True
 
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str

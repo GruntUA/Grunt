@@ -31,6 +31,7 @@ import importlib
 import inspect
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any
 
 from grunt.i18n import _
@@ -39,6 +40,36 @@ from grunt.metadata.dynamic_options import register_option_provider
 
 #: ``options_source`` of ``AutomationStep.step_type``.
 OPTIONS_SOURCE = "grunt.automation.step"
+
+#: The "Wait" step - the runner pauses the run on it instead of calling a handler.
+WAIT = "core.wait"
+#: Units of a wait, in minutes.
+WAIT_UNITS = {"Minutes": 1, "Hours": 60, "Days": 24 * 60}
+DEFAULT_WAIT_UNIT = "Days"
+
+
+def wait_delta(params: dict[str, Any]) -> timedelta:
+    """How long a "Wait" step with *params* waits; ``StepError`` if it can't say."""
+    unit = params.get("unit") or DEFAULT_WAIT_UNIT
+    raw = params.get("amount")
+    number = 0.0
+    if raw not in (None, "") and not isinstance(raw, bool):
+        try:
+            number = float(str(raw).strip())
+        except ValueError:
+            number = 0.0
+    # 1.5 is not a whole number - int() would quietly make it 1.
+    amount = int(number) if number.is_integer() else 0
+    if amount <= 0 or unit not in WAIT_UNITS:
+        raise StepError(_("Wait: give a whole number of minutes, hours or days above zero"))
+    return timedelta(minutes=amount * WAIT_UNITS[unit])
+
+
+def recheck_after_wait(params: dict[str, Any]) -> bool:
+    """Whether the run checks the automation's condition again after the wait
+    (on unless turned off - the editor shows it ticked before it is saved)."""
+    value = params.get("recheck_condition")
+    return True if value is None else bool(value)
 
 
 @dataclass(slots=True)
@@ -86,7 +117,11 @@ class StepType:
     ``needs_doc`` - the step works on the run's document (not offered for a
     scheduled automation). ``doctypes`` - the document types it fits
     (empty or ``["*"]`` - any). ``validate(params, doctype)`` raises on bad
-    params when the automation is saved.
+    params when the automation is saved. ``trial_safe`` - a trial run may run
+    it: all it does goes through the database (directly, or through the outbox
+    / ``on_commit``), so the trial's rollback takes it back; a step that may
+    act outside (a call to a remote server of its own) is ``False`` and a trial
+    reports it as not run.
     """
 
     key: str
@@ -98,6 +133,7 @@ class StepType:
     doctypes: list[str] = field(default_factory=list)
     validate: Validator | None = None
     module: str = ""
+    trial_safe: bool = True
 
     def matches(self, doctype: str | None) -> bool:
         if not doctype:
@@ -176,6 +212,7 @@ def automation_step(
     needs_doc: bool = True,
     doctypes: list[str] | None = None,
     validate: Validator | None = None,
+    trial_safe: bool = True,
 ) -> Callable[[Handler], Handler]:
     """Decorator: register the wrapped coroutine as an automation step type.
 
@@ -197,6 +234,7 @@ def automation_step(
                 doctypes=list(doctypes or []),
                 validate=validate,
                 module=getattr(fn, "__module__", ""),
+                trial_safe=trial_safe,
             )
         )
         return fn

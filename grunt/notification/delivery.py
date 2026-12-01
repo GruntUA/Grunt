@@ -58,6 +58,10 @@ async def deliver(
                 outcome = Outcome(
                     "Skipped", reason=_("Unknown channel “%(channel)s”") % {"channel": name}
                 )
+            elif delivery_log.in_trial() and not channel.trial_safe:
+                outcome = Outcome(
+                    "Skipped", reason=_("Not sent in a trial: the channel sends at once")
+                )
             else:
                 try:
                     outcome = await channel.send(session, recipient, message, delivery=delivery)

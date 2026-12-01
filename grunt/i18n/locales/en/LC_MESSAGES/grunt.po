@@ -450,6 +450,10 @@ msgstr ""
 msgid "A quick upload needs the document's DocType"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "A real run would not start; the trial ran the steps anyway."
+msgstr ""
+
 #: grunt/grunt/db/errors.py
 msgid "A record with this value already exists. Enter a unique value."
 msgstr ""
@@ -1002,6 +1006,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "After sending"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "After the wait, go on only if the automation's condition holds"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
@@ -2006,6 +2014,7 @@ msgid "Blue"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Body"
 msgstr ""
 
@@ -2267,9 +2276,22 @@ msgstr ""
 msgid "Cancel the task?"
 msgstr ""
 
+#: grunt/grunt/actions/builtin.py
+msgid "Cancel the wait"
+msgstr ""
+
+#: grunt/grunt/actions/builtin.py
+msgid "Cancel this run? The steps after the wait will not run."
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/core/composables/useTaskTracker.ts
 msgid "Cancelled"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Cancelled by %(user)s"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
@@ -2453,6 +2475,10 @@ msgid ""
 "/api/v1/ws/."
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Check the condition again"
+msgstr ""
+
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/QuickEntryDialog.vue
 msgid "Check the form for errors"
@@ -2550,6 +2576,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Choose a DocType and add columns in the side panel to see the result."
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid "Choose a document to try the automation on"
 msgstr ""
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
@@ -4512,6 +4542,7 @@ msgstr ""
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Document"
 msgstr ""
 
@@ -5280,6 +5311,7 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useToast.ts
 #: grunt/frontend/src/core/composables/useOfflineQueue.ts
 #: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -6473,6 +6505,10 @@ msgstr ""
 msgid "Go to the app"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "Goes on at"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
 msgid "Good"
@@ -6825,6 +6861,10 @@ msgstr ""
 msgid ""
 "Hovering a link to a document shows a card with its title, image and the "
 "\"In preview\" fields"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "How long"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -9399,6 +9439,35 @@ msgid "Not published - open preview"
 msgstr ""
 
 #: grunt/grunt/automation/runner.py
+msgid "Not run in a trial: the step may act outside the database"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation was deleted"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation was turned off"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation's condition no longer holds"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the document no longer exists"
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid ""
+"Not run: after the wait the automation's condition would no longer hold"
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid "Not run: after the wait the document would no longer exist"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
 msgid "Not run: an earlier step failed"
 msgstr ""
 
@@ -9408,6 +9477,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Not sent"
+msgstr ""
+
+#: grunt/grunt/notification/delivery.py
+msgid "Not sent in a trial: the channel sends at once"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -9530,6 +9603,10 @@ msgstr ""
 
 #: grunt/grunt/automation/builtin.py
 msgid "Notification “%(name)s” not found"
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid "Notification “%(subject)s” → %(recipient)s (%(channel)s)"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -10139,6 +10216,7 @@ msgid "Outgoing mail (SMTP)"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Output"
 msgstr ""
 
@@ -10384,6 +10462,12 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Patronymic"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Pause the run: the next steps run after the wait, if the document still "
+"exists and - unless turned off - the automation's condition still holds"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
@@ -11906,6 +11990,10 @@ msgstr ""
 msgid "Run the data import?"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Run the trial"
+msgstr ""
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run validation (without writing)?"
 msgstr ""
@@ -11926,6 +12014,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Runs"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Runs as"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -12111,6 +12203,10 @@ msgstr ""
 msgid ""
 "Save the account first. A Google or Microsoft page opens: sign in to the "
 "mailbox and allow access."
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.js
+msgid "Save the automation first: the trial runs the saved one."
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -14085,6 +14181,14 @@ msgstr ""
 msgid "The comment you reply to no longer exists"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "The condition does not hold for this document"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "The condition is broken"
+msgstr ""
+
 #: grunt/grunt/naming/doctypes/DocumentNamingRule/document_naming_rule.py
 msgid "The condition is not a valid expression: %(error)s"
 msgstr ""
@@ -14520,6 +14624,14 @@ msgstr ""
 msgid "The rules were changed on this site and differ from the app's."
 msgstr ""
 
+#: grunt/grunt/actions/builtin.py
+msgid "The run is cancelled"
+msgstr ""
+
+#: grunt/grunt/actions/builtin.py
+msgid "The run is not waiting"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "The same storage as an rclone.conf section — keep it outside the system to "
@@ -14619,6 +14731,12 @@ msgstr ""
 msgid "The step's parameters are not JSON"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid ""
+"The steps run for real and are then rolled back: nothing is saved, nothing "
+"is sent. A wait does not wait."
+msgstr ""
+
 #: grunt/grunt/webpush/service.py
 msgid "The stored VAPID key is invalid: %(error)s"
 msgstr "The stored VAPID key is invalid: %(error)s"
@@ -14695,6 +14813,10 @@ msgstr ""
 
 #: grunt/grunt/api/v1/document/history.py
 msgid "The version does not belong to this document"
+msgstr ""
+
+#: grunt/grunt/automation/builtin.py
+msgid "The wait step is run by the automation runner"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -15131,6 +15253,10 @@ msgstr ""
 msgid "Tree"
 msgstr ""
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.js
+msgid "Trial run"
+msgstr ""
+
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Trigger"
@@ -15295,8 +15421,9 @@ msgstr ""
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
 msgstr ""
 
-#: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
+#: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
+#: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 msgid "Unit"
 msgstr ""
 
@@ -15445,6 +15572,10 @@ msgstr ""
 #: grunt/frontend/src/core/browserHealth.ts
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Unsynced changes"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Until %(when)s"
 msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
@@ -15903,6 +16034,23 @@ msgstr ""
 msgid "Views"
 msgstr ""
 
+#: grunt/grunt/automation/builtin.py
+msgid "Wait"
+msgstr ""
+
+#: grunt/grunt/automation/steps.py
+msgid "Wait: give a whole number of minutes, hours or days above zero"
+msgstr ""
+
+#: grunt/grunt/automation/runner.py
+msgid "Waited"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+msgid "Waiting"
+msgstr ""
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Waiting for connection…"
 msgstr ""
@@ -16023,6 +16171,10 @@ msgstr ""
 msgid "Webhook “%(name)s” not found"
 msgstr ""
 
+#: grunt/grunt/automation/trial.py
+msgid "Webhook “%(name)s”: %(method)s %(url)s"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Website"
 msgstr ""
@@ -16105,6 +16257,10 @@ msgstr ""
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "When"
+msgstr ""
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "When a waiting run goes on with its next steps"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -16348,6 +16504,18 @@ msgstr ""
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 msgid "Workflow transition"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Would send"
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid "Would set off the automation “%(name)s”"
+msgstr ""
+
+#: grunt/grunt/automation/trial.py
+msgid "Would wait until %(when)s"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
@@ -17401,6 +17569,10 @@ msgstr ""
 msgid "the user lacks this role"
 msgstr ""
 
+#: grunt/grunt/automation/trial.py
+msgid "then the condition would no longer hold"
+msgstr ""
+
 #: grunt/grunt/monitoring/updates.py
 msgid "timed out"
 msgstr ""
@@ -18174,6 +18346,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "No physical table — data comes from a controller"
+#~ msgstr ""
+
+#~ msgid "Notification “%(rule)s” → %(recipient)s (%(channel)s)"
 #~ msgstr ""
 
 #~ msgid "Notify (comma-separated)"
