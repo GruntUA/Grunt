@@ -51,6 +51,10 @@ _MIGRATION_FILE = re.compile(r"(^|/)migrations/versions/[^/]+\.py$")
 #: the SQL type builders, the compiler): any change to their code may change a
 #: column type with the ``Column(...)`` call itself untouched.
 _COLUMN_MODULES = frozenset({"grunt/metadata/field.py", "grunt/metadata/compiler.py"})
+#: A field type's own module, ``fields/<Name>/<Name>.py`` (the core's under
+#: ``frontend/src/components/``, an app's at its root): its ``column_spec``
+#: picks the column type.
+_FIELD_TYPE_MODULE = re.compile(r"(^|/)fields/(?P<name>[^/]+)/(?P=name)\.py$")
 _TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
 #: A subject longer than this swallowed its body (no blank line after the title,
 #: as a squash merge can leave it): the changelog keeps the part before " - ".
@@ -167,8 +171,9 @@ def schema_changes(
     """Python files whose table definitions (``Table``, ``Column``, ``Index``,
     constraints) differ between ``since`` and ``ref``: core tables that
     ``grunt migrate`` creates without an Alembic migration (#388). In the
-    modules that build DocType columns (``_COLUMN_MODULES``) any code change
-    counts. Tests and the migration files themselves are left out."""
+    modules that build DocType columns (``_COLUMN_MODULES`` and the field
+    types' ``fields/<Name>/<Name>.py``) any code change counts. Tests and the
+    migration files themselves are left out."""
     paths = sorted(
         {
             path
@@ -181,7 +186,8 @@ def schema_changes(
     changed = []
     for path in paths:
         old, new = _source_at(repo, since, path), _source_at(repo, ref, path)
-        compare = _code if path in _COLUMN_MODULES else _schema_calls
+        column_module = path in _COLUMN_MODULES or _FIELD_TYPE_MODULE.search(path)
+        compare = _code if column_module else _schema_calls
         if compare(old) != compare(new):
             changed.append(path)
     return changed
