@@ -47,6 +47,10 @@ _SCHEMA_CALLS = frozenset(
     }
 )
 _MIGRATION_FILE = re.compile(r"(^|/)migrations/versions/[^/]+\.py$")
+#: Modules that turn DocFields into columns (the field types' ``column_spec``,
+#: the SQL type builders, the compiler): any change to their code may change a
+#: column type with the ``Column(...)`` call itself untouched.
+_COLUMN_MODULES = frozenset({"grunt/metadata/field.py", "grunt/metadata/compiler.py"})
 _TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
 #: A subject longer than this swallowed its body (no blank line after the title,
 #: as a squash merge can leave it): the changelog keeps the part before " - ".
@@ -131,6 +135,25 @@ def _schema_calls(source: str) -> Counter[str]:
     return found
 
 
+def _code(source: str) -> str:
+    """A module's code, formatting, comments and docstrings aside."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return source
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if (
+            isinstance(body, list)
+            and body
+            and isinstance(body[0], ast.Expr)
+            and isinstance(body[0].value, ast.Constant)
+            and isinstance(body[0].value.value, str)
+        ):
+            body[0] = ast.Pass()
+    return ast.dump(tree)
+
+
 def _source_at(repo: Path, ref: str, path: str) -> str:
     try:
         return _git(repo, "show", f"{ref}:{path}")
@@ -143,8 +166,9 @@ def schema_changes(
 ) -> list[str]:
     """Python files whose table definitions (``Table``, ``Column``, ``Index``,
     constraints) differ between ``since`` and ``ref``: core tables that
-    ``grunt migrate`` creates without an Alembic migration (#388).
-    Tests and the migration files themselves are left out."""
+    ``grunt migrate`` creates without an Alembic migration (#388). In the
+    modules that build DocType columns (``_COLUMN_MODULES``) any code change
+    counts. Tests and the migration files themselves are left out."""
     paths = sorted(
         {
             path
@@ -154,12 +178,13 @@ def schema_changes(
             and not _MIGRATION_FILE.search(path)
         }
     )
-    return [
-        path
-        for path in paths
-        if _schema_calls(_source_at(repo, since, path))
-        != _schema_calls(_source_at(repo, ref, path))
-    ]
+    changed = []
+    for path in paths:
+        old, new = _source_at(repo, since, path), _source_at(repo, ref, path)
+        compare = _code if path in _COLUMN_MODULES else _schema_calls
+        if compare(old) != compare(new):
+            changed.append(path)
+    return changed
 
 
 def auto_bump(current: Version | None, subjects: list[str]) -> str:

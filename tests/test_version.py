@@ -195,6 +195,30 @@ def test_schema_changes_compare_table_definitions(repo: Path):
     assert "`grunt migrate --dry-run`, then `grunt migrate` on every site." in plan.notes
 
 
+def test_schema_changes_count_any_code_change_of_the_column_builders(repo: Path):
+    """A type builder changes a column with ``Column(name, sa_type)`` untouched."""
+    field = repo / "grunt" / "metadata" / "field.py"
+    field.parent.mkdir(parents=True)
+    source = (
+        '"""Field types."""\n\n# builders\n_BUILDERS = {"text": lambda a: Text()}\n\n'
+        "def to_sa_column(self, sa_type):\n    return Column(self.fieldname, sa_type)\n"
+    )
+    field.write_text(source)
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "base")
+    git(repo, "tag", "-a", "v1.0.0", "-m", "v1.0.0")
+
+    field.write_text(source.replace("Field types.", "The field types.").replace("# builders", "#"))
+    git(repo, "commit", "-qam", "docs: wording")
+    changes = rel._changed(repo, "v1.0.0", "HEAD")
+    assert schema_changes(repo, "v1.0.0", "HEAD", changes) == []
+
+    field.write_text(source.replace("Text()", "String(255)"))
+    git(repo, "commit", "-qam", "fix: text column")
+    changes = rel._changed(repo, "v1.0.0", "HEAD")
+    assert schema_changes(repo, "v1.0.0", "HEAD", changes) == ["grunt/metadata/field.py"]
+
+
 def test_changelog_version():
     assert changelog_version("# Changelog\n\n## v0.3.1 - x\n\n## v0.3.0 - y\n") == Version("0.3.1")
     assert changelog_version("# Changelog\n") is None
