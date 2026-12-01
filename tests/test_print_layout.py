@@ -1,5 +1,7 @@
 """The standard print layout: the form's layout, values formatted on the server."""
 
+from typing import Any
+
 import pytest
 
 from grunt.print.layout import PrintField, PrintTable, build_print_layout
@@ -109,7 +111,7 @@ async def order(ctx):
     return doc
 
 
-def _fields(layout):
+def _fields(layout) -> dict[str, Any]:
     return {
         item.fieldname: item for section in layout for column in section.columns for item in column
     }

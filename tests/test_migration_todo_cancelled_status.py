@@ -1,12 +1,13 @@
 """Migration 0030: ToDo rows a rule unassigned as 'Cancel' become 'Cancelled'."""
 
 import importlib
+from typing import Any
 
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-migration = importlib.import_module("grunt.db.migrations.versions.0030_todo_cancelled_status")
+migration: Any = importlib.import_module("grunt.db.migrations.versions.0030_todo_cancelled_status")
 
 
 def test_cancel_becomes_cancelled():

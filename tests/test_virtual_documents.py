@@ -329,7 +329,8 @@ async def test_raw_reads_come_from_the_store(ctx, notes):
     """``grunt.db`` reads go through the store too - no table needed."""
     import grunt
 
-    assert (await grunt.db.get_doc(DOCTYPE, "b"))["title"] == "Beta"
+    beta = await grunt.db.get_doc(DOCTYPE, "b")
+    assert beta is not None and beta["title"] == "Beta"
     assert await grunt.db.get_doc(DOCTYPE, "missing") is None
     assert await grunt.db.get_value(DOCTYPE, "c", "rank") == 3
     assert await grunt.db.count(DOCTYPE, {"rank__gte": 2}) == 2

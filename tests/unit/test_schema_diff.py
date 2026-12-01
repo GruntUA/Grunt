@@ -102,7 +102,9 @@ def test_uniques_are_added_and_stale_ones_dropped():
     assert drop.is_index
 
     inline = _plan(_actual(uniques={"uq_grunt_test_item_old": ("old",)}))
-    assert [(type(c), c.is_index) for c in inline] == [(DropUnique, False)]
+    assert [(type(c), isinstance(c, DropUnique) and c.is_index) for c in inline] == [
+        (DropUnique, False)
+    ]
 
     # someone else's unique (no prefix of ours) is left alone
     foreign = {"uq_grunt_test_item_code": ("code",), "custom_unique": ("x",)}

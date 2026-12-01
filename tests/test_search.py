@@ -567,8 +567,8 @@ async def test_fts_table_rebuilt_when_out_of_sync(ctx):
     assert [r["name"] for r in await global_search(q="Сидоренко")] == ["P-3"]
 
 
-async def _pg_search_index(conn):
-    """(indisvalid, definition) of the PostgreSQL search index, or None."""
+async def _pg_search_index(conn) -> tuple[bool, str]:
+    """(indisvalid, definition) of the PostgreSQL search index."""
     from sqlalchemy import text
 
     row = (
@@ -579,7 +579,8 @@ async def _pg_search_index(conn):
             )
         )
     ).first()
-    return tuple(row) if row else None
+    assert row is not None, "no search index"
+    return bool(row[0]), str(row[1])
 
 
 async def _leave_invalid_pg_search_index(ctx):

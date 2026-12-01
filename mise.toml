@@ -62,8 +62,8 @@ wait $CHILD
 description = "Start the TaskIQ background worker (needs REDIS_URL)"
 
 [tasks.bootstrap]
-run = "uv run python bootstrap_site.py"
-description = "Initialize database and core doctypes"
+run = "uv run grunt migrate"
+description = "Initialize database and core doctypes (grunt migrate)"
 
 [tasks."db:migrate"]
 run = "uv run alembic -c alembic.ini upgrade head"

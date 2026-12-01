@@ -31,7 +31,7 @@ async def test_get_doc_instance_resolves_real_controller_method(ctx):
         is_active=True,
     )
 
-    doc = await documents.get_doc_instance("User", user.name)
+    doc = await documents.get_doc_instance("User", str(user.name))
     handler: Any = getattr(doc, "check_password", None)
     assert handler is not None  # calling it below also proves it is callable
     assert await handler("secret") is True

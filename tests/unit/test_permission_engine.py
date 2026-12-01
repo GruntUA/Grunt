@@ -161,7 +161,7 @@ class TestRowDecision:
         the document's `user` column with the current user's email."""
         dt = _doctype([{"role": "Employee", "actions": ["read"], "match": "user == user"}])
         alice = _user("alice@example.com", roles=["Employee"])
-        columns = {*_COLUMNS, "user"}
+        columns = frozenset({*_COLUMNS, "user"})
         assert await _opens(dt, {"user": "alice@example.com"}, alice, columns)
         assert not await _opens(dt, {"user": "bob@example.com"}, alice, columns)
 

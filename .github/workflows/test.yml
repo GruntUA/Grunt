@@ -44,7 +44,7 @@ jobs:
           node-version: ${{ steps.node.outputs.version }}
 
       - name: pyright # the version pinned in package.json
-        run: npx -y pyright@"$(node -p 'require("./package.json").devDependencies.pyright')" grunt
+        run: npx -y pyright@"$(node -p 'require("./package.json").devDependencies.pyright')" grunt tests
 
   backend:
     name: pytest (${{ matrix.db }})

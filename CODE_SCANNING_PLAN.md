@@ -127,7 +127,7 @@ PR #199 (злито 2026-11-18). Справжніх багів не знайшл
   `events.py:64`, `i18n/extract.py:72`, `local.py:28`, `logging_config.py:221`.
 - **py/empty-except (3)** — `activity/__init__.py:167`, `scripting/file_scripts.py:302`,
   `utils/http.py:25` — коментар-причина або `contextlib.suppress`.
-- **py/import-and-import-from** — `bootstrap_site.py:3`.
+- **py/import-and-import-from** — `bootstrap_site.py:3` (файл видалено: мертвий скрипт, `mise run bootstrap` → `grunt migrate`).
 
 ## Відкладене — закрито кодом (2026-11-18)
 

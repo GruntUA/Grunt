@@ -2,6 +2,7 @@
 
 import sys
 import types
+from typing import Any
 
 import pytest
 
@@ -31,7 +32,7 @@ def _provider(name: str, label: str) -> type[AuthProvider]:
 @pytest.fixture
 def fake_app(monkeypatch):
     """A module with two provider classes, an empty registry and no pending declarations."""
-    mod = types.ModuleType("fake_auth_app")
+    mod: Any = types.ModuleType("fake_auth_app")
     mod.Telegram = _provider("telegram", "Telegram")
     mod.Passkey = _provider("webauthn", "App passkey")
     monkeypatch.setitem(sys.modules, "fake_auth_app", mod)

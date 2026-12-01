@@ -12,15 +12,14 @@ from grunt.utils.attr_dict import AttrDict
 @pytest.fixture
 def mock_user():
     user = User(
-        doctype="User",
-        data={
-            "name": "user-123",
-            "email": "test@example.com",
-            "full_name": "Test User",
-            "is_active": True,
-            "mfa_enabled": True,
-        },
+        email="test@example.com",
+        first_name="Test",
+        last_name="User",
+        full_name="Test User",
+        is_active=True,
+        mfa_enabled=True,
     )
+    user.data["name"] = "user-123"
     return user
 
 
