@@ -2,6 +2,7 @@
 mandatory rules, the profile's table, the bell's "Don't send these", the
 digest a user chooses and auto-follow."""
 
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -131,7 +132,8 @@ async def test_api_overview_set_and_mandatory(ctx):
 
         data = await api.set_preference("email", False, RULE)
         assert {"notification": RULE, "channel": "email"} in data["off"]
-        data = await api.set_preference("email", "true", RULE)
+        # A form posts strings - "true" turns the channel back on.
+        data = await api.set_preference("email", "true", RULE)  # pyright: ignore[reportArgumentType]
         assert data["off"] == []
 
         with pytest.raises(Exception, match="."):
@@ -292,7 +294,9 @@ def test_migration_moves_unsubscribes_to_email_preferences():
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    migration = importlib.import_module("grunt.db.migrations.versions.0029_notification_preference")
+    migration: Any = importlib.import_module(
+        "grunt.db.migrations.versions.0029_notification_preference"
+    )
     engine = sa.create_engine("sqlite://")
     with engine.begin() as conn:
         conn.execute(
@@ -343,7 +347,9 @@ def test_migration_rerun_still_limits_old_rows_to_email():
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    migration = importlib.import_module("grunt.db.migrations.versions.0029_notification_preference")
+    migration: Any = importlib.import_module(
+        "grunt.db.migrations.versions.0029_notification_preference"
+    )
     engine = sa.create_engine("sqlite://")
     with engine.begin() as conn:
         conn.execute(

@@ -34,7 +34,10 @@ def make_user(email: str, roles: list[Any] | None = None, is_superadmin: bool = 
     role_list = list(roles or [])
     if is_superadmin and "System Manager" not in role_list:
         role_list.append("System Manager")
-    return _User(doctype="User", data={"email": email, "roles": role_list})
+    user = _User(email=email, first_name="", last_name="")
+    # As grunt.auth.users loads a signed-in user: role names, not UserRole rows.
+    user.data["role_rows"] = role_list
+    return user
 
 
 @contextlib.contextmanager

@@ -2,6 +2,7 @@
 
 import sys
 import types
+from typing import Any
 
 import grunt
 from grunt.api.v1.method import _documents_as_dicts
@@ -35,7 +36,7 @@ async def test_returned_controller_does_not_leak_its_internals(client, auth_head
         # password hash) and `session` would go out with it.
         return Document(doctype="Note", data={"name": "N1", "title": "Hi"})
 
-    module = types.ModuleType(MOD)
+    module: Any = types.ModuleType(MOD)
     module.note = note
     monkeypatch.setitem(sys.modules, MOD, module)
 

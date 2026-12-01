@@ -20,9 +20,13 @@ ALLOWED_DIRS = ("app/", "tests/", "migrations/versions/")
 def _facade_imports(path: Path) -> list[int]:
     lines = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        plain = isinstance(node, ast.Import) and any(a.name == "grunt" for a in node.names)
-        named = isinstance(node, ast.ImportFrom) and node.module == "grunt" and node.level == 0
-        if plain or named:
+        if isinstance(node, ast.Import):
+            facade = any(a.name == "grunt" for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            facade = node.module == "grunt" and node.level == 0
+        else:
+            continue
+        if facade:
             lines.append(node.lineno)
     return lines
 

@@ -19,7 +19,9 @@ from grunt.io.doctypes.DataImport.data_import import DataImport
 
 
 def _make_data_import(file_value: str) -> DataImport:
-    return DataImport(**{"name": "test-import", "file": file_value})
+    doc = DataImport(doctype_name="Note", file=file_value)
+    doc.data["name"] = "test-import"
+    return doc
 
 
 @pytest.mark.asyncio

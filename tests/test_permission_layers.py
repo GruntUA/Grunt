@@ -31,8 +31,8 @@ def _stored(permissions: list[dict], base: list[dict] | None, outdated: bool = F
     )
 
 
-def _dump(rules: list[DocPermission]) -> list[dict]:
-    return [r.model_dump() for r in rules]
+def _dump(rules: list[DocPermission] | None) -> list[dict]:
+    return [r.model_dump() for r in rules or []]
 
 
 def test_take_json_rules():

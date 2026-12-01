@@ -50,7 +50,9 @@ async def test_key_acts_with_its_roles_only(ctx, db_session):
 
     # Without roles on the key - all of the user's.
     plain = await _key(ctx, user)
-    assert sorted((await authenticate_api_key(plain, db_session)).data["roles"]) == [
+    signed_in = await authenticate_api_key(plain, db_session)
+    assert signed_in is not None
+    assert sorted(signed_in.data["roles"]) == [
         "KeyAuditor",
         "KeyClerk",
     ]

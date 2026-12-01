@@ -16,7 +16,9 @@ async def test_after_delete_removes_only_apps_dir(tmp_path, monkeypatch):
     from grunt.document.api import documents
 
     monkeypatch.setattr(documents, "get_list", no_workspaces)
-    await GruntInstalledApp(**{"name": "shop"}).after_delete()
+    app = GruntInstalledApp(title="shop")
+    app.data["name"] = "shop"  # as loaded: the name is not a field
+    await app.after_delete()
 
     assert not (tmp_path / "apps" / "shop").exists()
     assert (tmp_path / "shop").exists()

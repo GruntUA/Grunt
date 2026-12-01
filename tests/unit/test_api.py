@@ -337,6 +337,7 @@ class TestGruntAppLayerPermissions:
 
             assert result == "INV-001"
             mock_guard.assert_awaited_once_with("Invoice")
+            assert mock_fetch.await_args is not None
             assert mock_fetch.await_args.kwargs["user"] is user
             mock_db_exists.assert_not_awaited()
 

@@ -188,6 +188,7 @@ async def test_compress_existing_moves_every_row_of_a_blob(ctx, storage, options
     await images.compress_existing(apply=True)
     for row in (a, b):
         new = await grunt.db.get_doc("File", str(row["name"]))
+        assert new is not None
         assert new["content_type"] == "image/webp"
         assert new["file_name"].endswith(".webp")
         assert new["file_size"] < len(original)

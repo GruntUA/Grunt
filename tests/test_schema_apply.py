@@ -3,6 +3,9 @@
 Runs on the test backend (SQLite, or PostgreSQL with ``TEST_DATABASE_URL``).
 """
 
+from collections.abc import Callable
+from typing import Any
+
 import pytest
 import sqlalchemy as sa
 
@@ -13,7 +16,9 @@ from grunt.db.schema.apply import DuplicateDataError, apply, check
 NAME = "grunt_test_schema_item"
 
 
-def _table(*, qty_type=sa.Integer, unique=True, index=True, extra=()) -> sa.Table:
+def _table(
+    *, qty_type: Callable[[], Any] = sa.Integer, unique=True, index=True, extra=()
+) -> sa.Table:
     meta = sa.MetaData()
     status = sa.Column("status", sa.String(140))
     status.info["backfill_default"] = "Open"
@@ -148,7 +153,7 @@ async def test_unique_new_column_backfilled_into_several_rows_is_refused(engine)
     with pytest.raises(DuplicateDataError) as exc:
         await _sync(engine, _backfilled_unique("X"))
     assert exc.value.duplicates[0]["value"] == "X"
-    assert sorted(exc.value.duplicates[0]["ids"].split(",")) == ["a", "b"]
+    assert sorted(str(exc.value.duplicates[0]["ids"]).split(",")) == ["a", "b"]
     assert "code" not in (await _actual(engine)).columns
 
 

@@ -4,6 +4,7 @@ state. Inline jobs are recorded by the scheduler, enqueued TaskIQ tasks by
 ScheduledJobLogMiddleware."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from taskiq import TaskiqMessage, TaskiqResult
@@ -30,7 +31,7 @@ def _test_db_sessions(monkeypatch):
     )
 
 
-async def _rows(job_name: str) -> list[dict]:
+async def _rows(job_name: str) -> list[Any]:
     import grunt
     from grunt.db.session import async_session_factory
 
