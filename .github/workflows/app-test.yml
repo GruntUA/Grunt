@@ -1,5 +1,5 @@
 # Tests of an app repository on the released framework, laid out like a bench:
-#   apps/grunt  - the framework (this repository), its .venv runs everything
+#   apps/grunt  - the released framework (master), its .venv runs everything
 #   apps/<dep>  - the apps tool.grunt.depends_on names, cloned by `grunt app deps`
 #   apps/<app>  - the calling repository
 # Runs ruff, the app's pytest suite and its frontend specs (desk/, file_sources/,
@@ -24,10 +24,6 @@ on:
         description: The app's directory name (default - the repository name)
         type: string
         default: ""
-      grunt-ref:
-        description: The framework ref to test against
-        type: string
-        default: master # the released framework
       ci-app-id:
         description: GitHub App id for cloning private dependencies
         type: string
@@ -57,24 +53,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: GruntUA/Grunt
-          ref: ${{ inputs.grunt-ref }}
+          ref: master # the released framework
           path: apps/grunt
           fetch-depth: 0 # the package version comes from git tags (hatch-vcs)
-
-      # A short-lived token, valid for this run only.
-      - uses: actions/create-github-app-token@v2
-        id: app-token
-        if: inputs.ci-app-id != ''
-        with:
-          app-id: ${{ inputs.ci-app-id }}
-          private-key: ${{ secrets.ci-app-private-key }}
-          owner: ${{ github.repository_owner }}
-
-      - name: Git credentials for private dependencies
-        if: inputs.ci-app-id != ''
-        env:
-          TOKEN: ${{ steps.app-token.outputs.token }}
-        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       # The bench's own ruff.toml lives above apps/ and is in no repository:
       # the framework's settings, the default src (first-party imports are
@@ -96,11 +77,40 @@ jobs:
           enable-cache: true
           cache-dependency-glob: apps/grunt/uv.lock
 
-      - name: Framework environment + apps
+      - name: Framework environment
         working-directory: apps/grunt
+        run: uv sync --locked --all-extras
+
+      # A short-lived read-only token, revoked when the job ends.
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        if: inputs.ci-app-id != ''
+        with:
+          app-id: ${{ inputs.ci-app-id }}
+          private-key: ${{ secrets.ci-app-private-key }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: read
+
+      # The token is in this step's environment only and nothing stores it: here
+      # only the framework and git run, no code of the app or its dependencies.
+      - name: Clone private dependencies
+        if: inputs.ci-app-id != ''
+        working-directory: apps/grunt
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/
         run: |
-          uv sync --locked --all-extras
-          .venv/bin/python -m grunt.cli.main app deps "$APP"
+          .venv/bin/python -c '
+          import sys
+          from pathlib import Path
+          from grunt.apps.required import clone_missing
+          print("Cloned:", ", ".join(clone_missing(Path("..").resolve(), [sys.argv[1]])) or "-")
+          ' "$APP"
+
+      - name: Apps
+        working-directory: apps/grunt
+        run: .venv/bin/python -m grunt.cli.main app deps "$APP"
 
       - name: ruff
         working-directory: apps/${{ env.APP }}
