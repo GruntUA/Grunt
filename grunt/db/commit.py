@@ -64,6 +64,10 @@ def on_commit(
 
 
 def _run_queued(sync: Any) -> None:
+    # SQLAlchemy sends after_commit for a released savepoint too - the outer
+    # transaction is still open (and may yet roll back): not the commit.
+    if sync.in_nested_transaction():
+        return
     queued = sync.info.get(_QUEUE) or []
     sync.info[_QUEUE], sync.info[_KEYS] = [], set()
     for fn in queued:
