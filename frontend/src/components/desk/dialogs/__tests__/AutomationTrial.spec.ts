@@ -63,7 +63,7 @@ afterEach(() => {
   state.error = null
 })
 
-function mountIt(props: Record<string, unknown>) {
+function mountIt(props: { automation: string; doctype?: string | null }) {
   w = mount(AutomationTrial, { props, global: { plugins: [i18n] }, attachTo: document.body })
   return w
 }
