@@ -9479,6 +9479,10 @@ msgstr ""
 msgid "Not sent"
 msgstr ""
 
+#: grunt/grunt/notification/delivery.py
+msgid "Not sent in a trial: the channel sends at once"
+msgstr ""
+
 #: grunt/grunt/automation/builtin.py
 msgid "Not sent: the webhook's condition or template (see Webhook Log)"
 msgstr ""

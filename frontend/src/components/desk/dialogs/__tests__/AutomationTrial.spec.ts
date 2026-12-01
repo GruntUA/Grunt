@@ -105,6 +105,32 @@ describe('AutomationTrial dialog', () => {
     expect(w.text()).not.toContain('The condition does not hold')
   })
 
+  it('another document clears the report of the previous one', async () => {
+    state.report = REPORT
+    const w = mountIt({ automation: 'a1', doctype: 'ToDo' })
+    await w.find('[data-test="doc"]').setValue('t1')
+    await runButton(w).trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Change fields')
+
+    await w.find('[data-test="doc"]').setValue('t2')
+    await flushPromises()
+    expect(w.text()).not.toContain('Change fields')
+  })
+
+  it('drops an answer that comes after another document was chosen', async () => {
+    let answer: (v: unknown) => void = () => {}
+    vi.mocked(api.post).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const w = mountIt({ automation: 'a1', doctype: 'ToDo' })
+    await w.find('[data-test="doc"]').setValue('t1')
+    await runButton(w).trigger('click')
+    await w.find('[data-test="doc"]').setValue('t2')
+    answer({ data: { data: REPORT } })
+    await flushPromises()
+    expect(w.text()).not.toContain('Change fields')
+    expect(runButton(w).attributes('disabled')).toBeUndefined()
+  })
+
   it('shows the server error', async () => {
     state.error = { response: { data: { error: { message: 'Choose a document' } } } }
     const w = mountIt({ automation: 'a1', doctype: null })

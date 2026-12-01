@@ -421,3 +421,16 @@ async def test_a_due_at_in_the_past_is_due_now(ctx):
     await outbox.put(record, {"n": 1}, due_at=datetime.now(UTC) - timedelta(days=1))
     await session.commit()
     assert await outbox.deliver_due(session) == 1
+
+
+@pytest.mark.asyncio
+async def test_drop_takes_back_matching_messages(ctx):
+    session = ctx.db._session()
+    await outbox.put(record, {"n": 1}, due_at=datetime.now(UTC) + timedelta(days=1))
+    await outbox.put(record, {"n": 2}, due_at=datetime.now(UTC) + timedelta(days=1))
+    await outbox.put(flaky, {"n": 1})
+    await session.commit()
+    assert await outbox.drop(record, lambda p: p.get("n") == 1) == 1
+    await session.commit()
+    left = sorted((r["handler"].rsplit(".", 1)[1], r["payload"]["n"]) for r in await _rows(session))
+    assert left == [("flaky", 1), ("record", 2)]

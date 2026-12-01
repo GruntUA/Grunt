@@ -41,6 +41,7 @@ from grunt.automation.steps import (
     wait_delta,
 )
 from grunt.claims import claim
+from grunt.db.api import GruntDB
 from grunt.errors import ApplicationError
 from grunt.i18n import _
 from grunt.local import require_engine, require_session, system_context
@@ -50,8 +51,10 @@ lazy from grunt.auth.current import user_context
 lazy from grunt.auth.users import get_user_by_email
 lazy from grunt.document.api import documents
 
+_db = GruntDB()  # stateless: reads through the context's session
+
 SUCCESS, FAILED, SKIPPED = "Success", "Failed", "Skipped"
-WAITING, CANCELLED = "Waiting", "Cancelled"
+WAITING, CANCELLED, RUNNING = "Waiting", "Cancelled", "Running"
 MAX_MESSAGE = 2000
 #: What a step row of ``AutomationRun`` keeps.
 _ROW_FIELDS = ("step_type", "label", "status", "duration_ms", "message", "output", "traceback")
@@ -453,8 +456,13 @@ async def resume_automation(message: dict[str, Any]) -> None:
         return
     async with system_context():
         logged = await _get("AutomationRun", run)
-    if logged is not None and logged.get("status") != WAITING:
-        return  # cancelled meanwhile
+        # Waiting -> Running in one UPDATE: of this and a cancel (the same
+        # UPDATE from Waiting) only one finds the run still waiting - the other
+        # waits for its commit (the row's lock) and changes nothing.
+        if logged is not None and not await _db.bulk_update(
+            "AutomationRun", {"name": run, "status": WAITING}, {"status": RUNNING}
+        ):
+            return  # cancelled meanwhile
 
     steps = list(message.get("steps") or [])
     results = [dict(r) for r in message.get("results") or []]
@@ -530,10 +538,15 @@ async def resume_automation(message: dict[str, Any]) -> None:
 
 async def cancel_run(name: str, by: str) -> bool:
     """Cancel the waiting run *name*; ``False`` - it is not waiting. Its outbox
-    message stays and finds it cancelled."""
+    message goes too: a wait may outlast the log entry (kept 30 days), and
+    without the entry the message would not know the run was cancelled."""
     async with system_context():
         logged = await _get("AutomationRun", name)
-        if logged is None or logged.get("status") != WAITING:
+        # Only from Waiting - a run going on right now has made it Running
+        # (resume_automation): it is not cancelled half-way.
+        if logged is None or not await _db.bulk_update(
+            "AutomationRun", {"name": name, "status": WAITING}, {"status": CANCELLED}
+        ):
             return False
         rows = [{k: r.get(k) for k in _ROW_FIELDS} for r in logged.get("steps") or []]
         if rows and rows[-1].get("status") == WAITING:
@@ -548,4 +561,5 @@ async def cancel_run(name: str, by: str) -> bool:
                 "resume_at": None,
             },
         )
+        await outbox.drop(resume_automation, lambda payload: payload.get("run") == name)
     return True

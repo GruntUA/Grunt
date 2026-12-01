@@ -46,7 +46,9 @@ _BATCH = 200
 type Handler = Callable[[dict[str, Any]], Awaitable[Any]]
 
 # The messages put while :func:`capture` is on (``None`` - it is off).
-_captured: ContextVar[list[dict[str, Any]] | None] = ContextVar("grunt_outbox_capture", default=None)
+_captured: ContextVar[list[dict[str, Any]] | None] = ContextVar(
+    "grunt_outbox_capture", default=None
+)
 
 
 def _path(handler: Handler) -> str:
@@ -105,6 +107,26 @@ def capture() -> Iterator[list[dict[str, Any]]]:
         yield found
     finally:
         _captured.reset(token)
+
+
+async def drop(
+    handler: Handler,
+    match: Callable[[dict[str, Any]], bool],
+    *,
+    session: AsyncSession | None = None,
+) -> int:
+    """Take back the queued messages for *handler* whose payload *match* says
+    yes to (a cancelled wait) - in the current transaction; how many. A
+    message being delivered right now is not stopped."""
+    session = session if session is not None else require_session()
+    t = OUTBOX_TABLE
+    rows = (
+        await session.execute(select(t.c.id, t.c.payload).where(t.c.handler == _path(handler)))
+    ).all()
+    ids = [row.id for row in rows if match(row.payload or {})]
+    if ids:
+        await session.execute(delete(t).where(t.c.id.in_(ids)))
+    return len(ids)
 
 
 async def _kick() -> None:
@@ -189,4 +211,4 @@ async def deliver() -> int:
         return await deliver_due(session)
 
 
-__all__ = ["MAX_ATTEMPTS", "backoff", "capture", "deliver", "deliver_due", "put"]
+__all__ = ["MAX_ATTEMPTS", "backoff", "capture", "deliver", "deliver_due", "drop", "put"]

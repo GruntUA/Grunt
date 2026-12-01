@@ -6,6 +6,9 @@ carried out, and must not import the channels that import them.
 """
 
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -22,6 +25,29 @@ DOCTYPE = "NotificationDelivery"
 Status = Literal["Queued", "Sent", "Skipped", "Error"]
 
 
+# The deliveries recorded while :func:`trial` is on (``None`` - it is off).
+_trial: ContextVar[list[dict[str, Any]] | None] = ContextVar("grunt_delivery_trial", default=None)
+
+
+@contextmanager
+def trial() -> Iterator[list[dict[str, Any]]]:
+    """A trial run (an automation's - it is rolled back): the deliveries
+    recorded inside the block are collected for its report, and a channel
+    that sends at once instead of after the commit (not ``trial_safe``) is
+    skipped (:mod:`grunt.notification.delivery`) - a rollback can't take
+    back a text message."""
+    found: list[dict[str, Any]] = []
+    token = _trial.set(found)
+    try:
+        yield found
+    finally:
+        _trial.reset(token)
+
+
+def in_trial() -> bool:
+    return _trial.get() is not None
+
+
 def new_id() -> str:
     """A delivery's name, known before its row exists (a channel may pass it on)."""
     return f"nd-{secrets.token_urlsafe(9)}"
@@ -29,6 +55,9 @@ def new_id() -> str:
 
 async def record(row: dict[str, Any], *, session: AsyncSession | None = None) -> None:
     """Insert one delivery row (raw insert: a log, no hooks)."""
+    captured = _trial.get()
+    if captured is not None:
+        captured.append(dict(row))
     now = datetime.now(UTC)
     async with system_context(session or require_session()):
         await _db.insert_one(

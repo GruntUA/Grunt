@@ -10,7 +10,9 @@ savepoint: a savepoint's rollback keeps the ``on_commit`` queue.
 
 What the report gives for each step: its status and message, the document's
 fields it changed (before → after), what it would send - the outbox messages
-it put (:func:`grunt.outbox.capture`) and the notification deliveries it wrote.
+it put (:func:`grunt.outbox.capture`) and the notification deliveries it wrote
+(:func:`grunt.notification.delivery_log.trial` - a channel that sends at once,
+not after the commit, is skipped).
 A "Wait" step doesn't wait: it says until when the run would, and checks the
 condition again as the real run would then. A step not ``trial_safe`` (a
 document action - an app's code, which may call a remote server) is not run.
@@ -35,15 +37,13 @@ from grunt.automation.runner import (
     _status,
 )
 from grunt.automation.steps import StepContext, get_step, recheck_after_wait, wait_delta
-from grunt.db.api import GruntDB
 from grunt.document.base import SYS_FIELDS
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session, session_user, system_context
 lazy from grunt.document.api import documents
+lazy from grunt.notification import delivery_log
 lazy from grunt.notification.channels import get_channel
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 SCHEDULE = "Schedule"
 # Set by every save - not what a step changed.
@@ -97,15 +97,30 @@ def describe(message: dict[str, Any]) -> dict[str, Any] | None:
     return {"kind": "other", "text": handler}
 
 
+def delivery(row: dict[str, Any]) -> dict[str, Any]:
+    """A notification delivery in words."""
+    channel = get_channel(str(row.get("channel") or ""))
+    return {
+        "kind": "notification",
+        "text": _("Notification “%(subject)s” → %(recipient)s (%(channel)s)")
+        % {
+            "subject": row.get("subject") or "-",
+            "recipient": row.get("recipient") or "-",
+            "channel": _(channel.label) if channel else row.get("channel"),
+        },
+        "status": row.get("status"),
+        "reason": row.get("reason"),
+    }
+
+
 @dataclass(slots=True)
 class _Watch(Observer):
     """Notes what each step of the trial changed and would send."""
 
     doctype: str | None
     name: str | None
-    since: datetime
-    sent: list[dict[str, Any]] = field(default_factory=list)
-    seen: set[str] = field(default_factory=set)
+    sent: list[dict[str, Any]] = field(default_factory=list)  # outbox.capture()
+    deliveries: list[dict[str, Any]] = field(default_factory=list)  # delivery_log.trial()
     wait_total: timedelta = timedelta()  # the waits so far - the next one starts after them
 
     async def current(self) -> dict[str, Any] | None:
@@ -115,48 +130,18 @@ class _Watch(Observer):
         async with system_context():
             return await _get(self.doctype, self.name)
 
-    async def _deliveries(self) -> list[dict[str, Any]]:
-        async with system_context():
-            rows = await _db.get_all(
-                "NotificationDelivery",
-                filters={"created_at__gte": self.since},
-                fields=["name", "subject", "recipient", "channel", "status", "reason"],
-                order_by="created_at",
-                order="asc",
-                limit=None,
-            )
-        found = []
-        for row in rows:
-            if row.name in self.seen:
-                continue
-            self.seen.add(str(row.name))
-            channel = get_channel(str(row.channel or ""))
-            found.append(
-                {
-                    "kind": "notification",
-                    "text": _("Notification “%(subject)s” → %(recipient)s (%(channel)s)")
-                    % {
-                        "subject": row.subject or "-",
-                        "recipient": row.recipient or "-",
-                        "channel": _(channel.label) if channel else row.channel,
-                    },
-                    "status": row.status,
-                    "reason": row.reason,
-                }
-            )
-        return found
-
     async def before_step(self, ctx: StepContext) -> Any:
-        return await self.current(), len(self.sent)
+        return await self.current(), len(self.sent), len(self.deliveries)
 
     async def after_step(self, ctx: StepContext, row: dict[str, Any], mark: Any, ok: bool) -> None:
-        old, count = mark
-        new_messages = self.sent[count:]
+        old, sent, delivered = mark
         if not ok:
-            del self.sent[count:]  # the step's savepoint took them back
+            # The step's savepoint took them back.
+            del self.sent[sent:]
+            del self.deliveries[delivered:]
             return
-        effects = [d for d in map(describe, new_messages) if d is not None]
-        effects += await self._deliveries()
+        effects = [d for d in map(describe, self.sent[sent:]) if d is not None]
+        effects += [delivery(d) for d in self.deliveries[delivered:]]
         row["changes"] = changes(old, await self.current())
         row["effects"] = effects
 
@@ -228,9 +213,9 @@ async def run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
             user=email,
             trigger=str(rule.get("trigger") or ""),
         )
-        watch = _Watch(doctype, message["doc_name"], since=datetime.now(UTC))
-        with outbox.capture() as sent:
-            watch.sent = sent
+        watch = _Watch(doctype, message["doc_name"])
+        with outbox.capture() as sent, delivery_log.trial() as delivered:
+            watch.sent, watch.deliveries = sent, delivered
             results, _pause = await _run_steps(
                 rule, message, ctx, user, list(rule.get("steps") or []), observer=watch
             )

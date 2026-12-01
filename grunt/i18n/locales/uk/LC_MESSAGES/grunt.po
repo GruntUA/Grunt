@@ -9860,6 +9860,10 @@ msgstr ""
 msgid "Not sent"
 msgstr "Не надіслано"
 
+#: grunt/grunt/notification/delivery.py
+msgid "Not sent in a trial: the channel sends at once"
+msgstr "Не надіслано в пробі: канал надсилає одразу"
+
 #: grunt/grunt/automation/builtin.py
 msgid "Not sent: the webhook's condition or template (see Webhook Log)"
 msgstr "Не надіслано: умова або шаблон вебхука (див. лог вебхуків)"

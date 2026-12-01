@@ -8,7 +8,7 @@
  * Opened from the Automation form: grunt.open_dialog('grunt/AutomationTrial',
  * { props: { automation, doctype } }) - no doctype for a scheduled one.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FlaskConical } from '@lucide/vue'
 import type { DocField } from '@/types'
@@ -63,6 +63,16 @@ const docField = computed<DocField>(
 )
 const canRun = computed(() => !running.value && (!props.doctype || !!docName.value))
 
+// A report is about the document it ran on: another one chosen - it goes, and
+// an answer still on its way for the old one is dropped (see `asked`).
+let asked = 0
+watch(docName, () => {
+  asked++
+  report.value = null
+  failure.value = null
+  running.value = false
+})
+
 const BADGE: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   Success: 'default',
   'Partially failed': 'destructive',
@@ -76,6 +86,7 @@ function shown(value: unknown): string {
 }
 
 async function run() {
+  const ticket = ++asked
   running.value = true
   failure.value = null
   report.value = null
@@ -84,12 +95,13 @@ async function run() {
       automation: props.automation,
       doc_name: props.doctype ? docName.value : null,
     })
-    report.value = data.data
+    if (ticket === asked) report.value = data.data
   } catch (e: unknown) {
     const err = e as { message?: string; response?: { data?: { error?: { message?: string }; detail?: string } } }
-    failure.value = err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || t('Error')
+    if (ticket === asked)
+      failure.value = err?.response?.data?.error?.message || err?.response?.data?.detail || err?.message || t('Error')
   } finally {
-    running.value = false
+    if (ticket === asked) running.value = false
   }
 }
 </script>

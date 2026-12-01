@@ -51,10 +51,15 @@ DEFAULT_WAIT_UNIT = "Days"
 def wait_delta(params: dict[str, Any]) -> timedelta:
     """How long a "Wait" step with *params* waits; ``StepError`` if it can't say."""
     unit = params.get("unit") or DEFAULT_WAIT_UNIT
-    try:
-        amount = int(params.get("amount") or 0)
-    except TypeError, ValueError:
-        amount = 0
+    raw = params.get("amount")
+    number = 0.0
+    if raw not in (None, "") and not isinstance(raw, bool):
+        try:
+            number = float(str(raw).strip())
+        except ValueError:
+            number = 0.0
+    # 1.5 is not a whole number - int() would quietly make it 1.
+    amount = int(number) if number.is_integer() else 0
     if amount <= 0 or unit not in WAIT_UNITS:
         raise StepError(_("Wait: give a whole number of minutes, hours or days above zero"))
     return timedelta(minutes=amount * WAIT_UNITS[unit])

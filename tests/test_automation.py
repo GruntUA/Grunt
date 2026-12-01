@@ -305,6 +305,7 @@ async def test_validation(ctx):
         ),
         ({"steps": [_step("core.wait", amount=0, unit="Hours")]}, "above zero"),
         ({"steps": [_step("core.wait", amount=2, unit="Weeks")]}, "above zero"),
+        ({"steps": [_step("core.wait", amount=1.5, unit="Minutes")]}, "above zero"),
     ]
     for values, message in cases:
         with use_language("en"), pytest.raises(APIError, match=message):
@@ -619,6 +620,8 @@ async def test_a_cancelled_run_does_not_go_on(ctx):
     [run] = await _runs(ctx, name)
     assert await runner.cancel_run(run.name, "admin@example.com")
     assert not await runner.cancel_run(run.name, "admin@example.com")  # not waiting now
+    # Its message is gone too - the log entry may not outlive a long wait.
+    assert await _outbox(ctx) == []
     await _wait_over(ctx)
     [run] = await _runs(ctx, name)
     assert run.status == "Cancelled"
@@ -829,3 +832,58 @@ async def test_a_trial_with_a_failing_step_reports_no_effects_of_it(ctx):
     assert report["status"] == "Failed"
     assert [s["status"] for s in report["steps"]] == ["Failed", "Skipped"]
     assert "changes" not in report["steps"][0]
+
+
+@pytest.mark.asyncio
+async def test_a_trial_skips_a_channel_that_sends_at_once(ctx, monkeypatch):
+    from grunt.auth.users import create_user
+    from grunt.automation.trial import run as trial
+    from grunt.notification import channels as channels_mod
+    from grunt.notification.channels import Channel, Outcome
+
+    texts: list[str] = []
+
+    class Sms(Channel):
+        name = "sms_trial"
+        label = "SMS"
+
+        async def send(self, session, recipient, message, *, delivery):
+            texts.append(recipient)  # a gateway call - no rollback takes it back
+            return Outcome("Sent")
+
+    monkeypatch.setattr(channels_mod, "_channels", dict(channels_mod._channels))
+    channels_mod.register_channel(Sms)
+    await create_user("boss@example.com", "Str0ngPass!", "Boss", "Test", None)
+    rule = await ctx.new_doc(
+        "Notification",
+        {
+            "ref_doctype": "ToDo",
+            "event": "automation",
+            "recipients": [{"kind": "User", "user": "boss@example.com"}],
+            "channels": [{"channel": "sms_trial"}, {"channel": "in_app"}],
+            "subject_template": "New: {{ doc.description }}",
+            "message_template": "",
+            "is_enabled": True,
+        },
+    )
+    todo = await ctx.new_doc("ToDo", {"description": "printer"})
+    name = await _automation(ctx, [_step("core.notify", notification=rule.name)])
+    await _deliver(ctx)
+
+    with use_language("en"):
+        report = await trial(name, todo.name)
+    assert texts == []
+    effects = {e["text"].rsplit("(", 1)[1]: e for e in report["steps"][0]["effects"]}
+    assert effects["SMS)"]["status"] == "Skipped"
+    assert "Not sent in a trial" in effects["SMS)"]["reason"]
+    assert effects["In the system)"]["status"] == "Sent"
+
+
+@pytest.mark.asyncio
+async def test_a_run_going_on_is_not_cancelled(ctx):
+    name, _todo = await _waiting(ctx, _WAIT_THEN_COLOR)
+    [run] = await _runs(ctx, name)
+    # A resume took it (Waiting -> Running) and has not committed yet.
+    await ctx.db.set_value("AutomationRun", run.name, "status", "Running")
+    assert not await runner.cancel_run(run.name, "admin@example.com")
+    assert (await ctx.get_doc("AutomationRun", run.name)).status == "Running"
