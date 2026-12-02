@@ -251,9 +251,17 @@ opendata, hromada_it (lagoo — як завжди, згодом): `manager.email
   `user_id()`; `WebFormService.submit(user_id=…)` (було `user_email=`) — власник id, підтвердження
   на адресу через `address_of`; тести — `GUEST_USER_ID`, id ≠ адреса, новий тест на адресу
   підтвердження; `required_grunt >= 0.28`. 42 тести (mlt_portal з цією гілкою — 114), pyright 0.
-- **Огляд решти** (`user_email` / `system@grunt.local` / `.email == user`): cms — зроблено (вище); esign 2 / 0 / 0; opendata 3 / 0 / 0;
-  hromada_it 2 / 0 / 0; letter 0 / 2 / 0; hrm, idoc, inventory, crystal_finance, translate,
-  scan, official_documents, ua_tools — 0 (лишається перевірити тести/фікстури з email як name).
+- **Решта застосунків (02.12)** — PR у master кожного, злити після v0.28.0, `required_grunt >= 0.28`;
+  ✱ — справжні баги на новому ядрі (тести на них додано):
+  esign#4 (✱ `signed_by`/`uploaded_by` писали email), letter#7 (✱ «Мій підрозділ» шукав
+  `Employee.user_id == email`), hromada_it#2 (`imported_by`, користувач фонової дії),
+  official_documents#2 (✱ імпорт порівнював `uploaded_by` з email — усі файли «не знайдено»),
+  crystal_finance#5 (✱ сповіщення синхронізації на email), hrm#7 (`PayrollKind` — `SYSTEM_USER_ID`
+  замість неіснуючого «Administrator»; давній тест зі статусом «Проект»), opendata — **лише
+  локальний коміт `e7bca96`: у репо немає remote** (✱ відповідальний за адресою через
+  `user_for_address`; давнє падіння XLSX→CSV — `attached_to_id` запису, якого ще немає).
+  idoc, inventory, scan — без змін (тести зелені); translate, ua_tools — тестів немає;
+  lagoo — згодом. Лишилось: випуск ядра → злиття PR → випуски застосунків.
 - **Ядро, дрібниці для окремого PR:** докстрінги й імена, що досі кажуть «email» про id —
   `permissions/rbac.py` `check(user=…)`, `app/permission_api.py:40`,
   `metadata/permission.py:42` (`user` у `match` — тепер id), `data_import/service.py:13`,
