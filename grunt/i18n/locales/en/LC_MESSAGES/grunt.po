@@ -3523,6 +3523,10 @@ msgstr ""
 msgid "Could not send the code"
 msgstr ""
 
+#: grunt/grunt/auth/email_change.py
+msgid "Could not send the confirmation letter. Try again later."
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Could not set the password"
 msgstr ""
@@ -4694,6 +4698,7 @@ msgstr ""
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/document/doctypes/Comment/Comment.json
 #: grunt/grunt/document/doctypes/DocTag/DocTag.json
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
@@ -5085,7 +5090,7 @@ msgstr ""
 msgid "Email subject"
 msgstr ""
 
-#: grunt/grunt/email/templates.py
+#: grunt/grunt/email/templates.py grunt/grunt/api/v1/email.py
 msgid "Email template “%(name)s” not found or disabled"
 msgstr ""
 
@@ -14370,6 +14375,12 @@ msgstr ""
 
 #: grunt/grunt/notification/channels.py
 msgid "The email could not be queued"
+msgstr ""
+
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid ""
+"The email dialog of this DocType's forms offers the template; empty - "
+"offered on every form"
 msgstr ""
 
 #: grunt/grunt/auth/email_change.py

@@ -27,6 +27,15 @@
       "in_filter": true
     },
     {
+      "fieldname": "reference_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "in_list_view": true,
+      "in_filter": true,
+      "description": "The email dialog of this DocType's forms offers the template; empty - offered on every form"
+    },
+    {
       "fieldname": "sec_content",
       "label": "Content",
       "fieldtype": "Section"

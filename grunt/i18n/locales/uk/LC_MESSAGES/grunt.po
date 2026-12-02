@@ -3667,6 +3667,10 @@ msgstr "Не вдалося зберегти тег"
 msgid "Could not send the code"
 msgstr "Не вдалося надіслати код"
 
+#: grunt/grunt/auth/email_change.py
+msgid "Could not send the confirmation letter. Try again later."
+msgstr "Не вдалося надіслати лист-підтвердження. Спробуйте пізніше."
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Could not set the password"
 msgstr "Помилка при встановленні пароля"
@@ -4877,6 +4881,7 @@ msgstr "Документ поширено"
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/document/doctypes/Comment/Comment.json
 #: grunt/grunt/document/doctypes/DocTag/DocTag.json
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
@@ -5275,7 +5280,7 @@ msgstr "Підпис у листах"
 msgid "Email subject"
 msgstr "Тема листа"
 
-#: grunt/grunt/email/templates.py
+#: grunt/grunt/email/templates.py grunt/grunt/api/v1/email.py
 msgid "Email template “%(name)s” not found or disabled"
 msgstr "Email-шаблон «%(name)s» не знайдено або вимкнено"
 
@@ -14976,6 +14981,14 @@ msgstr ""
 #: grunt/grunt/notification/channels.py
 msgid "The email could not be queued"
 msgstr "Не вдалося поставити лист у чергу"
+
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid ""
+"The email dialog of this DocType's forms offers the template; empty - "
+"offered on every form"
+msgstr ""
+"Шаблон пропонується в діалозі листа на формах цього DocType; порожньо - на "
+"всіх формах"
 
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
