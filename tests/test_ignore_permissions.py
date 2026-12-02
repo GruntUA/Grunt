@@ -7,7 +7,7 @@ import pytest
 import pytest_asyncio
 from fastapi import HTTPException
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.local import session_user
 from tests.support import make_user
 
@@ -21,7 +21,7 @@ VAULT = {
 }
 
 NOBODY = make_user("nobody@x.com", roles=[])
-GUEST = make_user(GUEST_USER_EMAIL, roles=["Guest"])
+GUEST = make_user(GUEST_USER_ID, roles=["Guest"])
 
 
 @pytest_asyncio.fixture
@@ -65,11 +65,11 @@ async def test_without_a_real_user_the_system_owns_it(ctx, vault, db_session, en
     owners = await ctx.db.get_all(
         "IpVault", filters={"name__in": ["V2", "V3"]}, pluck="owner", limit=None
     )
-    assert set(owners) == {SYSTEM_USER_EMAIL}
+    assert set(owners) == {SYSTEM_USER_ID}
 
 
 @pytest.mark.asyncio
 async def test_system_context_still_stamps_the_system(ctx, vault, db_session, engine):
     async with ctx.context(db_session, engine, NOBODY), ctx.system_context():
         await ctx.new_doc("IpVault", {"name": "V4"})
-    assert await ctx.db.get_value("IpVault", "V4", "owner") == SYSTEM_USER_EMAIL
+    assert await ctx.db.get_value("IpVault", "V4", "owner") == SYSTEM_USER_ID

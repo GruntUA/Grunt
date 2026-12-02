@@ -1872,6 +1872,8 @@ msgstr "Підказки автодоповнення — кожна з ново
 #: grunt/grunt/email/templates/email_login.html
 #: grunt/grunt/email/templates/notification_digest.html
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/grunt/email/templates/email_changed_notice.html
 msgid "Automated message, please do not reply."
 msgstr "Автоматичне повідомлення, не відповідайте на цей лист."
 
@@ -2389,6 +2391,10 @@ msgstr "Може поширювати далі"
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Cancel email change"
+msgstr "Скасувати зміну email"
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "Cancel reminder"
 msgstr "Скасувати нагадування"
@@ -2475,6 +2481,10 @@ msgstr "Клітинка"
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "Change"
 msgstr "Змінити"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Change email"
+msgstr "Змінити email"
 
 #: grunt/grunt/automation/builtin.py
 msgid "Change fields"
@@ -3264,6 +3274,12 @@ msgstr "Підтвердити"
 msgid "Confirm Deletion"
 msgstr "Підтвердьте видалення"
 
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/frontend/src/router/index.ts
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "Confirm email"
+msgstr "Підтвердити email"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Confirm password"
@@ -3273,10 +3289,24 @@ msgstr "Підтвердіть пароль"
 msgid "Confirm sign-in"
 msgstr "Підтвердити вхід"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "Confirm that %(email)s is the new email of your account:"
+msgstr "Підтвердьте, що %(email)s — нова адреса вашого облікового запису:"
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "Confirm your new email"
+msgstr "Підтвердьте нову адресу"
+
 #: grunt/frontend/src/core/composables/useDialog.ts
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 msgid "Confirmation"
 msgstr "Підтвердження"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Confirmation link sent to {email}"
+msgstr "Посилання для підтвердження надіслано на {email}"
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Conflict"
@@ -3512,6 +3542,10 @@ msgstr "Не вдалося додати ключ"
 #: grunt/frontend/src/core/composables/useFormController.ts
 msgid "Could not apply the transition"
 msgstr "Помилка застосування переходу"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Could not change the email"
+msgstr "Не вдалося змінити email"
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Could not check access"
@@ -5196,6 +5230,14 @@ msgstr "Email-адреси через кому або кожна з нового
 msgid "Email body"
 msgstr "Текст листа"
 
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "Email change token"
+msgstr "Токен зміни email"
+
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "Email change token expiry"
+msgstr "Термін дії токена зміни email"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Email digest"
@@ -5446,7 +5488,7 @@ msgstr "Вкажіть назву та тип документа"
 msgid "Enter a new password. Only its hash is stored in the database."
 msgstr "Введіть новий пароль. У базі зберігатиметься лише його хеш."
 
-#: grunt/grunt/auth/providers/email_link.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/providers/email_link.py
 msgid "Enter a valid email address"
 msgstr "Введіть коректну адресу електронної пошти"
 
@@ -6749,6 +6791,7 @@ msgstr "«Перейти на сторінку» — відкриває цей D
 msgid "Go to list {label}"
 msgstr "Перейти до списку {label}"
 
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Go to sign in"
 msgstr "Перейти до входу"
@@ -6972,8 +7015,10 @@ msgstr "Іврит"
 msgid "Hello {name}"
 msgstr "Вітаємо, {name}"
 
-#: grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/grunt/email/templates/email_changed_notice.html
 msgid "Hello, %(name)s,"
 msgstr "Привіт, %(name)s,"
 
@@ -7300,8 +7345,14 @@ msgstr ""
 msgid "If set, requests without a valid signature are rejected"
 msgstr "Якщо задано — запити без валідного підпису відхиляються"
 
-#: grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "If you did not do this, contact the administrator right away."
+msgstr "Якщо це були не ви, негайно зверніться до адміністратора."
+
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
 msgid "If you did not request this, just ignore this email."
 msgstr "Якщо ви не надсилали цей запит — просто проігноруйте цей лист."
 
@@ -9195,6 +9246,14 @@ msgstr "Новий ID"
 msgid "New comment: “%(title)s”"
 msgstr "Новий коментар: «%(title)s»"
 
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "New email"
+msgstr "Нова адреса"
+
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "New email (awaiting confirmation)"
+msgstr "Нова адреса (очікує підтвердження)"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "New files attached to these documents are always private, even if the upload"
@@ -9767,6 +9826,10 @@ msgstr "Не переміщено: {n}"
 #: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
 msgid "Not permitted"
 msgstr "Недостатньо прав"
+
+#: grunt/grunt/auth/user_api.py
+msgid "Not permitted to change another user's email"
+msgstr "Не дозволено змінювати email іншого користувача"
 
 #: grunt/grunt/auth/user_api.py
 msgid "Not permitted to change another user's password"
@@ -10568,6 +10631,7 @@ msgstr "Або введіть ключ вручну:"
 
 #: grunt/grunt/email/templates/email_login.html
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
 msgid "Or follow this link:"
 msgstr "Або перейдіть за посиланням:"
 
@@ -13161,6 +13225,10 @@ msgstr "Надіслати після"
 msgid "Send at"
 msgstr "Надіслати о"
 
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Send confirmation"
+msgstr "Надіслати підтвердження"
+
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Send from"
 msgstr "Надсилати з"
@@ -13891,6 +13959,7 @@ msgstr "Знімок (JSON)"
 #: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Something went wrong"
 msgstr "Щось пішло не так"
@@ -14908,6 +14977,11 @@ msgstr ""
 msgid "The email could not be queued"
 msgstr "Не вдалося поставити лист у чергу"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "The email of your account was changed from %(old)s to %(new)s."
+msgstr "Адресу вашого облікового запису змінено з %(old)s на %(new)s."
+
 #: grunt/grunt/permissions/doctypes/SharedWith/shared_with.py
 msgid "The end date has already passed"
 msgstr "Дата завершення вже минула"
@@ -15021,6 +15095,10 @@ msgstr "Посилання веде не на зображення"
 msgid "The link has expired"
 msgstr "Термін дії посилання закінчився"
 
+#: grunt/grunt/auth/email_change.py
+msgid "The link has expired. Request the change again."
+msgstr "Термін дії посилання минув. Запросіть зміну ще раз."
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "The link is invalid"
 msgstr "Посилання недійсне"
@@ -15033,10 +15111,20 @@ msgstr "Посилання недійсне або вже використане
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "The link is invalid or has already been used"
+msgstr "Посилання недійсне або вже використане"
+
 #: grunt/grunt/website/www/share/{token}.html
 #: grunt/grunt/website/www/share/{token}.py
 msgid "The link is unavailable"
 msgstr "Посилання недоступне"
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "The link is valid for %(hours)s hours."
+msgstr "Посилання дійсне %(hours)s год."
 
 #: grunt/grunt/email/templates/password_reset.html
 msgid "The link is valid for 1 hour."
@@ -15592,6 +15680,10 @@ msgstr ""
 "Цей тип документа позначено як неактуальний (deprecated). Він продовжує "
 "працювати, але не використовуйте його в новому коді."
 
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
+msgid "This email is already used by another account"
+msgstr "Ця адреса вже використовується іншим обліковим записом"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "This folder is empty"
 msgstr "Ця тека порожня"
@@ -15599,6 +15691,10 @@ msgstr "Ця тека порожня"
 #: grunt/grunt/api/v1/email.py
 msgid "This is a test email sent from Grunt."
 msgstr "Це тестовий лист, надісланий із Grunt."
+
+#: grunt/grunt/auth/email_change.py
+msgid "This is already the account's email"
+msgstr "Це і є поточна адреса облікового запису"
 
 #: grunt/grunt/storage/cloud/oauth.py
 msgid ""
@@ -16471,7 +16567,8 @@ msgstr "Учасник групи користувачів"
 msgid "User group “%(group)s” not found"
 msgstr "Групу користувачів «%(group)s» не знайдено"
 
-#: grunt/grunt/auth/user_api.py grunt/grunt/auth/impersonation.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/impersonation.py
 msgid "User not found"
 msgstr "Користувача не знайдено"
 
@@ -16811,6 +16908,14 @@ msgstr "Ми отримали запит на вхід за цією адрес�
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "We sent a sign-in code and link to"
 msgstr "Ми надіслали код і посилання для входу на"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid ""
+"We will send a link to the new address; the email changes once it is "
+"followed. The current address will be notified."
+msgstr ""
+"Ми надішлемо посилання на нову адресу; email зміниться, щойно ним перейдуть."
+" Поточну адресу буде повідомлено."
 
 #: grunt/frontend/src/pages/auth/ForgotPassword.vue
 msgid "We will send you a recovery link"
@@ -17442,6 +17547,15 @@ msgstr "Ви бачите лише записи, що відповідають �
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 msgid "YouTube video"
 msgstr "Відео YouTube"
+
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "Your account email is now {email}."
+msgstr "Тепер адреса вашого облікового запису — {email}."
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "Your account email was changed"
+msgstr "Адресу облікового запису змінено"
 
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid ""
@@ -19331,6 +19445,16 @@ msgstr "В роботі"
 msgctxt "status:ToDo"
 msgid "Open"
 msgstr "Відкрито"
+
+#: grunt/grunt/auth/user_display.py
+msgctxt "user"
+msgid "Guest"
+msgstr "Гість"
+
+#: grunt/grunt/auth/user_display.py
+msgctxt "user"
+msgid "System"
+msgstr "Система"
 
 #~ msgid ""
 #~ "A walk through a DocType's form: each step points at a field or an element "

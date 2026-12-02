@@ -24,7 +24,9 @@ def storage(tmp_path, monkeypatch):
 @pytest.fixture
 async def people(ctx):
     for email, first in ((ANN, "Ann"), (BOB, "Bob")):
-        await ctx.new_doc("User", {"email": email, "first_name": first, "last_name": "Test"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": first, "last_name": "Test"}
+        )
     await ctx.db._session().commit()
 
 
@@ -280,7 +282,7 @@ async def test_colleagues_directory_is_open_to_everyone_without_roles(
         people_list = await list_colleagues_api()
     emails = {p["email"] for p in people_list}
     assert {ANN, BOB} <= emails
-    assert all(set(p) <= {"name", "email", "full_name", "avatar"} for p in people_list)
+    assert all(set(p) <= {"id", "name", "email", "full_name", "avatar"} for p in people_list)
 
 
 @pytest.mark.asyncio

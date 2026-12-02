@@ -34,9 +34,9 @@ async def regular_user_ctx(ctx):
         "first_name": "Regular",
         "last_name": "User",
     }
-    await ctx.new_doc("User", reg_user_data)
+    doc = await ctx.new_doc("User", reg_user_data)
     await ctx.db._session().commit()
-    return User(**{"email": "regular@example.com", "roles": []})
+    return User(**{"name": doc["name"], "email": "regular@example.com", "roles": []})
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────
@@ -798,7 +798,7 @@ async def test_global_search_respects_row_level_match(ctx, db_session, engine):
         },
     )
     bob = "bob@example.com"
-    await ctx.new_doc("User", {"email": bob, "first_name": "B", "last_name": "Ob"})
+    await ctx.new_doc("User", {"name": bob, "email": bob, "first_name": "B", "last_name": "Ob"})
     await create_doc(ctx, "СвоїЗаписи", {"name": "С-адмін", "title": "Конфіденційна нотатка"})
     async with grunt.context(db_session, engine, make_user(bob, roles=["Author"])):
         await grunt.new_doc("СвоїЗаписи", {"name": "С-боб", "title": "Конфіденційна чернетка"})

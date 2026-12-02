@@ -59,7 +59,7 @@ def _to_row(dt: DocType) -> dict[str, Any]:
 
 def _current_user() -> str:
     user = _user_ctx.get()
-    return user.email if user is not None else "system"
+    return user.name if user is not None else "system"
 
 
 async def names(session: AsyncSession) -> set[str]:

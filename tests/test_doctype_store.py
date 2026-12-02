@@ -30,7 +30,7 @@ async def test_register_writes_definition_and_columns(ctx, db_session, engine):
     assert row["label"] == "Store item"
     assert row["module"] == "test"
     assert row["is_child"] is False
-    assert row["owner"] == SYSTEM_USER.email
+    assert row["owner"] == SYSTEM_USER.name
     assert row["definition"]["fields"][0]["fieldname"] == "title"
 
 

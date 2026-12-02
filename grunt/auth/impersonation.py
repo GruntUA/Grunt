@@ -16,7 +16,7 @@ from grunt.log import log
 from grunt.permissions.perms import ALL, has_perm, user_perms
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.service import create_access_token
-lazy from grunt.auth.users import _auth_user_dump, get_user_by_id
+lazy from grunt.auth.users import _auth_user_dump, find_user
 
 #: How long an impersonation access token stays valid.
 IMPERSONATION_TTL_MINUTES = 30
@@ -29,15 +29,15 @@ async def start_impersonation(actor: User, target_user_id: str) -> dict[str, Any
     ``impersonated_by`` block naming *actor*.
     """
 
-    if not await has_perm("grunt.impersonate", user=actor.email):
+    if not await has_perm("grunt.impersonate", user=actor.name):
         throw(_("You may not sign in as another user."), "PERMISSION_DENIED")
 
-    target = await get_user_by_id(target_user_id)
+    target = await find_user(target_user_id)
     if target is None:
         throw(_("User not found"), "NOT_FOUND")
     if target.id == actor.id:
         throw(_("You cannot impersonate your own account."), "VALIDATION_ERROR")
-    if ALL in await user_perms(target.email):
+    if ALL in await user_perms(target.name):
         throw(_("You cannot impersonate another administrator."), "PERMISSION_DENIED")
     if not target.is_active:
         throw(_("The account is disabled."), "VALIDATION_ERROR")

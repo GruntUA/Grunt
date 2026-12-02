@@ -26,6 +26,7 @@ async def bob(ctx):
     await ctx.new_doc(
         "User",
         {
+            "name": BOB,
             "email": BOB,
             "first_name": "Bob",
             "last_name": "P",
@@ -93,7 +94,15 @@ async def test_site_only_when_every_role_is(ctx, bob):
 
 
 async def test_user_without_roles_keeps_the_workspace(ctx):
-    await ctx.new_doc("User", {"email": "nobody@example.com", "first_name": "N", "last_name": "R"})
+    await ctx.new_doc(
+        "User",
+        {
+            "name": "nobody@example.com",
+            "email": "nobody@example.com",
+            "first_name": "N",
+            "last_name": "R",
+        },
+    )
     landing = await user_landing("nobody@example.com")
     assert not landing.site_only
     assert landing.home_page is None

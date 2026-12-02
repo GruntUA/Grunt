@@ -22,7 +22,7 @@ def storage(tmp_path, monkeypatch):
 async def secret_note(ctx):
     from grunt.api.v1.meta import save_doctype
 
-    await ctx.new_doc("User", {"email": ANN, "first_name": "Ann", "last_name": "Test"})
+    await ctx.new_doc("User", {"name": ANN, "email": ANN, "first_name": "Ann", "last_name": "Test"})
     await save_doctype(
         doctype_data={
             "name": "SecretNote",

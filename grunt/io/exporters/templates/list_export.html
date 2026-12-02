@@ -4,7 +4,7 @@ Context:
   doctype_name, doctype_label   - DocType id / translated label
   columns                       - visible fields: {fieldname, label, fieldtype, options, option_labels}
   rows                          - documents, when not grouped
-  groups                        - [{key, rows}] when grouped by `group_by`
+  groups                        - [{key, label, rows}] when grouped by `group_by`
   group_by, group_by_label      - grouping field and its label (or none)
   status_field, indicators      - DocType status field and {value: {color, label}}
   row_count, total, is_partial  - exported / matching documents; true when the export was capped
@@ -284,9 +284,9 @@ Filters: fmt(field) - plain-text value the way the desk shows it; css_color.
           <td colspan="{{ columns | length }}">
             <div class="group-title">
               {%- if ind -%}
-                {{ badge(ind.label or group.key or _("(no value)"), ind.color) }}
+                {{ badge(ind.label or group.label or _("(no value)"), ind.color) }}
               {%- else -%}
-                <strong>{{ group.key or _("(no value)") }}</strong>
+                <strong>{{ group.label or _("(no value)") }}</strong>
               {%- endif -%}
               <span class="group-count">{{ group.rows | length }}</span>
             </div>

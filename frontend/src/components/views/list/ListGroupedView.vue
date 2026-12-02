@@ -43,10 +43,12 @@ const emit = defineEmits<{
   (e: 'inlineUpdate', rowId: string, field: string, value: string): void
 }>()
 
-function groupLabel(key: string): string {
+function groupLabel(key: string, items: Record<string, unknown>[]): string {
   if (!key || key === 'null' || key === 'undefined') return t('No value')
   if (props.groupByField?.fieldtype === 'Check') return key === '1' || key === 'true' ? t('Yes') : t('No')
-  return key
+  // A Link / user column: the API sends the record's title next to its id.
+  const label = props.groupByField && items[0]?.[`${props.groupByField.fieldname}__label`]
+  return label ? String(label) : key
 }
 
 function handleSelectGroup(items: Record<string, unknown>[]) {
@@ -93,7 +95,7 @@ function handleSelectGroup(items: Record<string, unknown>[]) {
                     <Layers class="size-3.5 text-muted-foreground/40" />
                     <span class="font-semibold uppercase tracking-widest text-muted-foreground/60">{{ groupByField?.label || t('Group') }}</span>
                 </div>
-                <h3 class="font-semibold text-foreground truncate">{{ groupLabel(group.key) }}</h3>
+                <h3 class="font-semibold text-foreground truncate">{{ groupLabel(group.key, group.items) }}</h3>
             </div>
 
             <div class="ml-auto flex items-center gap-4">

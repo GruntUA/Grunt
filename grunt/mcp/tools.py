@@ -93,7 +93,7 @@ async def list_doctypes(module: str | None = None, search: str | None = None) ->
         if needle and needle not in dt.name.casefold() and needle not in label.casefold():
             continue
         try:
-            if not await permission_checker.check(dt, "read", user=user.email):
+            if not await permission_checker.check(dt, "read", user=user.name):
                 continue
         except Exception:
             continue

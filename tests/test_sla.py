@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from grunt import _
 from grunt.errors import ApplicationError
 from grunt.notification import sla
+from tests.support import add_users
 
 # ── Deadline arithmetic ──────────────────────────────────────────────────
 
@@ -66,6 +67,12 @@ TICKET = {
 
 ASSIGNEE = "worker@grunt.example.com"
 BOSS = "boss@grunt.example.com"
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, ASSIGNEE, BOSS)
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.email.inbound import apply_report, pull_emails
 from grunt.email.routing import file_inbound
@@ -23,7 +23,7 @@ from grunt.i18n import _, ngettext, pgettext, use_language
 from grunt.local import system_context
 from grunt.log import log
 from grunt.notification import delivery_log
-from grunt.permissions.groups import group_emails
+from grunt.permissions.groups import group_users
 from grunt.site.manager import site_manager
 from grunt.site.settings import get_setting
 from grunt.tasks.broker import retryable_task
@@ -205,7 +205,7 @@ async def _file_one(session: AsyncSession, account: dict, email_data: dict) -> N
             email_data=email_data,
             filed=filed,
             session=session,
-            user=SYSTEM_USER_EMAIL,
+            user=SYSTEM_USER_ID,
         )
         await session.commit()
     except Exception:
@@ -232,7 +232,7 @@ async def unreplied_recipients(account: dict, doctype: str, name: str) -> list[s
     )
     people = sorted({r.assigned_to for r in rows if r.assigned_to})
     if not people and account.get("unreplied_group"):
-        people = sorted(set(await group_emails([account["unreplied_group"]])))
+        people = sorted(set(await group_users([account["unreplied_group"]])))
     return people
 
 

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from grunt.errors import ApplicationError
 from grunt.notification.service import notification_service
+from tests.support import add_users
 
 TICKET = {
     "name": "NotifTicket",
@@ -45,12 +46,21 @@ async def tickets(ctx):
         (CLIENT, "Кліє", []),
     ):
         await ctx.new_doc(
-            "User", {"email": email, "first_name": first, "last_name": "Т", "roles": roles}
+            "User",
+            {"name": email, "email": email, "first_name": first, "last_name": "Т", "roles": roles},
         )
     await ctx.new_doc(
         "EmailAccount", {"email_address": "out@grunt.example.com", "enable_outgoing": True}
     )
     await ctx.db._session().commit()
+    # Told in the bell too - they have accounts.
+    await add_users(
+        ctx,
+        OWNER,
+        "boss@grunt.example.com",
+        "assignee@grunt.example.com",
+        "follower@grunt.example.com",
+    )
 
 
 async def _rule(ctx, **values):
@@ -376,6 +386,7 @@ async def test_inactive_accounts_are_left_out(ctx, tickets):
         await ctx.new_doc(
             "User",
             {
+                "name": "gone@grunt.example.com",
                 "email": "gone@grunt.example.com",
                 "first_name": "Г",
                 "last_name": "Т",

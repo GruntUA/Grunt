@@ -26,7 +26,7 @@ async def comment(ctx):
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
-    await ctx.new_doc("User", {"email": BOB, "first_name": "Bob", "last_name": "B"})
+    await ctx.new_doc("User", {"name": BOB, "email": BOB, "first_name": "Bob", "last_name": "B"})
     box = await ctx.new_doc("ReactBox", {"title": "A"})
     c = await ctx.new_doc(
         "Comment", {"reference_doctype": "ReactBox", "reference_id": box["name"], "content": "x"}

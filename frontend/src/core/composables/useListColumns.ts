@@ -28,6 +28,17 @@ export function systemListFields(): DocField[] {
   ]
 }
 
+/**
+ * "Created by" / "Last updated by" as filter fields: a person is picked (a Link
+ * to User), not an email typed (#357). Skips any the DocType defines itself.
+ */
+export function userFilterFields(own: DocField[]): DocField[] {
+  const names = new Set(own.map((f) => f.fieldname))
+  return systemListFields()
+    .filter((f) => f.options === 'User' && !names.has(f.fieldname))
+    .map((f) => ({ ...f, in_filter: true }))
+}
+
 export function useListColumns(
   doctype: string,
   fields: () => DocField[],

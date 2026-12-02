@@ -9,7 +9,7 @@ const scripts = [
 vi.mock('@/core/api/client', () => ({
   default: { get: async () => ({ data: { data: scripts } }) },
 }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'a@x' } }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'a@x', email: 'a@x' } }) }))
 
 import { clearScriptCache, createGruntProxy, executeClientScripts, stripExports, type FormProxy } from '../executor'
 

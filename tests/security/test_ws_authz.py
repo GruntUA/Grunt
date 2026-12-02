@@ -68,9 +68,10 @@ async def _secret(ctx):
     outsider = await create_user("outsider@grunt.example.com", "", "T", "U", None)
     await ctx.save_doc("User", outsider.id, {"roles": []})
     doc = await ctx.new_doc("WsSecret", {"title": "classified"})
-    await ctx.set_value("WsSecret", doc["name"], "owner", "owner@grunt.example.com")
+    await ctx.set_value("WsSecret", doc["name"], "owner", owner.id)
     await ctx.db._session().commit()
-    return doc["name"]
+    # The room is joined by the token's User id.
+    return {"doc": doc["name"], "owner": owner.id, "stranger": stranger.id, "outsider": outsider.id}
 
 
 @pytest.mark.asyncio
@@ -78,8 +79,9 @@ async def test_non_reader_cannot_join_document_room(ctx, _secret, _point_site_ma
     from grunt.api.v1.ws import _ws_user_can_read
 
     # Owner may read it; a stranger may not.
-    assert await _ws_user_can_read(_ws(), "owner@grunt.example.com", "WsSecret", _secret)
-    assert not await _ws_user_can_read(_ws(), "stranger@grunt.example.com", "WsSecret", _secret)
+    doc = _secret["doc"]
+    assert await _ws_user_can_read(_ws(), _secret["owner"], "WsSecret", doc)
+    assert not await _ws_user_can_read(_ws(), _secret["stranger"], "WsSecret", doc)
 
 
 @pytest.mark.asyncio
@@ -87,8 +89,8 @@ async def test_non_reader_cannot_join_list_room(ctx, _secret, _point_site_manage
     from grunt.api.v1.ws import _ws_user_can_read
 
     # doc_id=None -> DocType-level read gate for the list room.
-    assert await _ws_user_can_read(_ws(), "owner@grunt.example.com", "WsSecret", None)
-    assert not await _ws_user_can_read(_ws(), "outsider@grunt.example.com", "WsSecret", None)
+    assert await _ws_user_can_read(_ws(), _secret["owner"], "WsSecret", None)
+    assert not await _ws_user_can_read(_ws(), _secret["outsider"], "WsSecret", None)
 
 
 @pytest.mark.asyncio
@@ -129,7 +131,21 @@ async def test_virtual_doctype_room_checks_the_stored_document(ctx, _point_site_
 
     try:
         # A read grant exists for "All" -> allowed, without ever touching a table.
-        assert await _ws_user_can_read(_ws(), "wsv@grunt.example.com", "WsVirtual", "anything")
-        assert not await _ws_user_can_read(_ws(), "wsv@grunt.example.com", "WsVirtual", "missing")
+        assert await _ws_user_can_read(_ws(), str(user.id), "WsVirtual", "anything")
+        assert not await _ws_user_can_read(_ws(), str(user.id), "WsVirtual", "missing")
     finally:
         document_registry._controllers.pop("WsVirtual", None)
+
+
+@pytest.mark.asyncio
+async def test_deactivated_user_loses_own_channels(ctx, _secret, _point_site_manager_at_test_db):
+    """``/ws/user`` and ``/ws/site`` take the user from a token that outlives a
+    deactivation - the channel must check the account is still active."""
+    from grunt.api.v1.ws import _ws_user_active
+
+    owner = _secret["owner"]
+    assert await _ws_user_active(_ws(), owner)
+    await ctx.set_value("User", owner, "is_active", False)
+    await ctx.db._session().commit()
+    assert not await _ws_user_active(_ws(), owner)
+    assert not await _ws_user_active(_ws(), "no-such-user")

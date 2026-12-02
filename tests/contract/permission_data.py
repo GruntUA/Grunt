@@ -92,7 +92,9 @@ async def seed(ctx) -> None:
     for name, task in NOTES.items():
         await ctx.new_doc("CpNote", {"name": name, "task": task})
     for email in {user for _, user in SHARES}:
-        await ctx.new_doc("User", {"email": email, "first_name": "U", "last_name": "Ser"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": "U", "last_name": "Ser"}
+        )
     for task, user in SHARES:
         await ctx.new_doc(
             "SharedWith",

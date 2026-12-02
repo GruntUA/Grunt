@@ -8,6 +8,7 @@ HTTP endpoints in ``grunt.auth.user_api``, password hashing in
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from grunt.auth.addresses import normalize_email
 from grunt.auth.doctypes.UserRole.user_role import UserRole, get_user_role_rows
 from grunt.auth.passwords import verify_password
 from grunt.config import settings
@@ -89,28 +90,39 @@ async def _attach_roles(user: User) -> None:
 
 
 async def get_user_by_email(email: str, *, fields: list[str] | None = None) -> User | None:
-    """Look up a user by email. See :func:`_get_user_by`."""
-    return await _get_user_by(fields, email=email)
+    """Look up a user by email, whatever its case. See :func:`_get_user_by`."""
+    return await _get_user_by(fields, email=normalize_email(email))
 
 
-async def get_users_by_emails(emails: list[str], *, fields: list[str] | None = None) -> list[User]:
-    """Batch lookup by email - one query instead of N :func:`get_user_by_email` calls.
+async def get_users_by_ids(user_ids: list[str], *, fields: list[str] | None = None) -> list[User]:
+    """Batch lookup by id - one query instead of N :func:`get_user_by_id` calls.
 
-    Unlike :func:`get_user_by_email`, this does not attach ``roles`` (not
+    Unlike :func:`get_user_by_id`, this does not attach ``roles`` (not
     needed by its current callers, e.g. the sidebar's people list).
     """
 
-    if not emails:
+    if not user_ids:
         return []
 
     session = require_session()
     async with system_context(session):
-        return await User.get_list(filters={"email__in": emails}, fields=fields, limit=len(emails))
+        return await User.get_list(
+            filters={"name__in": user_ids}, fields=fields, limit=len(user_ids)
+        )
 
 
 async def get_user_by_id(user_id: str, *, fields: list[str] | None = None) -> User | None:
     """Look up a user by id. See :func:`_get_user_by`."""
     return await _get_user_by(fields, name=user_id)
+
+
+async def find_user(user: str, *, fields: list[str] | None = None) -> User | None:
+    """A user as an API names them: their id or, as a person would type it,
+    their email (#357)."""
+    found = await get_user_by_id(user, fields=fields)
+    if found is None and "@" in user:
+        found = await get_user_by_email(user, fields=fields)
+    return found
 
 
 async def get_auth_context_user(uid: str) -> User | None:
@@ -164,7 +176,7 @@ async def create_user(
     engine = site_manager.get_engine(site_manager.get_active_site())
     async with system_context(session, engine):
         is_first_user = await documents.count("User") == 0
-        await User.create(
+        created = await User.create(
             email=email,
             first_name=first_name,
             last_name=last_name,
@@ -173,7 +185,7 @@ async def create_user(
             is_active=True,
         )
         if is_first_user:
-            await _grant_system_manager(email)
+            await _grant_system_manager(str(created.name))
         log.info("user.created", email=email, first_user=is_first_user)
 
     user = await get_user_by_email(email)
@@ -279,9 +291,9 @@ def site_apps() -> list[str]:
 async def _auth_user_dump(user: User) -> dict[str, Any]:
     """Full user payload expected by auth UI responses - with the permissions
     the UI may offer (grunt.permissions.perms; ``*`` - everything)."""
-    landing = await user_landing(user.email)
+    landing = await user_landing(user.name)
     return {
-        "permissions": sorted(await user_perms(user.email)),
+        "permissions": sorted(await user_perms(user.name)),
         "site_only": landing.site_only,
         "home_page": landing.home_page,
         "id": user.id,
@@ -358,7 +370,7 @@ async def _apply_signup_approval(user: User) -> bool:
 
     Returns True when the user was left pending.
     """
-    if await has_perm("grunt.manage_users", user=user.email) or not await get_setting(
+    if await has_perm("grunt.manage_users", user=user.name) or not await get_setting(
         "require_signup_approval", False
     ):
         return False

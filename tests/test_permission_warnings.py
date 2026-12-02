@@ -37,6 +37,7 @@ async def test_doctype_warnings(ctx):
     await ctx.new_doc(
         "User",
         {
+            "name": "held@example.com",
             "email": "held@example.com",
             "first_name": "H",
             "last_name": "D",
@@ -84,6 +85,7 @@ async def test_role_warnings(ctx):
     await ctx.new_doc(
         "User",
         {
+            "name": "warn@example.com",
             "email": "warn@example.com",
             "first_name": "W",
             "last_name": "R",

@@ -29,7 +29,7 @@ _SKIP = frozenset({"Automation", "AutomationRun"})
 
 def _user(kwargs: dict[str, Any]) -> str:
     user = kwargs.get("user")
-    return str(getattr(user, "email", user) or "")
+    return str(getattr(user, "name", user) or "")
 
 
 def trigger_matches(

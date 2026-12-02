@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useWebSocket } from '@/core/composables/useWebSocket'
 import { useNotifications } from '@/core/composables/useNotifications'
 import { systemListFields, useListColumns } from '@/core/composables/useListColumns'
+import { resolveUserNames } from '@/core/users'
 import { useListViewState } from '@/core/composables/useListViewState'
 import { useListSearch, SEARCH_DEBOUNCE_MS } from '@/core/composables/useListSearch'
 import { useGrouping } from '@/core/composables/useGrouping'
@@ -292,7 +293,7 @@ const { applyRouteState, setGroupByInRoute, applySort } = useListRouteSync({
 const resolvingTitles = new Set<string>()
 async function resolveLinkFilterTitles() {
   if (!dt.value) return
-  const fieldByName = new Map(dt.value.fields.map(f => [f.fieldname, f]))
+  const fieldByName = new Map([...systemListFields(), ...dt.value.fields].map(f => [f.fieldname, f]))
   await Promise.all(activeFilters.value.map(async (f) => {
     if (f.displayValue || !f.value || MULTI_VALUE_OPS.includes(f.op) || f.op in NO_VALUE_OPS) return
     const field = fieldByName.get(f.fieldname)
@@ -302,6 +303,11 @@ async function resolveLinkFilterTitles() {
     if (resolvingTitles.has(key)) return
     resolvingTitles.add(key)
     try {
+      if (field.options === 'User') {
+        // Other people's User rows aren't readable - the user directory is.
+        f.displayValue = (await resolveUserNames([String(f.value)]))[String(f.value)]
+        return
+      }
       const [linkDt, doc] = await Promise.all([
         dtStore.get(field.options),
         docsApi.get(field.options, String(f.value)),
@@ -382,9 +388,9 @@ function navigateToDoc(row: Record<string, unknown>) {
   // Optimistically mark the row seen so it dims on return - the server records
   // it for real via the form's after_read hook (track_seen).
   const seen = row._seen
-  const email = auth.user?.email
-  if (Array.isArray(seen) && email && !seen.includes(email)) {
-    row._seen = [...seen, email]
+  const me = auth.user?.id
+  if (Array.isArray(seen) && me && !seen.includes(me)) {
+    row._seen = [...seen, me]
   }
   router.push(docUrl(props.doctype, docId, props.workspace))
 }

@@ -49,6 +49,6 @@ class UserGroup(Document):
 
 async def _admin() -> bool:
     current = _user_ctx.get()
-    if current is None or not getattr(current, "email", None):
+    if current is None or not getattr(current, "name", None):
         return True  # internal code: fixtures, migrations
-    return await has_perm("grunt.manage_users", user=current.email)
+    return await has_perm("grunt.manage_users", user=current.name)

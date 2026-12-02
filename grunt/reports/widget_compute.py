@@ -27,6 +27,7 @@ from grunt.log import log
 from grunt.reports.doctypes.Report.report import Report
 from grunt.reports.engine import report_engine
 lazy from grunt.document.api import documents
+lazy from grunt.document.titles import resolve_reference_titles
 
 
 def _log_widget_failed(doctype_name: str, widget_type: str) -> None:
@@ -103,7 +104,7 @@ async def _widget_report_series(widget: Any) -> Any:
             cfg = json.loads(cfg or "{}")
         cfg = cfg or {}
 
-        result = await report_engine.run(report_name, {}, user.email, session)
+        result = await report_engine.run(report_name, {}, user.name, session)
         rows = result.get("data") or []
         col_names = [c["fieldname"] for c in result.get("columns") or []]
 
@@ -158,6 +159,35 @@ async def _widget_metric(widget, dt, doctype_name, since, until, days, base_filt
         return {"value": 0, "trend": None}
 
 
+async def _group_titles(dt: Any, group_by: str, values: Any) -> dict[str, str]:
+    """``raw group value -> label`` when *group_by* names a record - a Link
+    field, or an audit column (a user id, #357); empty for anything else."""
+    target = "User" if group_by in ("owner", "modified_by") else None
+    if target is None:
+        field = next((f for f in dt.fields if f.fieldname == group_by), None)
+        if field is not None and field.has_trait("link") and field.options:
+            target = field.options
+    keys = {str(v) for v in values if v not in (None, "")}
+    if not target or not keys:
+        return {}
+    titles = await resolve_reference_titles([(target, k) for k in keys])
+    return {k: titles.get((target, k), k) for k in keys}
+
+
+async def _group_labels(dt: Any, group_by: str, values: list[Any]) -> dict[str, str]:
+    """``str(raw group value) -> label`` for a chart legend: a record's title
+    (:func:`_group_titles`), made unique - records sharing a title (two people
+    with one name) get their value appended, the first keeps the bare title."""
+    titles = await _group_titles(dt, group_by, values)
+    labels: dict[str, str] = {}
+    for raw in (str(v) for v in values):
+        label = titles.get(raw, raw)
+        if label in labels.values():
+            label = f"{label} ({raw})"
+        labels[raw] = label
+    return labels
+
+
 async def _widget_chart(widget, dt, doctype_name, since, until, days, base_filters) -> Any:
     """chart_area/chart_bar - a time series, optionally split into groups.
 
@@ -195,7 +225,10 @@ async def _widget_chart(widget, dt, doctype_name, since, until, days, base_filte
                 (str(r.get(date_expr)), str(r.get(group_by))): _as_number(r.get("cnt") or 0)
                 for r in rows
             }
-            groups = {gv: [lookup.get((lbl, gv), 0) for lbl in all_labels] for gv in group_values}
+            labels = await _group_labels(dt, group_by, group_values)
+            groups = {
+                labels[gv]: [lookup.get((lbl, gv), 0) for lbl in all_labels] for gv in group_values
+            }
             return {"labels": all_labels, "groups": groups, "filters": filters}
         else:
             rows = await documents.aggregate(
@@ -231,8 +264,9 @@ async def _widget_donut(widget, dt, doctype_name, since, until, days, base_filte
             order="desc",
             limit=8,
         )
+        labels = await _group_labels(dt, group_by, [r.get(group_by) for r in rows])
         return {
-            "labels": [str(r.get(group_by)) for r in rows],
+            "labels": [labels[str(r.get(group_by))] for r in rows],
             "values": [_as_number(r.get("cnt") or 0) for r in rows],
             # Raw group values (labels stringify NULL) + base filters, for drill-down.
             "keys": [r.get(group_by) for r in rows],

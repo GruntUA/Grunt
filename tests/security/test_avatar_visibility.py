@@ -6,6 +6,8 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from tests.support import my_id
+
 M = "/api/v1/method/grunt.storage.doctypes.File.file"
 
 
@@ -26,7 +28,7 @@ async def _login(client, email: str) -> dict[str, str]:
 async def test_avatar_becomes_public_and_visible_to_others(client, auth_headers):
     # Admin uploads a private file attached to their own User, then sets it
     # as their avatar.
-    me = "admin@grunt.example.com"
+    me = await my_id(client, auth_headers)
     up = await client.post(
         f"{M}.upload",
         files={"file": ("face.png", b"AVATARBYTES", "image/png")},
@@ -71,7 +73,7 @@ async def test_cannot_publish_another_users_file_via_own_avatar(client, auth_hea
     # Attacker (a different user) points their own avatar at the victim's file.
     attacker = await _login(client, "idor@grunt.example.com")
     r = await client.put(
-        "/api/v1/docs/User/idor@grunt.example.com",
+        f"/api/v1/docs/User/{await my_id(client, attacker)}",
         json={"avatar": bare},
         headers=attacker,
     )

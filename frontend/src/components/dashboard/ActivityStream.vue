@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { userName } from '@/core/users'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -127,7 +128,7 @@ watch(() => auth.isLoggedIn, (loggedIn) => {
 
                         <div class="min-w-0 flex-1">
                             <div class="mb-1 flex items-center justify-between">
-                                <span class="font-semibold text-foreground">{{ item.user_name || item.user }}</span>
+                                <span class="font-semibold text-foreground">{{ item.user_name || userName(item.user) }}</span>
                                 <span class="tabular-nums text-muted-foreground">{{ formatTime(item.created_at) }}</span>
                             </div>
 

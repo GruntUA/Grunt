@@ -73,6 +73,7 @@ async def _setup(ctx, db_session, engine) -> str:
         await ctx.new_doc(
             "User",
             {
+                "name": user.email,
                 "email": user.email,
                 "first_name": user.email.split("@")[0],
                 "last_name": "Test",
@@ -93,7 +94,7 @@ async def _setup(ctx, db_session, engine) -> str:
 
 async def _awaiting(db_session, engine, user) -> list[dict]:
     async with grunt.context(db_session, engine, user):
-        return await awaiting_actions(user.email)
+        return await awaiting_actions(user.name)
 
 
 @pytest.mark.asyncio

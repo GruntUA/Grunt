@@ -15,7 +15,13 @@ lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.permissions.rbac import permission_checker
 
 
-def make_user(email: str, roles: list[Any] | None = None, is_superadmin: bool = False) -> User:
+def make_user(
+    email: str,
+    roles: list[Any] | None = None,
+    is_superadmin: bool = False,
+    *,
+    name: str | None = None,
+) -> User:
     """Build a real, unsaved `User` Document for tests to act as.
 
     ``is_superadmin=True`` grants full admin rights the same way it does in
@@ -34,7 +40,8 @@ def make_user(email: str, roles: list[Any] | None = None, is_superadmin: bool = 
     role_list = list(roles or [])
     if is_superadmin and "System Manager" not in role_list:
         role_list.append("System Manager")
-    user = _User(email=email, first_name="", last_name="")
+    # Its id is the email unless *name* says otherwise.
+    user = _User.with_id(name or email, email=email, first_name="", last_name="")
     # As grunt.auth.users loads a signed-in user: role names, not UserRole rows.
     user.data["role_rows"] = role_list
     return user
@@ -74,16 +81,38 @@ async def hidden_fields_as(user: Any, doctype: Any) -> frozenset[str]:
 
 
 async def read_predicate_as(user: Any, meta: Any) -> Any:
-    """``read_predicate(user.email, meta)`` acting as *user* (:func:`acting_as`) - the
+    """``read_predicate(user.name, meta)`` acting as *user* (:func:`acting_as`) - the
     roles of an in-memory user come from the context."""
     from grunt.permissions.query import read_predicate
 
     with acting_as(user):
-        return await read_predicate(user.email, meta)
+        return await read_predicate(user.name, meta)
 
 
 def access_of(doctype: Any, user: Any) -> Any:
-    """``RoleAccess`` of an in-memory *user* (its email and roles)."""
+    """``RoleAccess`` of an in-memory *user* (its id and roles)."""
     from grunt.permissions.access import RoleAccess
 
-    return RoleAccess(doctype, user.email, user.role_names)
+    return RoleAccess(doctype, user.name, user.role_names)
+
+
+async def add_users(ctx: Any, *emails: str) -> None:
+    """Save an account for each of *emails* (its ``User`` id is the email) -
+    for tests where someone must exist to be told (the bell is an account's),
+    not about how accounts are named."""
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        for email in emails:
+            if not await ctx.db.exists("User", email):
+                first = email.split("@", 1)[0]
+                await ctx.new_doc(
+                    "User", {"name": email, "email": email, "first_name": first, "last_name": "T"}
+                )
+        await ctx.db._session().commit()
+
+
+async def my_id(client: Any, headers: dict[str, str]) -> str:
+    """The ``User`` id of whoever *headers* sign in (an account registered
+    through the API gets a generated id, not its email)."""
+    r = await client.post("/api/v1/method/grunt.auth.user_api.whoami", headers=headers)
+    assert r.status_code == 200, r.text
+    return str(r.json()["data"]["id"])

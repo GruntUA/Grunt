@@ -66,6 +66,72 @@ export function on_load(frm) {
     },
   });
 
+  // The email changes through a link mailed to the new address (the action
+  // below); a user manager may still correct it on the form.
+  const isManager = (grunt.session.roles || []).includes("System Manager");
+  frm.set_df_property("email", "read_only", !frm.is_new && !isManager);
+  const pendingEmail = (f) =>
+    Boolean(f.doc.pending_email) &&
+    Boolean(f.doc.email_change_expires_at) &&
+    new Date(f.doc.email_change_expires_at) > new Date();
+  frm.set_df_property("pending_email", "hidden", !pendingEmail(frm));
+
+  frm.actions.add({
+    id: "change_email",
+    label: __('Change email'),
+    icon: "mail",
+    visible: (f) => saved(f) && (isManager || f.doc.name === grunt.session.user),
+    action: async () => {
+      const user_id = frm.doc.name;
+      const needCurrent =
+        user_id === grunt.session.user && !isManager && grunt.session.has_password !== false;
+      const values = await grunt.form({
+        title: __('Change email'),
+        primaryLabel: __('Send confirmation'),
+        fields: [
+          {
+            fieldname: "hint",
+            fieldtype: "HTML",
+            plain: true,
+            default: __("We will send a link to the new address; the email changes once it is followed. The current address will be notified."),
+          },
+          { fieldname: "new_email", label: __('New email'), fieldtype: "Data", required: true },
+          ...(needCurrent
+            ? [{ fieldname: "current_password", label: __('Current password'), fieldtype: "Password", required: true }]
+            : []),
+        ],
+      });
+      if (!values) return; // cancelled
+      try {
+        const r = await grunt.call({
+          method: "grunt.auth.user_api.request_email_change_api",
+          args: { user_id, new_email: values.new_email, current_password: values.current_password },
+        });
+        grunt.msgprint({
+          message: __("Confirmation link sent to {email}").replace("{email}", r?.pending_email || values.new_email),
+          indicator: "green",
+        });
+        await frm.reload();
+      } catch (error) {
+        grunt.msgprint({ message: error?.message || __('Could not change the email'), indicator: "red" });
+      }
+    },
+  });
+
+  frm.actions.add({
+    id: "cancel_email_change",
+    label: __('Cancel email change'),
+    icon: "x",
+    visible: (f) => saved(f) && pendingEmail(f),
+    action: async () => {
+      await grunt.call({
+        method: "grunt.auth.user_api.cancel_email_change_api",
+        args: { user_id: frm.doc.name },
+      });
+      await frm.reload();
+    },
+  });
+
   if (!frm.is_new) {
     frm.set_df_property("mfa_setup_button", "label", frm.doc.mfa_enabled ? __('Disable MFA') : __('Enable MFA'));
   }

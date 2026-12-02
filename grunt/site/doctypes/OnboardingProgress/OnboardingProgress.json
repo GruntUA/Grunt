@@ -34,7 +34,8 @@
     {
       "fieldname": "user",
       "label": "User",
-      "fieldtype": "Data",
+      "fieldtype": "Link",
+      "options": "User",
       "in_list_view": true,
       "description": "Empty - the site's progress"
     },

@@ -38,7 +38,7 @@ async def _tree_read_gate(doctype: str) -> tuple[Any, list[str] | None]:
     if dt is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
     user = acting_user()
-    access = await role_access(dt.doc, user.email)
+    access = await role_access(dt.doc, user.name)
 
     # An explicit ``select`` grant (without unrestricted ``read``) limits the
     # tree to identifier columns - even when the user also has a row-scoped
@@ -51,9 +51,9 @@ async def _tree_read_gate(doctype: str) -> tuple[Any, list[str] | None]:
             allowed.append(title_field)
         return dt, allowed
 
-    if await permission_checker.check(dt.doc, "read", user=user.email):
+    if await permission_checker.check(dt.doc, "read", user=user.name):
         return dt, None
-    await permission_checker.require(dt.doc, "select", user=user.email)  # raises 403
+    await permission_checker.require(dt.doc, "select", user=user.name)  # raises 403
     return dt, None  # unreachable - require() raised
 
 
@@ -71,7 +71,7 @@ async def _tree_row_scope(dt: Any, restricted: list[str] | None) -> Any | None:
 
     user = acting_user()
     table = dt.table
-    readable = await read_predicate(user.email, dt)
+    readable = await read_predicate(user.name, dt)
     return None if readable == TRUE else await where(select(table.c.name), readable, table, dt.name)
 
 

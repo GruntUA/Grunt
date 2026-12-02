@@ -34,7 +34,7 @@ from grunt.utils.dates import local_today
 lazy from grunt.assignment.doctypes.AssignmentLog.assignment_log import AssignmentLog
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.registry import doctype_registry
-lazy from grunt.permissions.groups import group_emails
+lazy from grunt.permissions.groups import group_users
 lazy from grunt.permissions.scopes import holders_for
 lazy from grunt.tasks.doctypes.ToDo.to_do import auto_assign_note
 
@@ -113,32 +113,32 @@ class AssignmentService:
 
     async def apply_rule(self, doctype: str, rule: dict[str, Any], doc: dict[str, Any]) -> bool:
         """Assign *doc* by *rule*; True when someone was assigned."""
-        emails = await self.pick(doctype, rule, doc, persist=True)
-        if not emails:
+        picked = await self.pick(doctype, rule, doc, persist=True)
+        if not picked:
             log.info("assignment.nobody", doctype=doctype, rule=rule.get("name"))
             return False
         method = rule.get("rule") or EVERYONE
         due = doc.get(rule["due_date_field"]) if rule.get("due_date_field") else None
-        for email in emails:
+        for user in picked:
             try:
-                await self.create_todo(doctype, doc, email, rule.get("name"), due)
+                await self.create_todo(doctype, doc, user, rule.get("name"), due)
                 await AssignmentLog.record(
                     rule_id=rule.get("name"),
                     doctype_affected=doctype,
                     document_id=str(doc.get("name") or ""),
-                    assigned_to=email,
+                    assigned_to=user,
                     assignment_method=method,
                     status="Success",
                 )
             except Exception as exc:
-                log.exception("assignment.assign_error", doctype=doctype, user=email, exc_info=exc)
+                log.exception("assignment.assign_error", doctype=doctype, user=user, exc_info=exc)
         log.info(
             "assignment.assigned",
             doctype=doctype,
             doc_id=doc.get("name"),
             rule=rule.get("name"),
             method=method,
-            users=emails,
+            users=picked,
         )
         return True
 
@@ -153,7 +153,7 @@ class AssignmentService:
             return [str(user)] if user else []
         candidates = await self._candidates(doctype, rule, doc)
         if not candidates or method == EVERYONE:
-            return [email for email, _weight in candidates]
+            return [user for user, _weight in candidates]
         if method == "Round Robin":
             chosen = await self._next_in_turn(rule, candidates)
             if persist:
@@ -161,7 +161,7 @@ class AssignmentService:
                 rule["last_user"] = chosen
             return [chosen]
         if method == "Load Balancing":
-            loads = await self._open_counts([email for email, _w in candidates])
+            loads = await self._open_counts([user for user, _w in candidates])
             return [min(candidates, key=lambda c: loads.get(c[0], 0) / max(1, c[1]))[0]]
         log.warning("assignment.unknown_method", rule=rule.get("name"), method=method)
         return []
@@ -178,13 +178,13 @@ class AssignmentService:
         if users:
             return [(str(u["user"]), int(u.get("weight") or 1)) for u in users if u.get("user")]
         if rule.get("assign_to_group"):
-            return [(email, 1) for email in await group_emails([str(rule["assign_to_group"])])]
+            return [(user, 1) for user in await group_users([str(rule["assign_to_group"])])]
         if rule.get("assign_to_role"):
             meta = await doctype_registry.get_meta(doctype)
-            emails = await holders_for(
+            users = await holders_for(
                 [str(rule["assign_to_role"])], meta, doc if meta is not None else None
             )
-            return [(email, 1) for email in emails]
+            return [(user, 1) for user in users]
         if rule.get("assign_to_user"):
             return [(str(rule["assign_to_user"]), 1)]
         return []
@@ -192,11 +192,11 @@ class AssignmentService:
     async def _next_in_turn(self, rule: dict[str, Any], candidates: list[tuple[str, int]]) -> str:
         """Round robin: the last user again while they haven't had ``weight``
         turns in a row (counted in the rule's AssignmentLog), else the next one."""
-        emails = [email for email, _w in candidates]
+        picked = [user for user, _w in candidates]
         last = rule.get("last_user")
-        if last not in emails:
-            return emails[0]
-        i = emails.index(last)
+        if last not in picked:
+            return picked[0]
+        i = picked.index(last)
         weight = max(1, candidates[i][1])
         if weight > 1:
             recent = await _db.get_all(
@@ -207,16 +207,16 @@ class AssignmentService:
                 order="desc",
                 limit=weight,
             )
-            streak = next((n for n, email in enumerate(recent) if email != last), len(recent))
+            streak = next((n for n, user in enumerate(recent) if user != last), len(recent))
             if streak < weight:
                 return last
-        return emails[(i + 1) % len(emails)]
+        return picked[(i + 1) % len(picked)]
 
-    async def _open_counts(self, emails: list[str]) -> dict[str, int]:
-        """Open assignments of each of *emails* (across all documents)."""
+    async def _open_counts(self, picked: list[str]) -> dict[str, int]:
+        """Open assignments of each of *picked* (across all documents)."""
         rows = await _db.get_all(
             "ToDo",
-            filters={"assigned_to__in": emails, "status__in": list(OPEN)},
+            filters={"assigned_to__in": picked, "status__in": list(OPEN)},
             fields=["assigned_to"],
             limit=None,
         )
@@ -299,13 +299,13 @@ class AssignmentService:
         self,
         doctype: str,
         doc: dict[str, Any],
-        owner_email: str,
+        assignee: str,
         rule_id: str | None = None,
         due_date: Any = None,
         *,
         description: str | None = None,
     ) -> bool:
-        """Assign *doc* to *owner_email* via a ToDo row (idempotent per doc+user);
+        """Assign *doc* to *assignee* via a ToDo row (idempotent per doc+user);
         False when an open one is already there.
 
         Goes through ``new_doc`` - not ``bulk_insert`` - so the ``ToDo``
@@ -317,7 +317,7 @@ class AssignmentService:
             {
                 "reference_doctype": doctype,
                 "reference_id": ref_id,
-                "assigned_to": owner_email,
+                "assigned_to": assignee,
                 "status": "Open",
             },
         )
@@ -329,7 +329,7 @@ class AssignmentService:
                 "description": description or auto_assign_note(doctype, ref_id),
                 "reference_doctype": doctype,
                 "reference_id": ref_id,
-                "assigned_to": owner_email,
+                "assigned_to": assignee,
                 "status": "Open",
                 "assignment_rule": rule_id,
                 **({"due_date": due_date} if due_date else {}),

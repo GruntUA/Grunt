@@ -16,11 +16,12 @@ from grunt.document.versioning import version_service
 from grunt.email.doctypes.EmailAttachment.email_attachment import EmailAttachment
 from grunt.errors import not_found
 from grunt.i18n import _
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
 lazy from grunt.activity.reactions import reactions_for
-lazy from grunt.auth.users import get_users_by_emails
+lazy from grunt.auth.addresses import users_for_addresses
+lazy from grunt.auth.user_display import resolve_users
 lazy from grunt.document.api import documents
 lazy from grunt.email.inbound import sender_address
 
@@ -77,7 +78,7 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
         doctype,
         doc_id,
         "restore",
-        user_email=user_email(),
+        user_email=user_id(),
         details={"to_version": target["version"]},
     )
 
@@ -146,9 +147,12 @@ async def _email_items(doctype: str, doc_id: str) -> list[dict[str, Any]]:
             files.setdefault(str(a.parent_name), []).append(
                 {"filename": a.get("filename"), "file": a.get("file")}
             )
+    # A letter from an account is shown as that person (#357); an outside
+    # sender stays an address (``sender`` keeps the header either way).
+    senders = [sender_address(r.get("sender")) for r in rows]
+    accounts = await users_for_addresses(s for s in senders if s)
     items = []
-    for r in rows:
-        sender = sender_address(r.get("sender"))
+    for r, sender in zip(rows, senders, strict=True):
         items.append(
             {
                 "type": "email",
@@ -163,7 +167,7 @@ async def _email_items(doctype: str, doc_id: str) -> list[dict[str, Any]]:
                 "is_auto_reply": bool(r.get("is_auto_reply")),
                 "error_message": r.get("error_message"),
                 "attachments": files.get(str(r["name"]), []),
-                "user": sender,
+                "user": accounts.get(sender, sender) if sender else sender,
                 "message_date": str(r["message_date"]) if r.get("message_date") else None,
                 "created_at": str(r["created_at"]) if r.get("created_at") else None,
             }
@@ -241,14 +245,11 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
             i["reactions"] = reactions.get(i["name"], [])
 
     # Display names/avatars of the authors, so the UI needn't list all users.
-    emails = {i["user"] for i in items if i.get("user")}
-    if emails:
-        users = await get_users_by_emails(list(emails), fields=["email", "full_name", "avatar"])
-        people = {u.email: (getattr(u, "full_name", None), u.avatar) for u in users}
-        for i in items:
-            name, avatar = people.get(i.get("user") or "", (None, None))
-            i["user_name"] = name or None
-            i["user_avatar"] = avatar or None
+    people = await resolve_users(i.get("user") for i in items)
+    for i in items:
+        person = people.get(i.get("user") or "")
+        i["user_name"] = person.name if person else None
+        i["user_avatar"] = person.avatar if person else None
 
     items.sort(key=lambda x: x["created_at"] or "")
     return items

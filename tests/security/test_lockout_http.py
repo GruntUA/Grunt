@@ -11,9 +11,10 @@ M = "/api/v1/method/grunt.auth.user_api"
 EMAIL = "lockme@grunt.example.com"
 
 
-async def _setup(ctx, attempts: int = 3):
+async def _setup(ctx, attempts: int = 3) -> str:
+    """The account's ``User`` id."""
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
-        await create_user(EMAIL, "Correct-horse-1", "Lock", "Me", None)
+        user = await create_user(EMAIL, "Correct-horse-1", "Lock", "Me", None)
     await ctx.db._session().commit()
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         await ctx.save_doc(
@@ -25,6 +26,7 @@ async def _setup(ctx, attempts: int = 3):
     from grunt.site.settings import clear_settings_cache
 
     clear_settings_cache()
+    return str(user.name)
 
 
 @pytest.mark.asyncio
@@ -44,12 +46,12 @@ async def test_wrong_mfa_codes_lock_the_account(ctx, client):
 
     from grunt.auth.service import create_mfa_token
 
-    await _setup(ctx)
+    uid = await _setup(ctx)
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         from grunt.auth.users import get_user_by_email
 
         await ctx.db.set_value(
-            "User", EMAIL, {"mfa_enabled": True, "mfa_secret": pyotp.random_base32()}
+            "User", uid, {"mfa_enabled": True, "mfa_secret": pyotp.random_base32()}
         )
         await ctx.db._session().commit()
         user = await get_user_by_email(EMAIL)
@@ -68,10 +70,10 @@ async def test_mfa_lockout_not_reset_by_re_entering_password(ctx, client):
     known password lets an attacker reset the lockout and brute-force the code."""
     import pyotp
 
-    await _setup(ctx)
+    uid = await _setup(ctx)
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         await ctx.db.set_value(
-            "User", EMAIL, {"mfa_enabled": True, "mfa_secret": pyotp.random_base32()}
+            "User", uid, {"mfa_enabled": True, "mfa_secret": pyotp.random_base32()}
         )
         await ctx.db._session().commit()
 
@@ -98,9 +100,9 @@ async def test_mfa_lockout_not_reset_by_re_entering_password(ctx, client):
 async def test_disabled_account_gets_no_tokens(ctx, client):
     """A disabled user with the right password must be refused at sign-in, not
     handed tokens that every following request rejects with 401."""
-    await _setup(ctx)
+    uid = await _setup(ctx)
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
-        await ctx.db.set_value("User", EMAIL, "is_active", False)
+        await ctx.db.set_value("User", uid, "is_active", False)
         await ctx.db._session().commit()
     r = await client.post(f"{M}.login_api", json={"email": EMAIL, "password": "Correct-horse-1"})
     assert r.status_code == 401, r.text

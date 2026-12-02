@@ -19,6 +19,12 @@ from grunt.auth.doctypes.UserSession.user_session import (
     end_session_by_token,
     rotate_session,
 )
+from grunt.auth.email_change import (
+    cancel_email_change,
+    confirm_email_change,
+    pending_email,
+    request_email_change,
+)
 from grunt.auth.impersonation import start_impersonation
 from grunt.auth.ip_policy import sign_in_ip_allowed
 from grunt.auth.login import PASSWORD_CHANGE, issue_login
@@ -52,6 +58,7 @@ from grunt.auth.session_cookie import (
     session_token,
     set_session_cookie,
 )
+from grunt.auth.user_display import resolve_users
 from grunt.auth.users import (
     _apply_signup_approval,
     _assign_default_role,
@@ -59,6 +66,7 @@ from grunt.auth.users import (
     _guard_registration,
     authenticate,
     create_user,
+    find_user,
     get_user_by_email,
     get_user_by_id,
     is_account_locked,
@@ -288,14 +296,16 @@ async def whoami() -> dict[str, Any]:
         **UserPublic.dump(user),
         "mfa_enabled": bool(user.mfa_enabled),
         "has_password": bool(getattr(user, "hashed_password", None)),
+        # A new address waiting for its confirmation link (grunt.auth.email_change).
+        "pending_email": pending_email(user) if ctx_user.id else None,
         "language": getattr(user, "language", None) or None,
         "timezone": getattr(user, "timezone", None) or None,
         # Set only while a System Manager is viewing the system as this user.
         "impersonated_by": ctx_user.data.get("_impersonator"),
         # What the UI may offer (grunt.permissions.perms); "*" - everything.
-        "permissions": sorted(await user_perms(ctx_user.email)),
+        "permissions": sorted(await user_perms(ctx_user.name)),
         # Site-only users don't get the workspace; home_page - where to land.
-        **asdict(await user_landing(ctx_user.email)),
+        **asdict(await user_landing(ctx_user.name)),
         # Installed on this site - the UI hides the other apps' pieces (users.site_apps).
         "apps": site_apps(),
     }
@@ -425,7 +435,16 @@ async def list_colleagues_api() -> list[dict[str, Any]]:
         order_by="full_name",
         limit=10_000,
     )
-    return [r for r in rows if r.email != SYSTEM_USER.email]
+    return [{"id": r.name, **r} for r in rows if r.name != SYSTEM_USER.name]
+
+
+@whitelist()
+async def users_display_api(ids: list[str]) -> dict[str, dict[str, Any]]:
+    """``id -> {id, name, email, avatar}`` for user references a page shows
+    (``owner``, Link->User...) - the same directory data as
+    :func:`list_colleagues_api`, but for any account, inactive ones included,
+    since old records still name them."""
+    return {k: v.as_dict() for k, v in (await resolve_users(ids[:500])).items()}
 
 
 @whitelist(perm="grunt.manage_users")
@@ -463,7 +482,7 @@ async def list_pending_users_api() -> list[AttrDict]:
 
 
 async def _set_signup_state(user_id: str, state: str) -> bool:
-    user = await get_user_by_id(user_id)
+    user = await find_user(user_id)
     if not user or not user.id:
         throw(_("User not found"), "NOT_FOUND")
     await documents.set_value(
@@ -498,17 +517,14 @@ async def set_user_password_api(
     that check is skipped - it is a first-time set. Changing *someone else's*
     password requires the System Manager role.
     """
-    user = await get_user_by_id(user_id)
+    user = await find_user(user_id)
     if not user or not user.id:
         throw(_("User not found"), "NOT_FOUND")
 
     current = acting_user()
     is_self = bool(
         current
-        and (
-            (current.id and current.id == user.id)
-            or (current.email and current.email == user.email)
-        )
+        and ((current.id and current.id == user.id) or (current.name and current.name == user.name))
     )
     is_admin = bool(current) and await has_perm("grunt.manage_users")
 
@@ -530,6 +546,61 @@ async def set_user_password_api(
     # sessions - all of them when an admin set it, all but this one for the user.
     await end_all_sessions(user.id, keep_sid=current.data.get("_sid") if is_self else None)
     return True
+
+
+async def _email_change_target(user_id: str | None, current_password: str | None) -> User:
+    """The user whose email a request may change: one's own (proving the
+    current password, when the account has one - a stolen session must not be
+    enough to move the account to another mailbox) or anyone's for a user
+    manager."""
+    current = acting_user()
+    user = await find_user(user_id) if user_id else await get_user_by_id(current.id)
+    if not user or not user.id:
+        throw(_("User not found"), "NOT_FOUND")
+    if await has_perm("grunt.manage_users"):
+        return user
+    if user.id != current.id:
+        throw(_("Not permitted to change another user's email"), "PERMISSION_DENIED")
+    if user.hashed_password and (
+        not current_password or not await user.check_password(current_password)
+    ):
+        throw(_("The current password is incorrect"), "PERMISSION_DENIED")
+    return user
+
+
+@whitelist()
+async def request_email_change_api(
+    new_email: str,
+    user_id: str | None = None,
+    current_password: str | None = None,
+    request: Request | None = None,
+) -> dict[str, Any]:
+    """Start changing an email: the link goes to *new_email*, the address
+    changes once it is followed. ``user_id`` - someone else's (user managers)."""
+    user = await _email_change_target(user_id, current_password)
+    pending = await request_email_change(user.id, new_email, public_base_url(request))
+    return {"pending_email": pending}
+
+
+@whitelist()
+async def cancel_email_change_api(user_id: str | None = None) -> bool:
+    """Forget a requested email change - its link stops working."""
+    current = acting_user()
+    user = await find_user(user_id) if user_id else await get_user_by_id(current.id)
+    if not user or not user.id:
+        throw(_("User not found"), "NOT_FOUND")
+    if user.id != current.id and not await has_perm("grunt.manage_users"):
+        throw(_("Not permitted to change another user's email"), "PERMISSION_DENIED")
+    await cancel_email_change(user.id)
+    return True
+
+
+@whitelist(allow_guest=True)
+async def confirm_email_change_api(token: str) -> dict[str, Any]:
+    """Follow the link from the letter: the account's email becomes the new
+    address. Needs no sign-in - the link may be opened on another device."""
+    user = await confirm_email_change(token)
+    return {"email": user.email}
 
 
 async def _current_user_doc() -> User:

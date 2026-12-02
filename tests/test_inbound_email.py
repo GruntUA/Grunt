@@ -61,7 +61,9 @@ async def mailbox(ctx):
     for role in ("Case Agent", "Case Viewer"):
         await ctx.new_doc("Role", {"role_name": role})
     for addr, first in ((AGENT, "Агент"), (DUTY, "Черговий")):
-        await ctx.new_doc("User", {"email": addr, "first_name": first, "last_name": "Т"})
+        await ctx.new_doc(
+            "User", {"name": addr, "email": addr, "first_name": first, "last_name": "Т"}
+        )
     group = await ctx.new_doc("UserGroup", {"group_name": "Duty", "users": [{"user": DUTY}]})
     account = await ctx.new_doc(
         "EmailAccount",
@@ -491,3 +493,22 @@ async def test_file_one_fires_the_hook_and_imap_state_is_saved(ctx, mailbox, mon
     state = {"INBOX": {"uidvalidity": "7", "last_uid": 42}}
     await ctx.db.set_value("EmailAccount", mailbox["name"], "imap_state", state)
     assert (await ctx.get_doc("EmailAccount", mailbox["name"]))["imap_state"] == state
+
+
+@pytest.mark.asyncio
+async def test_a_letter_from_an_account_shows_that_person(ctx, mailbox):
+    """The timeline names the author by account (#357): the sender's address,
+    in any case, is looked up - an outside sender stays an address."""
+    filed = await file_inbound(
+        ctx.db._session(), mailbox, _letter(sender=f"Агент <{AGENT.upper()}>")
+    )
+    assert filed
+    timeline = await history_api.get_timeline(doctype="MailCase", doc_id=filed["ref_name"])
+    [letter] = [i for i in timeline if i["type"] == "email" and i["direction"] == "Incoming"]
+    assert (letter["user"], letter["user_name"]) == (AGENT, "Т Агент")
+
+    filed = await file_inbound(ctx.db._session(), mailbox, _letter(mid="<m9@example.org>"))
+    assert filed
+    timeline = await history_api.get_timeline(doctype="MailCase", doc_id=filed["ref_name"])
+    [letter] = [i for i in timeline if i["type"] == "email" and i["direction"] == "Incoming"]
+    assert letter["user"] == CITIZEN

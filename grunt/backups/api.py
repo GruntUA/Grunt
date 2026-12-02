@@ -19,7 +19,7 @@ from grunt.backups import _NAME, backups_dir
 from grunt.backups.tasks import backup_now as task
 from grunt.config import settings
 from grunt.i18n import _
-from grunt.local import user_email
+from grunt.local import user_id
 from grunt.site.manager import site_manager
 
 DOWNLOAD_TTL_SECONDS = 15 * 60
@@ -64,6 +64,6 @@ async def backup_now(
         with_database=with_database,
         with_files=with_files,
         with_config=with_config,
-        user=user_email(),
+        user=user_id(),
     )
     return {"queued": True}

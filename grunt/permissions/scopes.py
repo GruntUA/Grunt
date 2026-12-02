@@ -79,21 +79,19 @@ async def doc_in_scopes(
 async def holders_for(
     roles: Collection[str], doctype: Any | None = None, doc: Mapping[str, Any] | None = None
 ) -> list[str]:
-    """Emails of active users holding one of *roles* today - with *doctype*
-    (a ``DocType``/``Meta``) and *doc*, only those whose assignment's scope
-    covers that document."""
+    """``User`` ids of active users holding one of *roles* today - with
+    *doctype* (a ``DocType``/``Meta``) and *doc*, only those whose assignment's
+    scope covers that document."""
     out: list[str] = []
     for holder in await role_holders(roles):
-        email = holder.get("email")
-        if not email:
-            continue
+        user = holder["user"]
         if (
             doctype is not None
             and doc is not None
-            and not await _covers(RoleAccess(doctype, email, []), holder["roles"].values(), doc)
+            and not await _covers(RoleAccess(doctype, user, []), holder["roles"].values(), doc)
         ):
             continue
-        out.append(email)
+        out.append(user)
     return out
 
 

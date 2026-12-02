@@ -111,7 +111,7 @@ async def password_login_allowed(user: User) -> bool:
     for administrators (every permission) - the way back in when SSO fails."""
     if not await get_setting("disable_password_login", False):
         return True
-    return ALL in await user_perms(user.email)
+    return ALL in await user_perms(user.name)
 
 
 async def enforce_session_limit(user_id: str, keep_sid: str) -> int:

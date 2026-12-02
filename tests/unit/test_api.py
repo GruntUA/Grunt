@@ -451,7 +451,9 @@ class TestPermissions:
         this is what makes it actually restrict access to the caller's own doc.
         """
         owner = Mock(email="owner@example.com", roles=["User"])
+        owner.name = "owner@example.com"  # Mock(name=...) names the mock itself
         attacker = Mock(email="attacker@example.com", roles=["User"])
+        attacker.name = "attacker@example.com"
         dt = _dt("Contract", [DocPermission(role="User", actions=["read"], match="owner == user")])
         doc = {"name": "CONTRACT-1", "owner": "owner@example.com"}
 

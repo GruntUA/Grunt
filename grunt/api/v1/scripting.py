@@ -33,9 +33,7 @@ async def run_server_script(method: str, params: dict[str, Any] | None = None) -
     user = acting_user()
     limit = int(script.get("rate_limit") or 0)
     if limit > 0 and getattr(settings, "rate_limit_enabled", True):
-        allowed, _left, reset_in = await _script_limits.check(
-            f"script:{method}:{user.email}", limit
-        )
+        allowed, _left, reset_in = await _script_limits.check(f"script:{method}:{user.name}", limit)
         if not allowed:
             raise too_many_requests(headers={"Retry-After": str(reset_in)})
 
@@ -44,7 +42,7 @@ async def run_server_script(method: str, params: dict[str, Any] | None = None) -
         session=session,
         extra_context={"params": params or {}},
         trusted=script.get("trusted", False),
-        user_email=user.email,
+        user_email=user.name,
         user_roles=user.role_names,
     )
 

@@ -3,11 +3,18 @@
 import pytest
 
 from grunt.api.v1.document import meta as meta_api
+from tests.support import add_users
 
 # Code events notify through the core's standard Notification rules.
 pytestmark = pytest.mark.usefixtures("standard_notifications")
 
 ASSIGNEE = "assignee@example.com"
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, ASSIGNEE, "other@example.com", "boss@example.com")
 
 
 async def _notifs_for(ctx, user: str) -> list[dict]:
@@ -89,11 +96,11 @@ async def test_self_assignment_does_not_notify(ctx):
                 "description": "Нагадати собі",
                 "reference_doctype": "User",
                 "reference_id": "doc-2",
-                "assigned_to": SYSTEM_USER.email,
+                "assigned_to": SYSTEM_USER.name,
                 "status": "Open",
             },
         )
-        notifs = await _notifs_for(ctx, SYSTEM_USER.email)
+        notifs = await _notifs_for(ctx, SYSTEM_USER.name)
 
     assert notifs == []
 

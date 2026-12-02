@@ -34,7 +34,9 @@ async def boxes(ctx):
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
     for email, first in ((ALICE, "Alice"), (BOB, "Bob")):
-        await ctx.new_doc("User", {"email": email, "first_name": first, "last_name": "T"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": first, "last_name": "T"}
+        )
     names = [(await ctx.new_doc("ThreadBox", {"title": t}))["name"] for t in ("A", "B")]
     await ctx.db._session().commit()
     return names

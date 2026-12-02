@@ -66,11 +66,11 @@ watch(
 
 // Who / when rows
 const people = computed(() => [
-  { key: 'created', label: t('created'), email: props.document.owner, at: props.document.created_at },
+  { key: 'created', label: t('created'), user: props.document.owner, at: props.document.created_at },
   {
     key: 'modified',
     label: t('modified'),
-    email: props.document.modified_by || props.document.owner,
+    user: props.document.modified_by || props.document.owner,
     at: props.document.modified_at,
   },
 ])
@@ -150,18 +150,18 @@ function printDoc() {
     <!-- Who / when: full width so long names fit -->
     <ItemGroup class="-mx-2 gap-0.5">
       <Item v-for="p in people" :key="p.key" size="sm" class="gap-2.5 px-2 py-1.5">
-        <SidebarPersonCard :sb="sb" :email="p.email">
+        <SidebarPersonCard :sb="sb" :user="p.user">
           <ItemMedia>
             <Avatar class="size-7">
-              <AvatarImage v-if="sb.personAvatar(p.email)" :src="sb.personAvatar(p.email)!" />
-              <AvatarFallback class="text-[10px]">{{ sb.personInitials(p.email) }}</AvatarFallback>
+              <AvatarImage v-if="sb.personAvatar(p.user)" :src="sb.personAvatar(p.user)!" />
+              <AvatarFallback class="text-[10px]">{{ sb.personInitials(p.user) }}</AvatarFallback>
             </Avatar>
           </ItemMedia>
         </SidebarPersonCard>
         <ItemContent class="min-w-0 gap-0">
           <ItemTitle class="w-full">
-            <SidebarPersonCard :sb="sb" :email="p.email">
-              <span class="truncate">{{ sb.personName(p.email) }}</span>
+            <SidebarPersonCard :sb="sb" :user="p.user">
+              <span class="truncate">{{ sb.personName(p.user) }}</span>
             </SidebarPersonCard>
           </ItemTitle>
           <ItemDescription class="text-xs">

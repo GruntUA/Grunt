@@ -1,16 +1,24 @@
 import client from './client'
-import type { Colleague, UserPublic } from '@/types'
+import type { Colleague, UserDisplay, UserPublic } from '@/types'
 
 export const authApi = {
   /** Active users - for share / assign / @mention pickers (any signed-in user). */
   listColleagues: (): Promise<Colleague[]> =>
     client.get('/api/v1/method/grunt.auth.user_api.list_colleagues_api').then(r => r.data.data),
 
+  /** How users are shown: ``id -> {id, name, email, avatar}`` (inactive accounts too). */
+  usersDisplay: (ids: string[]): Promise<Record<string, UserDisplay>> =>
+    client.post('/api/v1/method/grunt.auth.user_api.users_display_api', { ids }).then(r => r.data.data),
+
   forgotPassword: (email: string): Promise<{ success: boolean }> =>
     client.post('/api/v1/method/grunt.auth.user_api.forgot_password_api', { email }).then(r => r.data),
 
   resetPassword: (token: string, newPassword: string): Promise<{ success: boolean }> =>
     client.post('/api/v1/method/grunt.auth.user_api.reset_password_api', { token, new_password: newPassword }).then(r => r.data),
+
+  /** Follow the link from the "confirm your new email" letter (no sign-in needed). */
+  confirmEmailChange: (token: string): Promise<{ email: string }> =>
+    client.post('/api/v1/method/grunt.auth.user_api.confirm_email_change_api', { token }).then(r => r.data.data),
 }
 
 export const authAdminApi = {

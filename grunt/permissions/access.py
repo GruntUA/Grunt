@@ -28,7 +28,7 @@ without an import cycle.
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Protocol
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.metadata.permission import DocPermission
 
 #: A role's scope: documents linked to ``value`` of DocType ``doctype``.
@@ -199,7 +199,7 @@ class RoleAccess:
         """True only for the internal SYSTEM_USER identity - never for a human
         role, System Manager included (see module docstring)."""
 
-        return self.user == SYSTEM_USER_EMAIL
+        return self.user == SYSTEM_USER_ID
 
     def matching_permissions(self) -> list[DocPermission]:
         """Permission rows whose role applies to this user (own roles, or "All").

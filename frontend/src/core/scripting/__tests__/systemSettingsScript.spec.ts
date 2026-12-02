@@ -11,7 +11,7 @@ vi.mock('@/core/api/client', () => ({
     post: (...args: unknown[]) => post(...(args as [])),
   },
 }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'a@x' } }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'a@x', email: 'a@x' } }) }))
 
 import { clearScriptCache, createGruntProxy, executeClientScripts, type FormProxy } from '../executor'
 

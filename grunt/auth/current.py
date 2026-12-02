@@ -1,9 +1,10 @@
 """The user a request or task runs as, as a ``User`` document - and running as one.
 
-Below the auth layer the user is their email and roles (:func:`grunt.local.session_user`,
-:func:`grunt.local.user_email`, :func:`grunt.permissions.roles.get_roles`), as in
-Frappe. Code above it - auth, the API, services that act for a user - gets the
-document here. ``grunt.get_user`` / ``grunt.context`` are these functions.
+Below the auth layer the user is their id (``User.name``, a stable random token -
+not their email, which can change) and roles (:func:`grunt.local.session_user`,
+:func:`grunt.local.user_id`, :func:`grunt.permissions.roles.get_roles`). Code
+above it - auth, the API, services that act for a user - gets the document here.
+``grunt.get_user`` / ``grunt.context`` are these functions.
 """
 
 from collections.abc import AsyncIterator
@@ -11,9 +12,9 @@ from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.auth.doctypes.User.user import SYSTEM_USER, User, guest_user
-from grunt.auth.users import get_auth_context_user
+from grunt.auth.users import get_auth_context_user, get_user_by_email
 from grunt.errors import ApplicationError
 from grunt.i18n import _
 from grunt.local import _engine_ctx, _session_ctx, _user_ctx, as_system
@@ -35,18 +36,22 @@ def acting_user() -> User:
 async def user_document(
     session: AsyncSession, engine: AsyncEngine | None, user: User | str | None
 ) -> User | None:
-    """*user* as a ``User`` document - an email is looked up (as ``frappe.set_user``)."""
+    """*user* as a ``User`` document - a string is its id or, as a person would
+    name them, their email."""
     if not isinstance(user, str):
         return user
     current = _user_ctx.get()
-    if current is not None and current.email == user:
+    if current is not None and user in (current.name, current.email):
         return current
-    if user == SYSTEM_USER_EMAIL:
+    if user == SYSTEM_USER_ID:
         return SYSTEM_USER
-    if user == GUEST_USER_EMAIL:
+    if user == GUEST_USER_ID:
         return guest_user()
     with as_system(session, engine):
         found = await get_auth_context_user(user)
+        if found is None and "@" in user:
+            by_email = await get_user_by_email(user, fields=["name"])
+            found = by_email and await get_auth_context_user(str(by_email.name))
     if found is None:
         raise LookupError(f"grunt.context: no user {user!r}")
     return found
@@ -58,8 +63,8 @@ async def user_context(
     engine: AsyncEngine | None = None,
     user: User | str | None = None,
 ) -> AsyncIterator[None]:
-    """Run the block with *session* / *engine* as *user* - a ``User`` document or
-    an email (``grunt.context``)::
+    """Run the block with *session* / *engine* as *user* - a ``User`` document, an
+    id or an email (``grunt.context``)::
 
         async with user_context(session, engine, "jane@example.com"):
             doc = await documents.get_doc("Invoice", invoice_id)
