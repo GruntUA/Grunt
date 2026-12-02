@@ -59,13 +59,12 @@ class BulkDeleteTask:
         ids: Sequence[str],
         *,
         user: str,
-        user_email: str,
         engine: Any,
         replace_with: str | None = None,
     ) -> None:
         """Delete document IDs and send progress/done events to one user."""
         total = len(ids)
-        progress_cb = self._make_progress_cb(user_email, total)
+        progress_cb = self._make_progress_cb(user, total)
 
         try:
             async with async_session_factory() as session, user_context(session, engine, user):
@@ -77,7 +76,7 @@ class BulkDeleteTask:
                 )
 
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {"deleted": deleted, "total": total, "errors": errors},
@@ -86,7 +85,7 @@ class BulkDeleteTask:
         except Exception as e:
             log.exception("bulk_delete.failed", doctype=doctype, error=str(e))
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {"deleted": 0, "total": total, "errors": [str(e)]},
@@ -102,7 +101,6 @@ class BulkDeleteTask:
         filters: dict[str, str] | None,
         search: str | None,
         user: str,
-        user_email: str,
         engine: Any,
         batch_size: int = _DELETE_ALL_BATCH,
     ) -> None:
@@ -163,7 +161,7 @@ class BulkDeleteTask:
 
                 # Stream progress to the requesting user.
                 await self._manager.send_to_user(
-                    user_email,
+                    user,
                     {
                         "event": "bulk_delete_progress",
                         "data": {
@@ -197,7 +195,7 @@ class BulkDeleteTask:
                     break
 
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {
@@ -217,7 +215,7 @@ class BulkDeleteTask:
         except Exception as e:
             log.exception("bulk_delete_all.failed", doctype=doctype, error=str(e))
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {
@@ -237,7 +235,6 @@ class BulkDeleteTask:
         filters: dict[str, str] | None,
         search: str | None = None,
         user: str,
-        user_email: str,
         engine: Any,
         batch_size: int = _DELETE_ALL_BATCH,
     ) -> None:
@@ -256,7 +253,7 @@ class BulkDeleteTask:
 
         if not await has_perm("grunt.bulk_delete", user=user):
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {
@@ -312,7 +309,7 @@ class BulkDeleteTask:
                     deleted += batch_deleted
 
                     await self._manager.send_to_user(
-                        user_email,
+                        user,
                         {"event": "bulk_delete_progress", "data": {"done": deleted, "errors": 0}},
                     )
                     if batch_deleted == 0 or len(names) < batch_size:
@@ -332,13 +329,13 @@ class BulkDeleteTask:
                         "name": uuid.uuid4().hex[:10],
                         "ref_doctype": doctype,
                         "doc_id": "fast-bulk-delete",
-                        "user": user_email,
+                        "user": user,
                         "action": "Delete",
                         "details": {"count": deleted, "fast": True},
-                        "owner": user_email,
+                        "owner": user,
                         "created_at": now,
                         "modified_at": now,
-                        "modified_by": user_email,
+                        "modified_by": user,
                     }
                     await session.execute(
                         t_log.insert().values(
@@ -350,9 +347,9 @@ class BulkDeleteTask:
 
                 await session.flush()
 
-            log.info("fast_delete.done", doctype=doctype, deleted=deleted, user=user_email)
+            log.info("fast_delete.done", doctype=doctype, deleted=deleted, user=user)
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {"deleted": deleted, "total": deleted, "errors": []},
@@ -362,17 +359,17 @@ class BulkDeleteTask:
         except Exception as e:
             log.exception("fast_delete.failed", doctype=doctype, error=str(e))
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_done",
                     "data": {"deleted": 0, "total": 0, "errors": [str(e)]},
                 },
             )
 
-    def _make_progress_cb(self, user_email: str, total: int) -> ProgressCallback:
+    def _make_progress_cb(self, user: str, total: int) -> ProgressCallback:
         async def _progress(done: int, _total: int, error_count: int) -> None:
             await self._manager.send_to_user(
-                user_email,
+                user,
                 {
                     "event": "bulk_delete_progress",
                     "data": {"done": done, "total": total, "errors": error_count},

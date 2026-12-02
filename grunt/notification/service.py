@@ -33,7 +33,7 @@ class NotificationService:
         event: str,
         doctype: str,
         doc: dict[str, Any],
-        user_email: str,
+        user: str,
         extra: dict[str, Any] | None = None,
         before: dict[str, Any] | None = None,
     ) -> int:
@@ -44,7 +44,7 @@ class NotificationService:
             event: Event type (after_insert, after_save, on_transition, etc.).
             doctype: DocType name.
             doc: Document data.
-            user_email: Email of the user who triggered the event.
+            user: Id of the user who triggered the event.
             extra: More template variables - for ``on_transition``: ``action``,
                 ``from_state``, ``to_state``, ``comment``.
             before: ``value_change`` - the stored document the update changed;
@@ -73,9 +73,7 @@ class NotificationService:
 
         count = 0
         for rule in rules:
-            count += await self.apply_rule(
-                session, rule, doctype, doc, user_email, event, extra=extra
-            )
+            count += await self.apply_rule(session, rule, doctype, doc, user, event, extra=extra)
 
         if count > 0:
             await session.flush()
@@ -95,7 +93,7 @@ class NotificationService:
         rule: dict[str, Any],
         doctype: str,
         doc: dict[str, Any],
-        user_email: str,
+        user: str,
         event: str,
         *,
         extra: dict[str, Any] | None = None,
@@ -104,9 +102,7 @@ class NotificationService:
 
         Returns the number of recipients notified.
         """
-        return await rules.run(
-            session, rule, doctype, doc, actor=user_email, event=event, extra=extra
-        )
+        return await rules.run(session, rule, doctype, doc, actor=user, event=event, extra=extra)
 
     async def get_notifications(
         self,

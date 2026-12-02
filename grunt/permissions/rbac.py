@@ -39,7 +39,7 @@ class PermissionChecker:
         *,
         user: str | None = None,
     ) -> bool:
-        """Check whether *user* (an email; ``None`` - the user the context runs as)
+        """Check whether *user* (a ``User`` id; ``None`` - the user the context runs as)
         may perform *action* on *doctype* (optionally *doc*) - see
         :func:`grunt.permissions.query.allowed`.
 

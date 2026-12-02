@@ -56,7 +56,7 @@ async def _run_server_scripts(**kwargs: Any) -> None:
         doctype=doctype,
         event=kwargs["event"],
         doc=kwargs.get("doc", {}),
-        user_email=_user_id(kwargs),
+        user=_user_id(kwargs),
         extra_context=_transition_context(kwargs),
     )
 
@@ -128,7 +128,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
             event=event,
             doctype=doctype,
             doc=kwargs["doc"],
-            user_email=_user_id(kwargs),
+            user=_user_id(kwargs),
         )
 
     # An update: the rules watching a field compare it with the stored document.
@@ -143,7 +143,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
             event="value_change",
             doctype=doctype,
             doc=kwargs["doc"],
-            user_email=_user_id(kwargs),
+            user=_user_id(kwargs),
             before=dict(before),
         )
 

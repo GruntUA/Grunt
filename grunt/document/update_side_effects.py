@@ -251,7 +251,7 @@ async def write_bulk_delete_activity_log(
     session: AsyncSession,
     doctype_name: str,
     doc_ids: list[str],
-    user_email: str,
+    user: str,
     now: datetime | None = None,
 ) -> None:
     """Batch-insert ActivityLog rows for bulk deletion in a single SQL statement.
@@ -277,10 +277,10 @@ async def write_bulk_delete_activity_log(
                 "name": uuid.uuid4().hex[:10],
                 "ref_doctype": doctype_name,
                 "doc_id": doc_id,
-                "user": user_email,
+                "user": user,
                 "action": "Delete",
                 "details": None,
-                **audit_fields(user_email, _now),
+                **audit_fields(user, _now),
             }
             return {k: v for k, v in raw.items() if k in table_cols}
 

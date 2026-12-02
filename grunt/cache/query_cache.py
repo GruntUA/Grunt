@@ -39,7 +39,7 @@ class QueryCache:
         self,
         *,
         doctype: str,
-        user_email: str,
+        user: str,
         access: str,
         filters: dict[str, Any] | None,
         fields: list[str] | None,
@@ -52,7 +52,7 @@ class QueryCache:
     ) -> str:
         payload = {
             "doctype": doctype,
-            "user": user_email,
+            "user": user,
             "access": access,
             "filters": filters or {},
             "fields": fields or [],
@@ -71,13 +71,13 @@ class QueryCache:
         self,
         *,
         doctype: str,
-        user_email: str,
+        user: str,
         access: str,
         filters: dict[str, Any] | None,
     ) -> str:
         payload = {
             "doctype": doctype,
-            "user": user_email,
+            "user": user,
             "access": access,
             "filters": filters or {},
         }

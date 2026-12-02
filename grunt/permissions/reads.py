@@ -1,7 +1,7 @@
 """Reading as a user - :mod:`grunt.query.run` narrowed to the rows and fields
 that user may see.
 
-Every function takes ``user=`` (an email): the rows that user may read (role
+Every function takes ``user=`` (a ``User`` id): the rows that user may read (role
 ``match`` rules, shares, User Permissions - :func:`read_predicate`), without the
 fields hidden from them. Reading without permissions is :mod:`grunt.query.run`
 with ``ignore_permissions=True`` - spelled out at the call, never an omission.

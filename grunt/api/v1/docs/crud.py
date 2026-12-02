@@ -149,7 +149,6 @@ async def bulk_delete(
     so datasets of any size are supported).
     """
     user = acting_user()
-    user_email = user.name
     engine = require_engine()
     task = BulkDeleteTask()
     active_site = current_site.get()
@@ -165,7 +164,6 @@ async def bulk_delete(
                     filters=filters,
                     search=search,
                     user=user.name,
-                    user_email=user_email,
                     engine=engine,
                 )
 
@@ -180,7 +178,6 @@ async def bulk_delete(
                 filters=filters,
                 search=search,
                 user=user.name,
-                user_email=user_email,
                 engine=engine,
             )
 
@@ -200,7 +197,6 @@ async def bulk_delete(
             doctype,
             ids,
             user=user.name,
-            user_email=user_email,
             engine=engine,
             replace_with=replace_with,
         )

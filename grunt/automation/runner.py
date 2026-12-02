@@ -96,7 +96,7 @@ async def _rendered(spec: StepType, params: dict[str, Any], ctx: StepContext) ->
 
 
 async def _run_as(rule: dict[str, Any], message: dict[str, Any], doc: dict[str, Any] | None) -> str:
-    """The email the steps act as."""
+    """The id of the user the steps act as."""
     mode = rule.get("run_as") or "Triggering user"
     if mode == "User":
         return str(rule.get("run_as_user") or "")
@@ -289,14 +289,14 @@ async def _record(
     return str(created["name"])
 
 
-async def _acting_user(email: str) -> tuple[Any, str | None]:
+async def _acting_user(run_as: str) -> tuple[Any, str | None]:
     """The user the steps act as (``None`` - the system itself), or why they can't."""
     # Set off by the system itself (a job, a migration) - the steps act as it too.
-    if email == SYSTEM_USER_ID:
+    if run_as == SYSTEM_USER_ID:
         return None, None
-    user = await get_user_by_id(email) if email else None
+    user = await get_user_by_id(run_as) if run_as else None
     if user is None or not user.is_active:
-        error = _("The user to run as (%(user)s) is missing or inactive") % {"user": email or "-"}
+        error = _("The user to run as (%(user)s) is missing or inactive") % {"user": run_as or "-"}
         return None, error
     return user, None
 
@@ -362,7 +362,7 @@ async def _finish(
     message: dict[str, Any],
     ctx: StepContext,
     user: Any,
-    email: str,
+    run_as: str,
     steps: list[dict[str, Any]],
     *,
     started: float,
@@ -378,7 +378,7 @@ async def _finish(
         rule,
         message,
         status=status,
-        user=email,
+        user=run_as,
         started=started,
         steps=results,
         pause=pause,
@@ -388,7 +388,13 @@ async def _finish(
     if pause is not None:
         spent = spent_ms + int((time.monotonic() - started) * 1000)
         await _park(
-            message, run=name, steps=steps, results=results, pause=pause, user=email, spent_ms=spent
+            message,
+            run=name,
+            steps=steps,
+            results=results,
+            pause=pause,
+            user=run_as,
+            spent_ms=spent,
         )
 
 
@@ -421,10 +427,10 @@ async def run_automation(message: dict[str, Any]) -> None:
         await _record(rule, message, status=SKIPPED, user="", started=started, error=error)
         return
 
-    email = await _run_as(rule, message, doc)
-    user, error = await _acting_user(email)
+    run_as = await _run_as(rule, message, doc)
+    user, error = await _acting_user(run_as)
     if error:
-        await _record(rule, message, status=FAILED, user=email, started=started, error=error)
+        await _record(rule, message, status=FAILED, user=run_as, started=started, error=error)
         return
 
     ctx = StepContext(
@@ -432,10 +438,10 @@ async def run_automation(message: dict[str, Any]) -> None:
         doctype=message.get("doctype"),
         doc=doc,
         before=message.get("before"),
-        user=email,
+        user=run_as,
         trigger=str(message.get("trigger") or ""),
     )
-    await _finish(rule, message, ctx, user, email, list(rule.get("steps") or []), started=started)
+    await _finish(rule, message, ctx, user, run_as, list(rule.get("steps") or []), started=started)
 
 
 async def _get(doctype: str, name: str) -> dict[str, Any] | None:
@@ -466,7 +472,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
 
     steps = list(message.get("steps") or [])
     results = [dict(r) for r in message.get("results") or []]
-    email = str(message.get("run_as") or "")
+    run_as = str(message.get("run_as") or "")
     spent = int(message.get("spent_ms") or 0)
     rule = await _get("Automation", str(message["automation"]))
 
@@ -477,7 +483,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
             rule or {"name": message["automation"]},
             message,
             status=status,
-            user=email,
+            user=run_as,
             started=started,
             steps=results,
             error=error,
@@ -505,7 +511,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
             await stop(SKIPPED, _("Not run on: the automation's condition no longer holds"))
             return
 
-    user, error = await _acting_user(email)
+    user, error = await _acting_user(run_as)
     if error:
         await stop(FAILED, error)
         return
@@ -517,7 +523,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
         doctype=message.get("doctype"),
         doc=doc,
         before=message.get("before"),
-        user=email,
+        user=run_as,
         trigger=str(message.get("trigger") or ""),
     )
     ctx.steps = {i: r["output"] for i, r in enumerate(results, 1) if r.get("output") is not None}
@@ -526,7 +532,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
         message,
         ctx,
         user,
-        email,
+        run_as,
         steps,
         started=started,
         start=start,

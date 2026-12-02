@@ -92,7 +92,7 @@ async def test_record_activity_still_works_for_a_plain_user(ctx, db_session, eng
             "User",
             "some-id",
             "Create",
-            user_email="nobody@example.com",
+            user="nobody@example.com",
             broadcast=False,
         )
     await ctx.db._session().commit()
@@ -119,7 +119,7 @@ async def test_record_activity_skips_unknown_doctype(ctx, db_session, engine):
             "NotARealDoctype",
             "some-id",
             "Create",
-            user_email="admin@example.com",
+            user="admin@example.com",
             broadcast=False,
         )
     await ctx.db._session().commit()

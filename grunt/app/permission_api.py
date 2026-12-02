@@ -37,7 +37,7 @@ class PermissionAPI:
         return await permission_checker.check(dt.doc, action, doc)
 
     async def has_perm(self, perm: str, *, user: str | None = None) -> bool:
-        """Whether the current user (or *user*, an email) holds permission *perm*
+        """Whether the current user (or *user*, a ``User`` id) holds permission *perm*
         through their roles - a capability, not a document right::
 
             if not await grunt.has_perm("grunt.moderate_comments"):

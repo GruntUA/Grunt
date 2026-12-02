@@ -441,7 +441,7 @@ async def run_script(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]
         doc=dict(ctx.doc or {}),
         session=require_session(),
         extra_context={"before": ctx.before or {}, "steps": ctx.steps, "trigger": ctx.trigger},
-        user_email=ctx.user,
+        user=ctx.user,
         user_roles=session_roles(),
     )
     if not result.success:

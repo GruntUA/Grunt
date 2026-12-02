@@ -20,7 +20,7 @@ lazy from grunt.site.manager import site_manager
 _session_ctx: ContextVar[AsyncSession | None] = ContextVar("grunt_session", default=None)
 _engine_ctx: ContextVar[AsyncEngine | None] = ContextVar("grunt_engine", default=None)
 # The ``User`` document the context runs as. Below the auth layer nothing reads
-# it as a document: the user is their email (:func:`session_user`) and roles
+# it as a document: the user is their id (:func:`session_user`) and roles
 # (:func:`session_roles`), as in Frappe. ``grunt.get_user()`` hands out the
 # document itself (``ContextAPI.get_user`` in ``grunt.app.context_api``).
 _user_ctx: ContextVar[Any] = ContextVar("grunt_user", default=None)

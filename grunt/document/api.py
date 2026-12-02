@@ -482,7 +482,7 @@ class DocumentAPI:
                 session=session,
                 doctype_name=doctype,
                 doc_ids=deleted_ids,
-                user_email=user,
+                user=user,
             )
 
         await self._invalidate_list_cache(doctype, ids)
@@ -553,7 +553,7 @@ class DocumentAPI:
         if access is not None and cache is not None:
             cache_key = cache.build_key(
                 doctype=doctype,
-                user_email=user,
+                user=user,
                 access=access,
                 filters=filters,
                 fields=fields,
@@ -687,7 +687,7 @@ class DocumentAPI:
         if access is not None and cache is not None:
             cache_key = cache.build_count_key(
                 doctype=doctype,
-                user_email=user,
+                user=user,
                 access=access,
                 filters=filters,
             )
