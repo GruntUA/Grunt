@@ -269,7 +269,7 @@ async def test_migration_lowercases_stored_addresses(ctx, db_session):
     conn = await db_session.connection()
     await conn.run_sync(_upgrade)
     await conn.run_sync(_upgrade)  # again: nothing left to do
-    stored = dict((await db_session.execute(sa.select(users.c.name, users.c.email))).tuples().all())
+    stored = dict((await db_session.execute(sa.select(users.c.name, users.c.email))).all())
     assert stored["u1"] == "mixed@example.com"
     # Two accounts in different case: an administrator decides.
     assert (stored["u2"], stored["u3"]) == ("twin@example.com", "TWIN@example.com")
