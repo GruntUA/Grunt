@@ -80,6 +80,7 @@ NOT_DOC_REF_FIELDS: frozenset[tuple[str, str]] = frozenset(
         ("DocTypeLink", "parent_doctype"),
         ("DocumentNamingRule", "document_type"),
         ("EmailAccount", "append_to"),
+        ("EmailTemplate", "reference_doctype"),
         ("FormTour", "reference_doctype"),
         ("IncomingWebhook", "target_doctype"),
         ("MilestoneTracker", "ref_doctype"),
