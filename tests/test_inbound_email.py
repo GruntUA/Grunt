@@ -340,6 +340,45 @@ async def test_letter_from_document_threads_and_shows_on_timeline(ctx, mailbox, 
     assert letters[0]["user"] == CITIZEN
 
 
+@pytest.mark.asyncio
+async def test_compose_offers_templates_of_its_doctype_and_generic_ones(ctx, mailbox):
+    for label, bound in (("Загальний", None), ("Для заявок", "MailCase"), ("Інший", "MailPlain")):
+        await ctx.new_doc(
+            "EmailTemplate",
+            {
+                "label": label,
+                "subject": "{title}",
+                "body": "Заявка {name}",
+                "reference_doctype": bound,
+            },
+        )
+    await ctx.new_doc(
+        "EmailTemplate",
+        {"label": "Вимкнений", "subject": "s", "body": "b", "is_active": False},
+    )
+    case = await ctx.new_doc("MailCase", {"title": "Ліхтар"})
+    plain = await ctx.new_doc("MailPlain", {"title": "Інше"})
+    await ctx.db._session().commit()
+    names = {
+        t["label"]: t["name"]
+        for t in await ctx.db.get_all("EmailTemplate", fields=["name", "label"])
+    }
+
+    start = await email_api.compose_context(doctype="MailCase", doc_id=case["name"])
+    assert [t["label"] for t in start["templates"]] == ["Для заявок", "Загальний"]
+    start = await email_api.compose_context(doctype="MailPlain", doc_id=plain["name"])
+    assert [t["label"] for t in start["templates"]] == ["Загальний", "Інший"]
+
+    filled = await email_api.render_email_template(
+        doctype="MailCase", doc_id=case["name"], template=names["Для заявок"]
+    )
+    assert filled["subject"] == "Ліхтар"
+    with pytest.raises(ERRORS):  # bound to another DocType
+        await email_api.render_email_template(
+            doctype="MailCase", doc_id=case["name"], template=names["Інший"]
+        )
+
+
 def test_envelope_has_bcc_and_always_bcc_but_headers_do_not():
     msg = EmailMessage()
     msg["To"] = "A <a@x.org>, b@x.org"

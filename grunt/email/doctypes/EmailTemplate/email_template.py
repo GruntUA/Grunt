@@ -11,6 +11,7 @@ class EmailTemplate(Document):
 
     label: str  # Name
     is_active: bool | None = None  # Active
+    reference_doctype: str | None = None  # Document type
     subject: str  # Email subject
     body: str  # Text (plain)
     body_html: str | None = None  # Text (HTML)

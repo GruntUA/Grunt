@@ -266,6 +266,7 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
     templates = await _db.get_all(
         "EmailTemplate",
         filters={"is_active": True},
+        or_filters={"reference_doctype": doctype, "reference_doctype__is": "not set"},
         fields=["name", "label"],
         order_by="label",
         order="asc",
@@ -286,8 +287,12 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
 
 @whitelist()
 async def render_email_template(doctype: str, doc_id: str, template: str) -> dict[str, Any]:
-    """An EmailTemplate filled with the document's values (``{field}``)."""
+    """An EmailTemplate filled with the document's values (``{field}``) - one
+    bound to another DocType is not offered here, so it is not found."""
     await doc_guard(doctype, doc_id, "write")
+    bound = await _db.get_value("EmailTemplate", template, "reference_doctype")
+    if bound and bound != doctype:
+        raise not_found(_("Email template “%(name)s” not found or disabled") % {"name": template})
     doc = await documents.get_doc(doctype, doc_id)
     context = {k: ("" if v is None else v) for k, v in dict(doc).items() if not isinstance(v, list)}
     try:
