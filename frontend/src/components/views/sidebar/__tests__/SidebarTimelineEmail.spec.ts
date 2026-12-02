@@ -19,7 +19,7 @@ vi.mock('@/core/api/docs', async (orig) => ({
 const form = vi.hoisted(() => vi.fn())
 const msgprint = vi.hoisted(() => vi.fn())
 vi.mock('@/core/composables/useDialog', () => ({ useDialog: () => ({ form, msgprint }) }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'me@x' }, hasPerm: () => false }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'me@x', email: 'me@x' }, hasPerm: () => false }) }))
 
 import SidebarTimeline from '../SidebarTimeline.vue'
 

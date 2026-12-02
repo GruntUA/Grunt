@@ -361,7 +361,7 @@ export function createGruntProxy(
       const auth = useAuthStore()
       const u = auth.user
       return {
-        user: u?.email ?? 'guest@grunt.local',
+        user: u?.id ?? 'guest',
         full_name: u?.full_name ?? 'Guest',
         roles: u?.roles ?? [],
         has_password: u?.has_password ?? true,

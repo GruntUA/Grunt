@@ -97,10 +97,10 @@ async function confirmUnassign(a: SidebarAssignee) {
 }
 
 const assignOpen = ref(false)
-async function quickAssign(email: string) {
+async function quickAssign(user: string) {
   assignOpen.value = false
   try {
-    await props.sb.assign(email)
+    await props.sb.assign(user)
   } catch {
     /* silent */
   }
@@ -144,10 +144,10 @@ const accessOpen = ref(false)
 const shareDialog = ref(false)
 const canShareWrite = computed(() => props.sb.bundle.value.perms?.share_write !== false)
 const canShare = computed(() => props.sb.bundle.value.perms?.share !== false)
-async function quickShare(email: string) {
+async function quickShare(user: string) {
   shareOpen.value = false
   try {
-    await props.sb.share({ user: email, permission: canShareWrite.value ? sharePermission.value : 'Read' })
+    await props.sb.share({ user, permission: canShareWrite.value ? sharePermission.value : 'Read' })
     accessOpen.value = true
   } catch {
     /* silent */
@@ -176,7 +176,7 @@ function isExpired(s: SidebarShare): boolean {
 const sharedUsers = computed(() => shares.value.flatMap((s) => (s.user && !isExpired(s) ? [s.user] : [])))
 // Whoever can share removes any share; a recipient may give up their own.
 function canRemove(s: SidebarShare): boolean {
-  return canShare.value || (!!s.user && s.user === auth.user?.email)
+  return canShare.value || (!!s.user && s.user === auth.user?.id)
 }
 </script>
 
@@ -216,7 +216,7 @@ function canRemove(s: SidebarShare): boolean {
         size="sm"
         class="relative flex-nowrap items-start gap-2.5 px-2 py-1.5 hover:bg-accent/50"
       >
-        <SidebarPersonCard :sb="sb" :email="a.assigned_to" :meta="assignedMeta(a)">
+        <SidebarPersonCard :sb="sb" :user="a.assigned_to" :meta="assignedMeta(a)">
           <ItemMedia class="relative z-10">
             <Avatar
               class="size-7 ring-2"
@@ -325,7 +325,7 @@ function canRemove(s: SidebarShare): boolean {
           class="flex-nowrap items-start gap-2 px-2 py-1"
           :class="isExpired(s) ? 'opacity-60' : undefined"
         >
-          <SidebarPersonCard v-if="s.user" :sb="sb" :email="s.user">
+          <SidebarPersonCard v-if="s.user" :sb="sb" :user="s.user">
             <ItemMedia>
               <Avatar class="size-6">
                 <AvatarImage v-if="sb.personAvatar(s.user)" :src="sb.personAvatar(s.user)!" />

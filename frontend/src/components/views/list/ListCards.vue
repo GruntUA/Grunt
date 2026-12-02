@@ -93,7 +93,7 @@ function isSelected(row: Record<string, unknown>): boolean {
 // track_seen: `_seen` lists who opened the document - flag the unopened ones.
 const auth = useAuthStore()
 function isUnseen(row: Record<string, unknown>): boolean {
-  return Array.isArray(row._seen) && !row._seen.includes(auth.user?.email ?? '')
+  return Array.isArray(row._seen) && !row._seen.includes(auth.user?.id ?? '')
 }
 
 const { badges, toggleLike } = useListBadges(() => props.doctype, () => props.rows.map(rowId).filter(Boolean))

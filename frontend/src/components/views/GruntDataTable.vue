@@ -62,12 +62,12 @@ const colCount = computed(() => props.columns.length + 1 + (showMeta.value ? 1 :
 // `_seen` is only present in the row when the DocType opts into track_seen and
 // the list query requested it. Without it every row is "off" - untouched styling.
 const auth = useAuthStore()
-const currentEmail = computed(() => auth.user?.email ?? '')
+const currentUser = computed(() => auth.user?.id ?? '')
 
 function seenState(row: Record<string, unknown>): 'off' | 'seen' | 'unseen' {
   const seen = row._seen
   if (!Array.isArray(seen)) return 'off'
-  return seen.includes(currentEmail.value) ? 'seen' : 'unseen'
+  return seen.includes(currentUser.value) ? 'seen' : 'unseen'
 }
 
 /** First-column (title) class - dim once the current user has opened the row. */

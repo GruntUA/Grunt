@@ -330,7 +330,7 @@ export function useFormController(
     queryClient,
     toast,
     document,
-    userEmail: () => auth.user?.email,
+    userId: () => auth.user?.id,
   })
 
   // Save

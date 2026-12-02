@@ -9,7 +9,8 @@ import { parseSelectValues, selectOptionLabel } from '@/lib/selectOptions'
 import { statusDotClass } from '@/core/status'
 
 import { Plus, Calendar, Ellipsis } from '@lucide/vue'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { initials } from '@/core/composables/usePresence'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -171,9 +172,10 @@ watch(() => props.refreshKey, (_v, old) => { if (old !== undefined) loadCards() 
               <div class="mt-3 flex items-center justify-between gap-2 text-muted-foreground">
                 <div v-if="card.owner" class="flex items-center gap-1.5 overflow-hidden" :title="t('Owner')">
                   <Avatar class="size-5 shrink-0">
-                    <AvatarFallback class="text-xs">{{ card.owner.charAt(0).toUpperCase() }}</AvatarFallback>
+                    <AvatarImage v-if="card.owner__image" :src="String(card.owner__image)" alt="" />
+                    <AvatarFallback class="text-xs">{{ initials(String(card.owner__label || card.owner)) }}</AvatarFallback>
                   </Avatar>
-                  <span class="truncate">{{ card.owner.split('@')[0] }}</span>
+                  <span class="truncate">{{ card.owner__label || card.owner }}</span>
                 </div>
                 <div class="flex shrink-0 items-center gap-1">
                   <Calendar class="size-3" />

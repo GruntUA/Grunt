@@ -226,12 +226,20 @@ const AGG_LABELS: Record<AggFn, string> = {
 }
 const AGG_CHOICES: AggFn[] = ['sum', 'avg', 'min', 'max', 'count', 'none']
 
-function groupLabelText(key: string): string {
+function groupLabelText(key: string, rows: Record<string, unknown>[] = []): string {
   if (!key || key === 'null' || key === 'undefined') return t('No value')
   if (model.groupField.value?.fieldtype === 'Check') {
     return key === '1' || key === 'true' ? t('Yes') : t('No')
   }
-  return key
+  // A Link / user column: the API sends the record's title next to its id.
+  const field = model.groupField.value
+  const label = field && rows[0]?.[`${field.fieldname}__label`]
+  return label ? String(label) : key
+}
+
+/** A cell as a person reads it - a Link's / user's title, not its id (#357). */
+function cellText(row: Record<string, unknown>, key: string): unknown {
+  return row[`${key}__label`] ?? row[key]
 }
 
 function rowDocId(row: Record<string, unknown>): string {
@@ -258,7 +266,7 @@ function exportCsv() {
   lines.push(cols.map((c) => csvCell(c.label)).join(','))
 
   const pushRows = (rows: Record<string, unknown>[]) => {
-    for (const r of rows) lines.push(cols.map((c) => csvCell(r[c.key])).join(','))
+    for (const r of rows) lines.push(cols.map((c) => csvCell(cellText(r, c.key))).join(','))
   }
   const totalLine = (label: string, aggs: Record<string, number>) =>
     cols
@@ -270,7 +278,7 @@ function exportCsv() {
 
   if (model.groups.value) {
     for (const g of model.groups.value) {
-      lines.push(csvCell(`${model.groupField.value?.label ?? t('Group')}: ${groupLabelText(g.key)}`))
+      lines.push(csvCell(`${model.groupField.value?.label ?? t('Group')}: ${groupLabelText(g.key, g.rows)}`))
       pushRows(g.rows)
       if (model.hasAnyAggregate.value) lines.push(totalLine(t('Subtotal'), g.aggregates))
     }
@@ -519,7 +527,7 @@ async function commitEdit(row: Record<string, unknown>, key: string) {
                     <span class="text-muted-foreground/70 uppercase tracking-wide text-[0.7rem]">
                       {{ model.groupField.value?.label }}
                     </span>
-                    <span>{{ groupLabelText(g.key) }}</span>
+                    <span>{{ groupLabelText(g.key, g.rows) }}</span>
                     <span class="text-muted-foreground tabular-nums">· {{ g.rows.length }}</span>
                   </div>
                 </TableCell>
