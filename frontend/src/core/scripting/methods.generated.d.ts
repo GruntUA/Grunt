@@ -83,7 +83,7 @@ interface GruntMethods {
   "grunt.api.v1.document.collaboration.add_comment": { args: { doctype: string; doc_id: string; content: string; comment_type?: string; parent_comment?: string | null }; result: Record<string, any> }
   /** Remind the current user about this document at *remind_at*. */
   "grunt.api.v1.document.collaboration.add_reminder": { args: { doctype: string; doc_id: string; remind_at: string; description?: string }; result: Record<string, any> }
-  /** Assign the document to every active member of *group* - a ToDo each, as if assigned one by one (needs creating ToDos); members it is already openly assigned to are skipped. Returns ``{"assigned": [emails]}``. */
+  /** Assign the document to every active member of *group* - a ToDo each, as if assigned one by one (needs creating ToDos); members it is already openly assigned to are skipped. Returns ``{"assigned": [User ids]}``. */
   "grunt.api.v1.document.collaboration.assign_to_group": { args: { doctype: string; doc_id: string; group: string; description?: string }; result: Record<string, any> }
   /** Delete a comment. */
   "grunt.api.v1.document.collaboration.delete_comment": { args: { doctype: string; doc_id: string; comment_id: string }; result: null }
@@ -310,8 +310,12 @@ interface GruntMethods {
   "grunt.auth.password_policy.password_policy_api": { args: {}; result: Record<string, number | boolean> }
   /** Approve a pending registration - the user can now sign in. System Manager only. Permission: grunt.manage_users. */
   "grunt.auth.user_api.approve_user_api": { args: { user_id: string }; result: boolean }
+  /** Forget a requested email change - its link stops working. */
+  "grunt.auth.user_api.cancel_email_change_api": { args: { user_id?: string | null }; result: boolean }
   /** Set a new password after a sign-in found the old one expired (``password_change_required``), then go on with that sign-in - MFA next, if the user has it. The new password must differ from the old one. Allowed for guests. */
   "grunt.auth.user_api.change_expired_password_api": { args: { password_change_token: string; new_password: string }; result: Record<string, any> }
+  /** Follow the link from the letter: the account's email becomes the new address. Needs no sign-in - the link may be opened on another device. Allowed for guests. */
+  "grunt.auth.user_api.confirm_email_change_api": { args: { token: string }; result: Record<string, any> }
   /** Confirm MFA setup for the current user. */
   "grunt.auth.user_api.confirm_mfa": { args: { code: string }; result: GruntApi.grunt.MfaConfirmed }
   /** Disable MFA for the current user. */
@@ -342,6 +346,8 @@ interface GruntMethods {
   "grunt.auth.user_api.register_full_name_api": { args: { email: string; password: string; full_name: string }; result: Record<string, any> }
   /** Reject a pending registration. System Manager only. Permission: grunt.manage_users. */
   "grunt.auth.user_api.reject_user_api": { args: { user_id: string }; result: boolean }
+  /** Start changing an email: the link goes to *new_email*, the address changes once it is followed. ``user_id`` - someone else's (user managers). */
+  "grunt.auth.user_api.request_email_change_api": { args: { new_email: string; user_id?: string | null; current_password?: string | null }; result: Record<string, any> }
   /** Reset password using a valid reset token. Allowed for guests. */
   "grunt.auth.user_api.reset_password_api": { args: { token: string; new_password: string }; result: boolean }
   /** Set a new password for a user. */
@@ -354,6 +360,8 @@ interface GruntMethods {
   "grunt.auth.user_api.stop_impersonation_api": { args: {}; result: boolean }
   /** Update current user preferences and return updated profile. */
   "grunt.auth.user_api.update_me_api": { args: { theme?: string | null; language?: string | null; timezone?: string | null }; result: Record<string, any> }
+  /** ``id -> {id, name, email, avatar}`` for user references a page shows (``owner``, Link->User...) - the same directory data as :func:`list_colleagues_api`, but for any account, inactive ones included, since old records still name them. */
+  "grunt.auth.user_api.users_display_api": { args: { ids: string[] }; result: Record<string, Record<string, any>> }
   /** Verify a TOTP or backup code for the current user. */
   "grunt.auth.user_api.verify_mfa": { args: { code: string }; result: boolean }
   /** Return the currently authenticated user. */

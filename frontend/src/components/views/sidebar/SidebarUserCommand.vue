@@ -16,7 +16,7 @@ import {
 
 // User search list shared by the assign / share pickers.
 const props = defineProps<{ sb: DocSidebarState; exclude?: string[] }>()
-const emit = defineEmits<{ select: [email: string] }>()
+const emit = defineEmits<{ select: [user: string] }>()
 
 const { t } = useI18n()
 const users = ref<Colleague[]>([])
@@ -38,10 +38,10 @@ function initials(u: Colleague): string {
       <CommandGroup>
         <CommandItem
           v-for="u in users"
-          :key="u.email"
-          :value="u.email"
-          :disabled="exclude?.includes(u.email)"
-          @select="emit('select', u.email)"
+          :key="u.id"
+          :value="`${u.full_name} ${u.email}`"
+          :disabled="exclude?.includes(u.id)"
+          @select="emit('select', u.id)"
         >
           <Avatar class="size-6">
             <AvatarFallback class="text-[10px]">{{ initials(u) }}</AvatarFallback>

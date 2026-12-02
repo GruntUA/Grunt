@@ -61,7 +61,9 @@ async def mailbox(ctx):
     for role in ("Case Agent", "Case Viewer"):
         await ctx.new_doc("Role", {"role_name": role})
     for addr, first in ((AGENT, "Агент"), (DUTY, "Черговий")):
-        await ctx.new_doc("User", {"email": addr, "first_name": first, "last_name": "Т"})
+        await ctx.new_doc(
+            "User", {"name": addr, "email": addr, "first_name": first, "last_name": "Т"}
+        )
     group = await ctx.new_doc("UserGroup", {"group_name": "Duty", "users": [{"user": DUTY}]})
     account = await ctx.new_doc(
         "EmailAccount",

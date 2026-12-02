@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import grunt.outbox as outbox
 from grunt.api.v1.ws import manager
+from grunt.auth.addresses import user_for_address
 from grunt.db.api import GruntDB
 from grunt.db.commit import on_commit
 from grunt.i18n import N_, _
@@ -85,7 +86,7 @@ class Channel:
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
     ) -> Outcome:
-        """Deliver *message* to *recipient* (a user's email); *delivery* - the
+        """Deliver *message* to *recipient* (a mail address); *delivery* - the
         name of the ``NotificationDelivery`` row the outcome goes to (a queued
         channel passes it on to settle it later)."""
         raise NotImplementedError
@@ -119,18 +120,24 @@ class InAppChannel(Channel):
     async def send(
         self, session: AsyncSession, recipient: str, message: Message, *, delivery: str
     ) -> Outcome:
-        log_id = f"notif-{recipient}-{delivery[3:11]}"
+        # Recipients are addresses (grunt.notification.delivery); the bell
+        # belongs to an account.
+        async with system_context(session):
+            user = await user_for_address(recipient)
+        if not user:
+            return Outcome("Skipped", reason="no account")
+        log_id = f"notif-{user}-{delivery[3:11]}"
         now = datetime.now(UTC)
         async with system_context(session):
             await _db.insert_one(
                 "NotificationLog",
                 {
                     "name": log_id,
-                    "owner": recipient,
+                    "owner": user,
                     "created_at": now,
                     "modified_at": now,
-                    "modified_by": recipient,
-                    "user": recipient,
+                    "modified_by": user,
+                    "user": user,
                     "ref_doctype": message.ref_doctype,
                     "doc_id": message.doc_id,
                     "subject": message.subject,
@@ -152,9 +159,9 @@ class InAppChannel(Channel):
         async def ping() -> None:
             # After the commit: the bell's reload then finds the new row.
             try:
-                await manager.send_to_user(recipient, payload)
+                await manager.send_to_user(user, payload)
             except Exception:
-                log.debug("notification.ws_send_error", recipient=recipient)
+                log.debug("notification.ws_send_error", recipient=user)
 
         on_commit(ping, session=session)
         return Outcome("Sent", links={"notification_log": log_id})

@@ -29,6 +29,7 @@ from grunt.print.filters import JINJA_FILTERS
 from grunt.print.layout import PrintField, PrintSection, build_print_layout, image_data_uri
 from grunt.site.manager import site_manager
 from grunt.utils.undefined import RowUndefined
+lazy from grunt.auth.user_display import user_names
 lazy from grunt.config import settings
 
 # Core templates directory
@@ -79,8 +80,11 @@ def render_standard(
     layout: list[PrintSection],
     doc: dict[str, Any],
     title: str | None = None,
+    users: dict[str, str] | None = None,
 ) -> str:
-    """Render the standard print template: *layout* from :func:`build_print_layout`."""
+    """Render the standard print template: *layout* from :func:`build_print_layout`.
+
+    *users* - ``id -> full name`` (``owner`` in the footer)."""
     env = _get_jinja_env()
     try:
         template = env.get_template("standard.html")
@@ -93,6 +97,7 @@ def render_standard(
         title=title,
         layout=layout,
         doc=doc,
+        users=users or {},
         lang=translation_service.get_lang(),
         now=datetime.now(UTC),
     )
@@ -200,6 +205,16 @@ def apply_letter_head(html: str, letter_head: dict[str, Any]) -> str:
     return html
 
 
+async def _template_users(meta: Any, doc: dict[str, Any]) -> dict[str, str]:
+    """``id -> full name`` of the users the document names (``owner``,
+    ``modified_by``, Link->User fields) - a template prints
+    ``{{ users[doc.owner] }}`` rather than the bare id (#357)."""
+    fields = ["owner", "modified_by"] + [
+        f.fieldname for f in meta.doc.fields if f.has_trait("link") and f.options == "User"
+    ]
+    return await user_names(doc.get(f) for f in fields)
+
+
 async def render_print_html(
     doctype: str,
     doc: dict[str, Any],
@@ -234,6 +249,7 @@ async def render_print_html(
     title_field = meta.get_title_field()
     title = str(doc.get(title_field) or "") if title_field != "name" else ""
 
+    users = await _template_users(meta, doc)
     html = None
     template = str(pf.get("template") or "") if pf else ""
     if template:
@@ -247,6 +263,7 @@ async def render_print_html(
                 # Built only for a template that uses it - it formats every value.
                 layout=await build_print_layout(doctype, doc) if "layout" in template else [],
                 letter_head=letter_head,
+                users=users,
             )
         except Exception:
             log.warning(
@@ -255,7 +272,7 @@ async def render_print_html(
     if html is None:
         template = ""
         layout = await build_print_layout(doctype, doc)
-        html = render_standard(doctype_label, layout, doc, title=title)
+        html = render_standard(doctype_label, layout, doc, title=title, users=users)
 
     if letter_head and "letter_head" not in template:
         html = apply_letter_head(html, letter_head)

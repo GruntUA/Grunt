@@ -13,6 +13,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -64,7 +65,7 @@ async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
         return
 
     user_obj = kwargs.get("user")
-    deleted_by = getattr(user_obj, "email", None) or str(user_obj or "system")
+    deleted_by = getattr(user_obj, "name", None) or str(user_obj or SYSTEM_USER_ID)
 
     session = require_session()
     try:

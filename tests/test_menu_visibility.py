@@ -38,7 +38,7 @@ async def menus(ctx):
     await save_doctype(doctype_data={**_doctype("OpenBox", ["Clerk"]), "__is_new": True})
     await save_doctype(doctype_data={**_doctype("ClosedBox", []), "__is_new": True})
     await save_doctype(doctype_data={**_doctype("SharedBox", []), "__is_new": True})
-    await ctx.new_doc("User", {"email": BOB, "first_name": "Bob", "last_name": "Ser"})
+    await ctx.new_doc("User", {"name": BOB, "email": BOB, "first_name": "Bob", "last_name": "Ser"})
     await ctx.new_doc(
         "AppMenu",
         {

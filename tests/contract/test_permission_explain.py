@@ -91,7 +91,9 @@ async def test_api_needs_manage_permissions(ctx, db_session, engine):
     from grunt.api.v1.permission_inspector import explain_access
     from grunt.errors import APIError
 
-    await ctx.new_doc("User", {"email": "alice@x.com", "first_name": "A", "last_name": "L"})
+    await ctx.new_doc(
+        "User", {"name": "alice@x.com", "email": "alice@x.com", "first_name": "A", "last_name": "L"}
+    )
     await ctx.db._session().commit()
     async with grunt.context(db_session, engine, make_user("admin@x.com", is_superadmin=True)):
         trace = await explain_access("alice@x.com", "CpTask", "read", "K1")

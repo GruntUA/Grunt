@@ -52,7 +52,7 @@ async def test_count_of_virtual_doctype_uses_its_store(ctx) -> None:
     meta = await ctx.get_meta("Hook")
     expected = len(await HookStore(meta, session).rows(Query("Hook")))
     assert expected > 0
-    assert await count_documents(session, "Hook", SYSTEM_USER.email) == expected
+    assert await count_documents(session, "Hook", SYSTEM_USER.name) == expected
 
 
 @pytest.mark.asyncio
@@ -64,6 +64,6 @@ async def test_count_of_doctype_comes_from_its_table(ctx) -> None:
     from grunt.metadata import store
 
     session = ctx.get_session()
-    assert await count_documents(session, "DocType", SYSTEM_USER.email) == len(
+    assert await count_documents(session, "DocType", SYSTEM_USER.name) == len(
         await store.names(session)
     )

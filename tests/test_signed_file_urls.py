@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from grunt.storage.signing import sign_all_file_urls, verify
+from tests.support import my_id
 
 M = "/api/v1/method/grunt.storage.doctypes.File.file"
 URL = f"{M}.get_content?file_id="
@@ -44,7 +45,7 @@ async def test_attachment_is_private_and_opens_only_with_signature(client, auth_
     up = await client.post(
         f"{M}.upload",
         files={"file": ("note.txt", b"top secret", "text/plain")},
-        data={"attached_to_doctype": "User", "attached_to_id": "admin@grunt.example.com"},
+        data={"attached_to_doctype": "User", "attached_to_id": await my_id(client, auth_headers)},
         headers=auth_headers,
     )
     assert up.status_code == 200, up.text
@@ -92,7 +93,15 @@ def test_signatures_are_stripped_before_saving():
 
 @pytest.mark.asyncio
 async def test_saved_attach_value_is_stored_unsigned(ctx):
-    await ctx.new_doc("User", {"email": "pic@example.com", "first_name": "P", "last_name": "C"})
+    await ctx.new_doc(
+        "User",
+        {
+            "name": "pic@example.com",
+            "email": "pic@example.com",
+            "first_name": "P",
+            "last_name": "C",
+        },
+    )
     signed = sign_all_file_urls(f"{URL}pic1")
     await ctx.save_doc("User", "pic@example.com", {"avatar": signed})
     await ctx.db._session().commit()

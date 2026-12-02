@@ -1,6 +1,6 @@
 """DocFollow controller - you follow documents for yourself, and only ones you can read."""
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -21,7 +21,7 @@ class DocFollow(Document):
     async def validate(self) -> None:
         # ``user`` is a field here, but ``self.user`` is the acting user. The
         # system (auto-follow, grunt.activity.follow) follows for whom it names.
-        system = session_user() == SYSTEM_USER_EMAIL
+        system = session_user() == SYSTEM_USER_ID
         if session_user() and not system:
             self.data["user"] = session_user()
         if not self.data.get("user"):

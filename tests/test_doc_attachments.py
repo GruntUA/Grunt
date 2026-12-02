@@ -28,7 +28,9 @@ async def memo(ctx):
     from grunt.api.v1.meta import save_doctype
 
     for email, first in ((ANN, "Ann"), (BOB, "Bob")):
-        await ctx.new_doc("User", {"email": email, "first_name": first, "last_name": "Test"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": first, "last_name": "Test"}
+        )
     await save_doctype(
         doctype_data={
             "name": "MemoRow",

@@ -37,6 +37,12 @@ const router = createRouter({
       meta: { public: true },
     },
     {
+      path: '/confirm-email',
+      name: 'confirm-email',
+      component: () => import('@/pages/auth/ConfirmEmail.vue'),
+      meta: { public: true },
+    },
+    {
       path: '/mfa-verify',
       name: 'mfa-verify',
       component: () => import('@/pages/auth/MfaVerify.vue'),
@@ -197,6 +203,7 @@ function routeTitle(to: RouteLocationNormalized): string {
     case 'register': return t('Sign up')
     case 'forgot-password': return t('Reset password')
     case 'reset-password': return t('Reset password')
+    case 'confirm-email': return t('Confirm email')
     case 'mfa-verify': return t('Two-factor authentication')
     case 'desk': return t('Home')
     case 'forbidden': return t('Access denied')

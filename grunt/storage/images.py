@@ -7,7 +7,7 @@ from grunt.api.results import Queued
 from grunt.db.api import GruntDB
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.storage import files, optimize
 from grunt.storage.backends import get_storage_backend
 from grunt.storage.cloud.files import read_blob
@@ -110,5 +110,5 @@ async def start_compression() -> Queued:
 
     if await optimize.image_options() is None:
         throw(_("Image compression is turned off in System Settings"))
-    await by_name("grunt.storage.tasks:compress_images").kiq(user=user_email())
+    await by_name("grunt.storage.tasks:compress_images").kiq(user=user_id())
     return {"queued": True}

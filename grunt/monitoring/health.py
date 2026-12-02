@@ -34,7 +34,7 @@ from grunt.db.dialects import dialect_for
 from grunt.errors import throw
 from grunt.i18n import N_, _
 from grunt.i18n.jinja import install as install_i18n
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.log import log
 from grunt.metadata.compiler import get_table_name
 from grunt.metadata.registry import doctype_registry
@@ -523,7 +523,7 @@ async def check_realtime() -> list[Row]:
 async def ws_echo(nonce: str) -> dict[str, Any]:
     """Push a test event to the caller's own user channel - the browser half
     of the report checks it arrives exactly once (grunt/api/v1/ws.py)."""
-    await manager.send_to_user(user_email(), {"event": WS_ECHO_EVENT, "data": {"nonce": nonce}})
+    await manager.send_to_user(user_id(), {"event": WS_ECHO_EVENT, "data": {"nonce": nonce}})
     return {"sent": True}
 
 

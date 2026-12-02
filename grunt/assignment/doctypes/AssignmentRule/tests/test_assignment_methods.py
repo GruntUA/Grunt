@@ -30,7 +30,9 @@ async def setup(ctx):
         }
     )
     for email in USERS:
-        await ctx.new_doc("User", {"email": email, "first_name": email[:3], "last_name": "Test"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": email[:3], "last_name": "Test"}
+        )
     await ctx.db._session().commit()
 
 

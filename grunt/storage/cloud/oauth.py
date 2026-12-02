@@ -34,7 +34,7 @@ from grunt.api.context import whitelist
 from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.i18n import _
-from grunt.local import require_session, system_context, user_email
+from grunt.local import require_session, system_context, user_id
 from grunt.log import log
 from grunt.storage.cloud import load_remote
 from grunt.storage.cloud.providers import RemoteError, get_provider
@@ -196,7 +196,7 @@ async def authorize(name: str, request: Request | None = None) -> AuthorizeLink:
         "client_id": remote["client_id"],
         "redirect_uri": redirect_uri(request),
         "response_type": "code",
-        "state": make_state(name, user_email()),
+        "state": make_state(name, user_id()),
         **endpoints.extra_params,
     }
     if endpoints.scope:

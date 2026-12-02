@@ -72,7 +72,7 @@
   {{ render_layout(layout) }}
 
   <div class="footer">
-    <span>{{ doc.owner }}</span>
+    <span>{{ users[doc.owner] or doc.owner }}</span>
     <span>{{ now | datetime_format }}</span>
   </div>
 </body>

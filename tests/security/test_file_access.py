@@ -8,6 +8,8 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from tests.support import my_id
+
 M = "/api/v1/method/grunt.storage.doctypes.File.file"
 URL = f"{M}.get_content?file_id="
 
@@ -55,7 +57,7 @@ async def test_file_get_list_hides_other_users_files(client, victim_file, attack
 @pytest.mark.asyncio
 async def test_response_does_not_sign_arbitrary_file_urls(client, victim_file, attacker):
     """Any JSON response echoing a get_content URL must not mint a signature for it."""
-    me = "attacker@grunt.example.com"
+    me = await my_id(client, attacker)
     r = await client.put(
         f"/api/v1/docs/User/{me}", json={"bio": f"{URL}{victim_file}"}, headers=attacker
     )

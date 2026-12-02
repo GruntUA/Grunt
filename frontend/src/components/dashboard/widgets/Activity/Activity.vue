@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { userName } from '@/core/users'
 import { useI18n } from 'vue-i18n'
 import type { DashboardWidget } from '@/types'
 import { FileText, Plus, RefreshCcw, Trash2, Share2, MessageSquare, GitBranch } from '@lucide/vue'
@@ -132,7 +133,7 @@ function goToDoc(item: ActivityItem) {
         <!-- Content -->
         <div class="flex-1 min-w-0">
           <div class="flex items-baseline justify-between gap-2">
-            <span class="font-semibold text-foreground truncate">{{ item.user_name || item.user }}</span>
+            <span class="font-semibold text-foreground truncate">{{ item.user_name || userName(item.user) }}</span>
             <span class="text-muted-foreground tabular-nums shrink-0">{{ formatTime(item.created_at) }}</span>
           </div>
           <p class="text-muted-foreground mt-0.5 leading-snug truncate">

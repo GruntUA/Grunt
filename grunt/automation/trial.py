@@ -172,6 +172,10 @@ async def run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
     report each step. Rolls back the current transaction - whatever else the
     request wrote with it is gone too: call it in a request of its own."""
     session = require_session()
+    # Its own savepoint, rolled back below: the outer rollback alone undoes
+    # nothing where the driver opened no transaction yet (SQLite's implicit
+    # mode) - there the release of the first savepoint would commit the steps.
+    trial_point = await session.begin_nested()
     try:
         rule = dict(await documents.get_doc("Automation", automation))
         doctype = None if rule.get("trigger") == SCHEDULE else rule.get("ref_doctype") or None
@@ -225,4 +229,6 @@ async def run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
         report.update(steps=results, status=_status(results))
         return _jsonable(report)
     finally:
+        if trial_point.is_active:
+            await trial_point.rollback()
         await session.rollback()

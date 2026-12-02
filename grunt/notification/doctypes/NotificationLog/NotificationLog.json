@@ -10,7 +10,8 @@
     {
       "fieldname": "user",
       "label": "User",
-      "fieldtype": "Data",
+      "fieldtype": "Link",
+      "options": "User",
       "required": true,
       "in_list_view": true,
       "in_filter": true,

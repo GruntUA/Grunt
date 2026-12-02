@@ -1,4 +1,4 @@
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.data_import.service import DataImportService
 from grunt.log import log
 from grunt.site.manager import site_manager
@@ -16,7 +16,7 @@ async def run_data_import(data_import_id: str):
 
         try:
             log.info("data_import.task_started", id=data_import_id)
-            await service.run_import(data_import_id, SYSTEM_USER_EMAIL)
+            await service.run_import(data_import_id, SYSTEM_USER_ID)
             log.info("data_import.task_finished", id=data_import_id)
         except Exception as e:
             log.error("data_import.task_failed", id=data_import_id, error=str(e))

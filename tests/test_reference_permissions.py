@@ -109,7 +109,15 @@ async def test_share_opens_the_comments_too(ctx, cases, db_session, engine):
     import grunt
 
     _, other = cases
-    await ctx.new_doc("User", {"email": "ann@example.com", "first_name": "Ann", "last_name": "A"})
+    await ctx.new_doc(
+        "User",
+        {
+            "name": "ann@example.com",
+            "email": "ann@example.com",
+            "first_name": "Ann",
+            "last_name": "A",
+        },
+    )
     await ctx.new_doc(
         "SharedWith",
         {"reference_doctype": "SecretCase", "reference_id": other, "user": "ann@example.com"},

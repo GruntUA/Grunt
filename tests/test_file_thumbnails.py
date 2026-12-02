@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from grunt.storage.thumbnails import THUMB_WIDTH, make_thumbnail
+from tests.support import my_id
 
 M = "/api/v1/method/grunt.storage.doctypes.File.file"
 
@@ -56,7 +57,7 @@ async def test_uploaded_pdf_serves_signed_thumbnail(client, auth_headers):
     up = await client.post(
         f"{M}.upload",
         files={"file": ("scan.pdf", _pdf(), "application/pdf")},
-        data={"attached_to_doctype": "User", "attached_to_id": "admin@grunt.example.com"},
+        data={"attached_to_doctype": "User", "attached_to_id": await my_id(client, auth_headers)},
         headers=auth_headers,
     )
     assert up.status_code == 200, up.text

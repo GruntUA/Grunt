@@ -63,7 +63,7 @@ async def require_attach_access(doctype: str, doc_id: str) -> dict[str, Any]:
 async def attachments_folder(doctype: str, doc_id: str | None = None) -> str:
     """The current user's folder for quick uploads to *doctype* (and its
     document *doc_id*), created on first use; its id."""
-    user = acting_user().email
+    user = acting_user().name
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         throw(_("DocType “%(doctype)s” not found") % {"doctype": doctype}, "NOT_FOUND")

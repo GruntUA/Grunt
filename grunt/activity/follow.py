@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.document.titles import resolve_reference_titles
 from grunt.i18n import _
@@ -144,7 +144,7 @@ _NOT_FOLLOWED = frozenset({"DocFollow", "Comment", "ToDo", "SharedWith"})
 async def _wants(user: str | None, flag: str) -> bool:
     if not user:
         return False
-    return bool(await _db.get_value("User", {"email": user, "is_active": True}, flag))
+    return bool(await _db.get_value("User", {"name": user, "is_active": True}, flag))
 
 
 async def _followable(doctype: str | None) -> bool:
@@ -167,7 +167,7 @@ async def follow(user: str, doctype: str, doc_id: str) -> bool:
 
 
 async def _auto_follow(session: Any, user: Any, flag: str, doctype: Any, doc_id: Any) -> None:
-    if session is None or not user or not doc_id or user == SYSTEM_USER_EMAIL:
+    if session is None or not user or not doc_id or user == SYSTEM_USER_ID:
         return
     try:
         if not await _followable(doctype):

@@ -57,7 +57,13 @@ async def test_user_roles_rules_and_shares_are_logged(ctx):
     await ctx.new_doc("Role", {"role_name": "PlClerk"})
     user = await ctx.new_doc(
         "User",
-        {"email": "pl@example.com", "first_name": "P", "last_name": "L", "roles": []},
+        {
+            "name": "pl@example.com",
+            "email": "pl@example.com",
+            "first_name": "P",
+            "last_name": "L",
+            "roles": [],
+        },
     )
     await ctx.save_doc(
         "User",

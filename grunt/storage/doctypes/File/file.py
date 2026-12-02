@@ -10,13 +10,13 @@ from grunt.db.api import GruntDB
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.local import require_session, session_user, user_email
+from grunt.local import require_session, session_user, user_id
 from grunt.storage import files, quota
 from grunt.storage.backends import FileTooLargeError, get_storage_backend
 from grunt.storage.cloud.files import blob_path
 from grunt.storage.signing import verify
 from grunt.storage.thumbnails import THUMB_MIMETYPE, THUMB_WIDTH, WEB_WIDTHS, can_thumbnail
-lazy from grunt.auth.users import get_users_by_emails
+lazy from grunt.auth.users import get_users_by_ids
 lazy from grunt.document.api import documents
 lazy from grunt.document.meta import Meta
 lazy from grunt.metadata.registry import doctype_registry
@@ -277,7 +277,7 @@ async def upload(
         filters={
             "file_name": blob.filename,
             "content_hash": blob.key,
-            "uploaded_by": user_email(),
+            "uploaded_by": user_id(),
             "attached_to_doctype": attached_to_doctype or None,
             "attached_to_id": attached_to_id or None,
             "folder": folder or None,
@@ -621,10 +621,8 @@ async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
     )
     emails = sorted({r.uploaded_by for r in rows if r.uploaded_by})
     names = {
-        u.email: u.full_name or u.email
-        for u in (
-            await get_users_by_emails(emails, fields=["email", "full_name"]) if emails else []
-        )
+        u.name: u.full_name or u.name
+        for u in (await get_users_by_ids(emails, fields=["name", "full_name"]) if emails else [])
     }
     return {
         "items": [
@@ -692,7 +690,7 @@ async def attach(file_id: str, doctype: str, doc_id: str) -> bool:
         ["name", "uploaded_by", "is_public", "attached_to_doctype", "attached_to_id"],
         as_dict=True,
     )
-    if not row or row.uploaded_by != user_email():
+    if not row or row.uploaded_by != user_id():
         throw(_("Only your own files can be attached"), "PERMISSION_DENIED")
     if row.attached_to_doctype == doctype and row.attached_to_id == doc_id:
         return True

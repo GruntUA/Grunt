@@ -86,7 +86,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
-const me = computed(() => auth.user?.email ?? '')
+const me = computed(() => auth.user?.id ?? '')
 
 // Folder tree (navigation pane), loaded a level at a time
 const childrenOf = reactive(new Map<string, TreeNode[]>()) // '' -> roots

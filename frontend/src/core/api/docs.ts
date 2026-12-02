@@ -154,7 +154,7 @@ export interface ShareTarget {
 }
 export interface SidebarTag { name: string; tag: string }
 
-export interface SidebarPerson { name: string; avatar: string | null }
+export interface SidebarPerson { name: string; email?: string | null; avatar: string | null }
 
 /** Link hover card payload (Document.get_preview). */
 export interface DocPreview {

@@ -26,7 +26,7 @@ a word, and an administrator could never grant it.
 
 from dataclasses import dataclass
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.i18n import N_, _
 from grunt.local import _session_ctx, session_user
 from grunt.metadata.dynamic_options import register_option_provider
@@ -92,7 +92,7 @@ async def user_perms(user: str | None = None) -> frozenset[str]:
         user = session_user()
     if not user:
         return frozenset()
-    if user == SYSTEM_USER_EMAIL:
+    if user == SYSTEM_USER_ID:
         return frozenset({ALL})
     if _session_ctx.get() is None:
         return frozenset()  # no database in context: nothing to load

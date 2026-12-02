@@ -34,6 +34,7 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/signup',
   '/forgot-password',
   '/reset-password',
+  '/confirm-email',
   '/mfa-verify',
 ])
 

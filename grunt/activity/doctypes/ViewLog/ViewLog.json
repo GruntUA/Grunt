@@ -35,7 +35,8 @@
     {
       "fieldname": "viewed_by",
       "label": "Viewed by",
-      "fieldtype": "Data",
+      "fieldtype": "Link",
+      "options": "User",
       "required": true,
       "in_list_view": true,
       "in_filter": true,
