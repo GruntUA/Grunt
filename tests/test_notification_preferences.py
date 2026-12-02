@@ -10,6 +10,7 @@ import pytest
 from grunt.notification import preferences
 from grunt.notification.channels import Message
 from grunt.notification.delivery import deliver
+from tests.support import add_users
 
 ME = "me@grunt.example.com"
 OTHER = "other@grunt.example.com"
@@ -23,7 +24,18 @@ def _message(rule: str | None = RULE, mandatory: bool = False) -> Message:
 
 
 async def _user(ctx, email: str = ME, **fields) -> None:
-    await ctx.new_doc("User", {"email": email, "first_name": "Me", "last_name": "Test", **fields})
+    if await ctx.db.exists("User", email):
+        await ctx.save_doc("User", email, fields)
+        return
+    await ctx.new_doc(
+        "User", {"name": email, "email": email, "first_name": "Me", "last_name": "Test", **fields}
+    )
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, ME, OTHER)
 
 
 def _as(email: str, admin: bool = False):

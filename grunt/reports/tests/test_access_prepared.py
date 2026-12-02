@@ -28,7 +28,8 @@ async def users(ctx):
     await ctx.new_doc("Role", {"role_name": ROLE})
     for email, roles in ((ANALYST, [{"role_name": ROLE}]), (CLERK, [])):
         await ctx.new_doc(
-            "User", {"email": email, "first_name": "T", "last_name": email, "roles": roles}
+            "User",
+            {"name": email, "email": email, "first_name": "T", "last_name": email, "roles": roles},
         )
     await ctx.db._session().commit()
 

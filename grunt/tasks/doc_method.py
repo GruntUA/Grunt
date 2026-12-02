@@ -3,7 +3,7 @@
 from typing import Any
 
 from grunt.auth.current import user_context
-from grunt.auth.users import get_user_by_email
+from grunt.auth.users import get_user_by_id
 from grunt.log import log
 from grunt.site.manager import site_manager
 from grunt.tasks.broker import task
@@ -27,7 +27,7 @@ async def _run_doc_method(
 
     async with maker() as session:
         async with user_context(session):
-            user = await get_user_by_email(user_email)
+            user = await get_user_by_id(user_email)
         if user is None:
             log.error(
                 "enqueue_doc.user_not_found", email=user_email, doctype=doctype, doc_id=doc_id

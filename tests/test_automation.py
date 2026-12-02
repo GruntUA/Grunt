@@ -374,7 +374,7 @@ async def test_hook_without_kwargs_gets_only_what_it_names():
 async def test_notify_step_runs_an_automation_notification(ctx):
     from grunt.auth.users import create_user
 
-    await create_user("boss@example.com", "Str0ngPass!", "Boss", "Test", None)
+    boss = await create_user("boss@example.com", "Str0ngPass!", "Boss", "Test", None)
     rule = await ctx.new_doc(
         "Notification",
         {
@@ -393,7 +393,8 @@ async def test_notify_step_runs_an_automation_notification(ctx):
     [run] = await _runs(ctx, name)
     assert run.status == "Success", [s.message for s in run.steps]
     bell = await ctx.db.get_all("NotificationLog", fields=["user", "subject"], limit=None)
-    assert [(b.user, b.subject) for b in bell] == [("boss@example.com", "New: printer")]
+    # Named by their address in the rule, the bell is the account's.
+    assert [(b.user, b.subject) for b in bell] == [(boss.name, "New: printer")]
 
 
 @pytest.mark.asyncio

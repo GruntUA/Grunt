@@ -100,7 +100,7 @@ def redis_store(monkeypatch, sent):
 
 
 def _as_user(monkeypatch, email):
-    monkeypatch.setattr(progress_mod, "user_email", lambda: email)
+    monkeypatch.setattr(progress_mod, "user_id", lambda: email)
 
 
 # The System Manager check lives in the whitelist wrapper; tests call the body.

@@ -28,7 +28,7 @@ from typing import Any
 from fastapi import HTTPException
 
 import grunt.outbox as outbox
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.automation import chain as automation_chain
 from grunt.automation.expressions import ExpressionError, condition_holds, evaluate, render
 from grunt.automation.steps import (
@@ -48,7 +48,7 @@ from grunt.local import require_engine, require_session, system_context
 from grunt.log import log
 from grunt.utils.dates import site_timezone
 lazy from grunt.auth.current import user_context
-lazy from grunt.auth.users import get_user_by_email
+lazy from grunt.auth.users import get_user_by_id
 lazy from grunt.document.api import documents
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -292,9 +292,9 @@ async def _record(
 async def _acting_user(email: str) -> tuple[Any, str | None]:
     """The user the steps act as (``None`` - the system itself), or why they can't."""
     # Set off by the system itself (a job, a migration) - the steps act as it too.
-    if email == SYSTEM_USER_EMAIL:
+    if email == SYSTEM_USER_ID:
         return None, None
-    user = await get_user_by_email(email) if email else None
+    user = await get_user_by_id(email) if email else None
     if user is None or not user.is_active:
         error = _("The user to run as (%(user)s) is missing or inactive") % {"user": email or "-"}
         return None, error

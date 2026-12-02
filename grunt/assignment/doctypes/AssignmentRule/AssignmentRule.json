@@ -120,7 +120,8 @@
     {
       "fieldname": "last_user",
       "label": "Last assigned",
-      "fieldtype": "Data",
+      "fieldtype": "Link",
+      "options": "User",
       "read_only": true,
       "depends_on": "eval:doc.rule == 'Round Robin'",
       "description": "Round robin: whose turn was last"

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 lazy from jinja2.sandbox import SandboxedEnvironment
 
 import grunt.outbox as outbox
+from grunt.auth.addresses import addresses_of
 from grunt.db.api import GruntDB
 from grunt.i18n import _, use_language
 from grunt.i18n.jinja import install as install_i18n
@@ -27,7 +28,7 @@ from grunt.notification.delivery import deliver
 from grunt.utils.attr_dict import AttrDict
 from grunt.utils.undefined import RowUndefined
 lazy from grunt.metadata.registry import doctype_registry
-lazy from grunt.permissions.groups import group_emails
+lazy from grunt.permissions.groups import group_users
 lazy from grunt.permissions.scopes import holders_for
 lazy from grunt.print.pdf import html_to_pdf
 lazy from grunt.print.renderer import render_print_html
@@ -133,16 +134,6 @@ async def load_rows(rule: dict[str, Any]) -> dict[str, Any]:
     return {**rule, **rows}
 
 
-async def _user_email(user: str) -> str | None:
-    """A ``User`` link value (account id or email) -> the email notifications go to."""
-    if not user:
-        return None
-    if "@" in user and await _db.exists("User", {"email": user}):
-        return user
-    email = await _db.get_value("User", user, "email")
-    return str(email) if email else (user if "@" in user else None)
-
-
 async def _role_users(role: str, doctype: str, doc: dict[str, Any]) -> list[str]:
     """Holders of *role* whose scope covers *doc*."""
     meta = await doctype_registry.get_meta(doctype)
@@ -197,7 +188,8 @@ async def resolve_recipients(
     event_recipients: Iterable[str] = (),
     extra: dict[str, Any] | None = None,
 ) -> list[str]:
-    """The emails *rule* notifies about *doc* - without *actor* unless ``notify_actor``.
+    """The addresses *rule* notifies about *doc* - without *actor* (a ``User``
+    id) unless ``notify_actor``.
 
     *event_recipients* - who the code that triggered the event names
     (the ``Event recipients`` rows)."""
@@ -213,12 +205,11 @@ async def resolve_recipients(
         elif kind == "Role" and row.get("role"):
             found += await _role_users(row["role"], doctype, doc)
         elif kind == "User group" and row.get("user_group"):
-            found += await group_emails([row["user_group"]])
+            found += await group_users([row["user_group"]])
         elif kind == "User" and row.get("user"):
-            found.append(await _user_email(row["user"]) or "")
+            found.append(row["user"])
         elif kind == "Document field" and row.get("field"):
-            value = await _field_value(doctype, doc, row["field"])
-            found.append((await _user_email(value) or "") if value else "")
+            found.append(await _field_value(doctype, doc, row["field"]) or "")
         elif kind == "Email" and row.get("email"):
             literal.add(row["email"].strip())
             found.append(row["email"].strip())
@@ -227,14 +218,19 @@ async def resolve_recipients(
         elif kind == "Followers" and doc_id:
             found += await _followers(doctype, doc_id)
         elif kind == "Event recipients":
-            found += [await _user_email(r) or "" for r in event_recipients]
+            found += event_recipients
         elif kind == "Previous actor":
             found.append(str((extra or {}).get("previous") or ""))
         elif kind == "Next actors":
             found += await next_actors(doctype, doc)
-    emails = [e for e in dict.fromkeys(found) if e]
+    # Accounts (ids) are told at their address; a value that is neither an
+    # account nor an address (a field holding a name) is no one.
+    values = [v for v in dict.fromkeys(found) if v]
+    address = await addresses_of([*values, actor])
+    emails = list(dict.fromkeys(address.get(v) or v for v in values if v in address or "@" in v))
     if not rule.get("notify_actor"):
-        emails = [e for e in emails if e != actor]
+        mine = address.get(actor) or actor
+        emails = [e for e in emails if e != mine]
     # A deactivated account is told nothing - wherever its address came from
     # (an old ToDo, a follow, a document field), except an Email row naming it.
     inactive = await _inactive(set(emails) - literal)
@@ -271,9 +267,11 @@ async def context(
 ) -> dict[str, Any]:
     """What a rule's templates see (callables in *extra* are not run yet - see
     :func:`_localized`)."""
-    actor_name = ""
+    actor_name = actor_email = ""
     if actor:
-        actor_name = str(await _db.get_value("User", {"email": actor}, "full_name") or actor)
+        row = await _db.get_value("User", actor, ["full_name", "email"], as_dict=True)
+        actor_name = str((row or {}).get("full_name") or actor)
+        actor_email = str((row or {}).get("email") or "")
     extra = dict(extra or {})
     for key, label in (("from_state", "from_label"), ("to_state", "to_label")):
         if isinstance(extra.get(key), str):
@@ -284,7 +282,7 @@ async def context(
         "event": event,
         "title": await _title(doctype, doc),
         "actor": actor_name,
-        "actor_email": actor,
+        "actor_email": actor_email,
         "url": await form_url(*link),
         **extra,
     }

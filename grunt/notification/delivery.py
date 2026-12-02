@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from grunt.auth.addresses import addresses_of
 from grunt.i18n import _
 from grunt.log import log
 from grunt.notification import delivery_log, preferences
@@ -38,10 +39,16 @@ async def deliver(
     message: Message,
     channels: Iterable[str],
 ) -> Report:
-    """Send *message* to every recipient (user email) through every channel."""
+    """Send *message* to every recipient through every channel.
+
+    A recipient is a mail address or a ``User`` id; an id is told at its
+    account's address - the one key of the delivery log, the preferences and
+    every channel (in-app finds the account back)."""
     report = Report()
     names = list(dict.fromkeys(c for c in channels if c))
-    people = list(dict.fromkeys(r for r in recipients if r))
+    given = list(dict.fromkeys(r for r in recipients if r))
+    address = await addresses_of(given)
+    people = list(dict.fromkeys(address.get(r, r) for r in given))
     # What each recipient turned off (NotificationPreference) - not for a mandatory rule.
     off = (
         set()

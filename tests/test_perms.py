@@ -32,7 +32,9 @@ async def roles(ctx, monkeypatch):
     rule = DocPermission(role="RoleEditor", actions=["read", "write"])
     monkeypatch.setattr(role, "permissions", [*role.permissions, rule])
     for email in ("mailer@x.com", "plain@x.com", "editor@x.com", "admin@x.com"):
-        await ctx.new_doc("User", {"email": email, "first_name": "U", "last_name": "Ser"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": "U", "last_name": "Ser"}
+        )
     await ctx.db._session().commit()
 
 
@@ -123,9 +125,9 @@ async def test_unknown_permission_on_a_role_is_refused(ctx):
 
 @pytest.mark.asyncio
 async def test_system_user_holds_everything(ctx):
-    from grunt.auth.constants import SYSTEM_USER_EMAIL
+    from grunt.auth.constants import SYSTEM_USER_ID
 
-    assert await user_perms(SYSTEM_USER_EMAIL) == frozenset({"*"})
+    assert await user_perms(SYSTEM_USER_ID) == frozenset({"*"})
 
 
 @pytest.mark.asyncio

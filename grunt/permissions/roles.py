@@ -14,7 +14,7 @@ on a single doctype.
 from collections.abc import Iterable
 from typing import Any
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.local import _session_ctx, active_role_rows, session_role_rows, session_user
 from grunt.permissions.access import RoleAccess, Scope, Target
@@ -27,8 +27,8 @@ _db = GruntDB()  # stateless: reads through the context's session
 BUILT_IN_ROLES = frozenset({"All", "Guest"})
 
 _BUILT_IN: dict[str, list[str]] = {
-    SYSTEM_USER_EMAIL: ["System Manager"],
-    GUEST_USER_EMAIL: ["Guest"],
+    SYSTEM_USER_ID: ["System Manager"],
+    GUEST_USER_ID: ["Guest"],
 }
 
 #: What an assignment (a ``UserRole`` row) carries besides the role.
@@ -36,21 +36,17 @@ _ROW_FIELDS = ["role_name", "scope_doctype", "scope_value", "valid_from", "valid
 
 
 async def get_role_rows(user: str | None = None) -> list[dict[str, Any]]:
-    """Role assignments of *user* (an email; ``None`` - the context's) in force
-    today, with their scope."""
+    """Role assignments of *user* (a ``User`` id; ``None`` - the context's) in
+    force today, with their scope."""
     if user is None or user == session_user():
         return session_role_rows()
     if user in _BUILT_IN:
         return [{"role_name": r} for r in _BUILT_IN[user]]
     if _session_ctx.get() is None:
         return []  # no database in context (a bare unit test): no roles to load
-    # UserRole rows hang off the User's name - usually, not always, the email.
-    name = await _db.get_value("User", {"email": user}, "name")
-    if not name:
-        return []
     rows = await _db.get_all(
         "UserRole",
-        filters={"parent_name": name, "parent_doctype": "User"},
+        filters={"parent_name": user, "parent_doctype": "User"},
         fields=_ROW_FIELDS,
         limit=500,
         order_by="idx",

@@ -31,7 +31,8 @@
     {
       "fieldname": "user",
       "label": "User",
-      "fieldtype": "Data",
+      "fieldtype": "Link",
+      "options": "User",
       "description": "One user (their email)"
     },
     {

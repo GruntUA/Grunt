@@ -153,7 +153,7 @@ async def create_file(
     of an upload that many bytes long.
     """
     if uploaded_by is None:
-        uploaded_by = getattr(_user_ctx.get(), "email", None)
+        uploaded_by = getattr(_user_ctx.get(), "name", None)
     doc = await documents.new_doc(
         "File",
         {

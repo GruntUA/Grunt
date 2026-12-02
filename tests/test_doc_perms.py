@@ -29,7 +29,7 @@ async def box(ctx):
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
-    await ctx.new_doc("User", {"email": BOB, "first_name": "B", "last_name": "Ob"})
+    await ctx.new_doc("User", {"name": BOB, "email": BOB, "first_name": "B", "last_name": "Ob"})
     name = (await ctx.new_doc("PermBox", {"title": "A"}))["name"]
     await ctx.db._session().commit()
     return name

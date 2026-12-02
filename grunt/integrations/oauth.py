@@ -38,7 +38,7 @@ from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.errors import ApplicationError, unprocessable
 from grunt.i18n import _
-from grunt.local import require_session, system_context, user_email
+from grunt.local import require_session, system_context, user_id
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
@@ -347,7 +347,7 @@ async def authorize(
         "client_id": app["client_id"],
         "redirect_uri": redirect_uri(request),
         "response_type": "code",
-        "state": make_state(connected_app, doctype, name, user_email() or ""),
+        "state": make_state(connected_app, doctype, name, user_id() or ""),
         "scope": _merge_scopes(ends.base_scopes, wanted, split_scopes(app.get("scopes"))),
         **ends.extra_params,
     }

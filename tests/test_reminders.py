@@ -37,7 +37,9 @@ async def note(ctx):
 
     await save_doctype(doctype_data={**NOTE, "__is_new": True})
     for email in (ANN, BEN):
-        await ctx.new_doc("User", {"email": email, "first_name": email[:3], "last_name": "R"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": email[:3], "last_name": "R"}
+        )
     doc = await ctx.new_doc("RemNote", {"title": "Budget 2027"})
     await ctx.db._session().commit()
     return doc

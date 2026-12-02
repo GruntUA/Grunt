@@ -5,11 +5,18 @@ import pytest
 from grunt.i18n import translation_service
 from grunt.notification import events
 from grunt.standard_records import apply_records, reset
+from tests.support import add_users
 
 ASSIGNEE = "assignee@grunt.example.com"
 RULE = "Task assigned"
 
 pytestmark = pytest.mark.usefixtures("standard_notifications")
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, ASSIGNEE, "uk@grunt.example.com")
 
 
 async def _assign(ctx, description: str = "Перевірити звіт") -> None:
@@ -76,10 +83,7 @@ async def test_reworded_rule_is_used_and_kept_by_migrate(ctx, monkeypatch):
 async def test_rendered_in_each_recipients_language(ctx):
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         for email, lang in ((ASSIGNEE, "en"), ("uk@grunt.example.com", "uk")):
-            await ctx.new_doc(
-                "User",
-                {"email": email, "first_name": "Т", "last_name": "Т", "language": lang},
-            )
+            await ctx.save_doc("User", email, {"language": lang})
         await _assign(ctx)
         await ctx.new_doc(
             "ToDo",

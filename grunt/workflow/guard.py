@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.errors import not_found
 from grunt.i18n import _
 from grunt.metadata.registry import doctype_registry
@@ -34,7 +34,7 @@ _SYSTEM_FIELDS = frozenset({"name", "owner", "created_at", "modified_at", "modif
 
 def is_exempt(user: str) -> bool:
 
-    return current_transition() is not None or user == SYSTEM_USER_EMAIL
+    return current_transition() is not None or user == SYSTEM_USER_ID
 
 
 def _norm(value: Any) -> str:

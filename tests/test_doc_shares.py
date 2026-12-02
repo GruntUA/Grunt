@@ -30,7 +30,9 @@ async def boxes(ctx):
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
     for email in (BOB, "eve@example.com"):
-        await ctx.new_doc("User", {"email": email, "first_name": "U", "last_name": "Ser"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": "U", "last_name": "Ser"}
+        )
     a = (await ctx.new_doc("ShareBox", {"title": "A"}))["name"]
     b = (await ctx.new_doc("ShareBox", {"title": "B"}))["name"]
     await ctx.db._session().commit()
@@ -341,6 +343,7 @@ async def test_share_notifies_the_user_and_role_holders(ctx, boxes):
     await ctx.new_doc(
         "User",
         {
+            "name": "cl@example.com",
             "email": "cl@example.com",
             "first_name": "C",
             "last_name": "L",
@@ -365,14 +368,14 @@ async def test_share_notifies_the_user_and_role_holders(ctx, boxes):
 
 @pytest.mark.asyncio
 async def test_everyone_share_is_not_for_guests(ctx, boxes, db_session, engine):
-    from grunt.auth.constants import GUEST_USER_EMAIL
+    from grunt.auth.constants import GUEST_USER_ID
     from grunt.metadata.registry import doctype_registry
     from grunt.permissions.rbac import permission_checker
 
     a, _ = boxes
     await _share(ctx, a, user=None, everyone=True)
     meta = await doctype_registry.get_meta("ShareBox")
-    for guest in (GUEST_USER_EMAIL, "visitor@example.com"):
+    for guest in (GUEST_USER_ID, "visitor@example.com"):
         who = make_user(guest, roles=["Guest"])
         import grunt
 

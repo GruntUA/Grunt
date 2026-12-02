@@ -12,10 +12,10 @@ from grunt.db.api import GruntDB
 from grunt.document.doctypes.Comment.comment import Comment
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.local import system_context, user_email
+from grunt.local import system_context, user_id
 from grunt.permissions.guards import doc_guard
 from grunt.site.settings import get_setting
-lazy from grunt.auth.users import get_users_by_emails
+lazy from grunt.auth.user_display import user_names
 lazy from grunt.document.api import documents
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -50,7 +50,7 @@ async def reactions_for(comment_ids: list[str]) -> dict[str, list[dict[str, Any]
         order="asc",
         limit=None,
     )
-    me = user_email()
+    me = user_id()
     order = {e: i for i, e in enumerate(await reaction_choices())}
     grouped: dict[str, dict[str, dict[str, Any]]] = {}
     for r in rows:
@@ -61,12 +61,10 @@ async def reactions_for(comment_ids: list[str]) -> dict[str, list[dict[str, Any]
         chip["mine"] = chip["mine"] or r.user == me
         chip["users"].append(r.user)
     if rows:
-        emails = list({r.user for r in rows})
-        users = await get_users_by_emails(emails, fields=["email", "full_name"])
-        names = {u.email: getattr(u, "full_name", None) for u in users}
+        names = await user_names(r.user for r in rows)
         for chips in grouped.values():
             for chip in chips.values():
-                chip["users"] = [names.get(u) or u for u in chip["users"]]
+                chip["users"] = [names.get(u, u) for u in chip["users"]]
     return {
         cid: sorted(chips.values(), key=lambda c: order.get(c["emoji"], len(order)))
         for cid, chips in grouped.items()
@@ -81,7 +79,7 @@ async def toggle_reaction(comment: str, emoji: str) -> list[dict[str, Any]]:
         throw(_("Comment not found"), "NOT_FOUND")
     await doc_guard(ref.reference_doctype, ref.reference_id)
 
-    key = {"comment": comment, "emoji": emoji, "user": user_email()}
+    key = {"comment": comment, "emoji": emoji, "user": user_id()}
     existing = await _db.get_all("CommentReaction", filters=key, pluck="name", limit=1)
     if existing:
         await documents.delete_doc("CommentReaction", str(existing[0]))

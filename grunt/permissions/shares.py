@@ -21,7 +21,7 @@ from collections.abc import Collection
 from datetime import date
 from typing import Any
 
-from grunt.auth.constants import GUEST_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID
 from grunt.local import _session_ctx
 from grunt.metadata.registry import doctype_registry
 from grunt.query.nodes import FALSE, Cmp, Empty, Expr, In, Linked, and_, or_
@@ -55,7 +55,7 @@ async def _granting(user: str, action: str, on: date | None = None) -> Expr:
     if level is None:
         return FALSE
     held = await get_roles(user)
-    if user == GUEST_USER_EMAIL or "Guest" in held:
+    if user == GUEST_USER_ID or "Guest" in held:
         return FALSE  # a guest sees a document only through a public link
     groups = await user_groups(user)
     whom = or_(

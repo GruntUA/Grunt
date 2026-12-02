@@ -36,8 +36,8 @@ _db = GruntDB()  # stateless: reads through the context's session
 _PER_DOCTYPE = 100
 
 
-async def awaiting_actions(email: str, limit: int = 50) -> list[dict[str, Any]]:
-    """Documents *email* - the user of the current context, whose read rules
+async def awaiting_actions(user: str, limit: int = 50) -> list[dict[str, Any]]:
+    """Documents *user* - the ``User`` id of the current context, whose read rules
     the lists go through - can move on now, newest first, at most *limit*.
 
     Each item: ``doctype``, ``doctype_label``, ``name``, ``title``, ``state``, ``state_label``,
@@ -54,10 +54,10 @@ async def awaiting_actions(email: str, limit: int = 50) -> list[dict[str, Any]]:
         try:
             # A savepoint: a failed query here must not abort the request's transaction.
             async with session.begin_nested():
-                items.extend(await _awaiting_in(doctype, email))
+                items.extend(await _awaiting_in(doctype, user))
         except Exception:
             # No read access to the DocType, a broken workflow - the rest still shows.
-            log.warning("workflow.inbox_skipped", doctype=doctype, user=email)
+            log.warning("workflow.inbox_skipped", doctype=doctype, user=user)
 
     items.sort(key=lambda i: str(i.get("modified_at") or ""), reverse=True)
     items = items[:limit]
@@ -67,7 +67,7 @@ async def awaiting_actions(email: str, limit: int = 50) -> list[dict[str, Any]]:
     return items
 
 
-async def _awaiting_in(doctype: str, email: str) -> list[dict[str, Any]]:
+async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
     workflow = await get_active_workflow(doctype)
     meta = await doctype_registry.get_meta(doctype)
     if workflow is None or meta is None:
@@ -76,7 +76,7 @@ async def _awaiting_in(doctype: str, email: str) -> list[dict[str, Any]]:
     roles = {r for t in buttons for r in t.allowed_roles}
     if not roles:
         return []
-    mine = next((h for h in await role_holders(roles) if h.get("email") == email), None)
+    mine = next((h for h in await role_holders(roles) if h["user"] == user), None)
     if mine is None:
         return []
     held = set(mine["roles"])
@@ -105,7 +105,7 @@ async def _awaiting_in(doctype: str, email: str) -> list[dict[str, Any]]:
         actions = [
             t.action
             for t in here
-            if await may_act(meta, email, mine["roles"], [t], doc, owner=owner, by_role_only=True)
+            if await may_act(meta, user, mine["roles"], [t], doc, owner=owner, by_role_only=True)
         ]
         if not actions:
             continue

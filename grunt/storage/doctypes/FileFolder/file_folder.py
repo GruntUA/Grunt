@@ -8,7 +8,7 @@ from grunt.db.api import GruntDB
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _, pgettext
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm
 from grunt.permissions.trees import expand_tree_values
@@ -74,8 +74,8 @@ class FileFolder(Document):
         self.parent_folder = None
         user = acting_user()
         if not self.space_user:
-            self.space_user = user.email
-        if self.space_user != user.email and not await has_perm("grunt.manage_storage"):
+            self.space_user = user.name
+        if self.space_user != user.name and not await has_perm("grunt.manage_storage"):
             throw(_("You can only create your own home folder"), "PERMISSION_DENIED")
         if await _db.exists("FileFolder", {"space_user": self.space_user, "is_home": True}):
             throw(_("This user already has a home folder"))
@@ -108,7 +108,7 @@ class FileFolder(Document):
         (System Manager, shared folders) after it."""
         if parent is not None:
             return children
-        me = user_email()
+        me = user_id()
         for node in children:
             if node.get("is_home") and node.get("space_user") == me:
                 node["display_title"] = _("My files")
@@ -153,15 +153,15 @@ async def get_home_folder() -> dict[str, Any]:
     user = acting_user()
     row = await _db.get_value(
         "FileFolder",
-        {"space_user": user.email, "is_home": True},
+        {"space_user": user.name, "is_home": True},
         ["name", "folder_name"],
         as_dict=True,
     )
     if row:
         return row
-    title = await _db.get_value("User", user.email, "full_name") or user.email
+    title = await _db.get_value("User", user.name, "full_name") or user.email or user.name
     doc = await documents.new_doc(
-        "FileFolder", {"folder_name": title, "is_home": True, "space_user": user.email}
+        "FileFolder", {"folder_name": title, "is_home": True, "space_user": user.name}
     )
     return {"name": doc.name, "folder_name": doc.folder_name}
 
@@ -171,8 +171,8 @@ async def get_storage_usage(user: str | None = None) -> dict[str, Any]:
     """Whitelisted method: ``{used, quota}`` in bytes for a space (``quota``
     is ``None`` when unlimited). Another user's space - ``grunt.manage_storage``."""
     current = acting_user()
-    space = user or current.email
-    if space != current.email and not await has_perm("grunt.manage_storage"):
+    space = user or current.name
+    if space != current.name and not await has_perm("grunt.manage_storage"):
         throw(_("Not permitted"), "PERMISSION_DENIED")
     return {"used": await quota.space_usage(space), "quota": await quota.space_quota(space)}
 

@@ -4,8 +4,9 @@ from typing import Any
 
 from grunt.activity.doctypes.ViewLog.view_log import ViewLog
 from grunt.api.context import whitelist
-from grunt.auth.constants import GUEST_USER_EMAIL
-from grunt.auth.doctypes.User.user import User
+from grunt.auth.constants import GUEST_USER_ID
+from grunt.auth.user_display import user_name as user_name_of
+from grunt.auth.user_display import user_names
 from grunt.db.api import GruntDB
 from grunt.db.commit import on_commit
 from grunt.document.titles import resolve_reference_titles
@@ -62,30 +63,15 @@ async def attach_titles(entries: Sequence[dict[str, Any]]) -> None:
 
 
 async def attach_user_names(entries: Sequence[dict[str, Any]]) -> None:
-    """Resolve each entry's ``user`` (an email) to the account's ``full_name``.
+    """Add ``user_name`` (the account's full name) for each entry's ``user`` id.
 
-    Mutates ``entries`` in place, adding a ``user_name`` key. Falls back to the
-    raw email when the account no longer exists or has no name set.
-
-    Runs as SYSTEM_USER: the ``User`` doctype's "All" role can only read its
-    own row (``match: name == user``), and the activity feed must show every
-    author's name to every viewer, not just the viewer's own.
+    Mutates ``entries`` in place; an id with no account is shown as is. Every
+    author's name is shown to every viewer (``resolve_users`` reads as system).
     """
-    emails = {e["user"] for e in entries if e.get("user")}
-    if not emails:
-        return
-
-    rows = await User.get_list(
-        filters={"name__in": list(emails)},
-        fields=["name", "full_name"],
-        limit=len(emails),
-        ignore_permissions=True,
-    )
-    names = {r.name: r.full_name for r in rows if r.get("full_name")}
-
+    names = await user_names(e.get("user") for e in entries)
     for e in entries:
-        email = e.get("user") or ""
-        e["user_name"] = names.get(email) or email
+        user = e.get("user") or ""
+        e["user_name"] = names.get(user, user)
 
 
 _ACTION_MAP = {
@@ -155,21 +141,10 @@ async def _broadcast_activity(
         titles = await resolve_reference_titles([(doctype, doc_id)])
         title = titles.get((doctype, doc_id)) or doc_id
 
-        user_name = user_email
         try:
-            # System context: the "All" role can only read its own User row
-            # (match: name == user) - the broadcaster must resolve the
-            # *acting* user's name regardless of who ends up viewing the feed.
-            rows = await User.get_list(
-                filters={"name": user_email},
-                fields=["full_name"],
-                limit=1,
-                ignore_permissions=True,
-            )
-            if rows and rows[0].get("full_name"):
-                user_name = rows[0].full_name
+            user_name = await user_name_of(user_email)
         except Exception:
-            pass  # the feed shows the email instead of the name
+            user_name = user_email  # the feed shows the id instead of the name
 
         created_at = doc.get("created_at")
         payload = {
@@ -267,7 +242,7 @@ async def record_view(
         return
 
     user_email = str(user or "")
-    if not user_email or user_email in (GUEST_USER_EMAIL, "system", "Guest"):
+    if not user_email or user_email in (GUEST_USER_ID, "system", "Guest"):
         return
 
     session = require_session()

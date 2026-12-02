@@ -3,7 +3,7 @@
 from typing import Any
 
 from grunt.db.api import GruntDB
-from grunt.local import user_email
+from grunt.local import user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm as _has_perm
 from grunt.permissions.rbac import permission_checker
@@ -30,7 +30,7 @@ class PermissionAPI:
         dt = await doctype_registry.get_meta(doctype)
         if dt is None:
             return False
-        user_email()  # 401 without a user, as before
+        user_id()  # 401 without a user, as before
         doc: dict[str, Any] | None = None
         if doc_id:
             doc = await GruntDB().get_doc(doctype, doc_id)

@@ -16,6 +16,7 @@ async def test_remote_failure_notifies_system_managers(ctx):
         await ctx.new_doc(
             "User",
             {
+                "name": "admin@example.com",
                 "email": "admin@example.com",
                 "first_name": "Ад",
                 "last_name": "Мін",
