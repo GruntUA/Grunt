@@ -135,3 +135,17 @@ async def test_virtual_doctype_room_checks_the_stored_document(ctx, _point_site_
         assert not await _ws_user_can_read(_ws(), str(user.id), "WsVirtual", "missing")
     finally:
         document_registry._controllers.pop("WsVirtual", None)
+
+
+@pytest.mark.asyncio
+async def test_deactivated_user_loses_own_channels(ctx, _secret, _point_site_manager_at_test_db):
+    """``/ws/user`` and ``/ws/site`` take the user from a token that outlives a
+    deactivation - the channel must check the account is still active."""
+    from grunt.api.v1.ws import _ws_user_active
+
+    owner = _secret["owner"]
+    assert await _ws_user_active(_ws(), owner)
+    await ctx.set_value("User", owner, "is_active", False)
+    await ctx.db._session().commit()
+    assert not await _ws_user_active(_ws(), owner)
+    assert not await _ws_user_active(_ws(), "no-such-user")

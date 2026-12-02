@@ -48,6 +48,7 @@ from typing import Any, Literal
 
 import sqlalchemy as sa
 
+from grunt.auth.addresses import normalize_email
 from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.auth.user_refs import DOC_REF_FIELDS, USER
 from grunt.metadata.compiler import MULTI_LINK_TABLE, get_table_name
@@ -271,11 +272,16 @@ class _Pass:
         users = sa.table(user_table, sa.column("name"), sa.column("email"))
         rows = self.conn.execute(sa.select(users.c.name, users.c.email)).tuples().all()
         self.taken = {name for name, _ in rows} | BUILTIN_IDS
-        mapping = {old: new for old, new in LEGACY_NAMES.items() if old not in self.taken}
         for name, _ in rows:
             if "@" in name:
                 self.report.renamed[name] = self._fresh_id()
-        mapping.update(self.report.renamed)
+        mapping = dict(self.report.renamed)
+        # What the built-in identities wrote stays theirs, even when a stored
+        # row carries their old address (it gets an id of its own, above); a
+        # real user named like a legacy non-address ("Administrator") keeps it.
+        mapping.update(
+            {old: new for old, new in LEGACY_NAMES.items() if "@" in old or old not in self.taken}
+        )
         for name, email in rows:
             current: str = self.report.renamed.get(name) or name
             if email and email != current and email not in mapping:
@@ -337,6 +343,7 @@ class _Pass:
             new = self._fresh_id()
             self.report.archived[address] = new
             mapping[address] = new
+            by_address[address.lower()] = new  # its other spellings join it
             if not self.dry_run:
                 self.conn.execute(
                     sa.insert(users).values(
@@ -345,7 +352,7 @@ class _Pass:
                         created_at=now,
                         modified_at=now,
                         modified_by=SYSTEM_USER_ID,
-                        email=address,
+                        email=normalize_email(address),
                         full_name=address,
                         first_name=address,
                         is_active=False,
@@ -461,16 +468,24 @@ class _Pass:
         valid = sa.select(users.c.name)
         resolved = set(mapping) if self.dry_run else set()
         ignored = [*BUILTIN_IDS, *(mapping.values() if self.dry_run else ())]
-        for p, _, col in self._user_columns():
+
+        def stray(col: Any, where: sa.ColumnElement[bool]) -> list[str]:
             query = (
                 sa.select(col)
-                .where(col.is_not(None), col != "", col.not_in(valid), col.not_in(ignored))
+                .where(where, col.is_not(None), col != "", col.not_in(valid), col.not_in(ignored))
                 .group_by(col)
                 .order_by(col)
             )
-            stray = [v for (v,) in self.conn.execute(query) if v not in resolved]
-            if stray:
-                self.report.leftovers[(p.doctype, col.name)] = stray[:SAMPLE]
+            return [v for (v,) in self.conn.execute(query) if v not in resolved][:SAMPLE]
+
+        found = [
+            ((p.doctype, col.name), stray(col, sa.true())) for p, _, col in self._user_columns()
+        ]
+        # MultiLinks to User (not the lists of User documents themselves).
+        found += [
+            (("MultiLink", col.name), stray(col, where)) for col, where in self._ml_columns()[:1]
+        ]
+        self.report.leftovers.update((key, values) for key, values in found if values)
 
     def close_sessions(self) -> None:
         session = next((p for p in self.places if p.doctype == "UserSession"), None)

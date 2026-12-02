@@ -167,7 +167,7 @@ def users_migrate_ids(dry_run, orphans, site):
                 await session.rollback()
             else:
                 await session.commit()
-        if not dry_run and not report.done:
+        if not dry_run:  # also on a no-change rerun: retries a drop that failed
             await drop_site_caches(resolve_site(site))
         for line in summary(report):
             click.echo(line)

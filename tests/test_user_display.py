@@ -127,3 +127,21 @@ async def test_print_shows_the_owner_by_name(people):
 
     assert "Test Ann" in html
     assert people["ann"] not in html
+
+
+@pytest.mark.asyncio
+async def test_grouping_keeps_namesakes_apart(ctx):
+    """A grouped export: two people with one name are two groups."""
+    ids = []
+    for key in ("p1", "p2"):
+        doc = await ctx.new_doc(
+            "User", {"email": f"{key}@example.com", "first_name": "Petro", "last_name": "Test"}
+        )
+        ids.append(doc["name"])
+    await ctx.db._session().commit()
+    rows = [{"owner": ids[0], "assigned_to": ids[1]}, {"owner": ids[1], "assigned_to": ids[0]}]
+
+    await name_user_columns(rows, ["owner", "assigned_to"], distinct=["owner"])
+
+    assert [r["owner"] for r in rows] == ["Test Petro", f"Test Petro ({ids[1]})"]
+    assert [r["assigned_to"] for r in rows] == ["Test Petro", "Test Petro"]

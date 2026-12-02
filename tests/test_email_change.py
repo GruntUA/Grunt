@@ -274,3 +274,22 @@ async def test_migration_lowercases_stored_addresses(ctx, db_session):
     # Two accounts in different case: an administrator decides.
     assert (stored["u2"], stored["u3"]) == ("twin@example.com", "TWIN@example.com")
     assert stored["u4"] == "plain@example.com"
+
+
+@pytest.mark.asyncio
+async def test_a_letter_not_queued_fails_the_request_and_keeps_the_old_link(
+    client, ivan, mails, monkeypatch
+):
+    assert (
+        await _request(client, ivan, new_email=NEW, current_password=PASSWORD)
+    ).status_code == 200
+    first = _token(mails, NEW)
+
+    async def _broken(**kw):
+        return ""  # what queue_email returns when the insert fails
+
+    monkeypatch.setattr(email_service, "queue_email", _broken)
+    r = await _request(client, ivan, new_email="other@example.com", current_password=PASSWORD)
+    assert r.status_code >= 400, r.text
+    assert (await _whoami(client, ivan))["pending_email"] == NEW
+    assert (await _confirm(client, first)).status_code == 200

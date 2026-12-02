@@ -28,7 +28,12 @@ async def resolve_reference_titles(
         if dt_name == "User":
             # A user is shown by name to everyone - not only to whoever may
             # read that User row (#357).
-            for user_id, name in (await user_names(ids)).items():
+            try:
+                names = await user_names(ids)
+            except Exception:
+                log.debug("titles.title_lookup_failed", doctype=dt_name)
+                continue
+            for user_id, name in names.items():
                 titles[("User", user_id)] = name
             continue
         dt = await doctype_registry.get_meta(dt_name)

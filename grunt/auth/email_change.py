@@ -89,7 +89,7 @@ async def request_email_change(user_id: str, new_email: str, base_url: str) -> s
         },
     )
     url = f"{base_url.rstrip('/')}{CONFIRM_PATH}?token={token}"
-    await _send(
+    queued = await _send(
         user,
         to=new,
         template="email_change_confirm.html",
@@ -104,6 +104,10 @@ async def request_email_change(user_id: str, new_email: str, base_url: str) -> s
             ],
         ),
     )
+    if not queued:
+        # Failing the request rolls the new token back: the previous link
+        # still works, and nobody is told a letter is on its way.
+        throw(_("Could not send the confirmation letter. Try again later."), "ERROR")
     log.info("auth.email_change_requested", user=user.name)
     return new
 
@@ -179,7 +183,7 @@ async def email_changed(user: User | AttrDict, old_email: str) -> None:
     await _db.delete("EmailLoginToken", {"email": normalize_email(old_email)})
     if not is_valid_email(old_email):
         return
-    await _send(
+    if not await _send(
         user,
         to=old_email,
         template="email_changed_notice.html",
@@ -192,7 +196,8 @@ async def email_changed(user: User | AttrDict, old_email: str) -> None:
                 _("If you did not do this, contact the administrator right away."),
             ],
         ),
-    )
+    ):
+        log.warning("auth.email_changed_notice_failed", user=user.name)
 
 
 async def _send(
@@ -202,14 +207,14 @@ async def _send(
     template: str,
     context: dict[str, object],
     texts: Callable[[], tuple[str, list[str]]],
-) -> None:
+) -> bool:
     """Queue a letter to the account owner, in *their* language: *texts* gives
-    the subject and the lines of the plain-text part."""
+    the subject and the lines of the plain-text part. False - not queued."""
     with use_language(user.language):
         subject, lines = texts()
         html_body = await render_template_text(template, {"full_name": user.full_name, **context})
         plain = "\n\n".join([_("Hello, %(name)s,") % {"name": user.full_name}, *lines])
-    await email_service.queue_email(
+    queued = await email_service.queue_email(
         session=require_session(),
         to=to,
         subject=subject,
@@ -219,3 +224,4 @@ async def _send(
         ref_doctype="User",
         ref_name=user.name,
     )
+    return bool(queued)

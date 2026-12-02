@@ -71,7 +71,7 @@ async def _export_via_registry(
         )
 
     dt = await doctype_guard(doctype, "export")
-    fields = _non_layout_fields(dt.doc)
+    fields = all_fields = _non_layout_fields(dt.doc)
     if columns:
         by_name = {f.fieldname: f for f in fields}
         fields = [by_name[c] for c in columns if c in by_name] or fields
@@ -94,7 +94,11 @@ async def _export_via_registry(
     )
 
     # People by name, not by id (#357, Q4).
-    await name_user_columns(rows, user_columns(fields, field_names))
+    # The grouping column may not be among the exported ones; a group per
+    # person, so namesakes are not merged into one.
+    await name_user_columns(
+        rows, user_columns(all_fields, field_names), distinct=[group_by] if group_by else []
+    )
 
     ctx = ListExportContext(
         total=rows.meta.get("total") or len(rows),

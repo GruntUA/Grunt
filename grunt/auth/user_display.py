@@ -81,18 +81,30 @@ async def user_name(user_id: str | None) -> str:
     return (await user_names([user_id]))[str(user_id)]
 
 
-async def name_user_columns(rows: Any, columns: Any) -> None:
+async def name_user_columns(rows: Any, columns: Any, *, distinct: Any = ()) -> None:
     """Replace the user ids in *columns* of *rows* with full names, in place -
-    exports and reports show people, not ids (#357, Q4)."""
+    exports and reports show people, not ids (#357, Q4). In the *distinct*
+    columns (a grouping) namesakes stay apart: the second gets its id appended."""
     columns = list(columns)
     if not rows or not columns:
         return
     names = await user_names(row.get(c) for row in rows for c in columns)
+    labels = {c: _distinct_labels(names, (row.get(c) for row in rows)) for c in distinct}
     for row in rows:
         for c in columns:
             value = row.get(c)
             if value:
-                row[c] = names.get(str(value), value)
+                row[c] = labels.get(c, names).get(str(value), value)
+
+
+def _distinct_labels(names: dict[str, str], values: Any) -> dict[str, str]:
+    """``id -> label`` for *values*, one label per id: a name already taken by
+    another id gets the id appended."""
+    out: dict[str, str] = {}
+    for value in dict.fromkeys(str(v) for v in values if v):
+        label = names.get(value, value)
+        out[value] = f"{label} ({value})" if label in out.values() else label
+    return out
 
 
 AUDIT_USER_COLUMNS = ("owner", "modified_by")

@@ -367,6 +367,34 @@ def resolve_ws_site(websocket: WebSocket) -> str:
     return site_manager.get_active_site()
 
 
+async def _ws_user_active(websocket: WebSocket, user_id: str) -> bool:
+    """Whether *user_id* still exists and is active - a token outlives a
+    deactivation by up to its lifetime, the realtime channels must not."""
+    site = resolve_ws_site(websocket)
+    site_token = _site_ctx.set(site)
+    try:
+        maker = site_manager.get_session_maker(site)
+        async with maker() as session, user_context(session, site_manager.get_engine(site)):
+            user = await get_user_by_id(user_id)
+            return bool(user is not None and user.is_active)
+    except Exception:
+        log.warning("ws.user_check_failed", user=user_id)
+        return False
+    finally:
+        _site_ctx.reset(site_token)
+
+
+async def _authenticated_active(websocket: WebSocket) -> str | None:
+    """:func:`authenticate_ws` for a channel of the user's own: also refused
+    (4001) to a user deactivated since the token was issued."""
+    user_id = await authenticate_ws(websocket)
+    if user_id and not await _ws_user_active(websocket, user_id):
+        log.info("ws.rejected", path=websocket.url.path, reason="inactive user")
+        await websocket.close(code=4001)
+        return None
+    return user_id
+
+
 async def _ws_user_can_read(
     websocket: WebSocket, user_id: str, doctype: str, doc_id: str | None
 ) -> bool:
@@ -435,7 +463,7 @@ async def ws_user(
     websocket: WebSocket,
 ) -> None:
     """Per-user channel for notifications and realtime messages."""
-    user_id = await authenticate_ws(websocket)
+    user_id = await _authenticated_active(websocket)
     if not user_id:
         return
     await _run_simple_channel(websocket, f"user:{user_id}", AUTH_SUBPROTOCOL)
@@ -449,7 +477,7 @@ async def ws_site(
 
     Declared before ``/ws/{doctype}`` so the literal path wins the match.
     """
-    user_id = await authenticate_ws(websocket)
+    user_id = await _authenticated_active(websocket)
     if not user_id:
         return
     await _run_simple_channel(websocket, "site", AUTH_SUBPROTOCOL)

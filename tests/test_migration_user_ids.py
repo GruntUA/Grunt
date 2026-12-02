@@ -304,3 +304,57 @@ async def test_an_address_in_other_case_is_that_user(site, db_session):
     assert ALICE.upper() not in report.archived
     other = await _row(db_session, "UidTask", site["other"])
     assert other["assignee"] == report.renamed[ALICE]
+
+
+@pytest.mark.asyncio
+async def test_a_stored_builtin_address_does_not_take_the_builtins_writes(site, ctx, db_session):
+    await ctx.new_doc(
+        "User",
+        {
+            "name": "system@grunt.local",
+            "email": "system@grunt.local",
+            "first_name": "S",
+            "last_name": "L",
+        },
+    )
+    await db_session.commit()
+
+    report = await _run(db_session)
+    await db_session.commit()
+    assert report.renamed["system@grunt.local"] not in ("system", "system@grunt.local")
+    assert (await _row(db_session, "UidTask", site["task"]))["modified_by"] == "system"
+
+
+@pytest.mark.asyncio
+async def test_spellings_of_one_lost_address_share_one_archived_user(site, db_session):
+    tasks = await _table("UidTask")
+    await db_session.execute(
+        sa.update(tasks).where(tasks.c.name == site["about"]).values(owner=GONE.upper())
+    )
+    await db_session.commit()
+
+    report = await _run(db_session)
+    await db_session.commit()
+    assert len(report.archived) == 1
+    about = await _row(db_session, "UidTask", site["about"])
+    other = await _row(db_session, "UidTask", site["other"])
+    assert about["owner"] == other["assignee"]
+    assert (await _row(db_session, "User", about["owner"]))["email"] == GONE
+
+
+@pytest.mark.asyncio
+async def test_a_multilink_to_no_user_is_a_leftover(site, db_session):
+    await db_session.execute(
+        sa.insert(MULTI_LINK_TABLE).values(
+            parent_doctype="UidTask",
+            parent_name=site["other"],
+            parent_field="watchers",
+            idx=0,
+            link_doctype="User",
+            link_name="Some Name",
+        )
+    )
+    await db_session.commit()
+
+    report = await _run(db_session)
+    assert report.leftovers[("MultiLink", "link_name")] == ["Some Name"]
