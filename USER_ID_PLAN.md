@@ -5,7 +5,7 @@
 
 **Статус (2026-12-02, четверта сесія):** етапи 0–5 **злито в develop: #394** (`1fd21183`,
 разом зі зрізами #395/#396), ще не випущено — вийде у **v0.28.0** (ламає API, `!`). Етап 6
-(застосунки) — у роботі: mlt_portal — PR mlt_portal#21 (див. «Етап 6 — хід»). Випуск ядра — коли готові PR
+(застосунки) — у роботі: mlt_portal#21, cms#4 (див. «Етап 6 — хід»). Випуск ядра — коли готові PR
 застосунків, що стоять на проді (див. там же). Етап 4: міграція `0031` + `grunt users migrate-ids
 [--dry-run]`; на копії dev2 — 7 користувачів, 8 «сиріт», ~890 тис. значень за ~3 с, повторний
 прогін — 0 змін. **Q6 — рішення власника (02.12): (а) «архівні користувачі»** (типово;
@@ -247,8 +247,11 @@ opendata, hromada_it (lagoo — як завжди, згодом): `manager.email
   `name`, обліковий запис більше не пам'ятає); тести — id, відмінні від адрес (`u-admin` /
   `u-admin@mlt.test`), нові тести на `files-owners` і `dump-meta`; `required_grunt >= 0.28`.
   114 тестів, pyright 0, ruff чисто. `manager.email == user` у порталі немає.
-- **Огляд решти** (`user_email` / `system@grunt.local` / `.email == user`): **cms 18 / 2 / 0 —
-  наступний, від нього залежить mlt_portal**; esign 2 / 0 / 0; opendata 3 / 0 / 0;
+- **cms#4** (`feat/user-ids` → master; злити після v0.28.0 разом з mlt_portal#21): `edit_url` →
+  `user_id()`; `WebFormService.submit(user_id=…)` (було `user_email=`) — власник id, підтвердження
+  на адресу через `address_of`; тести — `GUEST_USER_ID`, id ≠ адреса, новий тест на адресу
+  підтвердження; `required_grunt >= 0.28`. 42 тести (mlt_portal з цією гілкою — 114), pyright 0.
+- **Огляд решти** (`user_email` / `system@grunt.local` / `.email == user`): cms — зроблено (вище); esign 2 / 0 / 0; opendata 3 / 0 / 0;
   hromada_it 2 / 0 / 0; letter 0 / 2 / 0; hrm, idoc, inventory, crystal_finance, translate,
   scan, official_documents, ua_tools — 0 (лишається перевірити тести/фікстури з email як name).
 - **Ядро, дрібниці для окремого PR:** докстрінги й імена, що досі кажуть «email» про id —
