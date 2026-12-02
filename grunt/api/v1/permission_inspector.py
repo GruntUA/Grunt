@@ -29,8 +29,9 @@ async def explain_access(
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
-    found = await _db.get_value("User", {"email": user}, ["email", "full_name"], as_dict=True)
-    found = found or await _db.get_value("User", user, ["email", "full_name"], as_dict=True)
+    fields = ["name", "email", "full_name"]
+    found = await _db.get_value("User", user, fields, as_dict=True)
+    found = found or await _db.get_value("User", {"email": user}, fields, as_dict=True)
     if not found:
         raise not_found(_("User “%(user)s” not found") % {"user": user})
     doc = None
@@ -39,8 +40,8 @@ async def explain_access(
         doc = await store_for(meta).get(lookup, expand=[])
         if doc is None:
             raise not_found(_("Document not found"))
-    trace = await explain(found["email"], meta, action, doc)  # type: ignore[arg-type]
-    trace["user_name"] = found.full_name or found.email
+    trace = await explain(found["name"], meta, action, doc)  # type: ignore[arg-type]
+    trace["user_name"] = found.full_name or found.email or found.name
     trace["titles"] = await _scope_titles(trace)
     return trace
 

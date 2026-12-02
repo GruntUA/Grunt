@@ -13,6 +13,7 @@ async def _user(ctx, email: str, *roles: str) -> str:
     doc = await ctx.new_doc(
         "User",
         {
+            "name": email,
             "email": email,
             "first_name": "K",
             "last_name": "Ey",

@@ -12,6 +12,7 @@ from starlette.websockets import WebSocket
 from grunt.api.v1.ws import AUTH_SUBPROTOCOL, manager
 from grunt.config import settings
 from grunt.main import app
+from tests.support import my_id
 
 
 def _token(sub: str) -> str:
@@ -20,7 +21,7 @@ def _token(sub: str) -> str:
     from grunt.auth.service import ACCESS_TOKEN_TYPE
 
     return jwt.encode(
-        {"typ": ACCESS_TOKEN_TYPE, "sub": sub},
+        {"typ": ACCESS_TOKEN_TYPE, "sub": sub, "uid": sub},
         settings.secret_key,
         algorithm=settings.algorithm,
     )
@@ -79,15 +80,21 @@ def user_socket():
 
 
 @pytest.mark.asyncio
-async def test_ws_echo_arrives_exactly_once(client, auth_headers, user_socket, monkeypatch):
+async def test_ws_echo_arrives_exactly_once(client, auth_headers, monkeypatch):
     monkeypatch.setattr(settings, "redis_url", None)
+    # The user's channel is named by their User id.
+    fake = _FakeSocket()
+    user_socket = cast(WebSocket, fake)
+    channel = f"user:{await my_id(client, auth_headers)}"
+    manager._connections.setdefault(channel, []).append(user_socket)
     r = await client.post(
         "/api/v1/method/grunt.monitoring.health.ws_echo",
         json={"nonce": "n1"},
         headers=auth_headers,
     )
     assert r.status_code == 200, r.text
-    assert user_socket.sent == [{"event": "health_echo", "data": {"nonce": "n1"}}]
+    manager.disconnect(user_socket, channel)
+    assert fake.sent == [{"event": "health_echo", "data": {"nonce": "n1"}}]
 
 
 @pytest.mark.asyncio

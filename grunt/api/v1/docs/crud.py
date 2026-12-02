@@ -15,7 +15,7 @@ from grunt.auth.doctypes.User.user import User
 from grunt.document.bulk_ops import BulkDeleteTask
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.local import require_engine, user_email
+from grunt.local import require_engine, user_id
 from grunt.permissions.doc_perms import PERMS_KEY, with_permissions
 from grunt.site.manager import current_site
 from grunt.website.generator import WEB_URL_KEY, with_web_url
@@ -29,7 +29,7 @@ async def _decorate(doctype: str, doc: Any) -> Any:
     """The form's computed extras: ``__perms`` and, for a web page, ``__web_url``."""
 
     decorated = await with_web_url(doctype, await with_permissions(doctype, doc))
-    return await sign_authorized_file_urls(decorated, user_email())
+    return await sign_authorized_file_urls(decorated, user_id())
 
 
 @router.get("/{doctype}")
@@ -62,7 +62,7 @@ async def list_documents(
         cursor=cursor,
     )
 
-    payload = await sign_authorized_file_urls(result.to_dict(), user.email)
+    payload = await sign_authorized_file_urls(result.to_dict(), user.name)
     return ok(**payload)
 
 
@@ -149,7 +149,7 @@ async def bulk_delete(
     so datasets of any size are supported).
     """
     user = acting_user()
-    user_email = user.email
+    user_email = user.name
     engine = require_engine()
     task = BulkDeleteTask()
     active_site = current_site.get()
@@ -164,7 +164,7 @@ async def bulk_delete(
                     doctype,
                     filters=filters,
                     search=search,
-                    user=user.email,
+                    user=user.name,
                     user_email=user_email,
                     engine=engine,
                 )
@@ -179,7 +179,7 @@ async def bulk_delete(
                 doctype,
                 filters=filters,
                 search=search,
-                user=user.email,
+                user=user.name,
                 user_email=user_email,
                 engine=engine,
             )
@@ -199,7 +199,7 @@ async def bulk_delete(
         await task.run(
             doctype,
             ids,
-            user=user.email,
+            user=user.name,
             user_email=user_email,
             engine=engine,
             replace_with=replace_with,

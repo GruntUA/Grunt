@@ -99,7 +99,7 @@ async def test_write_between_load_and_update_is_a_conflict(ctx, db_session):
             {**loaded, "description": "mine"},
             before=loaded,
             input={"description": "mine"},
-            user="system@grunt.local",
+            user="system",
         )
     assert exc.value.status_code == 409
     assert (await ctx.get_doc("Role", "Lock Race Clerk"))["description"] == "theirs"

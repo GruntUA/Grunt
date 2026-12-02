@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from grunt.auth.constants import GUEST_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID
 from grunt.errors import ApplicationError
 from grunt.i18n import _
 lazy from grunt.site.manager import site_manager
@@ -85,17 +85,18 @@ def require_engine() -> AsyncEngine:
 
 
 def session_user() -> str | None:
-    """Email of the user the context runs as; ``None`` without one."""
+    """``User.name`` of the user the context runs as - their stable id, not
+    their email; ``None`` without one."""
     user = _user_ctx.get()
-    return None if user is None else user.email
+    return None if user is None else user.name
 
 
 def require_session_user() -> str:
     """:func:`session_user`, or raise if no user is bound to the context."""
-    email = session_user()
-    if email is None:
+    user = session_user()
+    if user is None:
         raise RuntimeError("grunt: no active user.")
-    return email
+    return user
 
 
 def active_role_rows(rows: Iterable[Any], on: date | None = None) -> list[dict[str, Any]]:
@@ -257,7 +258,7 @@ def ignoring_permissions() -> Iterator[None]:
     ``documents.new_doc(..., ignore_permissions=True)`` and the like - so the
     bypass is spelled out at the call that needs it, as in Frappe."""
     actor = _actor_ctx.get() or session_user()
-    if actor in (None, GUEST_USER_EMAIL) or actor == getattr(_system_user, "email", None):
+    if actor in (None, GUEST_USER_ID) or actor == getattr(_system_user, "name", None):
         actor = None
     token = _actor_ctx.set(actor)
     try:
@@ -271,18 +272,18 @@ def stamp_user(user: str) -> str:
     """The user a write by *user* is stamped with: under
     :func:`ignoring_permissions` the system acts for someone - them."""
     actor = _actor_ctx.get()
-    if actor and user == getattr(_system_user, "email", None):
+    if actor and user == getattr(_system_user, "name", None):
         return actor
     return user
 
 
-def user_email() -> str:
-    """Email of the user the request or task runs as - a 401 without one
-    (``grunt.get_user().email`` for the layers below auth)."""
-    email = session_user()
-    if email is None:
+def user_id() -> str:
+    """``User.name`` of the user the request or task runs as - a 401 without one.
+    Their mail address is ``grunt.get_user().email``, not this."""
+    user = session_user()
+    if user is None:
         raise ApplicationError(_("Authentication required"), code="UNAUTHORIZED")
-    return email
+    return user
 
 
 def bind(session: AsyncSession, engine: AsyncEngine | None = None, user: Any = None) -> tuple:

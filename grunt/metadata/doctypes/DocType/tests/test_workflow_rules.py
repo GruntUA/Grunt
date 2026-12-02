@@ -70,8 +70,8 @@ async def article(ctx, db_session):
     for email, role in ((AUTHOR, W), (REVIEWER, E), (READER, None)):
         roles = [{"role_name": role}] if role else []
         user = {"email": email, "first_name": "T", "last_name": email, "roles": roles}
-        if email == REVIEWER:
-            user["name"] = REVIEWER_ID
+        # The reviewer's id is not their address - the bell finds the account.
+        user["name"] = REVIEWER_ID if email == REVIEWER else email
         await ctx.new_doc("User", user)
     clear_cache()
     await ctx.new_doc("Workflow", WORKFLOW)
@@ -98,7 +98,7 @@ async def article(ctx, db_session):
 def _as(email: str, *roles: str):
     from tests.support import make_user
 
-    return make_user(email, roles=list(roles))
+    return make_user(email, roles=list(roles), name=REVIEWER_ID if email == REVIEWER else None)
 
 
 async def _inbox(email: str) -> list[str]:
@@ -123,7 +123,7 @@ async def test_review_cycle(article, db_session, engine):
         assert await _buttons(name) == {"Send"}  # no Publish, no on_edit "Edited"
         await grunt.submit("Article", name, "Send")
     assert await _state(name) == ("Review", 0)
-    assert await _inbox(REVIEWER) == ["Send: Report"]
+    assert await _inbox(REVIEWER_ID) == ["Send: Report"]
     assert await _inbox(READER) == []
 
     async with grunt.context(db_session, engine, _as(AUTHOR, W)):
@@ -145,7 +145,7 @@ async def test_review_cycle(article, db_session, engine):
         "Comment", filters={"reference_id": name}, fields=["content", "owner"]
     )
     assert len(comments) == 1 and "Add a table" in comments[0].content
-    assert comments[0].owner == REVIEWER
+    assert comments[0].owner == REVIEWER_ID
 
     async with grunt.context(db_session, engine, _as(AUTHOR, W)):
         await grunt.save_doc("Article", name, {"title": "Report 2025"})
@@ -197,7 +197,7 @@ async def test_edit_of_published_goes_back_to_review(article, db_session, engine
             await grunt.delete_doc("Article", doc.name)
         await grunt.save_doc("Article", doc.name, {"title": "Live, rewritten"})
     assert await _state(doc.name) == ("Review", 0)
-    assert await _inbox(REVIEWER) == ["Edited: Live, rewritten"]
+    assert await _inbox(REVIEWER_ID) == ["Edited: Live, rewritten"]
 
 
 @pytest.mark.asyncio

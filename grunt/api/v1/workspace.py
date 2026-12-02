@@ -182,7 +182,7 @@ async def _visible_reports(names: set[str]) -> set[str]:
         limit=len(names),
         include_total=False,
     )
-    return {r["report_name"] for r in await runnable(reports, acting_user().email)}
+    return {r["report_name"] for r in await runnable(reports, acting_user().name)}
 
 
 def _drop_stray_dividers(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -403,14 +403,14 @@ async def get_my_work() -> dict[str, Any]:
     workflow documents awaiting their action.
     """
     user = acting_user()
-    email = user.email
+    me = user.name
     today = date.today().isoformat()
 
     # Open tasks assigned to me.
     try:
         todos = await documents.get_list(
             "ToDo",
-            filters={"assigned_to": email, "status": "Open"},
+            filters={"assigned_to": me, "status": "Open"},
             fields=[
                 "name",
                 "description",
@@ -456,7 +456,7 @@ async def get_my_work() -> dict[str, Any]:
     try:
         notifications = await documents.get_list(
             "NotificationLog",
-            filters={"user": email, "is_read": False},
+            filters={"user": me, "is_read": False},
             fields=["name", "subject", "ref_doctype", "doc_id", "created_at"],
             order_by="created_at",
             order="desc",
@@ -467,7 +467,7 @@ async def get_my_work() -> dict[str, Any]:
 
     # Workflow documents I can move on now (grunt.workflow.inbox).
     try:
-        awaiting = await awaiting_actions(email)
+        awaiting = await awaiting_actions(me)
     except Exception:
         log.exception("my_work.awaiting_failed")
         awaiting = []

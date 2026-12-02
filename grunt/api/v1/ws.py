@@ -11,7 +11,7 @@ from grunt.cache.bus import SENDER
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.auth.doctypes.UserSession.user_session import client_ip
-lazy from grunt.auth.users import get_user_by_email
+lazy from grunt.auth.users import get_user_by_id
 lazy from grunt.local import _site_ctx
 lazy from grunt.permissions.rbac import permission_checker
 lazy from grunt.site.manager import site_manager
@@ -188,9 +188,9 @@ class ConnectionManager:
     async def broadcast_list(self, doctype: str, event: str, data: dict[str, Any]) -> None:
         await self.broadcast(f"list:{doctype}", event, data)
 
-    async def send_to_user(self, user_email: str, payload: dict[str, Any]) -> None:
-        """Send a message to all WebSocket connections of a specific user."""
-        channel = f"user:{user_email}"
+    async def send_to_user(self, user: str, payload: dict[str, Any]) -> None:
+        """Send a message to all WebSocket connections of user *user* (``User.name``)."""
+        channel = f"user:{user}"
         message = json.dumps(payload)
         await self._deliver(channel, message)
 
@@ -285,7 +285,7 @@ class ConnectionManager:
 
         # Release all field locks held by this connection
         locks = self._field_locks.get(channel, {})
-        released = [f for f, u in list(locks.items()) if u.get("email") == user_info.get("email")]
+        released = [f for f, u in list(locks.items()) if u.get("id") == user_info.get("id")]
         for field in released:
             locks.pop(field, None)
             await self._deliver(
@@ -329,7 +329,7 @@ def _subprotocol_token(websocket: WebSocket) -> str | None:
 async def authenticate_ws(websocket: WebSocket) -> str | None:
     """Validate the JWT offered via ``Sec-WebSocket-Protocol``.
 
-    Returns the user email (subject) on success, or None on failure.
+    Returns the user's id (``uid``) on success, or None on failure.
     """
     token = _subprotocol_token(websocket)
     if not token:
@@ -344,10 +344,10 @@ async def authenticate_ws(websocket: WebSocket) -> str | None:
         payload = decode_access_token(token)
         if payload is None:
             raise ValueError("Invalid or non-access token")
-        sub = payload.get("sub")
-        if not sub:
-            raise ValueError("No subject in token")
-        return sub
+        uid = payload.get("uid")
+        if not uid:
+            raise ValueError("No user in token")
+        return uid
     except Exception as e:
         log.info("ws.rejected", path=websocket.url.path, ip=client_ip(websocket), reason=str(e))
         await websocket.close(code=4001)
@@ -368,9 +368,9 @@ def resolve_ws_site(websocket: WebSocket) -> str:
 
 
 async def _ws_user_can_read(
-    websocket: WebSocket, user_email: str, doctype: str, doc_id: str | None
+    websocket: WebSocket, user_id: str, doctype: str, doc_id: str | None
 ) -> bool:
-    """Whether *user_email* may read this DocType (``doc_id`` None = list room)
+    """Whether user *user_id* may read this DocType (``doc_id`` None = list room)
     or this specific document - the same gate the REST read paths apply.
 
     A realtime room carries document data (``doc_change``) and other users'
@@ -383,7 +383,7 @@ async def _ws_user_can_read(
         maker = site_manager.get_session_maker(site)
         engine = site_manager.get_engine(site)
         async with maker() as session, user_context(session, engine):
-            user = await get_user_by_email(user_email)
+            user = await get_user_by_id(user_id)
             if user is None or not user.is_active:
                 return False
             dt = await doctype_registry.get_meta(doctype)
@@ -393,14 +393,14 @@ async def _ws_user_can_read(
 
             if doc_id is None:
                 # List room: the DocType-level read grant is all there is to check.
-                return await permission_checker.check(dt, "read", user=user.email)
+                return await permission_checker.check(dt, "read", user=user.name)
             # Document room: the row-level check, against the stored document -
             # the user is passed explicitly, so no user needs to be bound to the
             # context (this helper loads it, it does not run as it).
             row = await store_for(dt).get(doc_id, expand=[])
             if row is None:
                 return False
-            return await permission_checker.check(dt, "read", row, user=user.email)
+            return await permission_checker.check(dt, "read", row, user=user.name)
     except Exception:
         log.warning("ws.authz_failed", doctype=doctype, doc_id=doc_id)
         return False
@@ -435,10 +435,10 @@ async def ws_user(
     websocket: WebSocket,
 ) -> None:
     """Per-user channel for notifications and realtime messages."""
-    user_email = await authenticate_ws(websocket)
-    if not user_email:
+    user_id = await authenticate_ws(websocket)
+    if not user_id:
         return
-    await _run_simple_channel(websocket, f"user:{user_email}", AUTH_SUBPROTOCOL)
+    await _run_simple_channel(websocket, f"user:{user_id}", AUTH_SUBPROTOCOL)
 
 
 @router.websocket("/ws/site")
@@ -449,8 +449,8 @@ async def ws_site(
 
     Declared before ``/ws/{doctype}`` so the literal path wins the match.
     """
-    user_email = await authenticate_ws(websocket)
-    if not user_email:
+    user_id = await authenticate_ws(websocket)
+    if not user_id:
         return
     await _run_simple_channel(websocket, "site", AUTH_SUBPROTOCOL)
 
@@ -476,7 +476,8 @@ async def ws_document(
 
     Client -> Server actions:
       { "action": "ping" }
-      { "action": "presence_join", "user": { "email": "...", "full_name": "...", "color": "#..." } }
+      { "action": "presence_join", "user": { "full_name": "...", "color": "#..." } }
+        (the server adds ``id`` - the connection's ``User`` id)
       { "action": "presence_leave" }
       { "action": "field_focus", "field": "fieldname" }
       { "action": "field_blur",  "field": "fieldname" }
@@ -488,14 +489,14 @@ async def ws_document(
       { "event": "field_locked",     "data": { "field": "...", "user": { ... } } }
       { "event": "field_unlocked",   "data": { "field": "..." } }
     """
-    user_email = await authenticate_ws(websocket)
-    if not user_email:
+    user_id = await authenticate_ws(websocket)
+    if not user_id:
         return
 
     dt = await doctype_registry.get_meta(doctype)
     normalized_doctype = dt.name if dt is not None else doctype
 
-    if not await _ws_user_can_read(websocket, user_email, normalized_doctype, doc_id):
+    if not await _ws_user_can_read(websocket, user_id, normalized_doctype, doc_id):
         await websocket.close(code=4403)
         return
 
@@ -514,7 +515,8 @@ async def ws_document(
             if action == "ping":
                 await websocket.send_text('{"event":"pong"}')
             elif action == "presence_join":
-                user_info = msg.get("user") or {}
+                # Who it is - the connection's account, not what the client says.
+                user_info = {**(msg.get("user") or {}), "id": user_id}
                 await manager.presence_join(channel, websocket, user_info)
             elif action == "presence_leave":
                 await manager.presence_leave(channel, websocket)
@@ -538,14 +540,14 @@ async def ws_list(
     doctype: str,
 ) -> None:
     """Subscribe to list-level changes for a DocType."""
-    user_email = await authenticate_ws(websocket)
-    if not user_email:
+    user_id = await authenticate_ws(websocket)
+    if not user_id:
         return
 
     dt = await doctype_registry.get_meta(doctype)
     normalized_doctype = dt.name if dt is not None else doctype
 
-    if not await _ws_user_can_read(websocket, user_email, normalized_doctype, None):
+    if not await _ws_user_can_read(websocket, user_id, normalized_doctype, None):
         await websocket.close(code=4403)
         return
 

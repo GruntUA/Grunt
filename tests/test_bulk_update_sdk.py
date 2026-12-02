@@ -25,7 +25,7 @@ async def test_bulk_update_stamps_modified_at(ctx):
     role = await ctx.db.get_doc("Role", "Bulk A")
     assert role["description"] == "оновлено"
     assert isinstance(role["modified_at"], datetime)
-    assert role["modified_by"] == "system@grunt.local"
+    assert role["modified_by"] == "system"
 
 
 @pytest.mark.asyncio

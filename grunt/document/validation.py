@@ -3,7 +3,7 @@
 import re
 from typing import Any
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.document.validators import validate_field_value
 from grunt.i18n import _
 from grunt.i18n.meta import option_values
@@ -170,7 +170,7 @@ def refuse_set_once_changes(
 ) -> None:
     """403 when *data* changes a ``set_only_once`` field that already holds a
     value. The internal system user (imports, fixtures, migrations) may."""
-    if user == SYSTEM_USER_EMAIL:
+    if user == SYSTEM_USER_ID:
         return
     locked = [
         f.fieldname

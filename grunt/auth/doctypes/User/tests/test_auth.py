@@ -498,7 +498,7 @@ async def test_set_password_first_time_for_passwordless_user(ctx, client: AsyncC
         User(
             **{
                 "email": "passwordless@grunt.example.com",
-                "name": "passwordless@grunt.example.com",
+                "name": ext.id,
                 "roles": [],
             },
         ),
@@ -512,13 +512,13 @@ async def test_set_password_first_time_for_passwordless_user(ctx, client: AsyncC
         User(
             **{
                 "email": "passwordless@grunt.example.com",
-                "name": "passwordless@grunt.example.com",
+                "name": ext.id,
                 "roles": [],
             },
         ),
     ):
         # No current_password - accepted because there is no password yet.
-        assert await set_user_password_api("passwordless@grunt.example.com", "N3wStr0ngPass")
+        assert await set_user_password_api(str(ext.id), "N3wStr0ngPass")
         await ctx.db._session().commit()
 
     ok = await client.post(

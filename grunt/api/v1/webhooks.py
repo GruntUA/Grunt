@@ -38,7 +38,7 @@ async def receive_incoming_webhook(slug: str, request: Request) -> dict[str, Any
 async def test_outgoing_webhook(webhook_id: str) -> dict[str, Any]:
     """Send a test payload for an outgoing webhook."""
     user = acting_user()
-    result = await webhook_service.test_delivery(require_session(), webhook_id, user.email)
+    result = await webhook_service.test_delivery(require_session(), webhook_id, user.name)
     return result
 
 

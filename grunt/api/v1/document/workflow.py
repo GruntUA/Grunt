@@ -29,7 +29,7 @@ async def get_workflow_transitions(doctype: str, doc_id: str) -> list[dict[str, 
 
     doc = await documents.get_doc(doctype, doc_id)
     user = acting_user()
-    transitions = await workflow_engine.get_available_transitions(dt.doc, doc, user.email)
+    transitions = await workflow_engine.get_available_transitions(dt.doc, doc, user.name)
     return [
         {
             "action": t.action,
@@ -60,5 +60,5 @@ async def apply_workflow_transition(
     session = require_session()
 
     return await workflow_engine.apply_transition(
-        dt.doc, doc_id, action, user.email, session, require_engine(), values
+        dt.doc, doc_id, action, user.name, session, require_engine(), values
     )

@@ -140,6 +140,11 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                             click.echo(f"  [2/4] Alembic — [error] {e}", err=True)
                             continue
                         click.echo(f"  [2/4] Alembic — {outcome}.")
+                        if outcome == "upgraded":
+                            # A data migration rewrote rows the caches still hold.
+                            from grunt.cache.site import drop_site_caches
+
+                            await drop_site_caches(site_name)
 
                     # 3. DocType tables
                     click.echo("  [3/4] DocType tables (sync_table)...")

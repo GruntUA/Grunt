@@ -6,6 +6,7 @@ turn a raw document reference into a display label without one query per row.
 
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+lazy from grunt.auth.user_display import user_names
 lazy from grunt.document.api import documents
 
 
@@ -24,6 +25,12 @@ async def resolve_reference_titles(
 
     titles: dict[tuple[str, str], str] = {}
     for dt_name, ids in by_doctype.items():
+        if dt_name == "User":
+            # A user is shown by name to everyone - not only to whoever may
+            # read that User row (#357).
+            for user_id, name in (await user_names(ids)).items():
+                titles[("User", user_id)] = name
+            continue
         dt = await doctype_registry.get_meta(dt_name)
         if dt is None:
             log.debug("titles.doctype_not_found", doctype=dt_name)

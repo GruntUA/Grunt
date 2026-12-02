@@ -14,11 +14,11 @@ from fastapi import HTTPException
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
 from grunt.i18n import _
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.activity.doctypes.DocFollow.doc_follow import DocFollow
 lazy from grunt.activity.milestones import history as milestone_history
-lazy from grunt.auth.users import get_users_by_emails
+lazy from grunt.auth.user_display import resolve_users
 lazy from grunt.document import collection
 lazy from grunt.document.api import documents
 lazy from grunt.document.doctypes.DocTag.doc_tag import DocTag
@@ -213,11 +213,9 @@ async def get_sidebar(doctype: str, doc_id: str) -> dict[str, Any]:
     tags = await _optional(
         DocTag.get_list(filters=ref, order_by="created_at", order="asc", limit=100), []
     )
-    bookmarks = await _optional(
-        Bookmark.get_list(filters={**ref, "owner": user_email()}, limit=1), []
-    )
+    bookmarks = await _optional(Bookmark.get_list(filters={**ref, "owner": user_id()}, limit=1), [])
     follows = await _optional(
-        DocFollow.get_list(filters={**ref, "user": user_email()}, fields=["name"], limit=1), []
+        DocFollow.get_list(filters={**ref, "user": user_id()}, fields=["name"], limit=1), []
     )
 
     milestones = await _optional(milestone_history(doctype, doc_id), [])
@@ -227,7 +225,7 @@ async def get_sidebar(doctype: str, doc_id: str) -> dict[str, Any]:
             filters={
                 "reference_doctype": doctype,
                 "reference_name": doc_id,
-                "owner": user_email(),
+                "owner": user_id(),
                 "notified": False,
             },
             fields=["name", "remind_at", "description"],
@@ -266,17 +264,11 @@ async def get_sidebar(doctype: str, doc_id: str) -> dict[str, Any]:
         *(r.assigned_to for r in assignees),
         *(r.user for r in shares),
     ]
-    emails = {e for e in referenced if e}
-
-    people: dict[str, dict[str, Any]] = {}
-    if emails:
-        users = await get_users_by_emails(list(emails), fields=["email", "full_name", "avatar"])
-        for u in users:
-            email = u.email
-            people[email] = {
-                "name": u.full_name or email,
-                "avatar": u.avatar or None,
-            }
+    # Keyed by User id; shown by name, else the address.
+    people = {
+        k: {"name": v.name, "email": v.email, "avatar": v.avatar}
+        for k, v in (await resolve_users(referenced)).items()
+    }
 
     return {
         "assignees": [

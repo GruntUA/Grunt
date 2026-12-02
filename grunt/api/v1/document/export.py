@@ -17,9 +17,10 @@ from fastapi.responses import Response, StreamingResponse
 lazy from jinja2 import TemplateError
 
 from grunt.api.context import whitelist
+from grunt.auth.user_display import name_user_columns, user_columns
 from grunt.i18n import _
 from grunt.io.exporters.registry import ListExportContext, get_exporter, get_exporters
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.log import log
 from grunt.permissions.access_log import record_access
 from grunt.permissions.guards import doctype_guard
@@ -92,6 +93,9 @@ async def _export_via_registry(
         search=search,
     )
 
+    # People by name, not by id (#357, Q4).
+    await name_user_columns(rows, user_columns(fields, field_names))
+
     ctx = ListExportContext(
         total=rows.meta.get("total") or len(rows),
         group_by=group_by,
@@ -121,7 +125,7 @@ async def export_csv(
 ) -> StreamingResponse:
     """Export documents as CSV."""
 
-    await doctype_guard(doctype, "export")
+    dt = await doctype_guard(doctype, "export")
     parsed_fields = fields.split(",") if fields else ["*"]
 
     data = await documents.get_list(
@@ -136,6 +140,7 @@ async def export_csv(
 
     output = io.StringIO()
     if data:
+        await name_user_columns(data, user_columns(dt.doc.fields, data[0].keys()))
         writer = csv_module.DictWriter(output, fieldnames=data[0].keys())
         writer.writeheader()
         writer.writerows(data)
@@ -209,7 +214,7 @@ async def print(
         # PrintFormat (or the standard template) + letterhead.
         html = await render_print_html(doctype, doc, print_format)
 
-        html = await sign_authorized_file_urls(html, user_email())
+        html = await sign_authorized_file_urls(html, user_id())
         if fmt == "html":
             await record_access("Print", doctype, doc_id=doc_id, file_format=fmt)
             if autoprint:
@@ -297,7 +302,7 @@ async def preview(
         if rendered_lh and "letter_head" not in template_str:
             html = apply_letter_head(html, rendered_lh)
 
-    signed = await sign_authorized_file_urls(html, user_email())
+    signed = await sign_authorized_file_urls(html, user_id())
     return Response(content=signed, media_type="text/html")
 
 

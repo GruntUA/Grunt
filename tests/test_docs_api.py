@@ -50,7 +50,7 @@ async def test_create_document(ctx, setup_doctype):
 
     assert doc["name"]
     assert doc["name"]
-    assert doc["owner"] == "system@grunt.local"
+    assert doc["owner"] == "system"
     assert doc["created_at"]
     assert doc["title"] == "My First Item"
 
@@ -284,7 +284,9 @@ async def test_query_cache_follows_the_users_access(ctx, db_session, engine):
         }
     )
     for email in ("cache-reader@example.com", "cache-other@example.com"):
-        await ctx.new_doc("User", {"email": email, "first_name": "Cache", "last_name": "User"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": "Cache", "last_name": "User"}
+        )
     await ctx.new_doc(
         "CacheScopedItem", {"title": "Someone else's", "assignee": "cache-other@example.com"}
     )
@@ -385,7 +387,7 @@ async def test_get_document_expand_multilink(ctx):
 
     created = await ctx.new_doc(
         "ExpandItem",
-        {"title": "Has Watchers", "watchers": ["system@grunt.local"]},
+        {"title": "Has Watchers", "watchers": ["system"]},
     )
     await ctx.db._session().commit()
 
@@ -395,13 +397,13 @@ async def test_get_document_expand_multilink(ctx):
     async with ctx.context(session, engine, SYSTEM_USER):
         full_doc = await ctx.get_doc("ExpandItem", created["name"])
         assert "watchers" in full_doc
-        assert full_doc["watchers"] == ["system@grunt.local"]
+        assert full_doc["watchers"] == ["system"]
 
         narrow_doc = await ctx.get_doc("ExpandItem", created["name"], expand=["title"])
         assert "watchers" not in narrow_doc
 
         expanded_doc = await ctx.get_doc("ExpandItem", created["name"], expand=["watchers"])
-        assert expanded_doc["watchers"] == ["system@grunt.local"]
+        assert expanded_doc["watchers"] == ["system"]
 
 
 @pytest.mark.asyncio
@@ -986,12 +988,10 @@ async def test_lifecycle_hooks_see_submitted_multilink(ctx):
 
     document_registry.register("HookWatchItem", HookWatchItem)
     try:
-        created = await ctx.new_doc(
-            "HookWatchItem", {"title": "x", "watchers": ["system@grunt.local"]}
-        )
+        created = await ctx.new_doc("HookWatchItem", {"title": "x", "watchers": ["system"]})
         assert seen == [
-            ("validate", ["system@grunt.local"]),
-            ("after_save", ["system@grunt.local"]),
+            ("validate", ["system"]),
+            ("after_save", ["system"]),
         ]
         seen.clear()
         await ctx.save_doc("HookWatchItem", created["name"], {"watchers": []})

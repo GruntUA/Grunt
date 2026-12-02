@@ -183,6 +183,7 @@ async def test_role_holders_and_holders_for_a_document(ctx, units):
     await ctx.new_doc(
         "User",
         {
+            "name": "hq@example.com",
             "email": "hq@example.com",
             "first_name": "H",
             "last_name": "Q",
@@ -192,6 +193,7 @@ async def test_role_holders_and_holders_for_a_document(ctx, units):
     await ctx.new_doc(
         "User",
         {
+            "name": "all@example.com",
             "email": "all@example.com",
             "first_name": "A",
             "last_name": "L",
@@ -201,6 +203,7 @@ async def test_role_holders_and_holders_for_a_document(ctx, units):
     await ctx.new_doc(
         "User",
         {
+            "name": "old@example.com",
             "email": "old@example.com",
             "first_name": "O",
             "last_name": "L",
@@ -229,6 +232,7 @@ async def test_scope_needs_a_value_and_period_order(ctx, units):
         await ctx.new_doc(
             "User",
             {
+                "name": "bad@example.com",
                 "email": "bad@example.com",
                 "first_name": "B",
                 "last_name": "D",
@@ -239,6 +243,7 @@ async def test_scope_needs_a_value_and_period_order(ctx, units):
         await ctx.new_doc(
             "User",
             {
+                "name": "bad2@example.com",
                 "email": "bad2@example.com",
                 "first_name": "B",
                 "last_name": "D",

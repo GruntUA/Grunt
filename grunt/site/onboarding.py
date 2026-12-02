@@ -15,7 +15,7 @@ from typing import Any
 
 from grunt.api.context import whitelist
 from grunt.api.v1.dashboard import page_visible
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.auth.current import acting_user
 from grunt.db.api import GruntDB
 from grunt.errors import throw
@@ -77,7 +77,7 @@ async def _fact(step: dict[str, Any], user: str) -> bool:
     if meta is None:
         return False
     if step.get("action") == "Create Entry":
-        owner = {"owner": user} if user else {"owner__ne": SYSTEM_USER_EMAIL}
+        owner = {"owner": user} if user else {"owner__ne": SYSTEM_USER_ID}
         return await _db.count(doctype, owner) > 0
     fieldname = step.get("field") or ""
     rows = await _db.get_all(doctype, fields=None, limit=1)
@@ -168,7 +168,7 @@ async def get_onboardings(app: str | None = None) -> list[dict[str, Any]]:
     user = acting_user()
     manager = await has_perm("grunt.manage_desk")  # before the system context
     out = [
-        await _summary(o, user.email) for o in await _visible(app or None, user.role_names, manager)
+        await _summary(o, user.name) for o in await _visible(app or None, user.role_names, manager)
     ]
     return [o for o in out if o and o["total"]]
 
@@ -199,9 +199,9 @@ async def mark_step(onboarding: str, step_id: str, status: str = "Completed") ->
         throw(_("Step not found"), "NOT_FOUND")
     if status not in (*_MARKS, "Pending"):
         throw(_("Unknown step status"))
-    key = {"onboarding": onboarding, "step_id": step_id, "user": _scope_user(o, user.email)}
+    key = {"onboarding": onboarding, "step_id": step_id, "user": _scope_user(o, user.name)}
     await _set(key, None if status == "Pending" else status)
-    summary = await _summary(o, user.email)
+    summary = await _summary(o, user.name)
     return summary or {}
 
 
@@ -210,7 +210,7 @@ async def hide_onboarding(onboarding: str) -> None:
     """Hide the checklist for the current user."""
     user = acting_user()
     await _require(onboarding, user.role_names)
-    await _set({"onboarding": onboarding, "step_id": "", "user": user.email}, "Hidden")
+    await _set({"onboarding": onboarding, "step_id": "", "user": user.name}, "Hidden")
 
 
 # Tours (FormTour) - the published ones of a form or a list whose roles fit
@@ -246,7 +246,7 @@ async def get_form_tours(doctype: str, view: str = "Form") -> list[dict[str, Any
     taken = set(
         await _db.get_all(
             "OnboardingProgress",
-            filters={"user": user.email, "form_tour__in": [t["name"] for t in tours]},
+            filters={"user": user.name, "form_tour__in": [t["name"] for t in tours]},
             pluck="form_tour",
             limit=None,
         )
@@ -288,4 +288,4 @@ async def complete_form_tour(tour: str) -> None:
     )
     if not visible:
         throw(_("Form tour not found"), "NOT_FOUND")
-    await _set({"form_tour": tour, "step_id": "", "user": user.email}, "Completed")
+    await _set({"form_tour": tour, "step_id": "", "user": user.name}, "Completed")

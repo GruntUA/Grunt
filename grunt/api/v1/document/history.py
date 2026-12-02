@@ -16,11 +16,11 @@ from grunt.document.versioning import version_service
 from grunt.email.doctypes.EmailAttachment.email_attachment import EmailAttachment
 from grunt.errors import not_found
 from grunt.i18n import _
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
 lazy from grunt.activity.reactions import reactions_for
-lazy from grunt.auth.users import get_users_by_emails
+lazy from grunt.auth.user_display import resolve_users
 lazy from grunt.document.api import documents
 lazy from grunt.email.inbound import sender_address
 
@@ -77,7 +77,7 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
         doctype,
         doc_id,
         "restore",
-        user_email=user_email(),
+        user_email=user_id(),
         details={"to_version": target["version"]},
     )
 
@@ -241,14 +241,11 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
             i["reactions"] = reactions.get(i["name"], [])
 
     # Display names/avatars of the authors, so the UI needn't list all users.
-    emails = {i["user"] for i in items if i.get("user")}
-    if emails:
-        users = await get_users_by_emails(list(emails), fields=["email", "full_name", "avatar"])
-        people = {u.email: (getattr(u, "full_name", None), u.avatar) for u in users}
-        for i in items:
-            name, avatar = people.get(i.get("user") or "", (None, None))
-            i["user_name"] = name or None
-            i["user_avatar"] = avatar or None
+    people = await resolve_users(i.get("user") for i in items)
+    for i in items:
+        person = people.get(i.get("user") or "")
+        i["user_name"] = person.name if person else None
+        i["user_avatar"] = person.avatar if person else None
 
     items.sort(key=lambda x: x["created_at"] or "")
     return items

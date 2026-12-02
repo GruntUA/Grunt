@@ -107,6 +107,7 @@ async def test_next_actors_leave_out_the_author(ctx, db_session, engine):
         await ctx.new_doc(
             "User",
             {
+                "name": user.email,
                 "email": user.email,
                 "first_name": user.email.split("@")[0],
                 "last_name": "Test",

@@ -108,7 +108,7 @@ async def list_api_keys(user: User | None = None) -> list[AttrDict]:
     user = user or acting_user()
 
     filters: dict[str, Any] = {}
-    if not await has_perm("grunt.manage_users", user=user.email):
+    if not await has_perm("grunt.manage_users", user=user.name):
         filters["user_id"] = user.id
 
     return await documents.get_list(
@@ -182,5 +182,5 @@ async def revoke_api_key(key_id: str, user: User | None = None) -> bool:
 
 async def _require_key_owner(key_doc: ApiKey, user: User) -> None:
     """Raise 403 if user doesn't own the key and doesn't manage users."""
-    if key_doc.user_id != user.id and not await has_perm("grunt.manage_users", user=user.email):
+    if key_doc.user_id != user.id and not await has_perm("grunt.manage_users", user=user.name):
         raise forbidden(_("No access to this key"))
