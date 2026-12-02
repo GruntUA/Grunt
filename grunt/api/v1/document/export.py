@@ -94,15 +94,20 @@ async def _export_via_registry(
     )
 
     # People by name, not by id (#357, Q4).
-    # The grouping column may not be among the exported ones; a group per
-    # person, so namesakes are not merged into one.
-    await name_user_columns(
-        rows, user_columns(all_fields, field_names), distinct=[group_by] if group_by else []
-    )
+    # The grouping column may not be among the exported ones. Rows are grouped
+    # on the id, the name is only the label - namesakes are two groups.
+    user_cols = user_columns(all_fields, field_names)
+    group_key = None
+    if group_by in user_cols:
+        group_key = "__group_key"
+        for row in rows:
+            row[group_key] = row.get(group_by)
+    await name_user_columns(rows, user_cols)
 
     ctx = ListExportContext(
         total=rows.meta.get("total") or len(rows),
         group_by=group_by,
+        group_key=group_key,
         filter_summary=filter_summary,
     )
     content = await exporter.export_list(doctype, rows, fields, ctx)

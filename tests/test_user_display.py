@@ -130,18 +130,23 @@ async def test_print_shows_the_owner_by_name(people):
 
 
 @pytest.mark.asyncio
-async def test_grouping_keeps_namesakes_apart(ctx):
-    """A grouped export: two people with one name are two groups."""
+async def test_export_grouped_by_a_person_keeps_namesakes_apart(ctx):
+    """An HTML export grouped by owner: rows are grouped on the id, the name
+    is only the label - two people with one name are two groups."""
+    from grunt.api.v1.document.export import export_file
+
     ids = []
     for key in ("p1", "p2"):
         doc = await ctx.new_doc(
             "User", {"email": f"{key}@example.com", "first_name": "Petro", "last_name": "Test"}
         )
         ids.append(doc["name"])
+    for owner in (*ids, ids[0]):
+        todo = await ctx.new_doc("ToDo", {"description": f"by {owner}"})
+        await ctx.set_value("ToDo", todo["name"], "owner", owner)
     await ctx.db._session().commit()
-    rows = [{"owner": ids[0], "assigned_to": ids[1]}, {"owner": ids[1], "assigned_to": ids[0]}]
 
-    await name_user_columns(rows, ["owner", "assigned_to"], distinct=["owner"])
-
-    assert [r["owner"] for r in rows] == ["Test Petro", f"Test Petro ({ids[1]})"]
-    assert [r["assigned_to"] for r in rows] == ["Test Petro", "Test Petro"]
+    response = await export_file("ToDo", fmt="html", fields="description", group_by="owner")
+    html = bytes(response.body).decode()
+    assert html.count('class="group-header"') == 2
+    assert html.count("<strong>Test Petro</strong>") == 2

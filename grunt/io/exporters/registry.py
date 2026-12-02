@@ -20,6 +20,9 @@ class ListExportContext:
     total: int
     #: Field the list was grouped by.
     group_by: str | None = None
+    #: Row key holding the value rows are grouped on, when ``group_by`` holds
+    #: only what is shown (a person's name for a user id - namesakes stay apart).
+    group_key: str | None = None
     #: The active filters as display text (``Status = Open · ...``).
     filter_summary: str | None = None
 
