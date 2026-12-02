@@ -15,7 +15,7 @@ vi.mock('@/core/api/docs', async (orig) => ({
   docsApi: api,
 }))
 vi.mock('@/core/composables/useDialog', () => ({ useDialog: () => ({}) }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'me@x' }, hasPerm: () => false }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'me@x', email: 'me@x' }, hasPerm: () => false }) }))
 
 import SidebarTimeline from '../SidebarTimeline.vue'
 

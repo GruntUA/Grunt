@@ -8,6 +8,7 @@ import QuickFilterBar from '@/components/views/QuickFilterBar.vue'
 import { getViewDef, type ToolbarContext } from '@/core/viewRegistry'
 import { Input } from '@/components/ui/input'
 import { LIST_FILTER_RESET } from '@/core/composables/useListFilterReset'
+import { userFilterFields } from '@/core/composables/useListColumns'
 
 const props = defineProps<{
   dt: DocType | null
@@ -99,7 +100,7 @@ const toolbarControlsEvents = computed(() =>
         />
         <FilterBar
           v-if="dt"
-          :fields="dt.fields"
+          :fields="[...dt.fields, ...userFilterFields(dt.fields)]"
           :doctype="doctype"
           :initial-filters="activeFilters"
           :reset="filterReset"

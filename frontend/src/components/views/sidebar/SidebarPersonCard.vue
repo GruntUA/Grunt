@@ -7,7 +7,8 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 // or a name), the card shows the full name, email and an optional note.
 defineProps<{
   sb: DocSidebarState
-  email: string | null | undefined
+  /** User id. */
+  user: string | null | undefined
   /** Extra line under the email, e.g. "assigned 2 days ago". */
   meta?: string
 }>()
@@ -21,13 +22,16 @@ defineProps<{
     <HoverCardContent align="start" class="w-72">
       <div class="flex gap-3">
         <Avatar class="size-10">
-          <AvatarImage v-if="sb.personAvatar(email)" :src="sb.personAvatar(email)!" />
-          <AvatarFallback>{{ sb.personInitials(email) }}</AvatarFallback>
+          <AvatarImage v-if="sb.personAvatar(user)" :src="sb.personAvatar(user)!" />
+          <AvatarFallback>{{ sb.personInitials(user) }}</AvatarFallback>
         </Avatar>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <span class="text-sm font-semibold break-words">{{ sb.personName(email) }}</span>
-          <span v-if="email && sb.personName(email) !== email" class="truncate text-xs text-muted-foreground">
-            {{ email }}
+          <span class="text-sm font-semibold break-words">{{ sb.personName(user) }}</span>
+          <span
+            v-if="sb.personEmail(user) && sb.personName(user) !== sb.personEmail(user)"
+            class="truncate text-xs text-muted-foreground"
+          >
+            {{ sb.personEmail(user) }}
           </span>
           <span v-if="meta" class="text-xs text-muted-foreground">{{ meta }}</span>
         </div>

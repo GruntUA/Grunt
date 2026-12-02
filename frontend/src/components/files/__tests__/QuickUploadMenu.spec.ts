@@ -11,7 +11,7 @@ vi.mock('@/core/api/files', () => ({
 vi.mock('@/components/fields/Attach/AttachPicker.vue', () => ({ default: { template: '<span />' } }))
 vi.mock('@/components/files/CameraCapture.vue', () => ({ default: { template: '<span />' } }))
 
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'me@x', apps: ['grunt', 'scan'] } }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'me@x', email: 'me@x', apps: ['grunt', 'scan'] } }) }))
 // An app's source (core/fileSources.ts): its dialog hands back a scanned page.
 vi.mock('@/core/fileSources', () => ({
   fileSources: (ctx: { imageOnly: boolean }) => ctx.imageOnly ? [] : [{

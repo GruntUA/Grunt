@@ -18,10 +18,10 @@ useNetworkStatus()
 
 // The queue is per user: reload it on sign-in / switch and send what's pending.
 watch(
-  () => auth.user?.email,
-  async (email) => {
+  () => auth.user?.id,
+  async (user) => {
     await refreshQueue().catch(() => undefined)
-    if (email && !isDisconnected.value) await flush().catch(() => undefined)
+    if (user && !isDisconnected.value) await flush().catch(() => undefined)
   },
   { immediate: true },
 )

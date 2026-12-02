@@ -8,6 +8,7 @@
 import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { docsApi, type ShareTarget, type SidebarBundle } from '@/core/api/docs'
 import { authApi } from '@/core/api/auth-admin'
+import { primeUsers, userAvatar, userEmail, userName } from '@/core/users'
 import type { Colleague } from '@/types'
 
 const EMPTY: SidebarBundle = {
@@ -46,6 +47,7 @@ export function useDocSidebar(
     loading.value = true
     try {
       bundle.value = await docsApi.getSidebar(d, i)
+      primeUsers(Object.entries(bundle.value.people ?? {}).map(([uid, p]) => ({ id: uid, ...p })))
       loaded.value = true
     } catch {
       /* silent - sidebar is non-critical */
@@ -141,17 +143,19 @@ export function useDocSidebar(
     }
   }
 
-  // People display helpers
-  function personName(email?: string | null): string {
-    if (!email) return '—'
-    return bundle.value.people[email]?.name || email
+  // People display helpers - by User id, from the shared user directory
+  // (seeded with the document's people and the colleague list).
+  function personName(user?: string | null): string {
+    return userName(user)
   }
-  function personAvatar(email?: string | null): string | null {
-    if (!email) return null
-    return bundle.value.people[email]?.avatar ?? null
+  function personEmail(user?: string | null): string | null {
+    return userEmail(user)
   }
-  function personInitials(email?: string | null): string {
-    const n = personName(email)
+  function personAvatar(user?: string | null): string | null {
+    return userAvatar(user)
+  }
+  function personInitials(user?: string | null): string {
+    const n = personName(user)
     const parts = n.split(/[\s@.]+/).filter(Boolean)
     return (parts[0]?.[0] ?? '?').concat(parts[1]?.[0] ?? '').toUpperCase()
   }
@@ -182,6 +186,7 @@ export function useDocSidebar(
     if (!usersCache) {
       try {
         usersCache = await authApi.listColleagues()
+        primeUsers(usersCache.map((u) => ({ id: u.id, name: u.full_name || u.email, email: u.email, avatar: u.avatar })))
       } catch {
         return []
       }
@@ -214,6 +219,7 @@ export function useDocSidebar(
     removeReminder,
     searchUsers,
     personName,
+    personEmail,
     personAvatar,
     personInitials,
   }

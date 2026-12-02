@@ -7,7 +7,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: (
 const list = vi.fn()
 vi.mock('@/core/api/docs', () => ({ docsApi: { list: (...a: unknown[]) => list(...a), update: vi.fn() } }))
 
-const auth = { user: { email: 'u@example.com', roles: ['HR User'] } }
+const auth = { user: { id: 'u@example.com', email: 'u@example.com', roles: ['HR User'] } }
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 
 const getMeta = vi.fn()
