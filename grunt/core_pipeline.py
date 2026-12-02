@@ -124,7 +124,7 @@ class ActivityExtension(WriteExtension):
                     doctype,
                     doc_id,
                     "Update",
-                    user_email=user,
+                    user=user,
                     details={"changed_fields": changed_fields} if changed_fields else None,
                 )
         except Exception:
@@ -171,7 +171,7 @@ class ServerScriptExtension(WriteExtension):
             doctype=doctype,
             event=hook,
             doc=doc,
-            user_email=session_user() or "",
+            user=session_user() or "",
             stop_on_error=True,
         )
         if results and not results[-1].success:

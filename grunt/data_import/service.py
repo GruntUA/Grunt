@@ -10,7 +10,7 @@ class DataImportService:
         self._engine = engine
 
     async def run_import(self, data_import_id: str, user: str) -> None:
-        """Load the DataImport document and execute the import as *user* (an email)."""
+        """Load the DataImport document and execute the import as *user* (a ``User`` id)."""
         async with user_context(self._session, self._engine, user):
             doc = await documents.get_doc_instance("DataImport", data_import_id)
             await doc.run()

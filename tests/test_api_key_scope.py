@@ -7,13 +7,14 @@ from grunt.auth.api_key_service import authenticate_api_key, generate_api_key
 
 
 async def _user(ctx, email: str, *roles: str) -> str:
+    """A user whose id isn't their email - the key holds the id."""
     for role in roles:
         if not await ctx.db.exists("Role", {"role_name": role}):
             await ctx.new_doc("Role", {"role_name": role})
     doc = await ctx.new_doc(
         "User",
         {
-            "name": email,
+            "name": "id-" + email.split("@")[0],
             "email": email,
             "first_name": "K",
             "last_name": "Ey",

@@ -14,6 +14,7 @@ from tests.support import add_users
 
 ME = "me@grunt.example.com"
 OTHER = "other@grunt.example.com"
+READER = "reader@grunt.example.com"
 RULE = "Task assigned"
 
 pytestmark = pytest.mark.usefixtures("standard_notifications")
@@ -187,9 +188,19 @@ async def test_digest_goes_to_who_chose_the_period(ctx):
 
     session = ctx.db._session()
     async with ctx.system_context(session, ctx.get_engine()):
-        await _user(ctx, ME, notification_digest="Weekly")
+        # The bell keeps the user's id, the letter goes to their address.
+        await ctx.new_doc(
+            "User",
+            {
+                "name": "digest-reader",
+                "email": READER,
+                "first_name": "Di",
+                "last_name": "Gest",
+                "notification_digest": "Weekly",
+            },
+        )
         await _user(ctx, OTHER)  # the site default: Never
-        for user in (ME, OTHER):
+        for user in ("digest-reader", OTHER):
             await ctx.new_doc("NotificationLog", {"user": user, "subject": "s", "message": "m"})
         await session.commit()
 
@@ -208,7 +219,7 @@ async def test_digest_goes_to_who_chose_the_period(ctx):
         await tasks.send_notification_digest.original_func("daily")
         assert sent == []
         await tasks.send_notification_digest.original_func("weekly")
-        assert sent == [ME]
+        assert sent == [READER]
 
 
 # Auto-follow

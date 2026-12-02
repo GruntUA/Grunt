@@ -86,7 +86,7 @@ async def role_perms() -> dict[str, frozenset[str]]:
 
 
 async def user_perms(user: str | None = None) -> frozenset[str]:
-    """Every permission *user* (an email; ``None`` - the context's) holds through
+    """Every permission *user* (a ``User`` id; ``None`` - the context's) holds through
     their roles - ``{"*"}`` stands for all of them."""
     if user is None:
         user = session_user()
@@ -113,7 +113,7 @@ class Landing:
 
 
 async def user_landing(user: str | None = None) -> Landing:
-    """:class:`Landing` of *user* (an email; ``None`` - the context's), from
+    """:class:`Landing` of *user* (a ``User`` id; ``None`` - the context's), from
     their roles in the order they're assigned. Site-only only when they hold
     roles and every one of them is site-only - a user without roles keeps the
     workspace; whoever holds every permission (``*``) always does."""
@@ -129,7 +129,7 @@ async def user_landing(user: str | None = None) -> Landing:
 
 
 async def has_perm(name: str, *, user: str | None = None) -> bool:
-    """Whether *user* (an email; ``None`` - the context's) holds permission *name*."""
+    """Whether *user* (a ``User`` id; ``None`` - the context's) holds permission *name*."""
     if name not in _registry:
         raise KeyError(f"Unknown permission {name!r}: register it (hooks.py `permissions`)")
     held = await user_perms(user)

@@ -1,6 +1,6 @@
 """Document shares - a ``SharedWith`` row grants access to one document.
 
-Whom: exactly one of ``user`` (an email), ``role`` (everyone holding it
+Whom: exactly one of ``user`` (a ``User`` id), ``role`` (everyone holding it
 today - without its scope: a scope narrows a role's *rules*, a share is a
 deliberate choice of this document), ``user_group`` (the group's members)
 or ``everyone`` (every signed-in user; guests only ever see a public link,

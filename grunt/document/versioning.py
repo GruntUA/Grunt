@@ -44,7 +44,7 @@ class VersionService:
             doc_id: Document ID.
             old_doc: Document data before update.
             new_doc: Document data after update.
-            user: Email of the user who made the change.
+            user: Id of the user who made the change.
             skip: Fields left out of the version (``no_history``).
             keep: Versions kept per document - older ones are deleted; 0 keeps all.
 

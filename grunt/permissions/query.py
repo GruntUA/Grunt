@@ -68,7 +68,7 @@ async def allowed(
     *,
     user: str | None = None,
 ) -> bool:
-    """Whether *user* (an email; ``None`` - the user the context runs as) may
+    """Whether *user* (a ``User`` id; ``None`` - the user the context runs as) may
     perform *action* on *doctype* (optionally *doc*).
 
     With *doc* the answer is the row predicate of *action* evaluated against
@@ -99,7 +99,7 @@ async def allowed(
 async def allowed_doctypes(
     doctypes: Iterable[DocType | Meta], action: PermissionAction, *, user: str | None = None
 ) -> set[str]:
-    """Names of those of *doctypes* :func:`allowed` lets *user* (an email;
+    """Names of those of *doctypes* :func:`allowed` lets *user* (a ``User`` id;
     ``None`` - the context's) *action* on, DocType level - shares looked up in
     one query for all of them rather than one per DocType (a menu, a sidebar)."""
     if user is None:

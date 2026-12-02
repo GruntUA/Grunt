@@ -207,7 +207,7 @@ class IncomingWebhookService:
             doc={},
             session=session,
             extra_context={"payload": payload, "webhook": webhook},
-            user_email=SYSTEM_USER_ID,
+            user=SYSTEM_USER_ID,
         )
 
         if not result.success:

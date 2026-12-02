@@ -262,11 +262,14 @@ opendata, hromada_it (lagoo — як завжди, згодом): `manager.email
   `user_for_address`; давнє падіння XLSX→CSV — `attached_to_id` запису, якого ще немає).
   idoc, inventory, scan — без змін (тести зелені); translate, ua_tools — тестів немає;
   lagoo — згодом. Лишилось: випуск ядра → злиття PR → випуски застосунків.
-- **Ядро, дрібниці для окремого PR:** докстрінги й імена, що досі кажуть «email» про id —
-  `permissions/rbac.py` `check(user=…)`, `app/permission_api.py:40`,
-  `metadata/permission.py:42` (`user` у `match` — тепер id), `data_import/service.py:13`,
-  `automation/runner.py` / `trial.py` (змінна `email` несе id), ~80 параметрів `user_email`
-  (перейменування, заплановане ще в етапі 2).
+- **Ядро, дрібниці — гілка `refactor/user-id-naming` (02.12):** докстрінги, що казали «email»
+  про id (permissions/*, `metadata/permission.py` `match`, `data_import`, `storage/signing`,
+  `publish`, `local`, `versioning`, `_seen`), `email` → `run_as` в `automation/runner.py` /
+  `trial.py`, параметри `user_email` → `user` (у `tasks/doc_method.py` — `user_id`);
+  `BulkDeleteTask` приймав і `user`, і `user_email` з тим самим id — лишився `user`.
+  Попутно дві помилки, що ховались за id ≡ email у тестах: дайджест сповіщень шукав
+  `NotificationLog.user` за адресою (листи не йшли нікому), `ApiKey.validate` питав ролі за
+  адресою (ключ з ролями не створювався). Тести тепер з id ≠ email.
 
 ### Як подано на рев'ю (02.12)
 CodeRabbit рев'юїть не більше 100 файлів у PR, а вся задача ядра — ~230 файлів. Тому стек

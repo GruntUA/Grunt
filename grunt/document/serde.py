@@ -63,11 +63,11 @@ def serialize_datetimes(row: dict[str, Any]) -> dict[str, Any]:
     return row
 
 
-def audit_fields(user_email: str, now: datetime) -> dict[str, Any]:
+def audit_fields(user: str, now: datetime) -> dict[str, Any]:
     """Return the standard audit columns shared by every persisted row."""
     return {
-        "owner": user_email,
+        "owner": user,
         "created_at": now,
         "modified_at": now,
-        "modified_by": user_email,
+        "modified_by": user,
     }

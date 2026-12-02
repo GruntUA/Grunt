@@ -1,6 +1,6 @@
-"""Roles of a user, by email - as ``frappe.get_roles``.
+"""Roles of a user, by ``User`` id.
 
-Below the auth layer a user is their email; roles come from here. The user the
+Below the auth layer a user is their id; roles come from here. The user the
 context runs as answers from the context (loaded with them on authentication),
 the built-in system and guest identities from constants, anyone else from their
 ``UserRole`` rows.
@@ -56,7 +56,7 @@ async def get_role_rows(user: str | None = None) -> list[dict[str, Any]]:
 
 
 async def get_roles(user: str | None = None) -> list[str]:
-    """Role names of *user* (an email; ``None`` - the user the context runs as)."""
+    """Role names of *user* (a ``User`` id; ``None`` - the user the context runs as)."""
     return list(dict.fromkeys(r["role_name"] for r in await get_role_rows(user)))
 
 
@@ -75,13 +75,13 @@ def role_scopes(rows: Iterable[dict[str, Any]]) -> dict[str, frozenset[Scope]]:
 
 
 async def has_roles(roles: Iterable[str], *, user: str | None = None) -> bool:
-    """True if *user* (an email; ``None`` - the context's) holds any of *roles*."""
+    """True if *user* (a ``User`` id; ``None`` - the context's) holds any of *roles*."""
     wanted = set(roles)
     return any(r in wanted for r in await get_roles(user))
 
 
 async def role_access(doctype: Target, user: str | None) -> RoleAccess:
-    """:class:`RoleAccess` of *user* (an email; ``None`` - nobody) with their
+    """:class:`RoleAccess` of *user* (a ``User`` id; ``None`` - nobody) with their
     roles and the scopes they hold them in."""
     if user is None:
         return RoleAccess(doctype, user, [])

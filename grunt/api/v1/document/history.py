@@ -78,7 +78,7 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
         doctype,
         doc_id,
         "restore",
-        user_email=user_id(),
+        user=user_id(),
         details={"to_version": target["version"]},
     )
 

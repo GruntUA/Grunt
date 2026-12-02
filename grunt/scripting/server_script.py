@@ -21,7 +21,7 @@ Available in scripts::
 set off further scripts; :data:`MAX_SCRIPT_DEPTH` cuts such a chain.
 
     # Session info
-    user = grunt.session.user  # current user email
+    user = grunt.session.user  # current user's id
 
     # Output
     grunt.response = {"key": "value"}  # return data (API scripts)
@@ -185,8 +185,8 @@ class _DBProxy:
 class _SessionProxy:
     """Session info exposed as ``grunt.session`` inside scripts."""
 
-    def __init__(self, user_email: str = "", roles: list[str] | None = None) -> None:
-        self.user = user_email
+    def __init__(self, user: str = "", roles: list[str] | None = None) -> None:
+        self.user = user
         self.roles = roles or []
 
     def has_role(self, *roles: str) -> bool:
@@ -211,14 +211,14 @@ class ScriptContext:
         self,
         session: AsyncSession | None = None,
         bridge: _SyncBridge | None = None,
-        user_email: str = "",
+        user: str = "",
         user_roles: list[str] | None = None,
     ) -> None:
         self._session = session
         self._bridge = bridge
         self._response: dict[str, Any] = {}
         self._flags: dict[str, Any] = {}
-        self.session = _SessionProxy(user_email, roles=user_roles)
+        self.session = _SessionProxy(user, roles=user_roles)
         self.db = _DBProxy(bridge, session) if bridge and session else None
 
     def _get_session(self) -> AsyncSession:
@@ -546,7 +546,7 @@ class ServerScriptRunner:
         session: AsyncSession | None = None,
         extra_context: dict[str, Any] | None = None,
         trusted: bool = False,
-        user_email: str = "",
+        user: str = "",
         user_roles: list[str] | None = None,
     ) -> ScriptResult:
         """Execute a server script in a sandboxed environment.
@@ -557,7 +557,7 @@ class ServerScriptRunner:
             session: DB session (available via grunt context).
             extra_context: Additional variables to inject.
             trusted: If True, skip security validation (for file-based app scripts).
-            user_email: Current user email for grunt.session.
+            user: Current user's id for grunt.session.
             user_roles: Roles of the current user for grunt.session.roles.
 
         Returns:
@@ -586,7 +586,7 @@ class ServerScriptRunner:
         ctx = ScriptContext(
             session=session,
             bridge=bridge,
-            user_email=user_email,
+            user=user,
             user_roles=user_roles,
         )
         stdout_buf = io.StringIO()
@@ -642,7 +642,7 @@ class ServerScriptRunner:
         doctype: str,
         event: str,
         doc: dict[str, Any],
-        user_email: str = "",
+        user: str = "",
         extra_context: dict[str, Any] | None = None,
         stop_on_error: bool = False,
     ) -> list[ScriptResult]:
@@ -666,7 +666,7 @@ class ServerScriptRunner:
         token = _script_depth.set(depth + 1)
         try:
             return await self._run_event_scripts(
-                scripts, session, doctype, event, doc, user_email, extra_context, stop_on_error
+                scripts, session, doctype, event, doc, user, extra_context, stop_on_error
             )
         finally:
             _script_depth.reset(token)
@@ -678,7 +678,7 @@ class ServerScriptRunner:
         doctype: str,
         event: str,
         doc: dict[str, Any],
-        user_email: str,
+        user: str,
         extra_context: dict[str, Any] | None,
         stop_on_error: bool = False,
     ) -> list[ScriptResult]:
@@ -690,7 +690,7 @@ class ServerScriptRunner:
                 session=session,
                 extra_context=extra_context,
                 trusted=s.get("trusted", False),
-                user_email=user_email,
+                user=user,
             )
             if not result.success:
                 log.warning(
@@ -716,7 +716,7 @@ class ServerScriptRunner:
         session: AsyncSession,
         method: str,
         params: dict[str, Any] | None = None,
-        user_email: str = "",
+        user: str = "",
     ) -> ScriptResult:
         """Load and execute an API-type server script."""
         script = await self.load_api_script(session, method)
@@ -728,7 +728,7 @@ class ServerScriptRunner:
             session=session,
             extra_context={"params": params or {}},
             trusted=script.get("trusted", False),
-            user_email=user_email,
+            user=user,
         )
 
 

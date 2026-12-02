@@ -47,7 +47,7 @@ def apply_hidden_fields_to_rows(
 async def read_guard(doctype: str) -> tuple[Any, str, frozenset[str]]:
     """Shared pre-flight for every read operation at the high-level layer.
 
-    Returns ``(dt, user email, hidden_fields)``. Raises ``403`` when the user has no
+    Returns ``(dt, user id, hidden_fields)``. Raises ``403`` when the user has no
     *read* permission on the DocType.
     """
     dt = await doctype_registry.get_meta(doctype)
@@ -94,7 +94,7 @@ async def doc_guard(doctype: str, doc_id: str, action: PermissionAction = "read"
 async def write_guard(doctype: str, action: WriteAction) -> tuple[Any, str, AsyncSession]:
     """Shared pre-flight for every write operation at the high-level layer.
 
-    Returns ``(dt, user email, session)``. Raises ``403`` when the user has no
+    Returns ``(dt, user id, session)``. Raises ``403`` when the user has no
     permission for *action* (``"create"``, ``"write"``, or ``"delete"``).
     """
     dt = await doctype_registry.get_meta(doctype)

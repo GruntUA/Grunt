@@ -126,7 +126,7 @@ def _sign_in_structure(data: Any, authorized: set[str], exp: int) -> Any:
 
 
 async def _authorized_file_ids(ids: set[str], user: str | None) -> set[str]:
-    """Of *ids*, those *user* (an email) may actually read.
+    """Of *ids*, those *user* (a ``User`` id) may actually read.
 
     A public file is readable by anyone (guests included). A private file is
     signed only for an authenticated user who passes the File read check - the
@@ -176,7 +176,7 @@ async def _authorized_file_ids(ids: set[str], user: str | None) -> set[str]:
 
 
 async def sign_authorized_file_urls(data: Any, user: str | None) -> Any:
-    """Sign file URLs in *data*, but only for files *user* (an email) may read.
+    """Sign file URLs in *data*, but only for files *user* (a ``User`` id) may read.
 
     Replaces the blanket response-wide signing: walks the response structure,
     finds unsigned ``get_content`` URLs, resolves which files the user is

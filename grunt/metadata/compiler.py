@@ -187,7 +187,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
             ]
         )
 
-    # track_seen -> JSON list of user emails that have opened this document.
+    # track_seen -> JSON list of the ids of users that have opened this document.
     if getattr(doctype, "track_seen", False) and not doctype.is_child:
         columns.append(Column("_seen", JSON, default=list))
 

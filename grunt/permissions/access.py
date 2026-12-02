@@ -19,7 +19,7 @@ same as before. That's an unrelated, non-human concern from "how do people
 get admin rights" - it's what lets the framework itself write to doctypes
 (like ErrorLog) that intentionally grant no write access to any real role.
 
-The module depends on nothing above it: the user is their email and roles
+The module depends on nothing above it: the user is their id and roles
 (looked up by :func:`grunt.permissions.roles.role_access`), the DocType is
 described by what it reads of it (:class:`Target`), so every layer can ask it
 without an import cycle.
@@ -55,7 +55,7 @@ class Target(Protocol):
 
 
 class RoleAccess:
-    """Role-based access facts for *user* (an email) holding *roles* on *doctype*,
+    """Role-based access facts for *user* (a ``User`` id) holding *roles* on *doctype*,
     computed once. :func:`grunt.permissions.roles.role_access` looks the roles up."""
 
     def __init__(

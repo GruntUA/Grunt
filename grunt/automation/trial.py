@@ -192,19 +192,19 @@ async def run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
             "chain": [rule["name"]],
         }
         passed, condition_error = condition_holds(rule, doc, doc, actor)
-        email = await _run_as(rule, message, doc)
+        run_as = await _run_as(rule, message, doc)
         report: dict[str, Any] = {
             "automation": rule["name"],
             "title": rule.get("title"),
             "doctype": doctype,
             "doc_name": message["doc_name"],
-            "run_as": email,
+            "run_as": run_as,
             "condition": {"holds": bool(passed) and not condition_error, "error": condition_error},
             "steps": [],
             "status": None,
             "error": None,
         }
-        user, error = await _acting_user(email)
+        user, error = await _acting_user(run_as)
         if error:
             report.update(status="Failed", error=error)
             return _jsonable(report)
@@ -214,7 +214,7 @@ async def run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
             doctype=doctype,
             doc=doc,
             before=doc,
-            user=email,
+            user=run_as,
             trigger=str(rule.get("trigger") or ""),
         )
         watch = _Watch(doctype, message["doc_name"])
