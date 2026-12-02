@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from grunt.i18n import _
-from grunt.local import session_roles, user_email
+from grunt.local import session_roles, user_id
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.i18n.service import translation_service
@@ -87,7 +87,7 @@ def register_sidebar_section(section: SidebarSection) -> None:
 
 
 def sections_for(doctype: str) -> list[SidebarSection]:
-    user_email()  # 401 without a user
+    user_id()  # 401 without a user
     held = set(session_roles())
     applicable = [
         s

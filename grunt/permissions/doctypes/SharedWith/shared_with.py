@@ -16,7 +16,7 @@ from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import session_user
 from grunt.notification.events import trigger
-from grunt.permissions.groups import group_emails
+from grunt.permissions.groups import group_users
 from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import role_holders
 
@@ -81,9 +81,9 @@ class SharedWith(Document):
             recipients = [self.data["user"]]
         elif self.role:
             holders = await role_holders([self.role])
-            recipients = [h["email"] for h in holders if h.get("email")]
+            recipients = [h["user"] for h in holders]
         elif self.user_group:
-            recipients = await group_emails([self.user_group])
+            recipients = await group_users([self.user_group])
         # "Everyone" tells nobody: a notification to every account is noise.
         recipients = [r for r in recipients if r != session_user()]
         if not recipients:

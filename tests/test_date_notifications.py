@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from grunt.errors import ApplicationError
 from grunt.notification import date_rules
+from tests.support import add_users
 
 CONTRACT = {
     "name": "Contract",
@@ -23,6 +24,12 @@ CONTRACT = {
 }
 
 MANAGER = "manager@grunt.example.com"
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, MANAGER)
 
 
 def test_same_day_of_year():

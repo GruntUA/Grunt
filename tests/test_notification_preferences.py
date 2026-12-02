@@ -2,6 +2,7 @@
 mandatory rules, the profile's table, the bell's "Don't send these", the
 digest a user chooses and auto-follow."""
 
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -9,9 +10,11 @@ import pytest
 from grunt.notification import preferences
 from grunt.notification.channels import Message
 from grunt.notification.delivery import deliver
+from tests.support import add_users
 
 ME = "me@grunt.example.com"
 OTHER = "other@grunt.example.com"
+READER = "reader@grunt.example.com"
 RULE = "Task assigned"
 
 pytestmark = pytest.mark.usefixtures("standard_notifications")
@@ -22,7 +25,18 @@ def _message(rule: str | None = RULE, mandatory: bool = False) -> Message:
 
 
 async def _user(ctx, email: str = ME, **fields) -> None:
-    await ctx.new_doc("User", {"email": email, "first_name": "Me", "last_name": "Test", **fields})
+    if await ctx.db.exists("User", email):
+        await ctx.save_doc("User", email, fields)
+        return
+    await ctx.new_doc(
+        "User", {"name": email, "email": email, "first_name": "Me", "last_name": "Test", **fields}
+    )
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, ME, OTHER)
 
 
 def _as(email: str, admin: bool = False):
@@ -131,7 +145,8 @@ async def test_api_overview_set_and_mandatory(ctx):
 
         data = await api.set_preference("email", False, RULE)
         assert {"notification": RULE, "channel": "email"} in data["off"]
-        data = await api.set_preference("email", "true", RULE)
+        # A form posts strings - "true" turns the channel back on.
+        data = await api.set_preference("email", "true", RULE)  # pyright: ignore[reportArgumentType]
         assert data["off"] == []
 
         with pytest.raises(Exception, match="."):
@@ -173,9 +188,19 @@ async def test_digest_goes_to_who_chose_the_period(ctx):
 
     session = ctx.db._session()
     async with ctx.system_context(session, ctx.get_engine()):
-        await _user(ctx, ME, notification_digest="Weekly")
+        # The bell keeps the user's id, the letter goes to their address.
+        await ctx.new_doc(
+            "User",
+            {
+                "name": "digest-reader",
+                "email": READER,
+                "first_name": "Di",
+                "last_name": "Gest",
+                "notification_digest": "Weekly",
+            },
+        )
         await _user(ctx, OTHER)  # the site default: Never
-        for user in (ME, OTHER):
+        for user in ("digest-reader", OTHER):
             await ctx.new_doc("NotificationLog", {"user": user, "subject": "s", "message": "m"})
         await session.commit()
 
@@ -194,7 +219,7 @@ async def test_digest_goes_to_who_chose_the_period(ctx):
         await tasks.send_notification_digest.original_func("daily")
         assert sent == []
         await tasks.send_notification_digest.original_func("weekly")
-        assert sent == [ME]
+        assert sent == [READER]
 
 
 # Auto-follow
@@ -292,7 +317,9 @@ def test_migration_moves_unsubscribes_to_email_preferences():
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    migration = importlib.import_module("grunt.db.migrations.versions.0029_notification_preference")
+    migration: Any = importlib.import_module(
+        "grunt.db.migrations.versions.0029_notification_preference"
+    )
     engine = sa.create_engine("sqlite://")
     with engine.begin() as conn:
         conn.execute(
@@ -343,7 +370,9 @@ def test_migration_rerun_still_limits_old_rows_to_email():
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    migration = importlib.import_module("grunt.db.migrations.versions.0029_notification_preference")
+    migration: Any = importlib.import_module(
+        "grunt.db.migrations.versions.0029_notification_preference"
+    )
     engine = sa.create_engine("sqlite://")
     with engine.begin() as conn:
         conn.execute(

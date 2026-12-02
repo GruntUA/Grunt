@@ -11,8 +11,15 @@ from grunt.notification import channels as channels_mod
 from grunt.notification.channels import Channel, Message, Outcome, register_channel
 from grunt.notification.delivery import deliver
 from grunt.notification.service import notification_service
+from tests.support import add_users
 
 USER = "reader@example.com"
+
+
+@pytest.fixture(autouse=True)
+async def _recipients(ctx):
+    """The people told about something have accounts."""
+    await add_users(ctx, USER, "other@example.com", "actor@example.com")
 
 
 async def _deliveries(ctx, **filters) -> list[dict]:

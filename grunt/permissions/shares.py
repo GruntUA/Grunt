@@ -1,6 +1,6 @@
 """Document shares - a ``SharedWith`` row grants access to one document.
 
-Whom: exactly one of ``user`` (an email), ``role`` (everyone holding it
+Whom: exactly one of ``user`` (a ``User`` id), ``role`` (everyone holding it
 today - without its scope: a scope narrows a role's *rules*, a share is a
 deliberate choice of this document), ``user_group`` (the group's members)
 or ``everyone`` (every signed-in user; guests only ever see a public link,
@@ -21,7 +21,7 @@ from collections.abc import Collection
 from datetime import date
 from typing import Any
 
-from grunt.auth.constants import GUEST_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID
 from grunt.local import _session_ctx
 from grunt.metadata.registry import doctype_registry
 from grunt.query.nodes import FALSE, Cmp, Empty, Expr, In, Linked, and_, or_
@@ -55,7 +55,7 @@ async def _granting(user: str, action: str, on: date | None = None) -> Expr:
     if level is None:
         return FALSE
     held = await get_roles(user)
-    if user == GUEST_USER_EMAIL or "Guest" in held:
+    if user == GUEST_USER_ID or "Guest" in held:
         return FALSE  # a guest sees a document only through a public link
     groups = await user_groups(user)
     whom = or_(

@@ -119,7 +119,7 @@ class WebhookService:
         self,
         session: AsyncSession,
         webhook_id: str,
-        user_email: str,
+        user: str,
     ) -> dict[str, Any]:
         """Send a test payload for the given webhook and return the log entry."""
         async with system_context(session):

@@ -4,6 +4,7 @@ flag is ``ignore_scope``, and migration 0028 drops the rest."""
 
 import importlib
 import json
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -13,7 +14,7 @@ from alembic.operations import Operations
 from grunt.metadata.field import DocField
 from tests.support import make_user
 
-migration = importlib.import_module("grunt.db.migrations.versions.0028_drop_user_permissions")
+migration: Any = importlib.import_module("grunt.db.migrations.versions.0028_drop_user_permissions")
 
 UNIT = {
     "name": "DupUnit",

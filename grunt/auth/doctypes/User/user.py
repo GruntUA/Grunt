@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, time
 from typing import Any
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.addresses import email_taken, normalize_email
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.auth.doctypes.RoleProfile.role_profile import with_profile_roles
 from grunt.auth.doctypes.UserRole.user_role import ROLE_ROW_FIELDS, UserRole, plain_role_row
 from grunt.auth.doctypes.UserRoleProfile.user_role_profile import UserRoleProfile
@@ -42,7 +43,7 @@ _db = GruntDB()  # stateless: reads through the context's session
 #    back; a stale echo is not an attack, so quietly restore the stored value
 #    instead of failing the whole save.
 _GUARDED_USER_FIELDS: dict[str, str] = {
-    "email": N_("Email"),  # autoname source - renaming an account is an admin action
+    "email": N_("Email"),
     "is_active": N_("Active"),
     "signup_state": N_("Signup state"),
     "password": N_("Password"),
@@ -59,6 +60,10 @@ _SILENT_RESET_USER_FIELDS: frozenset[str] = frozenset(
         "last_login",
         "reset_token",
         "reset_token_expires_at",
+        # The email changes only through its confirmation (grunt.auth.email_change).
+        "pending_email",
+        "email_change_token",
+        "email_change_expires_at",
     }
 )
 
@@ -75,6 +80,7 @@ class User(Document):
     full_name: str | None = None  # Full name
     avatar: str | None = None  # Profile photo
     email: str  # Email
+    pending_email: str | None = None  # New email (awaiting confirmation)
     phone: str | None = None  # Phone
     birth_date: date | None = None  # Date of birth
     gender: str | None = None  # Gender
@@ -105,6 +111,8 @@ class User(Document):
     follow_shared: bool | None = None  # Follow documents shared with me
     reset_token: str | None = None  # Password reset token
     reset_token_expires_at: datetime | None = None  # Reset token expiry
+    email_change_token: str | None = None  # Email change token
+    email_change_expires_at: datetime | None = None  # Email change token expiry
     role_profiles: list[UserRoleProfile] = []  # Role profiles
     roles: list[UserRole] = []  # Roles
 
@@ -115,6 +123,25 @@ class User(Document):
     Handles lifecycle hooks when User documents are created or updated
     through the generic document API (form, import, etc.).
     """
+
+    # A user is named by their id (#357) - a stored or acting user always has
+    # one; only a document not saved yet has none ("").
+    @property
+    def name(self) -> str:
+        return self._system("name") or ""
+
+    @property
+    def id(self) -> str:
+        """Same as ``name``."""
+        return self.name
+
+    @classmethod
+    def with_id(cls, user_id: str, **fields: Any) -> User:
+        """A ``User`` named *user_id* - the generated constructor takes no system
+        fields (an in-memory identity: the system, a guest, a test)."""
+        user = cls(**fields)
+        user.data["name"] = user_id
+        return user
 
     @property
     def role_names(self) -> list[str]:
@@ -136,6 +163,11 @@ class User(Document):
             raise ValueError(_("First name is required"))
         if not self.last_name:
             raise ValueError(_("Last name is required"))
+        # One account per address, whatever its case: stored normalized, so the
+        # unique index holds it too; checked here for a readable error.
+        self.email = normalize_email(self.email)
+        if await email_taken(self.email, except_user=self.name or None):
+            throw(_("This email is already used by another account"), "CONFLICT")
         if "roles" in self.data:
             _validate_role_rows(self.roles or [])
         await self._enforce_self_edit_scope()
@@ -153,7 +185,7 @@ class User(Document):
         current = _user_ctx.get()
         if current is None or not getattr(current, "id", None):
             return
-        if await has_perm("grunt.manage_users", user=current.email):
+        if await has_perm("grunt.manage_users", user=current.name):
             return
         if await _is_internal_context():
             return
@@ -198,6 +230,8 @@ class User(Document):
                     )
                 continue
             stored = await _db.get_value("User", self.name, field)
+            if field == "email":  # validate() has normalized the submitted one
+                stored = normalize_email(stored)
             if _norm_scalar(self.data.get(field)) != _norm_scalar(stored):
                 throw(
                     _("Not permitted to change the field “%(field)s”") % {"field": _(label)},
@@ -302,14 +336,15 @@ class User(Document):
 class UserPublic(Schema):
     """Fields safe to return from whoami/register/list_users_api."""
 
-    fields = ("name", "email", "full_name", "avatar", "roles")
+    fields = ("id", "name", "email", "full_name", "avatar", "roles")
 
 
 # Convenience system-user singleton for internal tasks. Admin rights come from
 # holding the "System Manager" role, same as any other user - no special-case
 # bypass for this identity.
-SYSTEM_USER = User(
-    email=SYSTEM_USER_EMAIL,
+SYSTEM_USER = User.with_id(
+    SYSTEM_USER_ID,
+    email="system@grunt.local",
     first_name="System",
     last_name="",
     full_name="System",
@@ -324,12 +359,13 @@ use_system_user(SYSTEM_USER)
 
 # Anonymous visitors of the public site (form submissions, uploads) act as
 # this identity - the Guest role's permissions only.
-GUEST_USER = GUEST_USER_EMAIL
+GUEST_USER = GUEST_USER_ID
 
 
 def guest_user() -> User:
-    return User(
-        email=GUEST_USER,
+    return User.with_id(
+        GUEST_USER,
+        email="guest@grunt.local",
         first_name="Guest",
         last_name="",
         full_name="Guest",
@@ -387,4 +423,4 @@ async def _is_internal_context() -> bool:
     fixtures, registration flows) or has no user at all - those paths must not
     be blocked by the interactive password policy."""
     current = _user_ctx.get()
-    return not current or current.email == SYSTEM_USER.email
+    return not current or current.name == SYSTEM_USER.name

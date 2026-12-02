@@ -31,7 +31,7 @@ class UtilityAPI:
         user = require_session_user()
         await enqueue_doc_method(
             site=site_manager.get_active_site(),
-            user_email=user,
+            user_id=user,
             doctype=doctype,
             doc_id=doc_id,
             method=method,

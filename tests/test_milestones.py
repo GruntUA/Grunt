@@ -73,7 +73,7 @@ async def test_status_changes_open_and_close_milestones(ctx, cases):
     ]
     assert rows[0]["left_at"] and rows[0]["duration_hours"] is not None
     assert rows[-1]["left_at"] is None and rows[-1]["duration_hours"] is None
-    assert rows[1]["entered_by"] == "system@grunt.local"
+    assert rows[1]["entered_by"] == "system"
 
 
 @pytest.mark.asyncio

@@ -3,6 +3,7 @@
 frontend/src/core/numbers.ts."""
 
 import pytest
+import sqlalchemy as sa
 
 from grunt.metadata.field import DocField
 from grunt.site.manager import current_site
@@ -53,6 +54,7 @@ def test_currency_column_follows_precision():
     from grunt.db.schema.diff import type_changed
 
     three = DocField(fieldname="c", fieldtype="Currency", precision=3).to_sa_column().type
+    assert isinstance(three, sa.Numeric)
     assert (three.precision, three.scale) == (18, 3)
     pg = postgresql.dialect()
     assert type_changed(three, NUMERIC(18, 2), pg)  # precision 2 -> 3: ALTER TYPE

@@ -56,13 +56,23 @@ def _env() -> Environment:
     return install_i18n(env)
 
 
-def _group(rows: Sequence[dict[str, Any]], field: str) -> list[dict[str, Any]]:
-    """Rows sharing a value of *field*, groups in first-seen order."""
+def _group(
+    rows: Sequence[dict[str, Any]], field: str, key: str | None = None
+) -> list[dict[str, Any]]:
+    """Rows sharing a value of *key* (default *field*), groups in first-seen
+    order; a group is labelled by its rows' *field*."""
     groups: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
-        value = row.get(field)
+        value = row.get(key or field)
         groups.setdefault("" if value is None else str(value), []).append(row)
-    return [{"key": key, "rows": items} for key, items in groups.items()]
+    return [
+        {"key": k, "label": _text(items[0].get(field)), "rows": items}
+        for k, items in groups.items()
+    ]
+
+
+def _text(value: Any) -> str:
+    return "" if value is None else str(value)
 
 
 class HtmlExporter(Exporter):
@@ -112,7 +122,7 @@ class HtmlExporter(Exporter):
             doctype_label=dt.get("label") or doctype,
             columns=columns,
             rows=rows,
-            groups=_group(rows, group_by) if group_by else None,
+            groups=_group(rows, group_by, ctx.group_key) if group_by else None,
             group_by=group_by,
             group_by_label=(group_field or {}).get("label") or group_by,
             status_field=dt.get("status_field"),

@@ -149,19 +149,20 @@ def test_upsert_updates_everything_but_the_key(dialect, sa_dialect, needle):
     assert "title" in sql.split(needle.split()[-1], 1)[1]
 
 
+def _matched(engine_dialect, sql_dialect) -> str:
+    query = _ft(engine_dialect).match(None, select(_idx.c.ref), "петр")
+    assert query is not None
+    return str(query.compile(dialect=sql_dialect))
+
+
 def test_fulltext_match_per_backend():
-    base = select(_idx.c.ref)
-    sqlite_sql = str(
-        _ft(SqliteDialect()).match(None, base, "петр").compile(dialect=sqlite.dialect())
-    )
+    sqlite_sql = _matched(SqliteDialect(), sqlite.dialect())
     assert "JOIN s_fts" in sqlite_sql and "s_fts MATCH" in sqlite_sql and "bm25(s_fts" in sqlite_sql
 
-    pg_sql = str(
-        _ft(PostgresDialect()).match(None, base, "петр").compile(dialect=postgresql.dialect())
-    )
+    pg_sql = _matched(PostgresDialect(), postgresql.dialect())
     assert "to_tsquery" in pg_sql and "ts_rank" in pg_sql
 
-    my_sql = str(_ft(MysqlDialect()).match(None, base, "петр").compile(dialect=mysql.dialect()))
+    my_sql = _matched(MysqlDialect(), mysql.dialect())
     assert "AGAINST" in my_sql
 
 
@@ -373,7 +374,11 @@ def test_friendly_error_follows_the_violation_kind(message, status):
 def test_tsvector_constants_are_literals_not_parameters():
     from sqlalchemy.dialects import postgresql
 
-    compiled = _ft(PostgresDialect())._vector("content").compile(dialect=postgresql.dialect())
+    from grunt.db.dialects.fulltext import PostgresTsvector
+
+    ft = _ft(PostgresDialect())
+    assert isinstance(ft, PostgresTsvector)
+    compiled = ft._vector("content").compile(dialect=postgresql.dialect())
     # A bound "simple" can't match the GIN index expression under a generic plan
     assert not compiled.params
     assert "'simple'::regconfig" in str(compiled)

@@ -4,8 +4,9 @@ from typing import Any
 
 from grunt.activity.doctypes.ViewLog.view_log import ViewLog
 from grunt.api.context import whitelist
-from grunt.auth.constants import GUEST_USER_EMAIL
-from grunt.auth.doctypes.User.user import User
+from grunt.auth.constants import GUEST_USER_ID
+from grunt.auth.user_display import user_name as user_name_of
+from grunt.auth.user_display import user_names
 from grunt.db.api import GruntDB
 from grunt.db.commit import on_commit
 from grunt.document.titles import resolve_reference_titles
@@ -62,30 +63,15 @@ async def attach_titles(entries: Sequence[dict[str, Any]]) -> None:
 
 
 async def attach_user_names(entries: Sequence[dict[str, Any]]) -> None:
-    """Resolve each entry's ``user`` (an email) to the account's ``full_name``.
+    """Add ``user_name`` (the account's full name) for each entry's ``user`` id.
 
-    Mutates ``entries`` in place, adding a ``user_name`` key. Falls back to the
-    raw email when the account no longer exists or has no name set.
-
-    Runs as SYSTEM_USER: the ``User`` doctype's "All" role can only read its
-    own row (``match: name == user``), and the activity feed must show every
-    author's name to every viewer, not just the viewer's own.
+    Mutates ``entries`` in place; an id with no account is shown as is. Every
+    author's name is shown to every viewer (``resolve_users`` reads as system).
     """
-    emails = {e["user"] for e in entries if e.get("user")}
-    if not emails:
-        return
-
-    rows = await User.get_list(
-        filters={"name__in": list(emails)},
-        fields=["name", "full_name"],
-        limit=len(emails),
-        ignore_permissions=True,
-    )
-    names = {r.name: r.full_name for r in rows if r.get("full_name")}
-
+    names = await user_names(e.get("user") for e in entries)
     for e in entries:
-        email = e.get("user") or ""
-        e["user_name"] = names.get(email) or email
+        user = e.get("user") or ""
+        e["user_name"] = names.get(user, user)
 
 
 _ACTION_MAP = {
@@ -100,7 +86,7 @@ async def record_activity(
     doc_id: str,
     action: str,
     *,
-    user_email: str,
+    user: str,
     details: dict | None = None,
     broadcast: bool = True,
 ) -> None:
@@ -124,7 +110,7 @@ async def record_activity(
             {
                 "ref_doctype": doctype,
                 "doc_id": str(doc_id),
-                "user": user_email,
+                "user": user,
                 "action": action,
                 "details": details,
             },
@@ -135,11 +121,11 @@ async def record_activity(
         return
 
     if broadcast:
-        await _broadcast_activity(doc, doctype, str(doc_id), action, user_email)
+        await _broadcast_activity(doc, doctype, str(doc_id), action, user)
 
 
 async def _broadcast_activity(
-    doc: dict[str, Any], doctype: str, doc_id: str, action: str, user_email: str
+    doc: dict[str, Any], doctype: str, doc_id: str, action: str, user: str
 ) -> None:
     """Push a live activity event to the global site WebSocket channel.
 
@@ -155,21 +141,10 @@ async def _broadcast_activity(
         titles = await resolve_reference_titles([(doctype, doc_id)])
         title = titles.get((doctype, doc_id)) or doc_id
 
-        user_name = user_email
         try:
-            # System context: the "All" role can only read its own User row
-            # (match: name == user) - the broadcaster must resolve the
-            # *acting* user's name regardless of who ends up viewing the feed.
-            rows = await User.get_list(
-                filters={"name": user_email},
-                fields=["full_name"],
-                limit=1,
-                ignore_permissions=True,
-            )
-            if rows and rows[0].get("full_name"):
-                user_name = rows[0].full_name
+            user_name = await user_name_of(user)
         except Exception:
-            pass  # the feed shows the email instead of the name
+            user_name = user  # the feed shows the id instead of the name
 
         created_at = doc.get("created_at")
         payload = {
@@ -178,7 +153,7 @@ async def _broadcast_activity(
             "doc_id": doc_id,
             "title": title,
             "action": action,
-            "user": user_email,
+            "user": user,
             "user_name": user_name,
             "created_at": created_at.isoformat()
             if isinstance(created_at, datetime)
@@ -190,7 +165,7 @@ async def _broadcast_activity(
 
     async def send() -> None:
         # "site" is the authenticated site-wide channel. Never "public:site" -
-        # that endpoint takes no token, which would stream user emails and
+        # that endpoint takes no token, which would stream user ids and
         # document ids to anyone who knows the URL.
         try:
             await manager.broadcast("site", "activity", payload)
@@ -221,7 +196,6 @@ async def log_activity(
     resolved_id = str(doc_ref.get("name") or "") if isinstance(doc_ref, dict) else str(doc_ref)
     if not resolved_id:
         return
-    user_email = str(user)  # lifecycle events carry the email
 
     details: dict | None = None
     if action == "Update" and changed_fields:
@@ -229,7 +203,7 @@ async def log_activity(
         if changed:
             details = {"changed_fields": changed}
 
-    await record_activity(doctype, resolved_id, action, user_email=user_email, details=details)
+    await record_activity(doctype, resolved_id, action, user=str(user), details=details)
 
 
 # View-log throttle: at most one ViewLog row per (user, document) per hour.
@@ -266,8 +240,8 @@ async def record_view(
     if not (dt.track_seen or dt.track_views):
         return
 
-    user_email = str(user or "")
-    if not user_email or user_email in (GUEST_USER_EMAIL, "system", "Guest"):
+    user = str(user or "")
+    if not user or user in (GUEST_USER_ID, "system", "Guest"):
         return
 
     session = require_session()
@@ -275,8 +249,8 @@ async def record_view(
     if dt.track_seen:
         seen = doc.get("_seen")
         seen = list(seen) if isinstance(seen, list) else []
-        if user_email not in seen:
-            seen.append(user_email)
+        if user not in seen:
+            seen.append(user)
             try:
                 async with system_context(session):
                     await _db.set_value(doctype, str(doc_id), "_seen", seen)
@@ -292,7 +266,7 @@ async def record_view(
                     filters={
                         "ref_doctype": doctype,
                         "doc_id": str(doc_id),
-                        "viewed_by": user_email,
+                        "viewed_by": user,
                         "viewed_at__gte": datetime.now(UTC) - _VIEW_LOG_THROTTLE,
                     },
                     fields=["name"],
@@ -304,7 +278,7 @@ async def record_view(
                         {
                             "ref_doctype": doctype,
                             "doc_id": str(doc_id),
-                            "viewed_by": user_email,
+                            "viewed_by": user,
                             "viewed_at": datetime.now(UTC),
                         },
                     )

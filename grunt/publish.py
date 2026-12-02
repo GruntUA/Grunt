@@ -97,7 +97,7 @@ async def publish(
     Use for toasts, alerts, progress updates, etc.
 
     Args:
-        user: User email to send to.
+        user: Id of the user to send to.
         event: Event name (e.g. "msgprint", "notification", "progress").
         message: Message text (convenience - also added to data).
         type: Message type for UI styling: "success", "error", "info", "warning".
@@ -201,7 +201,7 @@ async def msgprint(
     """Show a message dialog to the user (mirrors the client-side `grunt.msgprint`).
 
     Args:
-        user: User email.
+        user: User id.
         message: Message text (supports HTML).
         title: Optional dialog title.
         indicator: Color indicator ("green", "red", "orange", "blue").
@@ -226,7 +226,7 @@ async def show_alert(
     """Show a non-blocking toast alert (mirrors the client-side `grunt.show_alert`).
 
     Args:
-        user: User email.
+        user: User id.
         message: Alert text.
         type: "success", "error", "info", or "warning".
     """
@@ -245,7 +245,7 @@ async def show_progress(
     """Show/update a progress bar for the user (mirrors the client-side `grunt.show_progress`).
 
     Args:
-        user: User email.
+        user: User id.
         title: Progress bar title.
         count: Current progress value.
         total: Total value.
@@ -275,7 +275,7 @@ async def throw(
     """Show an error dialog to the user (mirrors the client-side `grunt.throw`, without raising).
 
     Args:
-        user: User email.
+        user: User id.
         message: Error message.
         title: Optional dialog title.
     """

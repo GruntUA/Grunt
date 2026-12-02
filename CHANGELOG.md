@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.28.0 - 2026-12-02
+
+### Breaking changes
+
+- **user-id:** notification digest and API key roles by id; id naming in core (#357) (#398)
+- **auth:** stable user id separate from email (#357) (#394)
+
+### Features
+
+- **automation:** wait step and trial run (#313) (#391)
+
+### Fixes
+
+- **release:** deploy notes count any code change of the column builders (#393)
+- **release:** deploy notes ask for grunt migrate when table definitions change (#388)
+
+### Other
+
+- **user-id:** stage 0-5 merged; stage 6 progress and release order (#357) (#397)
+- pyright clean over tests; drop the dead bootstrap_site.py (#392)
+- reusable workflow for app tests (#390)
+
+### Database migrations
+
+- `0031_stable_user_ids`
+- `0032_user_email_case`
+
 ## v0.27.2 - 2026-12-01
 
 ### Fixes

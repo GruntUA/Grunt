@@ -43,7 +43,7 @@ from typing import Any, Literal
 from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
 from grunt.config import settings
-from grunt.local import user_email
+from grunt.local import user_id
 from grunt.log import log
 from grunt.utils.aio import cancel_and_wait
 from grunt.utils.redis import connect
@@ -246,7 +246,7 @@ async def active_tasks() -> list[dict[str, Any]]:
         return []
     tasks = []
     try:
-        async for key in redis.scan_iter(match=_key(user_email())):
+        async for key in redis.scan_iter(match=_key(user_id())):
             with contextlib.suppress(Exception):
                 if raw := await redis.get(key):
                     tasks.append(json.loads(raw))
@@ -262,7 +262,7 @@ async def cancel_task(task_id: str) -> bool:
     if redis is None:
         return False
     try:
-        if not await redis.exists(_key(user_email(), task_id)):
+        if not await redis.exists(_key(user_id(), task_id)):
             return False
         await redis.set(_cancel_key(task_id), 1, ex=_TTL_SECONDS)
         return True

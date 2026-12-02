@@ -42,7 +42,7 @@ class ApiKey(Document):
         wanted = [r.role_name for r in self.roles or [] if r.role_name]
         if not wanted:
             return
-        held = set(await get_roles(await self._user_email()))
+        held = set(await get_roles(self.user_id))
         foreign = sorted({r for r in wanted if r not in held})
         if foreign:
             throw(
@@ -50,10 +50,6 @@ class ApiKey(Document):
                 % {"roles": ", ".join(foreign)},
                 "VALIDATION_ERROR",
             )
-
-    async def _user_email(self) -> str:
-        email = await self.grunt.db.get_value("User", self.user_id, "email")
-        return str(email or self.user_id)
 
 
 @whitelist()
@@ -108,7 +104,7 @@ async def list_api_keys(user: User | None = None) -> list[AttrDict]:
     user = user or acting_user()
 
     filters: dict[str, Any] = {}
-    if not await has_perm("grunt.manage_users", user=user.email):
+    if not await has_perm("grunt.manage_users", user=user.name):
         filters["user_id"] = user.id
 
     return await documents.get_list(
@@ -182,5 +178,5 @@ async def revoke_api_key(key_id: str, user: User | None = None) -> bool:
 
 async def _require_key_owner(key_doc: ApiKey, user: User) -> None:
     """Raise 403 if user doesn't own the key and doesn't manage users."""
-    if key_doc.user_id != user.id and not await has_perm("grunt.manage_users", user=user.email):
+    if key_doc.user_id != user.id and not await has_perm("grunt.manage_users", user=user.name):
         raise forbidden(_("No access to this key"))

@@ -35,7 +35,7 @@ async def _preview(template, ledger, db_session, engine):
     user = make_user("clerk@example.com", roles=["Clerk"])
     async with grunt.context(db_session, engine, user):
         response = await preview("ExpLedger", template, ledger)
-    return response.body.decode()
+    return bytes(response.body).decode()
 
 
 @pytest.mark.asyncio

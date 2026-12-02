@@ -27,7 +27,7 @@ import json
 import time
 from typing import Any
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -207,7 +207,7 @@ class IncomingWebhookService:
             doc={},
             session=session,
             extra_context={"payload": payload, "webhook": webhook},
-            user_email=SYSTEM_USER_EMAIL,
+            user=SYSTEM_USER_ID,
         )
 
         if not result.success:

@@ -486,6 +486,10 @@ msgstr ""
 msgid "A quick upload needs the document's DocType"
 msgstr "Для швидкого завантаження потрібен DocType документа"
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "A real run would not start; the trial ran the steps anyway."
+msgstr "Справжній запуск не почався б; проба все одно виконала кроки."
+
 #: grunt/grunt/db/errors.py
 msgid "A record with this value already exists. Enter a unique value."
 msgstr "Запис з таким значенням вже існує. Введіть унікальне значення."
@@ -1075,6 +1079,11 @@ msgstr "Через скільки хвилин бездіяльності пот
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "After sending"
 msgstr "Після надсилання"
+
+#: grunt/grunt/automation/builtin.py
+msgid "After the wait, go on only if the automation's condition holds"
+msgstr ""
+"Після очікування продовжувати, лише якщо умова автоматизації виконується"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
@@ -1863,6 +1872,8 @@ msgstr "Підказки автодоповнення — кожна з ново
 #: grunt/grunt/email/templates/email_login.html
 #: grunt/grunt/email/templates/notification_digest.html
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/grunt/email/templates/email_changed_notice.html
 msgid "Automated message, please do not reply."
 msgstr "Автоматичне повідомлення, не відповідайте на цей лист."
 
@@ -2123,6 +2134,7 @@ msgid "Blue"
 msgstr "Синій"
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Body"
 msgstr "Тіло"
 
@@ -2379,6 +2391,10 @@ msgstr "Може поширювати далі"
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Cancel email change"
+msgstr "Скасувати зміну email"
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "Cancel reminder"
 msgstr "Скасувати нагадування"
@@ -2391,10 +2407,23 @@ msgstr "Скасувати задачу"
 msgid "Cancel the task?"
 msgstr "Скасувати завдання?"
 
+#: grunt/grunt/actions/builtin.py
+msgid "Cancel the wait"
+msgstr "Скасувати очікування"
+
+#: grunt/grunt/actions/builtin.py
+msgid "Cancel this run? The steps after the wait will not run."
+msgstr "Скасувати цей запуск? Кроки після очікування не виконаються."
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/core/composables/useTaskTracker.ts
 msgid "Cancelled"
 msgstr "Скасовано"
+
+#: grunt/grunt/automation/runner.py
+msgid "Cancelled by %(user)s"
+msgstr "Скасовано: %(user)s"
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 #: grunt/frontend/src/core/composables/useTaskTracker.ts
@@ -2452,6 +2481,10 @@ msgstr "Клітинка"
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "Change"
 msgstr "Змінити"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Change email"
+msgstr "Змінити email"
 
 #: grunt/grunt/automation/builtin.py
 msgid "Change fields"
@@ -2581,6 +2614,10 @@ msgid ""
 msgstr ""
 "Перевірте, що проксі (nginx/Cloudflare) пропускає WebSocket на /api/v1/ws/."
 
+#: grunt/grunt/automation/builtin.py
+msgid "Check the condition again"
+msgstr "Перевірити умову ще раз"
+
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/QuickEntryDialog.vue
 msgid "Check the form for errors"
@@ -2680,6 +2717,10 @@ msgstr "Оберіть DocType"
 msgid "Choose a DocType and add columns in the side panel to see the result."
 msgstr ""
 "Оберіть DocType та додайте стовпці у боковій панелі, щоб побачити результат."
+
+#: grunt/grunt/automation/trial.py
+msgid "Choose a document to try the automation on"
+msgstr "Виберіть документ, на якому випробувати автоматизацію"
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 msgid "Choose a field"
@@ -3233,6 +3274,12 @@ msgstr "Підтвердити"
 msgid "Confirm Deletion"
 msgstr "Підтвердьте видалення"
 
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/frontend/src/router/index.ts
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "Confirm email"
+msgstr "Підтвердити email"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Confirm password"
@@ -3242,10 +3289,24 @@ msgstr "Підтвердіть пароль"
 msgid "Confirm sign-in"
 msgstr "Підтвердити вхід"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "Confirm that %(email)s is the new email of your account:"
+msgstr "Підтвердьте, що %(email)s — нова адреса вашого облікового запису:"
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "Confirm your new email"
+msgstr "Підтвердьте нову адресу"
+
 #: grunt/frontend/src/core/composables/useDialog.ts
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 msgid "Confirmation"
 msgstr "Підтвердження"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Confirmation link sent to {email}"
+msgstr "Посилання для підтвердження надіслано на {email}"
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Conflict"
@@ -3481,6 +3542,10 @@ msgstr "Не вдалося додати ключ"
 #: grunt/frontend/src/core/composables/useFormController.ts
 msgid "Could not apply the transition"
 msgstr "Помилка застосування переходу"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Could not change the email"
+msgstr "Не вдалося змінити email"
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "Could not check access"
@@ -4691,6 +4756,7 @@ msgstr "DocType-и"
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Document"
 msgstr "Документ"
 
@@ -5164,6 +5230,14 @@ msgstr "Email-адреси через кому або кожна з нового
 msgid "Email body"
 msgstr "Текст листа"
 
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "Email change token"
+msgstr "Токен зміни email"
+
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "Email change token expiry"
+msgstr "Термін дії токена зміни email"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Email digest"
@@ -5414,7 +5488,7 @@ msgstr "Вкажіть назву та тип документа"
 msgid "Enter a new password. Only its hash is stored in the database."
 msgstr "Введіть новий пароль. У базі зберігатиметься лише його хеш."
 
-#: grunt/grunt/auth/providers/email_link.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/providers/email_link.py
 msgid "Enter a valid email address"
 msgstr "Введіть коректну адресу електронної пошти"
 
@@ -5479,6 +5553,7 @@ msgstr "Дорівнює"
 #: grunt/frontend/src/core/composables/useToast.ts
 #: grunt/frontend/src/core/composables/useOfflineQueue.ts
 #: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -6716,6 +6791,7 @@ msgstr "«Перейти на сторінку» — відкриває цей D
 msgid "Go to list {label}"
 msgstr "Перейти до списку {label}"
 
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Go to sign in"
 msgstr "Перейти до входу"
@@ -6723,6 +6799,10 @@ msgstr "Перейти до входу"
 #: grunt/grunt/website/templates/_navbar.html
 msgid "Go to the app"
 msgstr "Увійти в систему"
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "Goes on at"
+msgstr "Продовжиться о"
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
@@ -6935,8 +7015,10 @@ msgstr "Іврит"
 msgid "Hello {name}"
 msgstr "Вітаємо, {name}"
 
-#: grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
+#: grunt/grunt/email/templates/email_changed_notice.html
 msgid "Hello, %(name)s,"
 msgstr "Привіт, %(name)s,"
 
@@ -7099,6 +7181,10 @@ msgstr ""
 "При наведенні на посилання на документ показується картка з його назвою, "
 "зображенням і полями «У перегляді»"
 
+#: grunt/grunt/automation/builtin.py
+msgid "How long"
+msgstr "Скільки"
+
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid ""
 "How long before / after the date-and-time field; checked every 5 minutes"
@@ -7259,8 +7345,14 @@ msgstr ""
 msgid "If set, requests without a valid signature are rejected"
 msgstr "Якщо задано — запити без валідного підпису відхиляються"
 
-#: grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "If you did not do this, contact the administrator right away."
+msgstr "Якщо це були не ви, негайно зверніться до адміністратора."
+
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
 msgid "If you did not request this, just ignore this email."
 msgstr "Якщо ви не надсилали цей запит — просто проігноруйте цей лист."
 
@@ -9154,6 +9246,14 @@ msgstr "Новий ID"
 msgid "New comment: “%(title)s”"
 msgstr "Новий коментар: «%(title)s»"
 
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "New email"
+msgstr "Нова адреса"
+
+#: grunt/grunt/auth/doctypes/User/User.json
+msgid "New email (awaiting confirmation)"
+msgstr "Нова адреса (очікує підтвердження)"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "New files attached to these documents are always private, even if the upload"
@@ -9728,6 +9828,10 @@ msgid "Not permitted"
 msgstr "Недостатньо прав"
 
 #: grunt/grunt/auth/user_api.py
+msgid "Not permitted to change another user's email"
+msgstr "Не дозволено змінювати email іншого користувача"
+
+#: grunt/grunt/auth/user_api.py
 msgid "Not permitted to change another user's password"
 msgstr "Недостатньо прав, щоб змінити пароль іншого користувача"
 
@@ -9777,6 +9881,36 @@ msgid "Not published - open preview"
 msgstr "Не опубліковано — відкрити попередній перегляд"
 
 #: grunt/grunt/automation/runner.py
+msgid "Not run in a trial: the step may act outside the database"
+msgstr "Не виконано в пробі: крок може діяти поза базою даних"
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation was deleted"
+msgstr "Не продовжено: автоматизацію видалено"
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation was turned off"
+msgstr "Не продовжено: автоматизацію вимкнено"
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the automation's condition no longer holds"
+msgstr "Не продовжено: умова автоматизації вже не виконується"
+
+#: grunt/grunt/automation/runner.py
+msgid "Not run on: the document no longer exists"
+msgstr "Не продовжено: документа більше немає"
+
+#: grunt/grunt/automation/trial.py
+msgid ""
+"Not run: after the wait the automation's condition would no longer hold"
+msgstr ""
+"Не виконано: після очікування умова автоматизації вже не виконувалася б"
+
+#: grunt/grunt/automation/trial.py
+msgid "Not run: after the wait the document would no longer exist"
+msgstr "Не виконано: після очікування документа вже не було б"
+
+#: grunt/grunt/automation/runner.py
 msgid "Not run: an earlier step failed"
 msgstr "Не виконано: попередній крок з помилкою"
 
@@ -9788,6 +9922,10 @@ msgstr ""
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Not sent"
 msgstr "Не надіслано"
+
+#: grunt/grunt/notification/delivery.py
+msgid "Not sent in a trial: the channel sends at once"
+msgstr "Не надіслано в пробі: канал надсилає одразу"
 
 #: grunt/grunt/automation/builtin.py
 msgid "Not sent: the webhook's condition or template (see Webhook Log)"
@@ -9910,6 +10048,10 @@ msgstr "Налаштування сповіщень"
 #: grunt/grunt/automation/builtin.py
 msgid "Notification “%(name)s” not found"
 msgstr "Сповіщення «%(name)s» не знайдено"
+
+#: grunt/grunt/automation/trial.py
+msgid "Notification “%(subject)s” → %(recipient)s (%(channel)s)"
+msgstr "Сповіщення «%(subject)s» → %(recipient)s (%(channel)s)"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -10489,6 +10631,7 @@ msgstr "Або введіть ключ вручну:"
 
 #: grunt/grunt/email/templates/email_login.html
 #: grunt/grunt/email/templates/password_reset.html
+#: grunt/grunt/email/templates/email_change_confirm.html
 msgid "Or follow this link:"
 msgstr "Або перейдіть за посиланням:"
 
@@ -10570,6 +10713,7 @@ msgid "Outgoing mail (SMTP)"
 msgstr "Вихідна пошта (SMTP)"
 
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Output"
 msgstr "Результат (дані)"
 
@@ -10827,6 +10971,14 @@ msgstr "Шлях"
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Patronymic"
 msgstr "По-батькові"
+
+#: grunt/grunt/automation/builtin.py
+msgid ""
+"Pause the run: the next steps run after the wait, if the document still "
+"exists and - unless turned off - the automation's condition still holds"
+msgstr ""
+"Призупинити запуск: наступні кроки виконаються після очікування, якщо "
+"документ ще існує і (якщо не вимкнено) умова автоматизації досі виконується"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -12418,6 +12570,10 @@ msgstr ""
 msgid "Run the data import?"
 msgstr "Запустити імпорт даних?"
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Run the trial"
+msgstr "Запустити пробу"
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run validation (without writing)?"
 msgstr "Запустити валідацію (без запису)?"
@@ -12439,6 +12595,10 @@ msgstr "Задач у роботі"
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Runs"
 msgstr "Запусків"
+
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Runs as"
+msgstr "Від імені"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
@@ -12641,6 +12801,10 @@ msgid ""
 msgstr ""
 "Спершу збережіть обліковий запис. Відкриється сторінка Google чи Microsoft: "
 "увійдіть у скриньку й дозвольте доступ."
+
+#: grunt/grunt/automation/doctypes/Automation/Automation.js
+msgid "Save the automation first: the trial runs the saved one."
+msgstr "Спершу збережіть автоматизацію: проба запускає збережену версію."
 
 #: grunt/grunt/automation/builtin.py
 msgid ""
@@ -13060,6 +13224,10 @@ msgstr "Надіслати після"
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send at"
 msgstr "Надіслати о"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid "Send confirmation"
+msgstr "Надіслати підтвердження"
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Send from"
@@ -13791,6 +13959,7 @@ msgstr "Знімок (JSON)"
 #: grunt/frontend/src/components/files/QuickUploadMenu.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 msgid "Something went wrong"
 msgstr "Щось пішло не так"
@@ -14678,6 +14847,14 @@ msgstr "Коментар, на який це відповідь (гілки ма
 msgid "The comment you reply to no longer exists"
 msgstr "Коментар, на який ви відповідаєте, уже видалено"
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "The condition does not hold for this document"
+msgstr "Для цього документа умова не виконується"
+
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "The condition is broken"
+msgstr "Умова містить помилку"
+
 #: grunt/grunt/naming/doctypes/DocumentNamingRule/document_naming_rule.py
 msgid "The condition is not a valid expression: %(error)s"
 msgstr "Умова не є коректним виразом: %(error)s"
@@ -14800,6 +14977,11 @@ msgstr ""
 msgid "The email could not be queued"
 msgstr "Не вдалося поставити лист у чергу"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "The email of your account was changed from %(old)s to %(new)s."
+msgstr "Адресу вашого облікового запису змінено з %(old)s на %(new)s."
+
 #: grunt/grunt/permissions/doctypes/SharedWith/shared_with.py
 msgid "The end date has already passed"
 msgstr "Дата завершення вже минула"
@@ -14913,6 +15095,10 @@ msgstr "Посилання веде не на зображення"
 msgid "The link has expired"
 msgstr "Термін дії посилання закінчився"
 
+#: grunt/grunt/auth/email_change.py
+msgid "The link has expired. Request the change again."
+msgstr "Термін дії посилання минув. Запросіть зміну ще раз."
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "The link is invalid"
 msgstr "Посилання недійсне"
@@ -14925,10 +15111,20 @@ msgstr "Посилання недійсне або вже використане
 msgid "The link is invalid or expired"
 msgstr "Посилання недійсне або застаріле"
 
+#: grunt/grunt/auth/email_change.py
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "The link is invalid or has already been used"
+msgstr "Посилання недійсне або вже використане"
+
 #: grunt/grunt/website/www/share/{token}.html
 #: grunt/grunt/website/www/share/{token}.py
 msgid "The link is unavailable"
 msgstr "Посилання недоступне"
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_change_confirm.html
+msgid "The link is valid for %(hours)s hours."
+msgstr "Посилання дійсне %(hours)s год."
 
 #: grunt/grunt/email/templates/password_reset.html
 msgid "The link is valid for 1 hour."
@@ -15154,6 +15350,14 @@ msgid "The rules were changed on this site and differ from the app's."
 msgstr ""
 "Правила змінено на цьому сайті — вони відрізняються від правил застосунку."
 
+#: grunt/grunt/actions/builtin.py
+msgid "The run is cancelled"
+msgstr "Запуск скасовано"
+
+#: grunt/grunt/actions/builtin.py
+msgid "The run is not waiting"
+msgstr "Запуск не очікує"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "The same storage as an rclone.conf section — keep it outside the system to "
@@ -15264,6 +15468,14 @@ msgstr "Стан змінюється лише діями робочого пр�
 msgid "The step's parameters are not JSON"
 msgstr "Параметри кроку — не JSON"
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid ""
+"The steps run for real and are then rolled back: nothing is saved, nothing "
+"is sent. A wait does not wait."
+msgstr ""
+"Кроки виконуються насправді, а потім відкочуються: нічого не зберігається і "
+"не надсилається. Очікування не чекає."
+
 #: grunt/grunt/webpush/service.py
 msgid "The stored VAPID key is invalid: %(error)s"
 msgstr "Збережений VAPID-ключ пошкоджено: %(error)s"
@@ -15345,6 +15557,10 @@ msgstr "Значення, яке має містити поле статусу (
 #: grunt/grunt/api/v1/document/history.py
 msgid "The version does not belong to this document"
 msgstr "Версія не належить цьому документу"
+
+#: grunt/grunt/automation/builtin.py
+msgid "The wait step is run by the automation runner"
+msgstr "Крок очікування виконує сам запускач автоматизацій"
 
 #: grunt/grunt/automation/builtin.py
 msgid "The webhook is about %(doctype)s"
@@ -15464,6 +15680,10 @@ msgstr ""
 "Цей тип документа позначено як неактуальний (deprecated). Він продовжує "
 "працювати, але не використовуйте його в новому коді."
 
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
+msgid "This email is already used by another account"
+msgstr "Ця адреса вже використовується іншим обліковим записом"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "This folder is empty"
 msgstr "Ця тека порожня"
@@ -15471,6 +15691,10 @@ msgstr "Ця тека порожня"
 #: grunt/grunt/api/v1/email.py
 msgid "This is a test email sent from Grunt."
 msgstr "Це тестовий лист, надісланий із Grunt."
+
+#: grunt/grunt/auth/email_change.py
+msgid "This is already the account's email"
+msgstr "Це і є поточна адреса облікового запису"
 
 #: grunt/grunt/storage/cloud/oauth.py
 msgid ""
@@ -15802,6 +16026,10 @@ msgstr "Кошик (відновлення видалених)"
 msgid "Tree"
 msgstr "Дерево"
 
+#: grunt/grunt/automation/doctypes/Automation/Automation.js
+msgid "Trial run"
+msgstr "Пробний запуск"
+
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Trigger"
@@ -15972,8 +16200,9 @@ msgstr "Унікальне"
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
 msgstr "Унікальний ідентифікатор у URL: POST /api/v1/webhooks/incoming/{slug}"
 
-#: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
+#: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
+#: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 msgid "Unit"
 msgstr "Одиниця"
 
@@ -16127,6 +16356,10 @@ msgstr "Непідтримуваний формат файлу: %(format)s"
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Unsynced changes"
 msgstr "Несинхронізовані зміни"
+
+#: grunt/grunt/automation/runner.py
+msgid "Until %(when)s"
+msgstr "До %(when)s"
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Up"
@@ -16334,7 +16567,8 @@ msgstr "Учасник групи користувачів"
 msgid "User group “%(group)s” not found"
 msgstr "Групу користувачів «%(group)s» не знайдено"
 
-#: grunt/grunt/auth/user_api.py grunt/grunt/auth/impersonation.py
+#: grunt/grunt/auth/email_change.py grunt/grunt/auth/user_api.py
+#: grunt/grunt/auth/impersonation.py
 msgid "User not found"
 msgstr "Користувача не знайдено"
 
@@ -16597,6 +16831,23 @@ msgstr "Перегляд як {name}"
 msgid "Views"
 msgstr "Вигляди"
 
+#: grunt/grunt/automation/builtin.py
+msgid "Wait"
+msgstr "Зачекати"
+
+#: grunt/grunt/automation/steps.py
+msgid "Wait: give a whole number of minutes, hours or days above zero"
+msgstr "Очікування: вкажіть ціле число хвилин, годин або днів, більше нуля"
+
+#: grunt/grunt/automation/runner.py
+msgid "Waited"
+msgstr "Дочекався"
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+#: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
+msgid "Waiting"
+msgstr "Очікує"
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Waiting for connection…"
 msgstr "Чекаємо на зв'язок…"
@@ -16657,6 +16908,14 @@ msgstr "Ми отримали запит на вхід за цією адрес�
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "We sent a sign-in code and link to"
 msgstr "Ми надіслали код і посилання для входу на"
+
+#: grunt/grunt/auth/doctypes/User/User.js
+msgid ""
+"We will send a link to the new address; the email changes once it is "
+"followed. The current address will be notified."
+msgstr ""
+"Ми надішлемо посилання на нову адресу; email зміниться, щойно ним перейдуть."
+" Поточну адресу буде повідомлено."
 
 #: grunt/frontend/src/pages/auth/ForgotPassword.vue
 msgid "We will send you a recovery link"
@@ -16726,6 +16985,10 @@ msgstr "Вебхук не знайдено"
 #: grunt/grunt/automation/builtin.py
 msgid "Webhook “%(name)s” not found"
 msgstr "Вебхук «%(name)s» не знайдено"
+
+#: grunt/grunt/automation/trial.py
+msgid "Webhook “%(name)s”: %(method)s %(url)s"
+msgstr "Вебхук «%(name)s»: %(method)s %(url)s"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Website"
@@ -16817,6 +17080,10 @@ msgstr ""
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "When"
 msgstr "Коли"
+
+#: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
+msgid "When a waiting run goes on with its next steps"
+msgstr "Коли запуск, що очікує, продовжить наступні кроки"
 
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid ""
@@ -17097,6 +17364,18 @@ msgstr "Стан Workflow"
 msgid "Workflow transition"
 msgstr "Перехід Workflow"
 
+#: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+msgid "Would send"
+msgstr "Надіслало б"
+
+#: grunt/grunt/automation/trial.py
+msgid "Would set off the automation “%(name)s”"
+msgstr "Запустило б автоматизацію «%(name)s»"
+
+#: grunt/grunt/automation/trial.py
+msgid "Would wait until %(when)s"
+msgstr "Чекав би до %(when)s"
+
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 msgid "Write"
 msgstr "Запис"
@@ -17268,6 +17547,15 @@ msgstr "Ви бачите лише записи, що відповідають �
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 msgid "YouTube video"
 msgstr "Відео YouTube"
+
+#: grunt/frontend/src/pages/auth/ConfirmEmail.vue
+msgid "Your account email is now {email}."
+msgstr "Тепер адреса вашого облікового запису — {email}."
+
+#: grunt/grunt/auth/email_change.py
+#: grunt/grunt/email/templates/email_changed_notice.html
+msgid "Your account email was changed"
+msgstr "Адресу облікового запису змінено"
 
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid ""
@@ -18174,6 +18462,10 @@ msgstr "сам документ"
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "the user lacks this role"
 msgstr "у користувача немає цієї ролі"
+
+#: grunt/grunt/automation/trial.py
+msgid "then the condition would no longer hold"
+msgstr "тоді умова вже не виконувалася б"
 
 #: grunt/grunt/monitoring/updates.py
 msgid "timed out"
@@ -19154,6 +19446,16 @@ msgctxt "status:ToDo"
 msgid "Open"
 msgstr "Відкрито"
 
+#: grunt/grunt/auth/user_display.py
+msgctxt "user"
+msgid "Guest"
+msgstr "Гість"
+
+#: grunt/grunt/auth/user_display.py
+msgctxt "user"
+msgid "System"
+msgstr "Система"
+
 #~ msgid ""
 #~ "A walk through a DocType's form: each step points at a field or an element "
 #~ "and explains it."
@@ -19280,6 +19582,9 @@ msgstr "Відкрито"
 
 #~ msgid "No physical table — data comes from a controller"
 #~ msgstr "Без фізичної таблиці — дані з контролера"
+
+#~ msgid "Notification “%(rule)s” → %(recipient)s (%(channel)s)"
+#~ msgstr "Сповіщення «%(rule)s» → %(recipient)s (%(channel)s)"
 
 #~ msgid "Notify (comma-separated)"
 #~ msgstr "Сповістити (через кому)"

@@ -26,7 +26,7 @@ from grunt.auth.current import acting_user
 from grunt.document.base import Document
 from grunt.errors import not_found, throw
 from grunt.i18n import _
-from grunt.local import require_session, user_email
+from grunt.local import require_session, user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.access_log import record_access
 from grunt.permissions.rbac import permission_checker
@@ -76,7 +76,7 @@ async def run(name: str, filters: dict[str, Any] | None = None) -> dict[str, Any
     for these filters (empty until then), and ``prepared`` tells its state -
     :func:`prepare` queues a new calculation.
     """
-    user, session = user_email(), require_session()
+    user, session = user_id(), require_session()
     report = await report_engine.load(name, user, session)
     if not report.get("prepared_report"):
         return await report_engine.execute(report, filters or {}, user, session)
@@ -103,7 +103,7 @@ def _prepared_state(row: dict[str, Any] | None) -> dict[str, Any]:
 async def prepare(name: str, filters: dict[str, Any] | None = None) -> dict[str, Any]:
     """Queue a background calculation of the prepared report *name* for these
     *filters*; the user gets a ``prepared_report`` realtime event when it is done."""
-    user, session = user_email(), require_session()
+    user, session = user_id(), require_session()
     report = await report_engine.load(name, user, session)
     if not report.get("prepared_report"):
         throw(_("Report “%(name)s” is not a prepared report") % {"name": name})
@@ -118,8 +118,8 @@ async def fields(doctype: str) -> list[dict[str, Any]]:
     if meta is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
     user = acting_user()
-    await permission_checker.require(meta, "read", user=user.email)
-    return await report_fields(meta, user.email)
+    await permission_checker.require(meta, "read", user=user.name)
+    return await report_fields(meta, user.name)
 
 
 @whitelist()
@@ -143,7 +143,7 @@ async def preview(
             "row_limit": row_limit,
         },
         filters or {},
-        user_email(),
+        user_id(),
         require_session(),
     )
     return result
@@ -157,7 +157,7 @@ async def export_xlsx(
 ) -> Response:
     """Run a report and return the result as an xlsx file download - a prepared
     report's latest result for these filters."""
-    user, session = user_email(), require_session()
+    user, session = user_id(), require_session()
     report = await report_engine.load(name, user, session)
     if report.get("prepared_report"):
         result = await _prepared_result(report, filters or {}, user)

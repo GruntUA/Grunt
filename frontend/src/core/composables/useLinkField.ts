@@ -8,6 +8,7 @@ import type { TreeNode } from '@/components/common/tree-select'
 import { escapeHtml } from '@/lib/utils'
 import { docUrl } from '@/core/workspaceUrl'
 import { hasTrait } from '@/core/fieldRegistry'
+import { resolveUserNames } from '@/core/users'
 
 export type LinkFiltersFn = (fieldname: string, doc: Record<string, unknown>) => Record<string, string | string[]>
 
@@ -137,6 +138,13 @@ export function useLinkField(props: {
   async function resolveDisplay(value: string): Promise<string> {
     if (!value || !props.field.options) return value
     if (displayCache.has(value)) return displayCache.get(value)!
+
+    if (props.field.options === 'User') {
+      // A user by name - batched with every other user shown on the page.
+      const display = (await resolveUserNames([value]))[value] ?? value
+      displayCache.set(value, display)
+      return display
+    }
 
     if (titleField.value === 'name') {
       displayCache.set(value, value)

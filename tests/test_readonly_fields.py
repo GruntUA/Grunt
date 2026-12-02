@@ -127,5 +127,6 @@ async def test_unknown_field_is_refused_on_save(ctx):
 def test_studio_text_is_a_list():
     from grunt.metadata.permission import DocPermission
 
-    row = DocPermission(role="HR", hidden_fields="a, b", readonly_fields="c\nd")
+    # As Studio sends them: text, split into lists by the model.
+    row = DocPermission(role="HR", hidden_fields="a, b", readonly_fields="c\nd")  # pyright: ignore[reportArgumentType]
     assert (row.hidden_fields, row.readonly_fields) == (["a", "b"], ["c", "d"])

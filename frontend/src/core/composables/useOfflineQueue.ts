@@ -97,7 +97,7 @@ async function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => I
 
 async function currentUser(): Promise<string> {
   const { useAuthStore } = await import('@/stores/auth')
-  return useAuthStore().user?.email ?? ''
+  return useAuthStore().user?.id ?? ''
 }
 
 /** Reload the reactive list (current user's changes) from IndexedDB. */

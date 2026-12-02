@@ -40,7 +40,8 @@ def on_commit(
     key: str | None = None,
 ) -> None:
     """Run *fn* once the transaction of *session* (the current one by default)
-    commits; a rollback drops it; without a transaction - now.
+    commits; a rollback drops it - a savepoint's rollback, what was queued
+    inside that savepoint; without a transaction - now.
 
     *key* - one call per key and transaction (repeated ``queue_email`` calls
     share a single queue kick).
@@ -60,20 +61,41 @@ def on_commit(
         if key in sync.info[_KEYS]:
             return
         sync.info[_KEYS].add(key)
-    queue.append(fn)
+    # The savepoint it was queued in: rolled back, it takes the call with it.
+    queue.append((fn, key, sync.get_nested_transaction()))
 
 
 def _run_queued(sync: Any) -> None:
+    # SQLAlchemy sends after_commit for a released savepoint too - the outer
+    # transaction is still open (and may yet roll back): not the commit.
+    if sync.in_nested_transaction():
+        return
     queued = sync.info.get(_QUEUE) or []
     sync.info[_QUEUE], sync.info[_KEYS] = [], set()
-    for fn in queued:
+    for fn, _key, _savepoint in queued:
         _spawn(fn)
 
 
+def _within(transaction: Any, ancestor: Any) -> bool:
+    while transaction is not None:
+        if transaction is ancestor:
+            return True
+        transaction = transaction.parent
+    return False
+
+
 def _drop_queued(sync: Any, previous_transaction: Any) -> None:
-    # The outer transaction only: a savepoint rollback keeps the rest of it.
     if previous_transaction.parent is None:
         sync.info[_QUEUE], sync.info[_KEYS] = [], set()
+        return
+    # A savepoint rolled back: the calls queued inside it go, the rest stay.
+    kept, dropped = [], []
+    for entry in sync.info.get(_QUEUE) or []:
+        (dropped if _within(entry[2], previous_transaction) else kept).append(entry)
+    sync.info[_QUEUE] = kept
+    for _fn, key, _savepoint in dropped:
+        if key is not None:
+            sync.info[_KEYS].discard(key)
 
 
 def _spawn(fn: Callable[[], Awaitable[Any]]) -> None:

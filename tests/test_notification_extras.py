@@ -139,6 +139,8 @@ async def test_minutes_before_and_set_field_after(ctx):
             ref_doctype="NotifMeeting",
             event="minutes_before",
             date_field="starts_at",
+            # Made by the system, which is no one to tell.
+            recipients=[{"kind": "User", "user": OWNER}],
             minutes=30,
             set_field="reminded",
             set_value="1",

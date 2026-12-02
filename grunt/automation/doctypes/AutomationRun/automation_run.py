@@ -1,5 +1,7 @@
 """Controller for the ``AutomationRun`` DocType - the log of one automation run."""
 
+from datetime import datetime
+
 from grunt.automation.doctypes.AutomationRunStep.automation_run_step import AutomationRunStep
 from grunt.document.base import Document
 
@@ -16,6 +18,7 @@ class AutomationRun(Document):
     run_as: str | None = None  # Run as
     depth: int | None = None  # Depth
     duration_ms: int | None = None  # Time (ms)
+    resume_at: datetime | None = None  # Goes on at
     error: str | None = None  # Error
     steps: list[AutomationRunStep] = []  # Steps
 

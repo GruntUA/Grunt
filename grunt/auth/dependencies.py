@@ -162,7 +162,7 @@ async def grunt_context(
 
             for msg in messages:
                 try:
-                    await manager.send_to_user(user.email, {"event": "msgprint", "data": msg})
+                    await manager.send_to_user(user.name, {"event": "msgprint", "data": msg})
                 except Exception:
                     log.warning("auth.msgprint_send_error", user=user.email)
         clear_messages()

@@ -1,0 +1,160 @@
+# Tests of an app repository on the released framework, laid out like a bench:
+#   apps/grunt  - the released framework (master), its .venv runs everything
+#   apps/<dep>  - the apps tool.grunt.depends_on names, cloned by `grunt app deps`
+#   apps/<app>  - the calling repository
+# Runs ruff, the app's pytest suite and its frontend specs (desk/, file_sources/,
+# dashboard_widgets/ - on the framework's vitest, as `grunt test <app>` does).
+#
+# An app repository calls it with
+#   on: { push: { branches: [master, develop] }, pull_request: }
+#   jobs:
+#     test:
+#       uses: GruntUA/Grunt/.github/workflows/app-test.yml@develop
+#
+# Private dependencies are cloned with a token of a GitHub App that can read them
+# (GITHUB_TOKEN sees only the calling repository):
+#       with: { ci-app-id: "${{ vars.CI_APP_ID }}" }
+#       secrets: { ci-app-private-key: "${{ secrets.CI_APP_PRIVATE_KEY }}" }
+name: App tests
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The app's directory name (default - the repository name)
+        type: string
+        default: ""
+      ci-app-id:
+        description: GitHub App id for cloning private dependencies
+        type: string
+        default: ""
+    secrets:
+      ci-app-private-key:
+        description: The GitHub App's private key (with ci-app-id)
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  APP: ${{ inputs.app || github.event.repository.name }}
+  SECRET_KEY: test-secret-key-for-ci-only
+
+jobs:
+  test:
+    name: ruff + pytest + vitest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: apps/${{ env.APP }}
+          fetch-depth: 0 # the app version may come from git tags (hatch-vcs)
+
+      - uses: actions/checkout@v7
+        with:
+          repository: GruntUA/Grunt
+          ref: master # the released framework
+          path: apps/grunt
+          fetch-depth: 0 # the package version comes from git tags (hatch-vcs)
+
+      # The bench's own ruff.toml lives above apps/ and is in no repository:
+      # the framework's settings, the default src (first-party imports are
+      # sorted as on the bench) and the controller module names.
+      - name: Bench layout
+        run: |
+          mkdir sites
+          cat > ruff.toml <<'EOF'
+          extend = "apps/grunt/pyproject.toml"
+          src = [".", "src"]
+
+          [lint.per-file-ignores]
+          "*/doctypes/*/*.py" = ["N999"]
+          EOF
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.15"
+          enable-cache: true
+          cache-dependency-glob: apps/grunt/uv.lock
+
+      - name: Framework environment
+        working-directory: apps/grunt
+        run: uv sync --locked --all-extras
+
+      # A short-lived read-only token, revoked when the job ends.
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        if: inputs.ci-app-id != ''
+        with:
+          app-id: ${{ inputs.ci-app-id }}
+          private-key: ${{ secrets.ci-app-private-key }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: read
+
+      # The token is in this step's environment only and nothing stores it: here
+      # only the framework and git run, no code of the app or its dependencies.
+      - name: Clone private dependencies
+        if: inputs.ci-app-id != ''
+        working-directory: apps/grunt
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/
+        run: |
+          .venv/bin/python -c '
+          import sys
+          from pathlib import Path
+          from grunt.apps.required import clone_missing
+          print("Cloned:", ", ".join(clone_missing(Path("..").resolve(), [sys.argv[1]])) or "-")
+          ' "$APP"
+
+      - name: Apps
+        working-directory: apps/grunt
+        run: .venv/bin/python -m grunt.cli.main app deps "$APP"
+
+      - name: ruff
+        working-directory: apps/${{ env.APP }}
+        run: |
+          ../grunt/.venv/bin/ruff check .
+          ../grunt/.venv/bin/ruff format --check .
+
+      - name: pytest
+        if: ${{ !cancelled() }}
+        working-directory: apps/${{ env.APP }}
+        run: |
+          if [ -z "$(find . -name 'test_*.py' -not -path './node_modules/*' -not -path './.venv/*' -print -quit)" ]; then
+            echo "No Python tests"
+            exit 0
+          fi
+          ../grunt/.venv/bin/pytest -q
+
+      # APP_FRONTEND_DIRS of grunt/cli/test.py, APP_SPEC_GLOBS of vitest.config.ts.
+      - name: Frontend specs
+        id: specs
+        if: ${{ !cancelled() }}
+        working-directory: apps/${{ env.APP }}
+        run: |
+          found=$(find desk file_sources dashboard_widgets -name '*.spec.ts' -not -path '*/node_modules/*' -print -quit 2>/dev/null || true)
+          echo "found=${found:+true}" >> "$GITHUB_OUTPUT"
+          [ -n "$found" ] || echo "No frontend specs"
+
+      - id: node # the version the framework's mise.toml names
+        if: ${{ !cancelled() && steps.specs.outputs.found == 'true' }}
+        working-directory: apps/grunt
+        run: echo "version=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() && steps.specs.outputs.found == 'true' }}
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: npm
+          cache-dependency-path: apps/grunt/package-lock.json
+
+      - name: vitest
+        if: ${{ !cancelled() && steps.specs.outputs.found == 'true' }}
+        working-directory: apps/grunt
+        env:
+          GRUNT_TEST_APP: ${{ env.APP }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run

@@ -9,7 +9,7 @@ PROTECTED_FIELDS = frozenset({"name", "owner", "created_at"})
 
 
 def update_values(
-    dt: Any, data: dict[str, Any], columns: frozenset[str] | None, user_email: str
+    dt: Any, data: dict[str, Any], columns: frozenset[str] | None, user: str
 ) -> dict[str, Any]:
     """The submitted changes *data* to write: coerced, without the protected
     fields, stamped ``modified_at``/``modified_by``. *columns* - what a stored
@@ -30,5 +30,5 @@ def update_values(
     if columns is None or "modified_at" in columns:
         values["modified_at"] = datetime.now(UTC)
     if columns is None or "modified_by" in columns:
-        values["modified_by"] = user_email
+        values["modified_by"] = user
     return values

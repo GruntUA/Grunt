@@ -304,7 +304,7 @@ async def run_scheduled_script(name: str, script: str) -> None:
 
     async with async_session_factory() as session, system_context(session):
         result = await ServerScriptRunner().execute(
-            script, session=session, trusted=True, user_email="system"
+            script, session=session, trusted=True, user="system"
         )
     if result.output:
         log.debug("scheduler.server_script_output", name=name, output=result.output)

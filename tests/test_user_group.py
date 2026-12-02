@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from grunt.api.v1.meta import save_doctype
 from grunt.notification.service import notification_service
-from grunt.permissions.groups import group_emails
+from grunt.permissions.groups import group_users
 from tests.support import make_user
 
 ANN, BOB, CID = "ann@grunt.example.com", "bob@grunt.example.com", "cid@grunt.example.com"
@@ -28,7 +28,9 @@ async def group(ctx):
         }
     )
     for email in (ANN, BOB, CID):
-        await ctx.new_doc("User", {"email": email, "first_name": email[:3], "last_name": "T"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": email[:3], "last_name": "T"}
+        )
     await ctx.new_doc(
         "UserGroup",
         {
@@ -44,10 +46,10 @@ async def group(ctx):
 async def test_members_once_and_active_only(ctx, group):
     doc = await ctx.get_doc("UserGroup", group)
     assert [r["user"] for r in doc["users"]] == [BOB, CID]
-    assert await group_emails([group]) == [BOB, CID]
+    assert await group_users([group]) == [BOB, CID]
 
     await ctx.save_doc("User", CID, {"is_active": False})
-    assert await group_emails([group]) == [BOB]
+    assert await group_users([group]) == [BOB]
 
 
 async def _as(db_session, engine, email, fn):
@@ -62,7 +64,7 @@ async def test_manager_changes_members_not_the_manager(ctx, group, db_session, e
         return await grunt.save_doc("UserGroup", group, {"users": [{"user": BOB}, {"user": ANN}]})
 
     await _as(db_session, engine, ANN, add_ann)
-    assert await group_emails([group]) == [BOB, ANN]
+    assert await group_users([group]) == [BOB, ANN]
 
     async def hand_over(grunt):
         return await grunt.save_doc("UserGroup", group, {"manager": BOB})
@@ -82,7 +84,7 @@ async def test_manager_whose_user_name_is_not_the_email(ctx, group, db_session, 
         return await grunt.save_doc("UserGroup", group, {"users": [{"user": CID}]})
 
     await _as(db_session, engine, ANN, add_cid_only)
-    assert await group_emails([group]) == [CID]
+    assert await group_users([group]) == [CID]
 
 
 async def test_group_name_without_closing_bracket(ctx, group):
@@ -107,7 +109,7 @@ async def test_name_is_set_once_and_renamed_as_one(ctx, group, db_session, engin
     await ctx.rename_doc("UserGroup", group, "Front desk")
     doc = await ctx.get_doc("UserGroup", "Front desk")
     assert doc["group_name"] == "Front desk"  # the id and the name stay one
-    assert await group_emails(["Front desk"]) == [BOB, CID]
+    assert await group_users(["Front desk"]) == [BOB, CID]
 
 
 async def test_recipient_row_must_name_its_target(ctx, group):

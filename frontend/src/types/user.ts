@@ -9,6 +9,14 @@ export interface UserPublic {
 }
 
 /** A person in the directory any signed-in user may pick from (share, assign, @mention). */
+/** How one user reference (``owner``, Link->User...) is shown (#357). */
+export interface UserDisplay {
+  id: string
+  name: string
+  email?: string | null
+  avatar?: string | null
+}
+
 export interface Colleague {
   id: string
   email: string

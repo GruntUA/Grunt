@@ -81,6 +81,24 @@ class TestHtmlExporter:
         assert '<span class="group-count">2</span>' in html
 
     @pytest.mark.asyncio
+    async def test_namesakes_are_two_groups(self):
+        """Grouped by a person: rows are grouped on the id (``group_key``), the
+        name is the label - two people with one name, even one that looks like
+        a generated suffix, stay apart (#357)."""
+        rows = [
+            {"title": "a", "owner": "Pat (c)", "__k": "a1"},
+            {"title": "b", "owner": "Pat", "__k": "b1"},
+            {"title": "c", "owner": "Pat", "__k": "c1"},
+            {"title": "d", "owner": "Pat", "__k": "b1"},
+        ]
+        ctx = ListExportContext(total=4, group_by="owner", group_key="__k")
+        html = await _render(rows, [_field("title"), _field("owner", "Link", "User")], ctx)
+        assert html.count('class="group-header"') == 3
+        assert "<strong>Pat (c)</strong>" in html
+        assert html.count("<strong>Pat</strong>") == 2
+        assert '<span class="group-count">2</span>' in html
+
+    @pytest.mark.asyncio
     async def test_check_and_rating(self):
         html = await _render(
             [{"done": 1, "stars": 3}], [_field("done", "Check"), _field("stars", "Rating")]

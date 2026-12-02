@@ -2,7 +2,7 @@
 
 import pytest
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.permissions.roles import get_roles, has_roles
 from tests.support import acting_as, make_user
 
@@ -14,6 +14,7 @@ async def bob(ctx):
     await ctx.new_doc(
         "User",
         {
+            "name": BOB,
             "email": BOB,
             "first_name": "Bob",
             "last_name": "R",
@@ -24,8 +25,8 @@ async def bob(ctx):
 
 
 async def test_built_in_identities_without_a_database():
-    assert await get_roles(SYSTEM_USER_EMAIL) == ["System Manager"]
-    assert await get_roles(GUEST_USER_EMAIL) == ["Guest"]
+    assert await get_roles(SYSTEM_USER_ID) == ["System Manager"]
+    assert await get_roles(GUEST_USER_ID) == ["Guest"]
 
 
 async def test_the_context_user_answers_from_the_context():
@@ -46,12 +47,14 @@ async def test_another_user_answers_from_their_user_role_rows(bob):
     assert await has_roles(["System Manager"], user=bob)
 
 
-async def test_rows_are_found_through_the_user_row_not_by_email(ctx, bob):
-    """``User.name`` is the email only until the document is renamed."""
+async def test_rows_are_found_by_the_user_id_not_by_email(ctx, bob):
+    """A user is their ``User`` id (#357): the roles follow the id, an
+    address names no one here."""
     await ctx.rename_doc("User", bob, "bob-renamed")
     assert await ctx.db.get_value("User", {"email": bob}, "name") == "bob-renamed"
 
-    assert await get_roles(bob) == ["System Manager"]
+    assert await get_roles("bob-renamed") == ["System Manager"]
+    assert await get_roles(bob) == []
 
 
 async def test_an_unknown_email_has_no_roles(ctx):

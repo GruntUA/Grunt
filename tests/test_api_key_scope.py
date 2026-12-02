@@ -7,12 +7,14 @@ from grunt.auth.api_key_service import authenticate_api_key, generate_api_key
 
 
 async def _user(ctx, email: str, *roles: str) -> str:
+    """A user whose id isn't their email - the key holds the id."""
     for role in roles:
         if not await ctx.db.exists("Role", {"role_name": role}):
             await ctx.new_doc("Role", {"role_name": role})
     doc = await ctx.new_doc(
         "User",
         {
+            "name": "id-" + email.split("@")[0],
             "email": email,
             "first_name": "K",
             "last_name": "Ey",
@@ -50,7 +52,9 @@ async def test_key_acts_with_its_roles_only(ctx, db_session):
 
     # Without roles on the key - all of the user's.
     plain = await _key(ctx, user)
-    assert sorted((await authenticate_api_key(plain, db_session)).data["roles"]) == [
+    signed_in = await authenticate_api_key(plain, db_session)
+    assert signed_in is not None
+    assert sorted(signed_in.data["roles"]) == [
         "KeyAuditor",
         "KeyClerk",
     ]

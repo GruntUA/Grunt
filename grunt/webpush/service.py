@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives import serialization
 lazy import pywebpush
 lazy from py_vapid import Vapid
 
+from grunt.auth.addresses import user_for_address
 from grunt.db.api import GruntDB
 from grunt.i18n import _
 from grunt.log import log
@@ -219,20 +220,21 @@ class WebPushService:
     ) -> list[PushResult]:
         """Push to every browser *user* subscribed from; one result per subscription.
 
-        *user* is a User id or email: subscriptions are saved under the email,
-        and a user whose email changed keeps the old one as their id.
+        *user* is a User id or, as a notification addresses them, their email;
+        subscriptions are saved under the id.
 
         Raises :class:`PushUnavailableError` when push can't be sent at all.
         """
         vapid = await self._ready_vapid()
 
-        email = await _db.get_value("User", user, "email")
+        if "@" in user:
+            user = await user_for_address(user) or user
         # Raw read: the caller is usually the *sender* (whoever triggered the
         # notification), and PushSubscription is row-matched to its owner - a
         # guarded read would see none of the recipient's subscriptions.
         subs = await _db.get_all(
             "PushSubscription",
-            filters={"user__in": sorted({user, email} - {None, ""})},
+            filters={"user": user},
             fields=["endpoint", "p256dh", "auth"],
             limit=None,
         )

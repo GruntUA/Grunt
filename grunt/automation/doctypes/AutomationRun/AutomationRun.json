@@ -22,6 +22,11 @@
       "label": "Running"
     },
     {
+      "value": "Waiting",
+      "color": "primary",
+      "label": "Waiting"
+    },
+    {
       "value": "Success",
       "color": "success",
       "label": "Success"
@@ -40,6 +45,11 @@
       "value": "Skipped",
       "color": "secondary",
       "label": "Skipped"
+    },
+    {
+      "value": "Cancelled",
+      "color": "secondary",
+      "label": "Cancelled"
     }
   ],
   "fields": [
@@ -56,7 +66,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "Running\nSuccess\nPartially failed\nFailed\nSkipped",
+      "options": "Running\nWaiting\nSuccess\nPartially failed\nFailed\nSkipped\nCancelled",
       "translatable": true,
       "in_list_view": true,
       "in_filter": true
@@ -103,6 +113,13 @@
       "fieldtype": "Int"
     },
     {
+      "fieldname": "resume_at",
+      "label": "Goes on at",
+      "fieldtype": "Datetime",
+      "description": "When a waiting run goes on with its next steps",
+      "depends_on": "eval:doc.status === 'Waiting'"
+    },
+    {
       "fieldname": "sec_steps",
       "label": "Steps",
       "fieldtype": "Section"
@@ -123,6 +140,13 @@
     {
       "role": "System Manager",
       "actions": ["read", "delete", "export", "report"]
+    }
+  ],
+  "actions": [
+    {
+      "action": "automation.cancel_run",
+      "variant": "outline",
+      "condition": "doc.status === 'Waiting'"
     }
   ]
 }

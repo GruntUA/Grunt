@@ -13,7 +13,15 @@ reads and writes goes through that user's rights.
 import json
 from typing import Any
 
-from grunt.automation.steps import StepContext, StepError, automation_step
+from grunt.automation.steps import (
+    DEFAULT_WAIT_UNIT,
+    WAIT,
+    WAIT_UNITS,
+    StepContext,
+    StepError,
+    automation_step,
+    wait_delta,
+)
 from grunt.db.api import GruntDB
 from grunt.i18n import N_, _
 from grunt.local import require_session, session_roles
@@ -433,7 +441,7 @@ async def run_script(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]
         doc=dict(ctx.doc or {}),
         session=require_session(),
         extra_context={"before": ctx.before or {}, "steps": ctx.steps, "trigger": ctx.trigger},
-        user_email=ctx.user,
+        user=ctx.user,
         user_roles=session_roles(),
     )
     if not result.success:
@@ -493,6 +501,8 @@ def _check_action(params: dict[str, Any], doctype: str | None) -> None:
         },
     ],
     validate=_check_action,
+    # An app's code - it may call out to a remote server a rollback can't take back.
+    trial_safe=False,
 )
 async def doc_action(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
     doc = _doc_of(ctx)
@@ -507,3 +517,48 @@ async def doc_action(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]
     if isinstance(result, dict):
         return {"message": str(result.get("message") or ""), "output": result}
     return {"message": ""}
+
+
+# -- Wait ---------------------------------------------------------------------
+
+
+def _check_wait(params: dict[str, Any], doctype: str | None) -> None:
+    wait_delta(params)
+
+
+@automation_step(
+    WAIT,
+    label=N_("Wait"),
+    description=N_(
+        "Pause the run: the next steps run after the wait, if the document still exists "
+        "and - unless turned off - the automation's condition still holds"
+    ),
+    needs_doc=False,
+    params=[
+        {
+            "fieldname": "amount",
+            "label": N_("How long"),
+            "fieldtype": "Int",
+            "required": True,
+        },
+        {
+            "fieldname": "unit",
+            "label": N_("Unit"),
+            "fieldtype": "Select",
+            "options": "\n".join(WAIT_UNITS),
+            "translatable": True,
+            "default": DEFAULT_WAIT_UNIT,
+        },
+        {
+            "fieldname": "recheck_condition",
+            "label": N_("Check the condition again"),
+            "fieldtype": "Check",
+            "default": 1,
+            "description": N_("After the wait, go on only if the automation's condition holds"),
+        },
+    ],
+    validate=_check_wait,
+)
+async def wait(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
+    # The runner pauses the run on this step; it never calls the handler.
+    raise StepError(_("The wait step is run by the automation runner"))

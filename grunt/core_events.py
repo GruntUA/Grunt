@@ -39,9 +39,10 @@ _FILE_CLAIM_EVENTS = frozenset({"after_save"})
 _NOTIFICATION_EVENTS = frozenset({"after_insert", "after_save", "after_update"})
 
 
-def _user_email(kwargs: dict) -> str:
+def _user_id(kwargs: dict) -> str:
+    """The acting user's ``User`` id - the event carries the user or their id."""
     user_obj = kwargs.get("user")
-    return getattr(user_obj, "email", str(user_obj)) if user_obj else ""
+    return str(getattr(user_obj, "name", user_obj)) if user_obj else ""
 
 
 async def _run_server_scripts(**kwargs: Any) -> None:
@@ -55,7 +56,7 @@ async def _run_server_scripts(**kwargs: Any) -> None:
         doctype=doctype,
         event=kwargs["event"],
         doc=kwargs.get("doc", {}),
-        user_email=_user_email(kwargs),
+        user=_user_id(kwargs),
         extra_context=_transition_context(kwargs),
     )
 
@@ -127,7 +128,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
             event=event,
             doctype=doctype,
             doc=kwargs["doc"],
-            user_email=_user_email(kwargs),
+            user=_user_id(kwargs),
         )
 
     # An update: the rules watching a field compare it with the stored document.
@@ -142,7 +143,7 @@ async def _evaluate_notification_rules(**kwargs: Any) -> None:
             event="value_change",
             doctype=doctype,
             doc=kwargs["doc"],
-            user_email=_user_email(kwargs),
+            user=_user_id(kwargs),
             before=dict(before),
         )
 

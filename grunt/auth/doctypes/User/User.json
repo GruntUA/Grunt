@@ -81,6 +81,13 @@
       "in_filter": true
     },
     {
+      "fieldname": "pending_email",
+      "label": "New email (awaiting confirmation)",
+      "fieldtype": "Data",
+      "read_only": true,
+      "depends_on": "eval:doc.pending_email"
+    },
+    {
       "fieldname": "col_c1",
       "fieldtype": "Column"
     },
@@ -419,6 +426,17 @@
       "fieldname": "reset_token_expires_at",
       "label": "Reset token expiry",
       "fieldtype": "Datetime",
+      "hidden": true    },
+    {
+      "fieldname": "email_change_token",
+      "label": "Email change token",
+      "fieldtype": "Data",
+      "hidden": true
+    },
+    {
+      "fieldname": "email_change_expires_at",
+      "label": "Email change token expiry",
+      "fieldtype": "Datetime",
       "hidden": true
     }
   ],
@@ -442,8 +460,13 @@
         "mfa_secret",
         "mfa_backup_codes",
         "reset_token",
-        "reset_token_expires_at"
+        "reset_token_expires_at",
+        "email_change_token"
       ]
+    },
+    {
+      "role": "All",
+      "actions": ["select"]
     },
     {
       "role": "Діловод",
@@ -458,7 +481,8 @@
       "actions": ["select"]
     }
   ],
-  "autoname": "field:email",
+  "autoname": "hash",
   "title_field": "full_name",
+  "search_fields": ["email"],
   "image_field": "avatar"
 }

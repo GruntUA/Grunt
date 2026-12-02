@@ -17,7 +17,7 @@ import inspect
 from collections.abc import Callable
 from typing import Any
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.errors import ApplicationError
 
 _GUARDS: list[Callable[..., Any]] = []
@@ -31,7 +31,7 @@ def register_write_guard(fn: Callable[..., Any]) -> None:
 async def check_write(
     action: str, doctype: str, existing: dict[str, Any], changes: dict[str, Any], user: str
 ) -> None:
-    if not _GUARDS or user == SYSTEM_USER_EMAIL:
+    if not _GUARDS or user == SYSTEM_USER_ID:
         return
     try:
         for guard in _GUARDS:

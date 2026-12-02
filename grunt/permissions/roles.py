@@ -1,6 +1,6 @@
-"""Roles of a user, by email - as ``frappe.get_roles``.
+"""Roles of a user, by ``User`` id.
 
-Below the auth layer a user is their email; roles come from here. The user the
+Below the auth layer a user is their id; roles come from here. The user the
 context runs as answers from the context (loaded with them on authentication),
 the built-in system and guest identities from constants, anyone else from their
 ``UserRole`` rows.
@@ -14,7 +14,7 @@ on a single doctype.
 from collections.abc import Iterable
 from typing import Any
 
-from grunt.auth.constants import GUEST_USER_EMAIL, SYSTEM_USER_EMAIL
+from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.local import _session_ctx, active_role_rows, session_role_rows, session_user
 from grunt.permissions.access import RoleAccess, Scope, Target
@@ -27,8 +27,8 @@ _db = GruntDB()  # stateless: reads through the context's session
 BUILT_IN_ROLES = frozenset({"All", "Guest"})
 
 _BUILT_IN: dict[str, list[str]] = {
-    SYSTEM_USER_EMAIL: ["System Manager"],
-    GUEST_USER_EMAIL: ["Guest"],
+    SYSTEM_USER_ID: ["System Manager"],
+    GUEST_USER_ID: ["Guest"],
 }
 
 #: What an assignment (a ``UserRole`` row) carries besides the role.
@@ -36,21 +36,17 @@ _ROW_FIELDS = ["role_name", "scope_doctype", "scope_value", "valid_from", "valid
 
 
 async def get_role_rows(user: str | None = None) -> list[dict[str, Any]]:
-    """Role assignments of *user* (an email; ``None`` - the context's) in force
-    today, with their scope."""
+    """Role assignments of *user* (a ``User`` id; ``None`` - the context's) in
+    force today, with their scope."""
     if user is None or user == session_user():
         return session_role_rows()
     if user in _BUILT_IN:
         return [{"role_name": r} for r in _BUILT_IN[user]]
     if _session_ctx.get() is None:
         return []  # no database in context (a bare unit test): no roles to load
-    # UserRole rows hang off the User's name - usually, not always, the email.
-    name = await _db.get_value("User", {"email": user}, "name")
-    if not name:
-        return []
     rows = await _db.get_all(
         "UserRole",
-        filters={"parent_name": name, "parent_doctype": "User"},
+        filters={"parent_name": user, "parent_doctype": "User"},
         fields=_ROW_FIELDS,
         limit=500,
         order_by="idx",
@@ -60,7 +56,7 @@ async def get_role_rows(user: str | None = None) -> list[dict[str, Any]]:
 
 
 async def get_roles(user: str | None = None) -> list[str]:
-    """Role names of *user* (an email; ``None`` - the user the context runs as)."""
+    """Role names of *user* (a ``User`` id; ``None`` - the user the context runs as)."""
     return list(dict.fromkeys(r["role_name"] for r in await get_role_rows(user)))
 
 
@@ -79,13 +75,13 @@ def role_scopes(rows: Iterable[dict[str, Any]]) -> dict[str, frozenset[Scope]]:
 
 
 async def has_roles(roles: Iterable[str], *, user: str | None = None) -> bool:
-    """True if *user* (an email; ``None`` - the context's) holds any of *roles*."""
+    """True if *user* (a ``User`` id; ``None`` - the context's) holds any of *roles*."""
     wanted = set(roles)
     return any(r in wanted for r in await get_roles(user))
 
 
 async def role_access(doctype: Target, user: str | None) -> RoleAccess:
-    """:class:`RoleAccess` of *user* (an email; ``None`` - nobody) with their
+    """:class:`RoleAccess` of *user* (a ``User`` id; ``None`` - nobody) with their
     roles and the scopes they hold them in."""
     if user is None:
         return RoleAccess(doctype, user, [])

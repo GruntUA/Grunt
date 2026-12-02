@@ -16,8 +16,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
-from grunt.auth.users import get_user_by_email
+from grunt.auth.constants import SYSTEM_USER_ID
+from grunt.auth.users import get_user_by_id
 from grunt.db.api import GruntDB
 from grunt.email.service import PRIORITY_LOW, email_service
 from grunt.errors import throw
@@ -58,9 +58,9 @@ def is_due(frequency: str | None, last_sent_at: datetime | str | None, today: da
 
 
 async def _run_as(report: dict[str, Any]) -> str:
-    owner = await get_user_by_email(report.get("owner") or "")
+    owner = await get_user_by_id(report.get("owner") or "")
     # Without an active owner the report runs as the system.
-    return owner.email if owner is not None and owner.is_active else SYSTEM_USER_EMAIL
+    return owner.name if owner is not None and owner.is_active else SYSTEM_USER_ID
 
 
 async def send_report(report: dict[str, Any], session: AsyncSession) -> int:

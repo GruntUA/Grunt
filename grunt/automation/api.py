@@ -4,6 +4,7 @@ from typing import Any
 
 from grunt.actions.registry import actions_for_doctype
 from grunt.api.context import whitelist
+from grunt.automation import trial
 from grunt.automation.steps import steps_for
 from grunt.i18n import _
 
@@ -18,3 +19,10 @@ async def step_types(doctype: str | None = None) -> dict[str, Any]:
         "steps": [s.to_dict() for s in steps_for(doctype or None)],
         "actions": [{"key": a.key, "label": _(a.label), "fields": a.fields} for a in actions],
     }
+
+
+@whitelist(roles=["System Manager"])
+async def trial_run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
+    """Try the automation on a document: each step's result, the fields it
+    changed and what it would send - then everything is rolled back."""
+    return await trial.run(automation, doc_name or None)

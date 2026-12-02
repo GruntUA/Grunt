@@ -60,6 +60,51 @@ async def test_savepoint_rollback_keeps_the_outer_work(ctx):
 
 
 @pytest.mark.asyncio
+async def test_a_released_savepoint_is_not_the_commit(ctx):
+    calls: list[str] = []
+    session = ctx.db._session()
+    await _write(ctx)
+    on_commit(_recorder(calls, "a"))
+    async with session.begin_nested():
+        await _write(ctx)
+    await drain()
+    assert calls == []  # the outer transaction is still open
+
+    await session.rollback()
+    await drain()
+    assert calls == []
+
+    await _write(ctx)
+    on_commit(_recorder(calls, "b"))
+    async with session.begin_nested():
+        await _write(ctx)
+    await session.commit()
+    await drain()
+    assert calls == ["b"]
+
+
+@pytest.mark.asyncio
+async def test_a_rolled_back_savepoint_takes_its_calls_with_it(ctx):
+    calls: list[str] = []
+    session = ctx.db._session()
+    await _write(ctx)
+    on_commit(_recorder(calls, "outer"))
+    savepoint = await session.begin_nested()
+    on_commit(_recorder(calls, "failed step"))
+    on_commit(_recorder(calls, "kick"), key="kick")
+    inner = await session.begin_nested()
+    on_commit(_recorder(calls, "inner"))
+    await inner.commit()
+    await savepoint.rollback()
+    async with session.begin_nested():
+        on_commit(_recorder(calls, "kept step"))
+    on_commit(_recorder(calls, "kick again"), key="kick")  # its key is free again
+    await session.commit()
+    await drain()
+    assert calls == ["outer", "kept step", "kick again"]
+
+
+@pytest.mark.asyncio
 async def test_key_runs_once_per_transaction(ctx):
     calls: list[str] = []
     await _write(ctx)

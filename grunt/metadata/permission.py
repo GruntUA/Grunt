@@ -39,7 +39,7 @@ _OLD_FLAGS = ("read", "select", "write", "create", "delete", "report")
 # The ``match`` grammar: "<field> == <value>" / "<field> != <value>".
 #   <field>  a document field, or "<link_field>.<target_field>" for a single
 #            Link hop.
-#   <value>  the bare word `user` (the current user's email) or a quoted literal.
+#   <value>  the bare word `user` (the current user's id) or a quoted literal.
 # Compiled to a query predicate by ``grunt.permissions.match.PermissionMatch``.
 MATCH_RE = re.compile(
     r"^(?P<field>[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)?)"

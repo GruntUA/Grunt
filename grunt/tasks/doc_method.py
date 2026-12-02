@@ -3,7 +3,7 @@
 from typing import Any
 
 from grunt.auth.current import user_context
-from grunt.auth.users import get_user_by_email
+from grunt.auth.users import get_user_by_id
 from grunt.log import log
 from grunt.site.manager import site_manager
 from grunt.tasks.broker import task
@@ -15,7 +15,7 @@ lazy from grunt.document.api import documents
 async def _run_doc_method(
     *,
     site: str,
-    user_email: str,
+    user_id: str,
     doctype: str,
     doc_id: str,
     method: str,
@@ -27,11 +27,9 @@ async def _run_doc_method(
 
     async with maker() as session:
         async with user_context(session):
-            user = await get_user_by_email(user_email)
+            user = await get_user_by_id(user_id)
         if user is None:
-            log.error(
-                "enqueue_doc.user_not_found", email=user_email, doctype=doctype, doc_id=doc_id
-            )
+            log.error("enqueue_doc.user_not_found", email=user_id, doctype=doctype, doc_id=doc_id)
             return
 
         async with user_context(session, engine, user):
@@ -53,7 +51,7 @@ async def _run_doc_method(
 async def enqueue_doc_method(
     *,
     site: str,
-    user_email: str,
+    user_id: str,
     doctype: str,
     doc_id: str,
     method: str,
@@ -64,7 +62,7 @@ async def enqueue_doc_method(
     enqueue(
         _run_doc_method,
         site=site,
-        user_email=user_email,
+        user_id=user_id,
         doctype=doctype,
         doc_id=doc_id,
         method=method,

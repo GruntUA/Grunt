@@ -22,7 +22,7 @@ async def test_run_needs_an_explicit_ignore_permissions(fn):
 @pytest.mark.parametrize("fn", [run.fetch, run.count, run.aggregate, run.page])
 async def test_run_takes_no_user(fn):
     with pytest.raises(TypeError):
-        await fn(Query("User"), user=SYSTEM_USER.email, ignore_permissions=True)  # pyright: ignore[reportCallIssue]
+        await fn(Query("User"), user=SYSTEM_USER.name, ignore_permissions=True)  # pyright: ignore[reportCallIssue]
 
 
 def test_narrowed_ands_onto_where():

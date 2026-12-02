@@ -12,7 +12,7 @@ async def evaluate_notification_rules_task(
     event: str,
     doctype: str,
     doc: dict[str, Any],
-    user_email: str,
+    user: str,
     extra: dict[str, Any] | None = None,
     before: dict[str, Any] | None = None,
 ) -> None:
@@ -27,7 +27,7 @@ async def evaluate_notification_rules_task(
                 event=event,
                 doctype=doctype,
                 doc=doc,
-                user_email=user_email,
+                user=user,
                 extra=extra,
                 before=before,
             )

@@ -16,7 +16,7 @@ interface UseFormDocWatcherParams {
   /** The form's copy of the document - its `modified_at` tells an own save. */
   document: Ref<Record<string, unknown> | null | undefined>
   /** The signed-in user's email. */
-  userEmail: () => string | null | undefined
+  userId: () => string | null | undefined
 }
 
 /**
@@ -57,7 +57,7 @@ export function useFormDocWatcher(params: UseFormDocWatcherParams) {
     const data = (raw ?? {}) as Record<string, unknown>
     if (data.source === 'save' && sameInstant(data.modified_at, params.document.value?.modified_at)) return
 
-    const byOther = data.source !== 'import' && (!data.modified_by || data.modified_by !== params.userEmail())
+    const byOther = data.source !== 'import' && (!data.modified_by || data.modified_by !== params.userId())
     if (byOther) {
       params.toast.info(t('The document was updated by another user'))
     }

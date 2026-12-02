@@ -25,7 +25,7 @@ async def boxes(ctx):
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
-    await ctx.new_doc("User", {"email": BOB, "first_name": "Bob", "last_name": "B"})
+    await ctx.new_doc("User", {"name": BOB, "email": BOB, "first_name": "Bob", "last_name": "B"})
     names = [(await ctx.new_doc("LikeBox", {"title": t}))["name"] for t in ("A", "B")]
     await ctx.db._session().commit()
     return names

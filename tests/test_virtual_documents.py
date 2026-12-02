@@ -112,7 +112,7 @@ async def test_count_comes_from_the_store(ctx, notes):
     from grunt.auth.doctypes.User.user import SYSTEM_USER
     from grunt.document.collection import count_documents
 
-    assert await count_documents(ctx.get_session(), DOCTYPE, SYSTEM_USER.email) == 3
+    assert await count_documents(ctx.get_session(), DOCTYPE, SYSTEM_USER.name) == 3
     assert await ctx.count(DOCTYPE, respect_permissions=True) == 3
 
 
@@ -301,9 +301,16 @@ async def test_shared_virtual_document_is_listed(ctx, db_session, engine):
     )
     document_registry.register("VirtualSharedNote", _Notes)
     try:
-        from grunt.auth.users import create_user
-
-        await create_user("alice@example.com", "", "Alice", "A", None)
+        # Her id is her email: the notes' owners are written that way.
+        await ctx.new_doc(
+            "User",
+            {
+                "name": "alice@example.com",
+                "email": "alice@example.com",
+                "first_name": "Alice",
+                "last_name": "A",
+            },
+        )
         await ctx.new_doc(
             "SharedWith",
             {
@@ -329,7 +336,8 @@ async def test_raw_reads_come_from_the_store(ctx, notes):
     """``grunt.db`` reads go through the store too - no table needed."""
     import grunt
 
-    assert (await grunt.db.get_doc(DOCTYPE, "b"))["title"] == "Beta"
+    beta = await grunt.db.get_doc(DOCTYPE, "b")
+    assert beta is not None and beta["title"] == "Beta"
     assert await grunt.db.get_doc(DOCTYPE, "missing") is None
     assert await grunt.db.get_value(DOCTYPE, "c", "rank") == 3
     assert await grunt.db.count(DOCTYPE, {"rank__gte": 2}) == 2

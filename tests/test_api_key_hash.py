@@ -41,7 +41,13 @@ async def test_pre_7c_key_is_rejected_and_left_as_is(ctx, db_session):
     assert not svc.is_current_format(LEGACY_HASH)
     assert not svc.verify_key(LEGACY_KEY, LEGACY_HASH)
     user = await ctx.new_doc(
-        "User", {"email": "legacy@example.com", "first_name": "L", "last_name": "K"}
+        "User",
+        {
+            "name": "legacy@example.com",
+            "email": "legacy@example.com",
+            "first_name": "L",
+            "last_name": "K",
+        },
     )
     key = await ctx.new_doc(
         "ApiKey",
@@ -66,7 +72,8 @@ async def test_health_lists_active_keys_in_the_old_format(ctx):
     from grunt.monitoring.health import legacy_api_keys
 
     user = await ctx.new_doc(
-        "User", {"email": "hk@example.com", "first_name": "H", "last_name": "K"}
+        "User",
+        {"name": "hk@example.com", "email": "hk@example.com", "first_name": "H", "last_name": "K"},
     )
     full_key, prefix, stored = svc.generate_api_key()
     common = {"user_id": user["name"], "is_active": True}

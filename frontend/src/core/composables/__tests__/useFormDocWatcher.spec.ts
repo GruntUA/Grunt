@@ -16,7 +16,7 @@ function setup(opts: { dirty?: boolean } = {}) {
     queryClient: { invalidateQueries } as unknown as QueryClient,
     toast,
     document,
-    userEmail: () => 'me@x',
+    userId: () => 'me@x',
   })
   const emit = (event: string, data: unknown) => handlers[event](data)
   return { emit, invalidateQueries, toast, timelineRefreshKey }

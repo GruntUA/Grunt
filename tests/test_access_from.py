@@ -4,6 +4,7 @@ one - never dropping sources (that would leave the rows to plain role rules)."""
 
 import importlib
 import json
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -12,7 +13,7 @@ from alembic.operations import Operations
 
 from grunt.metadata.doctype import DocType
 
-migration = importlib.import_module("grunt.db.migrations.versions.0027_access_from")
+migration: Any = importlib.import_module("grunt.db.migrations.versions.0027_access_from")
 
 BASE = {"name": "Note", "label": "Note", "module": "core", "fields": []}
 
@@ -20,7 +21,7 @@ BASE = {"name": "Note", "label": "Note", "module": "core", "fields": []}
 def test_old_key_reads_as_access_from():
     """Same meaning under the old name: a definition stored before 0027 (or an
     app not updated yet) keeps loading - nothing widened, nothing lost."""
-    source = [["ref_doctype", "ref_name"]]
+    source: list[str | list[str]] = [["ref_doctype", "ref_name"]]
     assert DocType.model_validate({**BASE, "inherit_permission_from": source}).access_from == source
     both = {**BASE, "inherit_permission_from": source, "access_from": ["folder"]}
     assert DocType.model_validate(both).access_from == ["folder"]
@@ -80,7 +81,7 @@ async def test_core_doctype_stored_with_old_key_keeps_customisations(ctx, db_ses
     from grunt.metadata.doctype import DocField
     from grunt.metadata.registry import doctype_registry
 
-    source = [["ref_doctype", "ref_name"]]
+    source: list[str | list[str]] = [["ref_doctype", "ref_name"]]
     core = DocType(
         name="AfCoreNote",
         label="AfCoreNote",

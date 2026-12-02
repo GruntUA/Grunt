@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.auth.constants import SYSTEM_USER_EMAIL
+from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.db.api import GruntDB
 from grunt.email.inbound import apply_report, pull_emails
 from grunt.email.routing import file_inbound
@@ -23,7 +23,7 @@ from grunt.i18n import _, ngettext, pgettext, use_language
 from grunt.local import system_context
 from grunt.log import log
 from grunt.notification import delivery_log
-from grunt.permissions.groups import group_emails
+from grunt.permissions.groups import group_users
 from grunt.site.manager import site_manager
 from grunt.site.settings import get_setting
 from grunt.tasks.broker import retryable_task
@@ -205,7 +205,7 @@ async def _file_one(session: AsyncSession, account: dict, email_data: dict) -> N
             email_data=email_data,
             filed=filed,
             session=session,
-            user=SYSTEM_USER_EMAIL,
+            user=SYSTEM_USER_ID,
         )
         await session.commit()
     except Exception:
@@ -232,7 +232,7 @@ async def unreplied_recipients(account: dict, doctype: str, name: str) -> list[s
     )
     people = sorted({r.assigned_to for r in rows if r.assigned_to})
     if not people and account.get("unreplied_group"):
-        people = sorted(set(await group_emails([account["unreplied_group"]])))
+        people = sorted(set(await group_users([account["unreplied_group"]])))
     return people
 
 
@@ -358,23 +358,23 @@ async def send_notification_digest(period: str = "daily") -> None:
             user_rows = await _db.get_all(
                 "User",
                 filters={"is_active": True},
-                fields=["email", "language", "notification_digest"],
+                fields=["name", "email", "language", "notification_digest"],
                 limit=10_000,
             )
             users = [
-                (r.email, r.language)
+                (r.name, r.email, r.language)
                 for r in user_rows
                 if r.email and (r.notification_digest or default) == wanted
             ]
 
-            for user_email, user_language in users:
-                if await is_unsubscribed(user_email):
+            for user, address, user_language in users:
+                if await is_unsubscribed(address):
                     continue
                 # Fetch unread notifications for this user since cutoff
                 rows = await _db.get_all(
                     "NotificationLog",
                     filters={
-                        "user": user_email,
+                        "user": user,
                         "is_read": False,
                         "created_at__gte": since,
                     },
@@ -394,12 +394,12 @@ async def send_notification_digest(period: str = "daily") -> None:
                 with use_language(user_language):
                     subject, html_body = await _render_digest(period, rows, groups)
 
-                link = unsubscribe_url(user_email)
+                link = unsubscribe_url(address)
                 html_line, text_line = unsubscribe_footer(link)
                 try:
                     await email_service.queue_email(
                         session=session,
-                        to=user_email,
+                        to=address,
                         subject=subject,
                         body=f"{subject}\n\n{text_line}",
                         html_body=html_body + html_line,
@@ -408,7 +408,7 @@ async def send_notification_digest(period: str = "daily") -> None:
                     )
                     sent += 1
                 except Exception:
-                    log.warning("digest.email_queue_failed", user=user_email)
+                    log.warning("digest.email_queue_failed", user=user)
 
         await session.commit()
         log.info("digest.sent", period=period, users=sent)

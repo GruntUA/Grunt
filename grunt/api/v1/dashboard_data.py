@@ -7,7 +7,7 @@ from fastapi import Query
 from grunt.api.router import GruntRouter
 from grunt.api.v1.dashboard import get_page_data, get_page_widget_data
 from grunt.api.v1.schemas.response import ok
-from grunt.local import user_email
+from grunt.local import user_id
 lazy from grunt.storage.signing import sign_authorized_file_urls
 
 router = GruntRouter()
@@ -17,7 +17,7 @@ async def _sign(data: Any) -> Any:
     """Sign file URLs in widget data for files the current user may read (widget
     rows can carry Attach/Image fields); see grunt.storage.signing."""
 
-    return await sign_authorized_file_urls(data, user_email())
+    return await sign_authorized_file_urls(data, user_id())
 
 
 @router.get("/page-data/{name}")

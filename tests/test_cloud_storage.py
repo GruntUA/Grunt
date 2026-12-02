@@ -42,7 +42,12 @@ def _remote(tmp_path, **values):
 def test_obscure_matches_rclone_reveal():
     secret = "pa ss ї"
     out = subprocess.run(
-        ["rclone", "reveal", obscure(secret)], capture_output=True, text=True, check=True
+        # "--": a random IV makes about 1 in 64 values start with "-", which
+        # rclone would take for a flag.
+        ["rclone", "reveal", "--", obscure(secret)],
+        capture_output=True,
+        text=True,
+        check=True,
     )
     assert out.stdout.strip() == secret
 

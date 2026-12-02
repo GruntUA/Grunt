@@ -16,7 +16,9 @@ async def test_rename_and_touch_own_passkey(ctx, db_session, engine):
     from grunt.errors import ApplicationError
 
     for email in ("pk-owner@x.com", "pk-other@x.com"):
-        await ctx.new_doc("User", {"email": email, "first_name": "P", "last_name": "K"})
+        await ctx.new_doc(
+            "User", {"name": email, "email": email, "first_name": "P", "last_name": "K"}
+        )
     cred = await ctx.new_doc(
         "WebAuthnCredential",
         {"user": "pk-owner@x.com", "label": "Old", "credential_id": "c1", "public_key": "k"},

@@ -44,22 +44,18 @@ async def group_members(groups: Iterable[str]) -> list[dict[str, Any]]:
     return [{"user": n, "email": email[n]} for n in names if email.get(n)]
 
 
-async def group_emails(groups: Iterable[str]) -> list[str]:
-    """Emails of the active members of *groups*."""
-    return [m["email"] for m in await group_members(groups)]
+async def group_users(groups: Iterable[str]) -> list[str]:
+    """``User`` ids of the active members of *groups*."""
+    return [m["user"] for m in await group_members(groups)]
 
 
 async def user_groups(user: str | None) -> list[str]:
-    """Names of the groups *user* (an email) is a member of."""
+    """Names of the groups *user* (a ``User`` id) is a member of."""
     if not user or _session_ctx.get() is None:
-        return []
-    # Members are User names - usually, not always, the email.
-    name = await _db.get_value("User", {"email": user}, "name")
-    if not name:
         return []
     rows = await _db.get_all(
         "UserGroupMember",
-        filters={"user": name, "parent_doctype": "UserGroup"},
+        filters={"user": user, "parent_doctype": "UserGroup"},
         pluck="parent_name",
         limit=None,
     )

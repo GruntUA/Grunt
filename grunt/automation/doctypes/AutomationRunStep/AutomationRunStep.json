@@ -20,7 +20,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "Success\nFailed\nSkipped",
+      "options": "Success\nFailed\nSkipped\nWaiting",
       "translatable": true,
       "in_list_view": true
     },

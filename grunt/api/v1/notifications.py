@@ -23,7 +23,7 @@ async def list_notifications(
 ) -> dict[str, Any]:
     """Get notifications for the current user."""
     user = acting_user()
-    filters: dict[str, Any] = {"user": user.email}
+    filters: dict[str, Any] = {"user": user.name}
     if str(unread_only).lower() == "true":
         filters["is_read"] = False
 
@@ -45,7 +45,7 @@ async def mark_as_read(notification_id: str) -> bool:
     user = acting_user()
     count = await _db.bulk_update(
         "NotificationLog",
-        filters={"name": notification_id, "user": user.email},
+        filters={"name": notification_id, "user": user.name},
         values={"is_read": True},
     )
     return count > 0
@@ -57,7 +57,7 @@ async def mark_all_as_read() -> dict[str, Any]:
     user = acting_user()
     count = await _db.bulk_update(
         "NotificationLog",
-        filters={"user": user.email, "is_read": False},
+        filters={"user": user.name, "is_read": False},
         values={"is_read": True},
     )
     return {"count": count}
@@ -67,7 +67,7 @@ async def mark_all_as_read() -> dict[str, Any]:
 async def get_unread_count() -> int:
     """Get the count of unread notifications for the current user."""
     user = acting_user()
-    return await documents.count("NotificationLog", filters={"user": user.email, "is_read": False})
+    return await documents.count("NotificationLog", filters={"user": user.name, "is_read": False})
 
 
 @whitelist()
@@ -94,7 +94,7 @@ async def subscribe_push(endpoint: str, p256dh: str, auth: str, user_agent: str 
 
     user = acting_user()
 
-    await webpush_service.save_subscription(user.email, endpoint, p256dh, auth, user_agent)
+    await webpush_service.save_subscription(user.name, endpoint, p256dh, auth, user_agent)
     return True
 
 
@@ -103,7 +103,7 @@ async def unsubscribe_push(endpoint: str) -> bool:
     """Remove a browser push subscription for the current user."""
     user = acting_user()
 
-    await webpush_service.remove_subscription(endpoint, user.email)
+    await webpush_service.remove_subscription(endpoint, user.name)
     return True
 
 
@@ -148,7 +148,7 @@ async def mute_like(notification_id: str) -> str:
     user = acting_user()
     rows = await _db.get_all(
         NotificationLog,
-        filters={"name": notification_id, "user": user.email},
+        filters={"name": notification_id, "user": user.name},
         fields=["notification"],
         limit=1,
     )

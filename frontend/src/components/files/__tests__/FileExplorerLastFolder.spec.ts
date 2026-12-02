@@ -24,7 +24,7 @@ vi.mock('@/core/api/docs', () => ({
     getTreeChildren: async () => [],
   },
 }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'me@x' } }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'me@x', email: 'me@x' } }) }))
 
 import FileExplorer from '../FileExplorer.vue'
 import { lastFolder, rememberFolder } from '@/core/composables/useFolderPicker'

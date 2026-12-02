@@ -6,7 +6,7 @@ from grunt.auth.doctypes.User.user import User
 
 
 @pytest.mark.asyncio
-async def test_user_controller_full_name_and_validation():
+async def test_user_controller_full_name_and_validation(ctx):
     """full_name is built from name parts; first/last name are required."""
     user = User(
         email="test@example.com", first_name="Іван", last_name="Іванов", middle_name="Іванович"
@@ -30,4 +30,6 @@ async def test_user_controller_full_name_and_validation():
         await bare.validate()
 
     bare.last_name = "Іванов"
+    bare.email = " Test@Example.COM "
     await bare.validate()  # should not raise
+    assert bare.email == "test@example.com"  # one account per address, any case

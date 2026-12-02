@@ -172,10 +172,10 @@ async def setup_db():
                 await conn.execute(
                     _ss.insert().values(
                         name="SystemSettings",
-                        owner="system@grunt.local",
+                        owner="system",
                         created_at=_now,
                         modified_at=_now,
-                        modified_by="system@grunt.local",
+                        modified_by="system",
                         allow_user_registration=True,
                         password_min_length=1,
                         password_require_uppercase=False,
@@ -200,10 +200,10 @@ async def setup_db():
                         name="System Manager",
                         role_name="System Manager",
                         permissions=["*"],
-                        owner="system@grunt.local",
+                        owner="system",
                         created_at=_now,
                         modified_at=_now,
-                        modified_by="system@grunt.local",
+                        modified_by="system",
                     )
                 )
         except Exception as exc:  # pragma: no cover - defensive

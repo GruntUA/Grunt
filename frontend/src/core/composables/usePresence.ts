@@ -3,6 +3,8 @@ import { useAuthStore } from '@/stores/auth'
 import type { useWebSocket } from './useWebSocket'
 
 export interface PresenceUser {
+  /** User id - set by the server from the connection, not by the client. */
+  id: string
   email: string
   full_name: string
   color: string
@@ -48,7 +50,7 @@ export function usePresence(ws: ReturnType<typeof useWebSocket>) {
         user: {
           email: auth.user.email,
           full_name: auth.user.full_name,
-          color: emailToColor(auth.user.email),
+          color: emailToColor(auth.user.id),
         },
       })
     }
@@ -63,7 +65,7 @@ export function usePresence(ws: ReturnType<typeof useWebSocket>) {
 
   ws.onEvent('field_locked', (data) => {
     const d = data as { field: string; user: PresenceUser }
-    if (d.user.email !== auth.user?.email) {
+    if (d.user.id !== auth.user?.id) {
       fieldLocks.value = { ...fieldLocks.value, [d.field]: d.user }
     }
   })

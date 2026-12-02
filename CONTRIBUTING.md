@@ -55,6 +55,29 @@ jobs:
       contents: write
 ```
 
+### Тести додатку
+
+CI додатку — теж workflow ядра, `.github/workflows/app-test.yml`. Він розкладає репозиторії як
+bench (`apps/grunt` — випущене ядро з `master`, `apps/<додаток>`, залежності з `depends_on`
+клонує `grunt app deps`) і запускає ruff, pytest додатку та його фронтенд-спеки (`desk/`,
+`file_sources/`, `dashboard_widgets/`) на vitest ядра, як `grunt test <додаток>`. У додатку:
+
+```yaml
+on:
+  push:
+    branches: [master]
+  pull_request:
+jobs:
+  test:
+    uses: GruntUA/Grunt/.github/workflows/app-test.yml@develop
+```
+
+Приватні залежності (`depends_on` на приватний репозиторій) клонуються токеном GitHub App з
+доступом на читання: `with: { ci-app-id: "${{ vars.CI_APP_ID }}" }` і
+`secrets: { ci-app-private-key: "${{ secrets.CI_APP_PRIVATE_KEY }}" }`. Токен лише на читання
+і доступний тільки кроку клонування — код додатку його вже не бачить. Ще один параметр — `app`
+(каталог, за замовчуванням назва репозиторію).
+
 ### Залежності
 
 Щопонеділка workflow `.github/workflows/deps.yml` відкриває (або оновлює) PR

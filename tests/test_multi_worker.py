@@ -255,3 +255,12 @@ async def test_presence_lists_viewers_of_every_worker(redis, monkeypatch):
     # "there" crashed: its heartbeat expires, its viewers drop out of the list.
     await redis.delete(ws._ALIVE_KEY + "proc-there")
     assert [u["email"] for u in await here._presence_all(channel)] == ["a@example.com"]
+
+
+async def test_drop_site_caches_drops_only_that_sites_cache(redis):
+    from grunt.cache.site import drop_site_caches
+
+    for key in ("doccache:a:User:x", "qcache:a:list:ToDo:1", "doccache:b:User:x", "other:a"):
+        await redis.set(key, "1")
+    assert await drop_site_caches("a") == 2
+    assert sorted(k.decode() for k in await redis.keys("*")) == ["doccache:b:User:x", "other:a"]

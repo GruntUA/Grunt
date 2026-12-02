@@ -47,9 +47,9 @@ async def find_unpublished(request: Request, doctype: str, filters: dict[str, An
     if reader is None or dt is None:
         return None
     rows = await _db.get_all(doctype, filters=filters, limit=1)
-    if not rows or not await permission_checker.check(dt, "read", rows[0], user=reader.email):
+    if not rows or not await permission_checker.check(dt, "read", rows[0], user=reader.name):
         return None
-    request.state.preview_reader = reader.email
+    request.state.preview_reader = reader.name
     return rows[0].name
 
 

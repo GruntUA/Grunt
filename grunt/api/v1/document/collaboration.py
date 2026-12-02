@@ -15,12 +15,13 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from grunt.api.context import whitelist
+from grunt.auth.addresses import users_for_addresses
 from grunt.auth.current import acting_user
 from grunt.db.api import GruntDB
 from grunt.i18n import _
-from grunt.local import user_email
+from grunt.local import user_id
 from grunt.notification.events import trigger
-from grunt.permissions.groups import MAX_GROUP_NAME, group_emails
+from grunt.permissions.groups import MAX_GROUP_NAME, group_members, group_users
 from grunt.permissions.guards import doc_guard
 from grunt.permissions.perms import has_perm
 lazy from grunt.document.api import documents
@@ -84,13 +85,15 @@ async def add_comment(
     )
 
     # @mention notifications
-    mentions = set(re.findall(r"@([\w.+\-]+@[\w.\-]+)", content))
+    # Written as mail addresses; notified are the accounts behind them.
+    written = re.findall(r"@([\w.+\-]+@[\w.\-]+)", content)
+    mentions = set((await users_for_addresses(written)).values())
     # The name as written and trimmed - a group saved before names were
     # trimmed (UserGroup.validate) keeps its padded id.
     raw = re.findall(rf"@\[([^\]\n]{{1,{MAX_GROUP_NAME}}})\]", content)
     groups = sorted({g for name in raw for g in (name, name.strip()) if g.strip()})
-    mentions |= set(await group_emails(groups))
-    mentions.discard(user_email())  # do not notify self
+    mentions |= set(await group_users(groups))
+    mentions.discard(user_id())  # do not notify self
     if mentions:
         await _comment_event("grunt.comment.mentioned", comment, sorted(mentions))
 
@@ -98,7 +101,7 @@ async def add_comment(
     root = comment.parent_comment
     if root:
         root_author = await _db.get_value("Comment", root, "owner")
-        if root_author and root_author != user_email() and root_author not in mentions:
+        if root_author and root_author != user_id() and root_author not in mentions:
             await _comment_event("grunt.comment.replied", comment, [root_author])
 
     return comment
@@ -110,7 +113,7 @@ async def assign_to_group(
 ) -> dict[str, Any]:
     """Assign the document to every active member of *group* - a ToDo each,
     as if assigned one by one (needs creating ToDos); members it is already
-    openly assigned to are skipped. Returns ``{"assigned": [emails]}``."""
+    openly assigned to are skipped. Returns ``{"assigned": [User ids]}``."""
     await doc_guard(doctype, doc_id)
     if not await _db.exists("UserGroup", group):
         raise HTTPException(
@@ -130,20 +133,20 @@ async def assign_to_group(
         )
     )
     assigned: list[str] = []
-    for email in await group_emails([group]):
-        if email in taken:
+    for member in await group_members([group]):
+        if member["user"] in taken:
             continue
         await documents.new_doc(
             "ToDo",
             {
                 "reference_doctype": doctype,
                 "reference_id": doc_id,
-                "assigned_to": email,
+                "assigned_to": member["user"],
                 "status": "Open",
-                "description": description.strip() or f"Assigned to {email}",
+                "description": description.strip() or f"Assigned to {member['email']}",
             },
         )
-        assigned.append(email)
+        assigned.append(member["user"])
     return {"assigned": assigned}
 
 
@@ -155,7 +158,7 @@ async def _comment_event(key: str, comment: dict[str, Any], recipients: list[str
         doctype="Comment",
         link=(comment["reference_doctype"], str(comment["reference_id"])),
         recipients=recipients,
-        actor=user_email() or "",
+        actor=user_id() or "",
         extra={"text": comment.get("content") or ""},
     )
 
@@ -166,7 +169,7 @@ async def delete_comment(doctype: str, doc_id: str, comment_id: str) -> None:
 
     comment = await documents.get_doc("Comment", comment_id)
     user = acting_user()
-    if comment.owner != user.email and not await has_perm("grunt.moderate_comments"):
+    if comment.owner != user.name and not await has_perm("grunt.moderate_comments"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=_("Not allowed"))
 
     await documents.delete_doc("Comment", comment_id)
@@ -199,7 +202,7 @@ async def get_bookmark(doctype: str, doc_id: str) -> dict[str, Any] | None:
         filters={
             "reference_doctype": doctype,
             "reference_id": doc_id,
-            "owner": user_email(),
+            "owner": user_id(),
         },
         limit=1,
     )
@@ -234,7 +237,7 @@ async def remove_bookmark(doctype: str, doc_id: str) -> None:
         filters={
             "reference_doctype": doctype,
             "reference_id": doc_id,
-            "owner": user_email(),
+            "owner": user_id(),
         },
         limit=1,
     )

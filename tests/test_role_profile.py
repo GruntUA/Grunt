@@ -26,6 +26,7 @@ async def clerk(ctx):
     await ctx.new_doc(
         "User",
         {
+            "name": BOB,
             "email": BOB,
             "first_name": "Bob",
             "last_name": "P",
@@ -120,7 +121,15 @@ async def test_sign_up_gets_the_default_profile(ctx, clerk):
         "SystemSettings",
         {"allow_user_registration": 1, "default_role_profile": "Office"},
     )
-    await ctx.new_doc("User", {"email": "new@example.com", "first_name": "N", "last_name": "U"})
+    await ctx.new_doc(
+        "User",
+        {
+            "name": "new@example.com",
+            "email": "new@example.com",
+            "first_name": "N",
+            "last_name": "U",
+        },
+    )
     await _assign_default_role("new@example.com")
     assert await _rows(ctx, "new@example.com") == [("Clerk", "Office"), ("Reader", "Office")]
 

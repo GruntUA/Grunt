@@ -22,7 +22,7 @@ def storage(tmp_path, monkeypatch):
 async def secret_note(ctx):
     from grunt.api.v1.meta import save_doctype
 
-    await ctx.new_doc("User", {"email": ANN, "first_name": "Ann", "last_name": "Test"})
+    await ctx.new_doc("User", {"name": ANN, "email": ANN, "first_name": "Ann", "last_name": "Test"})
     await save_doctype(
         doctype_data={
             "name": "SecretNote",
@@ -107,7 +107,7 @@ async def test_a_public_library_file_linked_from_the_document_goes_private(
 def test_doctype_cant_be_both_public_and_private():
     from pydantic import ValidationError
 
-    from grunt.metadata.doctype import DocType
+    from grunt.metadata.doctype import DocField, DocType
 
     with pytest.raises(ValidationError, match="both public and always private"):
         DocType(
@@ -116,7 +116,7 @@ def test_doctype_cant_be_both_public_and_private():
             module="core",
             public_attachments=True,
             force_private_attachments=True,
-            fields=[{"fieldname": "content", "label": "Content", "fieldtype": "Data"}],
+            fields=[DocField(fieldname="content", label="Content", fieldtype="Data")],
         )
 
 

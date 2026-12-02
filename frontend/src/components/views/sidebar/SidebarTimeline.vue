@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { userName } from '@/core/users'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ArrowRight, Trash2, Send, Reply, Users, Mail, Paperclip } from '@lucide/vue'
@@ -213,7 +214,7 @@ function changeValue(change: DocVersionChange, key: 'old' | 'new'): string {
 }
 
 function initials(item: TimelineItem): string {
-  const parts = (item.user_name || item.user || '?').split(/[\s@.]+/).filter(Boolean)
+  const parts = (item.user_name || (item.user ? userName(item.user) : '?')).split(/[\s@.]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 
@@ -315,7 +316,7 @@ async function deleteComment(item: TimelineItem) {
 }
 
 const canDelete = (item: TimelineItem) =>
-  item.type === 'comment' && (item.user === auth.user?.email || auth.hasPerm('grunt.moderate_comments'))
+  item.type === 'comment' && (item.user === auth.user?.id || auth.hasPerm('grunt.moderate_comments'))
 
 // Reply box - one open at a time, under the thread it answers.
 const replyTo = ref<string | null>(null)
@@ -379,7 +380,7 @@ async function searchGroups(q: string): Promise<string[]> {
 }
 
 function mentionKey(o: MentionOption): string {
-  return o.kind === 'user' ? `u:${o.user.email}` : `g:${o.name}`
+  return o.kind === 'user' ? `u:${o.user.id}` : `g:${o.name}`
 }
 
 function onCommentInput(e: Event) {
@@ -653,7 +654,7 @@ onMounted(loadTimeline)
         <div class="flex min-w-0 flex-1 flex-col gap-2 pb-6">
           <div class="flex min-h-7 items-center gap-2">
             <p class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
-              <span class="shrink-0 font-medium">{{ item.user_name || item.user }}</span>
+              <span class="shrink-0 font-medium">{{ item.user_name || userName(item.user) }}</span>
               <span class="truncate text-muted-foreground">{{ summary(item) }}</span>
             </p>
             <Tooltip>
@@ -739,7 +740,7 @@ onMounted(loadTimeline)
               </Avatar>
               <div class="flex min-w-0 flex-1 flex-col gap-1">
                 <div class="flex min-h-6 items-center gap-2 text-sm">
-                  <span class="min-w-0 flex-1 truncate font-medium">{{ reply.user_name || reply.user }}</span>
+                  <span class="min-w-0 flex-1 truncate font-medium">{{ reply.user_name || userName(reply.user) }}</span>
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <time class="shrink-0 text-xs text-muted-foreground" :datetime="reply.created_at ?? undefined">

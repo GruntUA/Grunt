@@ -174,6 +174,7 @@ async def test_unmigrated_stored_rows_stop_the_sync(ctx, db_session, engine, war
         db_session, engine, "OldFlags", [DocPermission(role="Studio Role", actions=["read"])], None
     )
     old = await store.get_definition(db_session, "OldFlags")
+    assert old is not None
     old["permissions"] = [{"role": "Studio Role", "read": True}]
     table = store.meta_table()
     await db_session.execute(
@@ -183,6 +184,6 @@ async def test_unmigrated_stored_rows_stop_the_sync(ctx, db_session, engine, war
 
     with pytest.raises(RuntimeError, match="old permission flags"):
         await _inject(db_session, "OldFlags", [DocPermission(role="Manager", actions=["read"])])
-    assert (await store.get_definition(db_session, "OldFlags"))["permissions"] == [
-        {"role": "Studio Role", "read": True}
-    ]
+    kept = await store.get_definition(db_session, "OldFlags")
+    assert kept is not None
+    assert kept["permissions"] == [{"role": "Studio Role", "read": True}]

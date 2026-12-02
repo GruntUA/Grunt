@@ -4,6 +4,8 @@ The generated annotations type them (``Document`` is a ``dataclass_transform``);
 the ``= None`` / ``= []`` defaults are for the type checker only.
 """
 
+from typing import Any
+
 import pytest
 from fastapi import HTTPException
 
@@ -54,7 +56,7 @@ def test_old_positional_form_still_works():
 
 
 def test_existing_row_unpacks_into_the_constructor():
-    row = {"title": "x", "name": "CO-1", "doctype": "CtorOrder"}
+    row: dict[str, Any] = {"title": "x", "name": "CO-1", "doctype": "CtorOrder"}
     doc = CtorOrder(**row)
     assert type(doc) is CtorOrder
     assert doc.doctype == "CtorOrder"
@@ -127,8 +129,9 @@ def test_registered_controller_is_used_with_or_without_doctype():
     document_registry.register("CtorOrder", ExtendedOrder)
     try:
         assert type(CtorOrder(title="x")) is ExtendedOrder
-        assert type(CtorOrder("CtorOrder", {"title": "x"})) is ExtendedOrder
-        assert type(CtorOrder(doctype="CtorOrder", data={})) is ExtendedOrder
+        # The untyped (doctype, data) form still works - the typed signature hides it.
+        assert type(CtorOrder("CtorOrder", {"title": "x"})) is ExtendedOrder  # pyright: ignore[reportCallIssue]
+        assert type(CtorOrder(doctype="CtorOrder", data={})) is ExtendedOrder  # pyright: ignore[reportCallIssue]
         assert type(Document("CtorOrder", {})) is Document
     finally:
         document_registry._forget("CtorOrder")

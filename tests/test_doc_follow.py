@@ -31,7 +31,7 @@ async def box(ctx):
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**BOX, "__is_new": True})
-    await ctx.new_doc("User", {"email": BOB, "first_name": "Bob", "last_name": "B"})
+    await ctx.new_doc("User", {"name": BOB, "email": BOB, "first_name": "Bob", "last_name": "B"})
     name = (await ctx.new_doc("FollowBox", {"title": "Box", "qty": 1}))["name"]
     await ctx.db._session().commit()
     return name

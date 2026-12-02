@@ -18,6 +18,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
+type ApiError = { message?: string; response?: { data?: { error?: { message?: string } } } }
+
 const emit = defineEmits<{ close: [result?: unknown] }>()
 const { t } = useI18n()
 
@@ -43,8 +45,8 @@ function allOff(channel: string): boolean {
 async function load() {
   try {
     data.value = await notificationsApi.preferences()
-  } catch (e: any) {
-    toast.error(e?.message || t('Could not load the notification settings'))
+  } catch (e: unknown) {
+    toast.error((e as ApiError)?.message || t('Could not load the notification settings'))
     emit('close')
   }
 }
@@ -53,8 +55,9 @@ async function toggle(notification: string | null, channel: string, enabled: boo
   busy.value = true
   try {
     data.value = await notificationsApi.setPreference(channel, enabled, notification)
-  } catch (e: any) {
-    toast.error(e?.response?.data?.error?.message || e?.message || t('Could not save the setting'))
+  } catch (e: unknown) {
+    const err = e as ApiError
+    toast.error(err?.response?.data?.error?.message || err?.message || t('Could not save the setting'))
   } finally {
     busy.value = false
   }
