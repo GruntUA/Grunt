@@ -3,12 +3,13 @@
 Живий план. Оновлюється після кожного кроку: що зроблено, що далі, які рішення прийняті.
 Новий чат з Claude починає звідси.
 
-**Статус (2026-12-02, третя сесія):** етапи 0–5 зроблено (`feat/user-refs`, worktree
-`/home/grunt/worktrees/grunt-user-refs`). Етап 4: міграція `0031` + `grunt users migrate-ids
+**Статус (2026-12-02, четверта сесія):** етапи 0–5 **злито в develop: #394** (`1fd21183`,
+разом зі зрізами #395/#396), ще не випущено — вийде у **v0.28.0** (ламає API, `!`). Етап 6
+(застосунки) — у роботі: mlt_portal#21, cms#4 (див. «Етап 6 — хід»). Випуск ядра — коли готові PR
+застосунків, що стоять на проді (див. там же). Етап 4: міграція `0031` + `grunt users migrate-ids
 [--dry-run]`; на копії dev2 — 7 користувачів, 8 «сиріт», ~890 тис. значень за ~3 с, повторний
 прогін — 0 змін. **Q6 — рішення власника (02.12): (а) «архівні користувачі»** (типово;
 `--orphans keep` лишається як опція). Етап 5: зміна email з підтвердженням, міграція `0032`.
-Далі — PR (через ліміт CodeRabbit у 100 файлів — стек зі зрізів, див. «Як подано на рев'ю» в §2) і етап 6.
 Попутно знайдено й виправлено: проба автоматизації (`automation/trial.py`) відкочувала кроки
 лише завдяки випадковому запису `_seen` — тепер має власний savepoint.
 
@@ -229,6 +230,43 @@ mlt_portal, letter, hrm, idoc, inventory, crystal_finance, cms, translate, esign
 opendata, hromada_it (lagoo — як завжди, згодом): `manager.email == user` → `manager == user`,
 `user_email()` → за класифікацією етапу 2, фікстури з email, `required_grunt`.
 Випуск застосунків — після випуску ядра з етапом 4.
+
+### Етап 6 — хід (02.12, четверта сесія)
+- **Порядок випуску.** Ядро на develop уже без `grunt.local.user_email` і `system@grunt.local`,
+  а застосунки мають `required_grunt >= 0.26`: випуск v0.28.0 до їхніх PR ламає
+  кожен застосунок, що ще кличе `user_email`. Тому: спершу PR застосунків (щонайменше тих, що
+  на проді: mlt_portal + cms), потім випуск ядра v0.28.0, потім злиття й випуск застосунків з
+  `required_grunt >= 0.28`.
+- **Як тестувати застосунок проти ядра з develop**, не чіпаючи dev2 (dev2 крутиться з
+  `my-site/apps/grunt`, там develop ще до #394 і без міграцій 0031/0032):
+  `PYTHONPATH=/home/grunt/worktrees/grunt-user-refs ../grunt/.venv/bin/python -m pytest tests`;
+  pyright — конфіг зі `extraPaths` на worktree (той самий шлях — першим).
+- **mlt_portal#21** (гілка `feat/user-ids`, у репо немає develop — PR у master; злити після v0.28.0):
+  `api.edit_url` → `user_id()`; `archive/owners.py`, `archive/dump.py` — `SYSTEM_USER_ID`,
+  автори за `User.name`, пошук за нинішньою адресою (`normalize_email`; колишню адресу, що була
+  `name`, обліковий запис більше не пам'ятає); тести — id, відмінні від адрес (`u-admin` /
+  `u-admin@mlt.test`), нові тести на `files-owners` і `dump-meta`; `required_grunt >= 0.28`.
+  114 тестів, pyright 0, ruff чисто. `manager.email == user` у порталі немає.
+- **cms#4** (`feat/user-ids` → master; злити після v0.28.0 разом з mlt_portal#21): `edit_url` →
+  `user_id()`; `WebFormService.submit(user_id=…)` (було `user_email=`) — власник id, підтвердження
+  на адресу через `address_of`; тести — `GUEST_USER_ID`, id ≠ адреса, новий тест на адресу
+  підтвердження; `required_grunt >= 0.28`. 42 тести (mlt_portal з цією гілкою — 114), pyright 0.
+- **Решта застосунків (02.12)** — PR у master кожного, злити після v0.28.0, `required_grunt >= 0.28`;
+  ✱ — справжні баги на новому ядрі (тести на них додано):
+  esign#4 (✱ `signed_by`/`uploaded_by` писали email), letter#7 (✱ «Мій підрозділ» шукав
+  `Employee.user_id == email`), hromada_it#2 (`imported_by`, користувач фонової дії),
+  official_documents#2 (✱ імпорт порівнював `uploaded_by` з email — усі файли «не знайдено»),
+  crystal_finance#5 (✱ сповіщення синхронізації на email), hrm#7 (`PayrollKind` — `SYSTEM_USER_ID`
+  замість неіснуючого «Administrator»; давній тест зі статусом «Проект»), opendata — **лише
+  локальний коміт `e7bca96`: у репо немає remote** (✱ відповідальний за адресою через
+  `user_for_address`; давнє падіння XLSX→CSV — `attached_to_id` запису, якого ще немає).
+  idoc, inventory, scan — без змін (тести зелені); translate, ua_tools — тестів немає;
+  lagoo — згодом. Лишилось: випуск ядра → злиття PR → випуски застосунків.
+- **Ядро, дрібниці для окремого PR:** докстрінги й імена, що досі кажуть «email» про id —
+  `permissions/rbac.py` `check(user=…)`, `app/permission_api.py:40`,
+  `metadata/permission.py:42` (`user` у `match` — тепер id), `data_import/service.py:13`,
+  `automation/runner.py` / `trial.py` (змінна `email` несе id), ~80 параметрів `user_email`
+  (перейменування, заплановане ще в етапі 2).
 
 ### Як подано на рев'ю (02.12)
 CodeRabbit рев'юїть не більше 100 файлів у PR, а вся задача ядра — ~230 файлів. Тому стек
