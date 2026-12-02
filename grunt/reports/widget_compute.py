@@ -174,6 +174,20 @@ async def _group_titles(dt: Any, group_by: str, values: Any) -> dict[str, str]:
     return {k: titles.get((target, k), k) for k in keys}
 
 
+async def _group_labels(dt: Any, group_by: str, values: list[Any]) -> dict[str, str]:
+    """``str(raw group value) -> label`` for a chart legend: a record's title
+    (:func:`_group_titles`), made unique - records sharing a title (two people
+    with one name) get their value appended, the first keeps the bare title."""
+    titles = await _group_titles(dt, group_by, values)
+    labels: dict[str, str] = {}
+    for raw in (str(v) for v in values):
+        label = titles.get(raw, raw)
+        if label in labels.values():
+            label = f"{label} ({raw})"
+        labels[raw] = label
+    return labels
+
+
 async def _widget_chart(widget, dt, doctype_name, since, until, days, base_filters) -> Any:
     """chart_area/chart_bar - a time series, optionally split into groups.
 
@@ -211,13 +225,10 @@ async def _widget_chart(widget, dt, doctype_name, since, until, days, base_filte
                 (str(r.get(date_expr)), str(r.get(group_by))): _as_number(r.get("cnt") or 0)
                 for r in rows
             }
-            titles = await _group_titles(dt, group_by, group_values)
-            groups: dict[str, list[float]] = {}
-            for gv in group_values:
-                label = titles.get(gv, gv)
-                if label in groups:  # two records share a title
-                    label = f"{label} ({gv})"
-                groups[label] = [lookup.get((lbl, gv), 0) for lbl in all_labels]
+            labels = await _group_labels(dt, group_by, group_values)
+            groups = {
+                labels[gv]: [lookup.get((lbl, gv), 0) for lbl in all_labels] for gv in group_values
+            }
             return {"labels": all_labels, "groups": groups, "filters": filters}
         else:
             rows = await documents.aggregate(
@@ -253,9 +264,9 @@ async def _widget_donut(widget, dt, doctype_name, since, until, days, base_filte
             order="desc",
             limit=8,
         )
-        titles = await _group_titles(dt, group_by, (r.get(group_by) for r in rows))
+        labels = await _group_labels(dt, group_by, [r.get(group_by) for r in rows])
         return {
-            "labels": [titles.get(str(r.get(group_by)), str(r.get(group_by))) for r in rows],
+            "labels": [labels[str(r.get(group_by))] for r in rows],
             "values": [_as_number(r.get("cnt") or 0) for r in rows],
             # Raw group values (labels stringify NULL) + base filters, for drill-down.
             "keys": [r.get(group_by) for r in rows],
