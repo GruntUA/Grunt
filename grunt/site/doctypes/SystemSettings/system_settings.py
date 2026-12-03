@@ -1,14 +1,12 @@
 """Controller for the SystemSettings singleton.
 
-It drops the in-process settings cache whenever an admin saves the form, so the
-new values take effect immediately in this worker (other workers pick them up
-via the cache TTL - see ``grunt/site/settings.py``), and re-applies the default
-language to the i18n service.
+Re-applies the default language to the i18n service when an admin saves the
+form. The settings are read with ``await SystemSettings.get_cached()`` (or
+``grunt.db.get_single_value``): the cache drops a saved row by itself.
 """
 
 from grunt.document.base import Document
 from grunt.i18n import translation_service
-from grunt.site.settings import clear_settings_cache
 
 
 class SystemSettings(Document):
@@ -67,6 +65,4 @@ class SystemSettings(Document):
     # end: auto-generated types
 
     async def after_save(self) -> None:
-        clear_settings_cache()
-
         translation_service.set_default(self.language)

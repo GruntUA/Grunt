@@ -10,7 +10,7 @@ from typing import Any
 from grunt.api.context import whitelist
 from grunt.i18n import translation_service
 from grunt.i18n.service import normalize_lang
-from grunt.site.settings import get_system_settings
+from grunt.site.doctypes.SystemSettings.system_settings import SystemSettings
 
 
 @whitelist(allow_guest=True)
@@ -20,20 +20,20 @@ async def get_public_config() -> dict[str, Any]:
     ``languages`` is the UI language switcher's list (``[{code, name}]``) -
     every locale with a translation catalog, named in its own language.
     """
-    s = await get_system_settings()
+    s = await SystemSettings.get_cached()
     return {
-        "app_name": s.get("app_name") or "Ґрунт",
-        "app_logo": s.get("app_logo") or "",
-        "language": normalize_lang(s.get("language")) or translation_service.default_lang(),
+        "app_name": s.app_name or "Ґрунт",
+        "app_logo": s.app_logo or "",
+        "language": normalize_lang(s.language) or translation_service.default_lang(),
         "languages": [
             {"code": c, "name": translation_service.language_name(c)}
             for c in translation_service.ui_languages()
         ],
-        "timezone": s.get("timezone") or "",
-        "date_format": s.get("date_format") or "dd.mm.yyyy",
+        "timezone": s.timezone or "",
+        "date_format": s.date_format or "dd.mm.yyyy",
         # The form rounds like the server does (frontend/src/core/numbers.ts).
-        "rounding_method": s.get("rounding_method") or "Half up",
-        "allow_user_registration": bool(s.get("allow_user_registration")),
+        "rounding_method": s.rounding_method or "Half up",
+        "allow_user_registration": bool(s.allow_user_registration),
         # SSO only: the sign-in page hides the password form (grunt.auth.login_policy).
-        "password_login": not s.get("disable_password_login"),
+        "password_login": not s.disable_password_login,
     }

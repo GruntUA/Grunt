@@ -21,14 +21,14 @@ DEFAULT_ROUNDING = HALF_UP
 
 _MODES = {HALF_UP: ROUND_HALF_UP, HALF_EVEN: ROUND_HALF_EVEN}
 
-# site -> its rounding method, kept up to date by grunt.site.settings whenever it
-# reads the settings row (the write paths read it first). Value coercion is sync
-# and sits below the settings, so it reads this instead of querying.
+# site -> its rounding method, kept up to date by grunt.site.settings.load_site_rounding
+# (the write paths call it first). Value coercion is sync and sits below the
+# settings, so it reads this instead of querying.
 _site_rounding: dict[str, str] = {}
 
 
 def set_site_rounding(site: str, method: str | None) -> None:
-    """Remember *site*'s ``rounding_method`` (called by grunt.site.settings)."""
+    """Remember *site*'s ``rounding_method`` (called by grunt.site.settings.load_site_rounding)."""
     _site_rounding[site] = method or DEFAULT_ROUNDING
 
 

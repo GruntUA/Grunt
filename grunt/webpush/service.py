@@ -22,7 +22,6 @@ from grunt.db.api import GruntDB
 from grunt.i18n import _
 from grunt.log import log
 from grunt.notification import delivery_log
-from grunt.site.settings import get_setting
 lazy from grunt.document.api import documents
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -201,7 +200,7 @@ class WebPushService:
 
     async def _ready_vapid(self) -> Vapid:
         """Return the signing key, or raise :class:`PushUnavailableError` with the reason."""
-        if not await get_setting("enable_web_push", False):
+        if not await _db.get_single_value("SystemSettings", "enable_web_push", False):
             raise PushUnavailableError(_("Web Push is disabled in the system settings"))
         if importlib.util.find_spec("pywebpush") is None:
             raise PushUnavailableError(_("The pywebpush package is not installed"))

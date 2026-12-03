@@ -14,7 +14,6 @@ from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import system_context, user_id
 from grunt.permissions.guards import doc_guard
-from grunt.site.settings import get_setting
 lazy from grunt.auth.user_display import user_names
 lazy from grunt.document.api import documents
 
@@ -24,7 +23,7 @@ DEFAULT_REACTIONS = "👍 ✅ ❓ 🎉 👀"
 
 
 async def reaction_choices() -> list[str]:
-    raw = await get_setting("comment_reactions", DEFAULT_REACTIONS)
+    raw = await _db.get_single_value("SystemSettings", "comment_reactions", DEFAULT_REACTIONS)
     return list(dict.fromkeys(str(raw or "").split()))
 
 

@@ -153,13 +153,14 @@ async def test_seen_column_is_selectable_in_list(ctx):
 
 @pytest.mark.asyncio
 async def test_retention_falls_back_to_system_settings(ctx):
-    from grunt.site.settings import clear_settings_cache, get_setting
     from grunt.tasks.retention import DEFAULT_LOG_RETENTION_DAYS
 
     assert DEFAULT_LOG_RETENTION_DAYS == 30
 
     await ctx.save_doc("SystemSettings", "SystemSettings", {"log_retention_days": 7})
     await ctx.db._session().commit()
-    clear_settings_cache()
 
-    assert await get_setting("log_retention_days", DEFAULT_LOG_RETENTION_DAYS) == 7
+    days = await ctx.db.get_single_value(
+        "SystemSettings", "log_retention_days", DEFAULT_LOG_RETENTION_DAYS
+    )
+    assert days == 7

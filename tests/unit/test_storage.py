@@ -122,10 +122,10 @@ async def test_disallowed_type_is_415(ctx, storage):
 def _allowed_types(monkeypatch, value: str) -> None:
     """``SystemSettings.allowed_file_types`` = *value* for this test."""
 
-    async def fake(field, default=None):
+    async def fake(doctype, field, default=None):
         return value if field == "allowed_file_types" else default
 
-    monkeypatch.setattr(files, "get_setting", fake)
+    monkeypatch.setattr(files._db, "get_single_value", fake)
 
 
 def test_parse_file_types_normalises_extensions_and_mime():

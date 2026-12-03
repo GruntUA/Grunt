@@ -14,8 +14,10 @@ from dataclasses import dataclass
 import httpx2
 
 from grunt.config import settings
+from grunt.db.api import GruntDB
 from grunt.log import log
-from grunt.site.settings import get_setting
+
+_db = GruntDB()  # stateless: reads through the context's session
 
 _VERIFY_URLS = {
     "turnstile": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
@@ -34,12 +36,12 @@ class CaptchaConfig:
 
 async def captcha_config() -> CaptchaConfig:
     """Site CAPTCHA settings: SystemSettings first, then ``grunt.config``."""
-    provider = await get_setting("captcha_provider")
+    provider = await _db.get_single_value("SystemSettings", "captcha_provider")
     if provider:
         return CaptchaConfig(
             provider,
-            await get_setting("captcha_site_key"),
-            await get_setting("captcha_secret_key"),
+            await _db.get_single_value("SystemSettings", "captcha_site_key"),
+            await _db.get_single_value("SystemSettings", "captcha_secret_key"),
         )
     return CaptchaConfig(
         settings.captcha_provider, settings.captcha_site_key, settings.captcha_secret_key

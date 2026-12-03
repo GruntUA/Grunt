@@ -25,7 +25,6 @@ from grunt.log import log
 from grunt.notification import delivery_log
 from grunt.permissions.groups import group_users
 from grunt.site.manager import site_manager
-from grunt.site.settings import get_setting
 from grunt.tasks.broker import retryable_task
 from grunt.utils.templates import render as render_template_text
 lazy from grunt.document.api import documents
@@ -353,7 +352,10 @@ async def send_notification_digest(period: str = "daily") -> None:
     async with maker() as session:
         sent = 0
         async with system_context(session):
-            default = await get_setting("default_notification_digest", "Never") or "Never"
+            default = (
+                await _db.get_single_value("SystemSettings", "default_notification_digest", "Never")
+                or "Never"
+            )
             wanted = "Daily" if period == "daily" else "Weekly"
             user_rows = await _db.get_all(
                 "User",

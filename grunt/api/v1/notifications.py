@@ -10,7 +10,6 @@ from grunt.i18n import _
 from grunt.notification import preferences
 from grunt.notification.channels import channel_options, get_channel, list_channels
 from grunt.notification.doctypes.NotificationLog.notification_log import NotificationLog
-from grunt.site.settings import get_setting
 from grunt.webpush.service import webpush_service
 lazy from grunt.document.api import documents
 
@@ -77,7 +76,7 @@ async def get_vapid_public_key() -> str | None:
     ``None`` when Web Push is disabled in SystemSettings - the client then
     shows "server not configured for push".
     """
-    if not await get_setting("enable_web_push", False):
+    if not await _db.get_single_value("SystemSettings", "enable_web_push", False):
         return None
 
     key = await webpush_service.get_vapid_public_key()
@@ -89,7 +88,7 @@ async def get_vapid_public_key() -> str | None:
 @whitelist()
 async def subscribe_push(endpoint: str, p256dh: str, auth: str, user_agent: str = "") -> bool:
     """Save a browser push subscription for the current user."""
-    if not await get_setting("enable_web_push", False):
+    if not await _db.get_single_value("SystemSettings", "enable_web_push", False):
         throw(_("Web Push is disabled in the system settings"), "FORBIDDEN")
 
     user = acting_user()

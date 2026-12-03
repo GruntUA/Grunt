@@ -10,6 +10,7 @@ from grunt.backups import (
     list_backups,
     rotate,
 )
+from grunt.db.api import GruntDB
 from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL
 from grunt.i18n import _, use_language
 from grunt.local import system_context
@@ -17,9 +18,10 @@ from grunt.log import log
 from grunt.monitoring.error_log import record_error as log_error
 from grunt.progress import TaskCancelledError, track_progress
 from grunt.site.manager import site_manager
-from grunt.site.settings import get_setting
 from grunt.tasks.broker import task
 lazy from grunt.storage.cloud.backups import upload_to_remotes
+
+_db = GruntDB()  # stateless: reads through the context's session
 
 # A backup counts as due a little early, so a job that fires on the hour
 # doesn't skip a whole interval because the previous run took a minute.
@@ -28,12 +30,18 @@ _DUE_SLACK = timedelta(minutes=10)
 
 async def _settings() -> dict:
     return {
-        "enabled": bool(await get_setting("backup_enabled", True)),
-        "interval": int(await get_setting("backup_interval_hours", 24) or 24),
-        "keep": int(await get_setting("backup_keep", 7) or 7),
-        "with_files": bool(await get_setting("backup_include_files", True)),
+        "enabled": bool(await _db.get_single_value("SystemSettings", "backup_enabled", True)),
+        "interval": int(
+            await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24
+        ),
+        "keep": int(await _db.get_single_value("SystemSettings", "backup_keep", 7) or 7),
+        "with_files": bool(
+            await _db.get_single_value("SystemSettings", "backup_include_files", True)
+        ),
         "level": int(
-            await get_setting("backup_compression_level", DEFAULT_COMPRESSION_LEVEL)
+            await _db.get_single_value(
+                "SystemSettings", "backup_compression_level", DEFAULT_COMPRESSION_LEVEL
+            )
             or DEFAULT_COMPRESSION_LEVEL
         ),
     }

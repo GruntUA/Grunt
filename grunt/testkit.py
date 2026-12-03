@@ -46,6 +46,7 @@ import grunt
 from grunt.apps.manifest import read_manifest
 from grunt.apps.required import dependencies
 from grunt.config import settings
+from grunt.db.cached import clear_cached
 from grunt.db.dialects import dialect_for
 from grunt.db.session import get_engine as _get_engine_dep
 from grunt.db.session import get_session
@@ -254,6 +255,8 @@ class TestSchema:
             self._written |= written
             self._unknown_write |= unknown_write
             raise
+        # The tables were emptied under the cache - it must not serve last test's rows.
+        clear_cached()
         # The schema's own DDL (search index tables, made on their own
         # connections) isn't a test's.
         self._touched.clear()

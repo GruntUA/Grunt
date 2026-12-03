@@ -23,9 +23,6 @@ async def _setup(ctx, attempts: int = 3) -> str:
             {"max_login_attempts": attempts, "account_lockout_duration": 15},
         )
         await ctx.db._session().commit()
-    from grunt.site.settings import clear_settings_cache
-
-    clear_settings_cache()
     return str(user.name)
 
 

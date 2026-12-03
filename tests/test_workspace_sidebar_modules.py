@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from grunt.api.v1 import workspace
 from grunt.api.v1.workspace import _sections, _sidebar_mode
 
 
@@ -40,5 +41,5 @@ def test_section_icon_from_table_else_first_item() -> None:
 )
 async def test_sidebar_mode(style: str | None, count: int, mode: str) -> None:
     sections = [{"section": f"S{i}", "icon": ""} for i in range(count)]
-    with patch("grunt.api.v1.workspace.get_setting", AsyncMock(return_value=6)):
+    with patch.object(workspace._db, "get_single_value", AsyncMock(return_value=6)):
         assert await _sidebar_mode({"sidebar_style": style}, sections) == mode
