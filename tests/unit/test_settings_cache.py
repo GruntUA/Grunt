@@ -2,6 +2,7 @@
 ``grunt.db.get_cached_doc`` / ``get_cached_value`` / ``get_single_value``."""
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.pool import StaticPool
 
@@ -123,18 +124,60 @@ async def test_a_miss_reads_the_latest_commit_not_the_request_snapshot(ctx, monk
     assert sessions and sessions[0] is not ctx.db._session()
 
 
+class _Pooled:
+    """Stands in for StaticPool: the engine then counts as one with a pool."""
+
+
+def _single_writer(monkeypatch, *, writer: bool) -> None:
+    """Read as a single-writer backend (SQLite in a file) would - the request's
+    transaction a writer (BEGIN IMMEDIATE) or not."""
+    monkeypatch.setattr(cached, "StaticPool", _Pooled)
+    monkeypatch.setattr(cached, "dialect_for", lambda _engine: _Sqlite(writer))
+
+
+class _Sqlite:
+    single_writer = True
+
+    def __init__(self, writer: bool) -> None:
+        self.writer = writer
+
+    def sees_latest_commit(self, _connection) -> bool:
+        return self.writer
+
+
 @pytest.mark.asyncio
-async def test_a_miss_on_sqlite_reads_in_the_request_session(ctx, monkeypatch):
+async def test_single_writer_miss_reads_in_the_request_session(ctx, monkeypatch):
     """A second connection on SQLite deadlocks a write request: its BEGIN
     IMMEDIATE waits for the request's own write lock - and, once the pool runs
-    dry, for a connection the waiting requests hold (dev2 hung on login)."""
-    engine = ctx.get_engine()
-    fake = type("Engine", (), {"pool": object(), "dialect": engine.dialect})()
-    monkeypatch.setattr(cached, "require_engine", lambda: fake)
-    monkeypatch.setattr(fake.dialect, "name", "sqlite")
+    dry, for a connection the waiting requests hold."""
+    _single_writer(monkeypatch, writer=True)
     sessions = _load_sessions(monkeypatch)
+    await ctx.db._session().execute(text("select 1"))  # the transaction is open
     await ctx.db.get_single_value("SystemSettings", "report_timeout")
-    assert sessions == [ctx.db._session()]
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    assert sessions == [ctx.db._session()]  # a writer's snapshot is current: cached
+
+
+@pytest.mark.asyncio
+async def test_single_writer_miss_with_a_fresh_snapshot_is_cached(ctx, monkeypatch):
+    _single_writer(monkeypatch, writer=False)
+    await ctx.db._session().commit()  # no transaction: the read starts one now
+    loads = await _loads(monkeypatch)
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    assert loads == ["SystemSettings"]
+
+
+@pytest.mark.asyncio
+async def test_single_writer_miss_in_an_older_read_snapshot_is_not_cached(ctx, monkeypatch):
+    """A reader's snapshot may predate a commit that dropped the row: served to
+    the request, never handed to the cache."""
+    _single_writer(monkeypatch, writer=False)
+    await ctx.db._session().execute(text("select 1"))  # an older snapshot
+    loads = await _loads(monkeypatch)
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    assert loads == ["SystemSettings", "SystemSettings"]
 
 
 @pytest.mark.asyncio
