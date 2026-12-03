@@ -37,3 +37,21 @@ def test_nothing_to_install(tmp_path, monkeypatch):
 
     monkeypatch.setattr(deps.subprocess, "run", fail)
     assert deps.install_app_packages(tmp_path) == []
+
+
+def test_version_changes_name_old_and_new():
+    before = {"fastapi": "0.120.1", "old-lib": "1.0", "same": "2.0"}
+    after = {"fastapi": "0.121.0", "new-lib": "3.1", "same": "2.0"}
+    assert deps.version_changes(before, after) == [
+        "fastapi 0.120.1 → 0.121.0",
+        "+ new-lib 3.1",
+        "- old-lib 1.0",
+    ]
+
+
+def test_installed_versions_reads_this_environment():
+    from importlib.metadata import version
+
+    versions = deps.installed_versions()
+    assert versions["click"] == version("click")
+    assert "grunt" in versions

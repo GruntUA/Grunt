@@ -52,7 +52,7 @@ async def compress_existing(
     await require_session().commit()
     blobs = list(by_blob.items())[:limit]
     if progress:
-        progress.set(total=len(blobs))
+        progress.set(stage=_("Compressing images"), total=len(blobs))
 
     storage = get_storage_backend()
     for (key, content_type), group in blobs:

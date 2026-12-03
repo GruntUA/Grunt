@@ -119,8 +119,13 @@ async def test_restore_brings_back_database_and_files_and_keeps_the_old_state(si
     conn.close()
     (site / "uploads" / "2026" / "scan.pdf").write_bytes(b"overwritten")
 
-    aside = backups.restore_backup(SITE, backup, with_files=True)
+    from grunt.progress import Progress
 
+    progress = Progress("Restore", user=None)
+    aside = backups.restore_backup(SITE, backup, with_files=True, progress=progress)
+
+    assert (progress.step, progress.steps) == (2, 2)
+    assert progress.done == progress.total == backup.size("files")  # the archive read through
     assert _rows(site / "grunt.db") == ["original"]
     assert (site / "uploads" / "2026" / "scan.pdf").read_bytes() == b"%PDF-1.4 original"
     assert _rows(aside / "grunt.db") == ["after backup"]  # undo is possible
@@ -342,3 +347,20 @@ async def test_space_needed_follows_the_latest_set(site):
     steps = [backups._Step(10**9, 10**9, dest, lambda p: None)]
     assert backups._space_needed(steps, first, 0) == int(first.size("files") * 1.1)
     assert backups._space_needed(steps, None, 0) == int(10**9 * 1.1)
+
+
+def test_cli_backup_shows_stages_on_stderr_and_paths_on_stdout(site):
+    from click.testing import CliRunner
+
+    from grunt.cli.db import db_backup
+
+    result = CliRunner().invoke(db_backup, ["--site", SITE])
+    assert result.exit_code == 0, result.output
+    assert [line.split()[0] for line in result.stdout.splitlines()] == [
+        "config",
+        "database",
+        "files",
+    ]
+    stages = result.stderr.splitlines()
+    assert len(stages) >= 3
+    assert any("(3/3)" in line for line in stages)

@@ -264,3 +264,34 @@ async def test_drop_site_caches_drops_only_that_sites_cache(redis):
         await redis.set(key, "1")
     assert await drop_site_caches("a") == 2
     assert sorted(k.decode() for k in await redis.keys("*")) == ["doccache:b:User:x", "other:a"]
+
+
+@pytest.mark.asyncio
+async def test_a_burst_of_publishes_waits_for_a_connection(redis):
+    """A migrate fires hundreds of cache-bus messages after one commit: they queue
+    for the shared pool's connections instead of failing "Too many connections"."""
+    message = json.dumps({"sender": "test", "topic": "noop", "site": None, "kwargs": {}})
+    await asyncio.gather(*(bus._send(message) for _ in range(shared.max_connections * 4)))
+    assert shared._retry_at == 0.0  # no failure, so no back-off either
+
+
+@pytest.mark.asyncio
+async def test_a_send_waits_for_a_free_connection_then_goes(redis, monkeypatch):
+    """With every pool slot taken, a send waits (no "Too many connections",
+    no back-off) and goes as soon as one is released."""
+    monkeypatch.setattr(shared, "max_connections", 2)
+    client = shared.get()
+    assert client is not None
+    pool = client.connection_pool
+    held = [await pool.get_connection() for _ in range(2)]
+    message = json.dumps({"sender": "test", "topic": "noop", "site": None, "kwargs": {}})
+
+    send = asyncio.create_task(bus._send(message))
+    await asyncio.sleep(0.3)
+    assert not send.done()  # queued for a connection
+
+    await pool.release(held.pop())
+    await asyncio.wait_for(send, timeout=2)
+    assert shared._retry_at == 0.0
+    for conn in held:
+        await pool.release(conn)

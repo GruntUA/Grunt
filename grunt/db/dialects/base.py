@@ -339,9 +339,10 @@ class Dialect(ABC):
         """
         raise BackupError(_("Backups of %(backend)s are not supported") % {"backend": self.name})
 
-    def restore_dump(self, url: Any, src: Path, aside: Path) -> None:
+    def restore_dump(self, url: Any, src: Path, aside: Path, progress: Any = None) -> None:
         """Replace the database at *url* with the dump *src*. The server must be stopped.
 
         Whatever the backend can move away (a database file) goes to *aside*.
+        *progress* - a ``grunt.progress.Progress``: its stages, and bytes of *src* read.
         """
         raise BackupError(_("Restoring %(backend)s is not supported") % {"backend": self.name})

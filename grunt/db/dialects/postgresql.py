@@ -15,7 +15,7 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.sql.dml import Insert
 
-from grunt.db.dialects.archive import MAX_COMPRESSION_LEVEL, BackupError
+from grunt.db.dialects.archive import MAX_COMPRESSION_LEVEL, BackupError, NoProgress
 from grunt.db.dialects.base import ConstraintViolation, Dialect
 from grunt.db.dialects.fulltext import FullText, FullTextSpec, PostgresTsvector
 from grunt.i18n import _
@@ -269,15 +269,19 @@ class PostgresDialect(Dialect):
         progress.set(stage=_("Dumping the database"))  # pg_dump reports no progress
         self._run_client("pg_dump", ["-Fc", f"--compress=zstd:{level}", "-f", str(dest)], url)
 
-    def restore_dump(self, url: Any, src: Path, aside: Path) -> None:
+    def restore_dump(self, url: Any, src: Path, aside: Path, progress: Any = None) -> None:
         """Dump the current database to *aside*, then restore *src* in one transaction.
 
         The database can't be moved away like a file, so the pre-restore copy is a
         ``pg_dump`` (fast, low compression). ``--single-transaction`` means a dump
         that fails half-way is rolled back instead of leaving a half-cleaned database.
         """
+        progress = progress or NoProgress()
         current = aside / f"database{self.dump_suffix}"
+        # pg_dump/pg_restore report no progress: the stages only.
+        progress.set(stage=_("Saving the current database"), total=0)
         self._run_client("pg_dump", ["-Fc", "--compress=zstd:1", "-f", str(current)], url)
+        progress.set(stage=_("Restoring the database"))
         # The database URL goes last as a positional dbname, so -d takes it.
         self._run_client(
             "pg_restore",

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.sql.dml import Insert
 
-from grunt.db.dialects.archive import BackupError, zstd_options
+from grunt.db.dialects.archive import BackupError, CountingReader, NoProgress, zstd_options
 from grunt.db.dialects.base import (
     LIKE_ESCAPE,
     ConstraintViolation,
@@ -477,12 +477,19 @@ class SqliteDialect(Dialect):
                     fout.write(chunk)
                     progress.advance(len(chunk))
 
-    def restore_dump(self, url: Any, src: Path, aside: Path) -> None:
+    def restore_dump(self, url: Any, src: Path, aside: Path, progress: Any = None) -> None:
+        progress = progress or NoProgress()
         db_path = self._db_path(url)
         restored = aside / "restored.sqlite"
         try:
-            with zstd.open(src, "rb") as fin, restored.open("wb") as fout:
+            progress.set(stage=_("Unpacking the database"))
+            with (
+                src.open("rb") as raw,
+                zstd.open(CountingReader(raw, progress), "rb") as fin,
+                restored.open("wb") as fout,
+            ):
                 shutil.copyfileobj(fin, fout, length=1024 * 1024)
+            progress.set(stage=_("Checking the database copy"))
             with closing(sqlite3.connect(restored)) as check:
                 result = check.execute("PRAGMA quick_check").fetchone()[0]
         except (zstd.ZstdError, sqlite3.DatabaseError) as exc:
