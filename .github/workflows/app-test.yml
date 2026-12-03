@@ -82,7 +82,7 @@ jobs:
         run: uv sync --locked --all-extras
 
       # A short-lived read-only token, revoked when the job ends.
-      - uses: actions/create-github-app-token@v2
+      - uses: actions/create-github-app-token@v3
         id: app-token
         if: inputs.ci-app-id != ''
         with:
