@@ -11,12 +11,12 @@ Syncing the framework must therefore never prune packages outside its lock:
 """
 
 import importlib
+import importlib.metadata
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
-from importlib import metadata
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
@@ -149,7 +149,7 @@ def installed_versions() -> dict[str, str]:
     """``{package: version}`` of this environment, read from disk now (not cached)."""
     importlib.invalidate_caches()
     versions: dict[str, str] = {}
-    for dist in metadata.distributions():
+    for dist in importlib.metadata.distributions():
         if name := dist.metadata["Name"]:
             versions[canonicalize_name(name)] = dist.version
     return versions
