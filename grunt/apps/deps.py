@@ -10,11 +10,13 @@ Syncing the framework must therefore never prune packages outside its lock:
 ``uv sync --inexact`` (see ``mise.toml`` -> ``deps``), then ``grunt app deps``.
 """
 
+import importlib
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
+from importlib import metadata
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
@@ -141,3 +143,30 @@ def app_updates(apps_dir: Path) -> list[str]:
         for name, v in sorted(plan.items())
         if "-" in v and "+" in v and v["-"] != v["+"]
     ]
+
+
+def installed_versions() -> dict[str, str]:
+    """``{package: version}`` of this environment, read from disk now (not cached)."""
+    importlib.invalidate_caches()
+    versions: dict[str, str] = {}
+    for dist in metadata.distributions():
+        if name := dist.metadata["Name"]:
+            versions[canonicalize_name(name)] = dist.version
+    return versions
+
+
+def version_changes(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    """``name old → new`` for upgraded/downgraded packages, ``+ name version``
+    for new ones, ``- name version`` for removed ones - sorted by name."""
+    lines = []
+    for name in sorted(before.keys() | after.keys()):
+        was, now = before.get(name), after.get(name)
+        if was == now:
+            continue
+        if was is None:
+            lines.append(f"+ {name} {now}")
+        elif now is None:
+            lines.append(f"- {name} {was}")
+        else:
+            lines.append(f"{name} {was} → {now}")
+    return lines

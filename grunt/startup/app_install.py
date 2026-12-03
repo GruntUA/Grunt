@@ -51,15 +51,18 @@ def _installed_version(app_name: str) -> str:
     return app_version(site_manager.bench_dir / "apps" / app_name)
 
 
-async def record_migrated_versions() -> None:
+async def record_migrated_versions() -> list[tuple[str, str | None, str | None]]:
     """Store in each GruntInstalledApp row the code version the site's database
     was just migrated with - "Стан системи" compares it with the running code.
-    Runs inside a grunt context."""
+    Runs inside a grunt context. Returns the changes: ``(app, was, now)``."""
 
+    changes: list[tuple[str, str | None, str | None]] = []
     for row in await documents.get_list("GruntInstalledApp", fields=["name", "version"]):
         version = _installed_version(row["name"])
         if row.get("version") != version:
             await documents.set_value("GruntInstalledApp", row["name"], "version", version)
+            changes.append((row["name"], row.get("version"), version))
+    return changes
 
 
 async def _register_app_if_new(app_name: str, app_meta: dict) -> bool:

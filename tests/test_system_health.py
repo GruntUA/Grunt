@@ -190,7 +190,8 @@ async def test_version_the_database_was_migrated_with(ctx):
     [stale] = [r for r in await health.check_versions() if r["check"] == "grunt"]
     assert stale["status"] == "Warning" and "0.0.1" in stale["hint"]
 
-    await record_migrated_versions()
+    assert ("grunt", "0.0.1", grunt.__version__) in await record_migrated_versions()
+    assert await record_migrated_versions() == []  # nothing left to record
     [fresh] = [r for r in await health.check_versions() if r["check"] == "grunt"]
     assert fresh["status"] == "Info" and fresh["value"] == grunt.__version__
 

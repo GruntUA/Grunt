@@ -18,9 +18,11 @@ import time
 from typing import Any
 
 from grunt.db.api import GruntDB
+from grunt.i18n import _
 from grunt.local import require_session
 from grunt.log import log
 from grunt.storage.backends import CHUNK_SIZE, get_storage_backend
+lazy from grunt.progress import Progress
 lazy from grunt.storage.cloud.files import collect_remote_garbage, remote_listing
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -52,22 +54,32 @@ async def referenced_keys() -> set[str]:
     return keys
 
 
-async def collect_garbage(grace_seconds: int = GRACE_SECONDS) -> dict[str, Any]:
+async def collect_garbage(
+    grace_seconds: int = GRACE_SECONDS, progress: Progress | None = None
+) -> dict[str, Any]:
     """Delete unreferenced blobs (and their previews) and abandoned uploads.
 
     Call it with the site's session bound; the transaction is closed before
     the disk work so a worker's ``BEGIN IMMEDIATE`` doesn't hold the write lock.
+    *progress* counts the unreferenced blobs.
     """
     storage = get_storage_backend()
     cutoff = time.time() - grace_seconds
+    if progress:
+        progress.set(stage=_("Listing stored files"))
     candidates = await asyncio.to_thread(
         lambda: {key for key, mtime in storage.iter_keys() if mtime < cutoff}
     )
     keep = await referenced_keys()
     await require_session().commit()
 
+    unreferenced = candidates - keep
+    if progress:
+        progress.set(stage=_("Deleting unreferenced files"), total=len(unreferenced))
     freed = freed_bytes = 0
-    for key in candidates - keep:
+    for key in unreferenced:
+        if progress:
+            progress.advance(1)
         path = storage.path(key)
         try:
             stat = path.stat()
@@ -78,29 +90,45 @@ async def collect_garbage(grace_seconds: int = GRACE_SECONDS) -> dict[str, Any]:
         await storage.delete(key)
         freed += 1
         freed_bytes += stat.st_size
+    if progress:
+        progress.set(stage=_("Removing abandoned uploads"))
     tmp_removed = await asyncio.to_thread(storage.sweep_tmp, cutoff)
 
     report = {"freed_blobs": freed, "freed_bytes": freed_bytes, "tmp_removed": tmp_removed}
 
+    if progress:
+        progress.set(stage=_("Cleaning cloud storage"))
     report |= await collect_remote_garbage(grace_seconds)
     log.info("storage.gc", **report)
     return report
 
 
-def _sha256(path) -> str:
+def _sha256(path, progress: Progress | None = None) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as f:
         while chunk := f.read(CHUNK_SIZE):
             digest.update(chunk)
+            if progress:
+                progress.advance(len(chunk))
     return digest.hexdigest()
 
 
-async def verify(rehash: bool = False) -> dict[str, list[str]]:
+def _size(path) -> int:
+    try:
+        return path.stat().st_size
+    except FileNotFoundError:
+        return 0
+
+
+async def verify(rehash: bool = False, progress: Progress | None = None) -> dict[str, list[str]]:
     """Find ``File`` rows whose blob is missing, unreferenced blobs, and - with
     *rehash* - blobs whose bytes no longer match their name (disk corruption).
+    *progress* follows the re-hashing in bytes.
     """
 
     storage = get_storage_backend()
+    if progress:
+        progress.set(stage=_("Checking File records"))
     rows = await _db.get_all("File", fields=["name", "content_hash", "storage_remote"], limit=None)
     await require_session().commit()
 
@@ -123,7 +151,10 @@ async def verify(rehash: bool = False) -> dict[str, list[str]]:
     unreferenced = sorted(set(on_disk) - referenced)
     corrupt: list[str] = []
     if rehash:
+        if progress:
+            sizes = await asyncio.to_thread(lambda: sum(_size(storage.path(k)) for k in on_disk))
+            progress.set(stage=_("Re-hashing stored files"), total=sizes)
         for key in on_disk:
-            if await asyncio.to_thread(_sha256, storage.path(key)) != key:
+            if await asyncio.to_thread(_sha256, storage.path(key), progress) != key:
                 corrupt.append(key)
     return {"missing": missing, "unreferenced": unreferenced, "corrupt": corrupt}

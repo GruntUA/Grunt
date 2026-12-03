@@ -12,6 +12,7 @@ from starlette.datastructures import Headers
 from starlette.responses import FileResponse
 
 import grunt
+from grunt.progress import Progress
 from grunt.storage import backends, files
 from grunt.storage.backends import FileTooLargeError, LocalStorageBackend
 from grunt.storage.doctypes.File.file import get_content, public_file, remove, upload
@@ -258,9 +259,11 @@ async def test_gc_frees_blob_once_no_row_nor_trash_refers_to_it(ctx, storage):
         assert storage.path(key).exists()
         await _purge_trash()
 
-    report = await collect_garbage()
+    progress = Progress("gc", user=None)
+    report = await collect_garbage(progress=progress)
     assert report["freed_blobs"] == 1
     assert not storage.path(key).exists()
+    assert progress.total >= 1 and progress.done == progress.total
 
 
 @pytest.mark.asyncio
@@ -289,7 +292,9 @@ async def test_verify_reports_missing_and_unreferenced(ctx, storage):
     storage.path(await _key(up["id"])).unlink()
     stray, _ = await storage.put(b"no row")
 
-    report = await verify(rehash=True)
+    progress = Progress("verify", user=None)
+    report = await verify(rehash=True, progress=progress)
+    assert progress.total > 0 and progress.done == progress.total  # every byte re-hashed
 
     assert report["missing"] == [up["id"]]
     assert report["unreferenced"] == [stray]

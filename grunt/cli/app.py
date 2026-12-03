@@ -13,7 +13,12 @@ from sqlalchemy import func, select
 from grunt.db.api import GruntDB
 from grunt.local import system_context
 lazy from grunt.api import typegen
-lazy from grunt.apps.deps import install_app_packages, uninstall_app_package
+lazy from grunt.apps.deps import (
+    install_app_packages,
+    installed_versions,
+    uninstall_app_package,
+    version_changes,
+)
 lazy from grunt.apps.manifest import is_app, read_manifest
 lazy from grunt.apps.required import (
     CORE_APP,
@@ -265,8 +270,14 @@ def app_deps(names: tuple[str, ...]):
         raise click.ClickException(f"git clone failed: {' '.join(map(str, e.cmd))}") from e
     if cloned:
         click.echo(f"Cloned dependencies: {', '.join(cloned)}")
+    before = installed_versions()
     installed = install_app_packages(_apps_dir(), [*names, *cloned] if names else None)
     click.echo(f"App dependencies: {', '.join(installed) or 'no apps with pyproject.toml'}")
+    changes = version_changes(before, installed_versions())
+    for line in changes:
+        click.echo(f"  {line}")
+    if installed and not changes:
+        click.echo("  no package versions changed")
 
 
 @app_group.command("install")
@@ -278,7 +289,10 @@ def app_install(name: str, site: str | None):
     cloned = clone_missing(_apps_dir(), [name])
     if cloned:
         click.echo(f"Cloned dependencies: {', '.join(cloned)}")
+    before = installed_versions()
     install_app_packages(_apps_dir(), [name, *cloned])  # their Python dependencies first
+    for line in version_changes(before, installed_versions()):
+        click.echo(f"  {line}")
     try:
         asyncio.run(_do_install(name, site))
     except (MissingAppError, DependencyCycleError) as e:

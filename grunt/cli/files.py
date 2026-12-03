@@ -2,6 +2,7 @@ import asyncio
 
 import click
 
+from grunt.cli.progress import cli_progress
 from grunt.cli.utils import _site_session
 from grunt.local import system_context
 lazy from grunt.storage.doctypes.File.file import generate_missing_thumbnails
@@ -24,8 +25,12 @@ def files_thumbnails(site: str | None, limit: int):
 
     async def _run():
 
-        async with _site_session(site) as (session, eng), system_context(session, eng):
-            made = await generate_missing_thumbnails(limit)
+        async with (
+            _site_session(site) as (session, eng),
+            system_context(session, eng),
+            cli_progress("Thumbnails", unit=None) as progress,
+        ):
+            made = await generate_missing_thumbnails(limit, progress)
             await session.commit()
         click.echo(f"Thumbnails created: {made}")
 
@@ -42,8 +47,12 @@ def files_gc(site: str | None, grace: int):
 
     async def _run():
 
-        async with _site_session(site) as (session, eng), system_context(session, eng):
-            report = await collect_garbage(grace)
+        async with (
+            _site_session(site) as (session, eng),
+            system_context(session, eng),
+            cli_progress("Garbage collection", unit=None) as progress,
+        ):
+            report = await collect_garbage(grace, progress)
         click.echo(
             f"Freed {report['freed_blobs']} file(s), {report['freed_bytes'] / 1048576:.1f} MB; "
             f"abandoned uploads removed: {report['tmp_removed']}"
@@ -60,8 +69,12 @@ def files_verify(site: str | None, rehash: bool):
 
     async def _run():
 
-        async with _site_session(site) as (session, eng), system_context(session, eng):
-            report = await verify(rehash)
+        async with (
+            _site_session(site) as (session, eng),
+            system_context(session, eng),
+            cli_progress("Verify") as progress,
+        ):
+            report = await verify(rehash, progress)
         labels = {
             "missing": "File records without a stored file",
             "unreferenced": "Stored files without a File record (freed by `grunt files gc`)",
@@ -87,8 +100,12 @@ def files_compress(site: str | None, apply: bool, limit: int | None):
 
     async def _run():
 
-        async with _site_session(site) as (session, eng), system_context(session, eng):
-            report = await compress_existing(apply=apply, limit=limit)
+        async with (
+            _site_session(site) as (session, eng),
+            system_context(session, eng),
+            cli_progress("Compress", unit=None) as progress,
+        ):
+            report = await compress_existing(apply=apply, limit=limit, progress=progress)
         mb = 1024 * 1024
         saved = report["before"] - report["after"]
         click.echo(
