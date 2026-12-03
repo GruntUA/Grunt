@@ -264,3 +264,12 @@ async def test_drop_site_caches_drops_only_that_sites_cache(redis):
         await redis.set(key, "1")
     assert await drop_site_caches("a") == 2
     assert sorted(k.decode() for k in await redis.keys("*")) == ["doccache:b:User:x", "other:a"]
+
+
+@pytest.mark.asyncio
+async def test_a_burst_of_publishes_waits_for_a_connection(redis):
+    """A migrate fires hundreds of cache-bus messages after one commit: they queue
+    for the shared pool's connections instead of failing "Too many connections"."""
+    message = json.dumps({"sender": "test", "topic": "noop", "site": None, "kwargs": {}})
+    await asyncio.gather(*(bus._send(message) for _ in range(shared.max_connections * 4)))
+    assert shared._retry_at == 0.0  # no failure, so no back-off either

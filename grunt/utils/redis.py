@@ -49,6 +49,8 @@ class Shared:
     """
 
     retry_seconds = 30.0
+    max_connections = 50
+    pool_timeout = 5.0  # waiting for a free connection, seconds
 
     def __init__(self) -> None:
         self._client: Redis | None = None
@@ -61,7 +63,18 @@ class Shared:
             return None
         loop = asyncio.get_running_loop()
         if self._client is None or self._loop is not loop:
-            self._client = connect(socket_connect_timeout=1, socket_timeout=2)
+            # A burst (cache_bus.publish of every fixture a migrate writes, fired
+            # after one commit) queues for a connection instead of failing with
+            # "Too many connections" past redis-py's plain pool limit.
+            pool = aioredis.BlockingConnectionPool.from_url(
+                settings.redis_url,
+                max_connections=self.max_connections,
+                timeout=self.pool_timeout,
+                socket_connect_timeout=1,
+                socket_timeout=2,
+                **connection_options(),
+            )
+            self._client = Redis.from_pool(pool)  # closes the pool with the client
             self._loop = loop
         return self._client
 
