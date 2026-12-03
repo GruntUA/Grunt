@@ -20,9 +20,10 @@ import asyncio
 import hashlib
 import secrets
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.auth.current import user_context
@@ -35,6 +36,12 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 
 _db = GruntDB()  # stateless: reads through the context's session
+
+# ``last_used_at`` is written at most this often per key: every request of an
+# agent authenticates, and a write from a read request (a deferred SQLite
+# transaction) fails at once when another connection committed since its first
+# read - besides holding the write lock for the rest of the request.
+_TOUCH_EVERY = timedelta(minutes=1)
 
 _KEY_PREFIX = "grnt_"
 _KEY_BYTES = 32  # 64 hex chars
@@ -126,7 +133,7 @@ async def authenticate_api_key(
         rows = await _db.get_all(
             "ApiKey",
             filters={"key_prefix": key_prefix, "is_active": True},
-            fields=["name", "key_hash", "user_id", "expires_at", "allowed_ips"],
+            fields=["name", "key_hash", "user_id", "expires_at", "allowed_ips", "last_used_at"],
             limit=5,
         )
 
@@ -146,18 +153,11 @@ async def authenticate_api_key(
         return None
 
     # Check expiry
-    expires_at = matched_row.expires_at
-    if expires_at:
-        exp = (
-            expires_at
-            if isinstance(expires_at, datetime)
-            else datetime.fromisoformat(str(expires_at))
-        )
-        if exp.tzinfo is None:
-            exp = exp.replace(tzinfo=UTC)
-        if exp < datetime.now(UTC):
-            log.info("api_key.expired", prefix=key_prefix)
-            return None
+    now = datetime.now(UTC)
+    exp = _as_utc(matched_row.expires_at)
+    if exp is not None and exp < now:
+        log.info("api_key.expired", prefix=key_prefix)
+        return None
 
     # Check IP allowlist. Fail closed: a key restricted to certain IPs must not
     # authenticate a request whose source IP could not be determined.
@@ -175,14 +175,26 @@ async def authenticate_api_key(
     await _limit_to_key(user, matched_row, session)
 
     # Update last_used_at (best-effort, don't fail the request)
-    try:
-        async with system_context(session):
-            await _db.set_value("ApiKey", matched_row["name"], "last_used_at", datetime.now(UTC))
-    except Exception:
-        log.exception("suppressed_error")
+    last_used = _as_utc(matched_row.last_used_at)
+    if last_used is None or now - last_used >= _TOUCH_EVERY:
+        try:
+            async with system_context(session):
+                await _db.set_value("ApiKey", matched_row["name"], "last_used_at", now)
+        except OperationalError as e:  # the write lock busy - the next use retries
+            log.warning("api_key.touch_skipped", prefix=key_prefix, error=str(e.orig))
+        except Exception:
+            log.exception("suppressed_error")
 
     log.info("api_key.authenticated", prefix=key_prefix, user=user.email)
     return user
+
+
+def _as_utc(value: object) -> datetime | None:
+    """A stored datetime (a ``datetime`` or its ISO string) as aware UTC."""
+    if not value:
+        return None
+    dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
 async def _limit_to_key(user: User, key: dict, session: AsyncSession) -> None:
