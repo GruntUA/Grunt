@@ -66,10 +66,16 @@ async def _load_committed(
     dt: Any, name: str | None, session: AsyncSession
 ) -> dict[str, Any] | None:
     """The latest committed row, not the request transaction's snapshot: read in
-    a session of its own. An engine of one shared connection (SQLite in memory)
-    has no other snapshot to read - there the request's session reads it."""
+    a session of its own.
+
+    SQLite reads it through the request's session: a second connection there
+    deadlocks - a write request holds the write lock (``BEGIN IMMEDIATE``) that
+    the second connection's ``BEGIN IMMEDIATE`` waits for, and under load it
+    waits for a free pooled connection while the requests holding them wait for
+    that write lock. The request's own snapshot is current there: a writer's
+    from its ``BEGIN IMMEDIATE``, a reader's from its first read moments ago."""
     engine = require_engine()
-    if isinstance(engine.pool, StaticPool):
+    if isinstance(engine.pool, StaticPool) or engine.dialect.name == "sqlite":
         row = await store_for(dt, session).get(name or dt.name, expand=None)
     else:
         async with AsyncSession(engine, expire_on_commit=False) as fresh:

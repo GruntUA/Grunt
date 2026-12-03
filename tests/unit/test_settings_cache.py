@@ -56,6 +56,12 @@ def _one_connection() -> bool:
     return isinstance(test_engine.pool, StaticPool)
 
 
+def _dialect() -> str:
+    from conftest import test_engine
+
+    return test_engine.dialect.name
+
+
 separate_sessions = pytest.mark.skipif(
     _one_connection(), reason="needs a database with a connection per session"
 )
@@ -93,11 +99,8 @@ async def test_forgetting_the_whole_site_counts_as_a_write(ctx):
     assert await ctx.db.get_single_value("SystemSettings", "report_timeout") is None
 
 
-@separate_sessions
-@pytest.mark.asyncio
-async def test_a_miss_reads_the_latest_commit_not_the_request_snapshot(ctx, monkeypatch):
-    """The load runs in a session of its own (a REPEATABLE READ transaction would
-    otherwise hand an older row to the cache)."""
+def _load_sessions(monkeypatch) -> list:
+    """The sessions the cache loads through from now on."""
     sessions = []
     load = cached.store_for
 
@@ -106,8 +109,32 @@ async def test_a_miss_reads_the_latest_commit_not_the_request_snapshot(ctx, monk
         return load(dt, session)
 
     monkeypatch.setattr(cached, "store_for", remember)
+    return sessions
+
+
+@separate_sessions
+@pytest.mark.skipif(_dialect() == "sqlite", reason="SQLite reads in the request's session")
+@pytest.mark.asyncio
+async def test_a_miss_reads_the_latest_commit_not_the_request_snapshot(ctx, monkeypatch):
+    """The load runs in a session of its own (a REPEATABLE READ transaction would
+    otherwise hand an older row to the cache)."""
+    sessions = _load_sessions(monkeypatch)
     await ctx.db.get_single_value("SystemSettings", "report_timeout")
     assert sessions and sessions[0] is not ctx.db._session()
+
+
+@pytest.mark.asyncio
+async def test_a_miss_on_sqlite_reads_in_the_request_session(ctx, monkeypatch):
+    """A second connection on SQLite deadlocks a write request: its BEGIN
+    IMMEDIATE waits for the request's own write lock - and, once the pool runs
+    dry, for a connection the waiting requests hold (dev2 hung on login)."""
+    engine = ctx.get_engine()
+    fake = type("Engine", (), {"pool": object(), "dialect": engine.dialect})()
+    monkeypatch.setattr(cached, "require_engine", lambda: fake)
+    monkeypatch.setattr(fake.dialect, "name", "sqlite")
+    sessions = _load_sessions(monkeypatch)
+    await ctx.db.get_single_value("SystemSettings", "report_timeout")
+    assert sessions == [ctx.db._session()]
 
 
 @pytest.mark.asyncio
