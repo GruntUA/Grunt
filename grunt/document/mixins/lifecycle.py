@@ -50,7 +50,7 @@ from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import role_access
 from grunt.query.query import Query
 from grunt.search.service import search_index_service
-from grunt.site.settings import get_system_settings
+from grunt.site.settings import load_site_rounding
 from grunt.storage.references import release_dropped_files
 from grunt.storage.signing import strip_file_signatures
 from grunt.store.base import DELETE, HISTORY, INSERT, REFERENCES, UPDATE, Store
@@ -154,10 +154,9 @@ class DocumentLifecycleMixin:
     async def _resolve_dt(self, doctype_name: str) -> Any:
         """Return the freshest DocType definition, forcing a lazy reload if needed.
 
-        Also reads the (cached) site settings: value coercion is sync and rounds
-        numbers by the site's rounding_method (grunt.utils.numbers), which this
-        read keeps current for the save that follows."""
-        await get_system_settings()
+        Also loads the site's rounding method (cached): value coercion is sync
+        and rounds numbers by it (grunt.utils.numbers) in the save that follows."""
+        await load_site_rounding()
 
         fresh = await doctype_registry._lazy_load(doctype_name)
         if fresh is not None:

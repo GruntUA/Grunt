@@ -66,7 +66,6 @@ def test_currency_column_follows_precision():
 @pytest.mark.asyncio
 async def test_a_save_rounds_by_the_site_setting(ctx):
     from grunt.api.v1.meta import save_doctype
-    from grunt.site.settings import clear_settings_cache
 
     await save_doctype(
         doctype_data={
@@ -83,14 +82,11 @@ async def test_a_save_rounds_by_the_site_setting(ctx):
     await ctx.db._session().commit()
     try:
         await ctx.db.set_value("SystemSettings", "SystemSettings", {"rounding_method": HALF_EVEN})
-        clear_settings_cache()
         doc = await ctx.new_doc("PrecisionItem", {"amount": "0.125", "rate": 0.25})
         assert (doc["amount"], doc["rate"]) == (0.12, 0.2)
 
         await ctx.db.set_value("SystemSettings", "SystemSettings", {"rounding_method": HALF_UP})
-        clear_settings_cache()
         doc = await ctx.save_doc("PrecisionItem", doc["name"], {"amount": 0.125, "rate": 0.25})
         assert (doc["amount"], doc["rate"]) == (0.13, 0.3)
     finally:
-        clear_settings_cache()
         set_site_rounding(current_site.get(), None)

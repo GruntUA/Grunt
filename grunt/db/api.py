@@ -6,6 +6,7 @@ from typing import Any, Literal, cast, overload
 from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from grunt.db.cached import cached_row, cached_value, forget_cached
 from grunt.errors import not_found, unprocessable
 from grunt.i18n import _
 from grunt.local import _session_ctx
@@ -276,6 +277,7 @@ class GruntDB:
                 table.update().where(table.c.name == doc_id).values(values)
             )
         await self._session().flush()
+        forget_cached(dt.name, doc_id)
 
     async def exists(
         self,
@@ -386,20 +388,54 @@ class GruntDB:
             return cls._from_rows(rows, doctype=doctype, partial=True)
         return as_rows(rows)
 
-    async def get_single_value(self, doctype: str, fieldname: str) -> Any:
-        """Return a field value from a Singleton DocType (e.g. SystemSettings)."""
-        dt = await self._meta(doctype)
-        if not supports(dt, SQL):
-            doc = await store_for(dt, self._session()).get(dt.name, expand=[])
-            return None if doc is None else doc.get(fieldname)
-        table = dt.table
-        col = table.c.get(fieldname)
-        if col is None:
-            return None
+    async def get_single_value(self, doctype: str, fieldname: str, default: Any = None) -> Any:
+        """A field of a singleton DocType, or *default* while it is ``None``
+        (``0``, ``False`` and ``""`` are values) - from the cache, see
+        :meth:`get_cached_doc`::
 
-        result = await self._session().execute(select(col).limit(1))
-        row = result.first()
-        return row[0] if row else None
+            minutes = await grunt.db.get_single_value("SystemSettings", "session_timeout", 60)
+        """
+        return await cached_value(_name(doctype), None, fieldname, default)
+
+    @overload
+    async def get_cached_doc[D: DocumentClass](
+        self, doctype: type[D], name: str | None = None
+    ) -> D:
+        """By controller class: the document as that class."""
+
+    @overload
+    async def get_cached_doc(self, doctype: str, name: str | None = None) -> AttrDict:
+        """By DocType name: the document as an :class:`AttrDict`."""
+
+    async def get_cached_doc(
+        self, doctype: str | type[DocumentClass], name: str | None = None
+    ) -> Any:
+        """The whole document *name* (a singleton needs none), child tables
+        included - read once per process and kept until it is written, here and
+        in every other process. Raises 404 if missing.
+
+        For what is read far more often than written - settings, a company, a
+        currency. No permission checks (like the rest of ``grunt.db``); each
+        call returns its own copy, safe to change. The typed form is the
+        controller's own: ``await SystemSettings.get_cached()``::
+
+            settings = await grunt.db.get_cached_doc("MltPortalSettings")
+            company = await grunt.db.get_cached_doc("Company", "ACME")
+        """
+        cls = None if isinstance(doctype, str) else doctype
+        row = await cached_row(_name(doctype), name)
+        if cls is None:
+            return as_row(row)
+        return cls._from_rows([row], doctype=cls.__doctype__)[0]
+
+    async def get_cached_value(
+        self, doctype: str, name: str | None, fieldname: str, default: Any = None
+    ) -> Any:
+        """One field of :meth:`get_cached_doc`, or *default* while it is ``None``::
+
+        currency = await grunt.db.get_cached_value("Company", "ACME", "currency")
+        """
+        return await cached_value(_name(doctype), name, fieldname, default)
 
     @overload
     async def get_doc[D: DocumentClass](self, doctype: type[D], name: str) -> D | None:
@@ -463,6 +499,7 @@ class GruntDB:
 
         result = await self._session().execute(stmt)
         await self._session().flush()
+        forget_cached(dt.name)
         return cast(CursorResult, result).rowcount
 
     async def insert_one(self, doctype: str, values: dict[str, Any]) -> None:
@@ -476,6 +513,7 @@ class GruntDB:
         table = dt.table
         await self._session().execute(table.insert().values(**values))
         await self._session().flush()
+        forget_cached(dt.name, values.get("name"))
 
     async def insert_many(self, doctype: str, rows: list[dict[str, Any]]) -> int:
         """Insert multiple rows into a DocType table and flush the session."""
@@ -486,6 +524,7 @@ class GruntDB:
         table = dt.table
         result = await self._session().execute(table.insert(), rows)
         await self._session().flush()
+        forget_cached(dt.name)
         return cast(CursorResult, result).rowcount or len(rows)
 
     async def bulk_update(
@@ -508,6 +547,7 @@ class GruntDB:
 
         result = await self._session().execute(stmt)
         await self._session().flush()
+        forget_cached(dt.name)
         return cast(CursorResult, result).rowcount or 0
 
     async def aggregate(

@@ -7,8 +7,6 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from httpx2 import AsyncClient
 
-from grunt.site.settings import clear_settings_cache
-
 _M = "/api/v1/method/grunt.auth"
 _LOGIN = f"{_M}.user_api.login_api"
 _CHANGE_EXPIRED = f"{_M}.user_api.change_expired_password_api"
@@ -38,13 +36,11 @@ async def site(ctx, **values):
     }
     await ctx.db.set_value("SystemSettings", "SystemSettings", values)
     await ctx.db._session().commit()
-    clear_settings_cache()
     try:
         yield
     finally:
         await ctx.db.set_value("SystemSettings", "SystemSettings", defaults)
         await ctx.db._session().commit()
-        clear_settings_cache()
 
 
 async def _login(client: AsyncClient, password: str = PASSWORD, ip: str = "203.0.113.7", device=""):

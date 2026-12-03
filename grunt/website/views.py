@@ -27,7 +27,6 @@ from grunt.metadata.registry import doctype_registry
 lazy from grunt.auth.doctypes.UserSession.user_session import client_ip
 lazy from grunt.config import settings
 lazy from grunt.site.manager import current_site, site_manager
-lazy from grunt.site.settings import get_setting
 lazy from grunt.utils.redis import connect
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -96,7 +95,9 @@ async def record(doctype: str, name: str, ip: str, user_agent: str) -> bool:
 async def record_view(doctype: str, name: str, request: Request | None = None) -> None:
     """A page view - the beacon a public page sends after it loads."""
 
-    if request is None or not await get_setting("count_page_views", True):
+    if request is None or not await _db.get_single_value(
+        "SystemSettings", "count_page_views", True
+    ):
         return
     user_agent = request.headers.get("user-agent") or ""
     await record(doctype, name, client_ip(request) or "unknown", user_agent)

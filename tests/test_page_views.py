@@ -106,10 +106,10 @@ async def test_beacon_respects_the_setting(client, ctx, page, monkeypatch):
     await ctx.db._session().rollback()
     assert await ctx.db.get_value("ViewedPage", page, "view_count") == 1
 
-    async def off(field, default=None):
+    async def off(doctype, field, default=None):
         return False if field == "count_page_views" else default
 
-    monkeypatch.setattr(views, "get_setting", off)
+    monkeypatch.setattr(views._db, "get_single_value", off)
     assert (await client.post(url, headers=headers)).status_code == 200
     await ctx.db._session().rollback()
     assert await ctx.db.get_value("ViewedPage", page, "view_count") == 1

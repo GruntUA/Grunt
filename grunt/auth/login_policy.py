@@ -30,7 +30,6 @@ from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.local import require_session
 from grunt.metadata.registry import doctype_registry
-from grunt.site.settings import get_setting
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.ip_policy import ip_allowed, parse_ip_list
 lazy from grunt.permissions.perms import ALL, user_perms
@@ -39,7 +38,7 @@ _db = GruntDB()  # stateless: reads through the context's session
 
 
 async def _site_now() -> datetime:
-    tz = await get_setting("timezone") or settings.default_timezone
+    tz = await _db.get_single_value("SystemSettings", "timezone") or settings.default_timezone
     try:
         return datetime.now(ZoneInfo(str(tz)))
     except Exception:  # noqa: BLE001 - an unknown zone name falls back to the default
@@ -87,7 +86,7 @@ async def password_expired(user: User) -> bool:
     """The user's password is older than ``password_max_age_days``. A user
     without ``password_changed_at`` gets it set now (the clock starts) and
     isn't expired; a user without a password (SSO, email link) never is."""
-    max_age = int(await get_setting("password_max_age_days", 0) or 0)
+    max_age = int(await _db.get_single_value("SystemSettings", "password_max_age_days", 0) or 0)
     if max_age <= 0 or not user.hashed_password:
         return False
     changed = user.password_changed_at
@@ -109,7 +108,7 @@ async def mark_password_changed(user_id: str) -> None:
 async def password_login_allowed(user: User) -> bool:
     """SSO only (``disable_password_login``) refuses password sign-in, but not
     for administrators (every permission) - the way back in when SSO fails."""
-    if not await get_setting("disable_password_login", False):
+    if not await _db.get_single_value("SystemSettings", "disable_password_login", False):
         return True
     return ALL in await user_perms(user.name)
 
@@ -117,7 +116,7 @@ async def password_login_allowed(user: User) -> bool:
 async def enforce_session_limit(user_id: str, keep_sid: str) -> int:
     """End the user's oldest active sessions past ``max_sessions_per_user``
     (never *keep_sid*, the one just opened). Returns how many were ended."""
-    limit = int(await get_setting("max_sessions_per_user", 0) or 0)
+    limit = int(await _db.get_single_value("SystemSettings", "max_sessions_per_user", 0) or 0)
     if limit <= 0:
         return 0
     rows = await _db.get_all(

@@ -19,7 +19,6 @@ from grunt.local import active_role_rows, require_session, system_context
 from grunt.log import log
 from grunt.permissions.perms import has_perm, user_landing, user_perms
 from grunt.site.manager import site_manager
-from grunt.site.settings import get_setting
 lazy from grunt.auth.doctypes.Role.role import Role
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.document.api import documents
@@ -222,9 +221,13 @@ async def register_failed_attempt(user: User) -> None:
 
     Shared by every authentication factor (password, email code, ...).
     """
-    max_attempts = int(await get_setting("max_login_attempts", _MAX_ATTEMPTS) or _MAX_ATTEMPTS)
+    max_attempts = int(
+        await _db.get_single_value("SystemSettings", "max_login_attempts", _MAX_ATTEMPTS)
+        or _MAX_ATTEMPTS
+    )
     lockout_minutes = int(
-        await get_setting("account_lockout_duration", _LOCKOUT_MINUTES) or _LOCKOUT_MINUTES
+        await _db.get_single_value("SystemSettings", "account_lockout_duration", _LOCKOUT_MINUTES)
+        or _LOCKOUT_MINUTES
     )
     assert user.name
     session = require_session()
@@ -322,7 +325,7 @@ async def _guard_registration() -> None:
     """
     if await _db.count("User") == 0:
         return
-    if not await get_setting("allow_user_registration", False):
+    if not await _db.get_single_value("SystemSettings", "allow_user_registration", False):
         throw(_("Registration of new users is disabled"), "FORBIDDEN")
 
 
@@ -333,8 +336,8 @@ async def _assign_default_role(user_id: str | None) -> None:
     Runs as SYSTEM - registration happens in a guest context that cannot
     write the admin-only ``User.roles`` table.
     """
-    role = await get_setting("default_role")
-    profile = await get_setting("default_role_profile")
+    role = await _db.get_single_value("SystemSettings", "default_role")
+    profile = await _db.get_single_value("SystemSettings", "default_role_profile")
     if not (role or profile) or not user_id:
         return
 
@@ -370,8 +373,8 @@ async def _apply_signup_approval(user: User) -> bool:
 
     Returns True when the user was left pending.
     """
-    if await has_perm("grunt.manage_users", user=user.name) or not await get_setting(
-        "require_signup_approval", False
+    if await has_perm("grunt.manage_users", user=user.name) or not await _db.get_single_value(
+        "SystemSettings", "require_signup_approval", False
     ):
         return False
 

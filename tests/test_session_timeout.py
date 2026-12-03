@@ -6,13 +6,11 @@ import jwt
 import pytest
 
 from grunt.config import settings as cfg
-from grunt.site.settings import clear_settings_cache
 
 
 async def _set_timeout(ctx, minutes: int | None) -> None:
     await ctx.db.set_value("SystemSettings", "SystemSettings", {"session_timeout": minutes})
     await ctx.db._session().commit()
-    clear_settings_cache()
 
 
 @pytest.mark.asyncio

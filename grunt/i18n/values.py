@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from grunt.i18n.service import _, translation_service
 from grunt.metadata.field import is_numeric_fieldtype
-lazy from grunt.site.settings import get_system_settings
+lazy from grunt.db.api import GruntDB
 
 #: Shown for an empty value.
 EMPTY_VALUE = "—"
@@ -176,15 +176,13 @@ def currency_code(field: FormatField, doc: dict[str, Any] | None) -> str | None:
 
 async def site_value_formatter() -> ValueFormatter:
     """A formatter for the site's date format / time zone and the current language."""
-    settings = await get_system_settings()
-    tz_name = settings.get("timezone")
+    settings = await GruntDB().get_cached_doc("SystemSettings")
+    tz_name = settings.timezone
     try:
         tz = ZoneInfo(tz_name) if tz_name else None
     except Exception:  # noqa: BLE001 - an unknown zone name: times stay in UTC
         tz = None
-    return ValueFormatter(
-        settings.get("date_format") or "dd.mm.yyyy", tz, translation_service.get_lang()
-    )
+    return ValueFormatter(settings.date_format or "dd.mm.yyyy", tz, translation_service.get_lang())
 
 
 def to_datetime(value: Any) -> date | None:

@@ -9,6 +9,7 @@ from grunt.i18n.values import ValueFormatter as _Formatter
 from grunt.io.exporters.html import HtmlExporter
 from grunt.io.exporters.registry import ListExportContext
 from grunt.metadata.field import DocField
+from grunt.utils.attr_dict import AttrDict
 
 
 def _field(fieldname: str, fieldtype: str = "Data", options: str | None = None) -> DocField:
@@ -24,8 +25,14 @@ async def _render(rows, fields, ctx=None, settings=None) -> str:
             SimpleNamespace(get_meta=AsyncMock(return_value=None)),
         ),
         patch(
-            "grunt.i18n.values.get_system_settings",
-            AsyncMock(return_value=settings or {"date_format": "dd.mm.yyyy", "timezone": "UTC"}),
+            "grunt.i18n.values.GruntDB",
+            lambda: SimpleNamespace(
+                get_cached_doc=AsyncMock(
+                    return_value=AttrDict(
+                        settings or {"date_format": "dd.mm.yyyy", "timezone": "UTC"}
+                    )
+                )
+            ),
         ),
     ):
         exporter = HtmlExporter()

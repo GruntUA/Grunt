@@ -4,13 +4,11 @@ import pytest
 
 from grunt.auth.password_policy import enforce_password_policy
 from grunt.errors import ApplicationError
-from grunt.site.settings import clear_settings_cache
 
 
 async def _configure(ctx, **values) -> None:
     await ctx.db.set_value("SystemSettings", "SystemSettings", values)
     await ctx.db._session().commit()
-    clear_settings_cache()
 
 
 @pytest.mark.asyncio

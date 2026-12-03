@@ -24,7 +24,6 @@ from grunt.site.manager import site_manager
 from grunt.tasks.broker import retryable_task
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.doctype import DocType
-lazy from grunt.site.settings import get_setting
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -93,7 +92,9 @@ async def purge_expired_documents() -> None:
     now = datetime.now(UTC)
 
     async with maker() as session, system_context(session, eng):
-        log_default = await get_setting("log_retention_days", DEFAULT_LOG_RETENTION_DAYS)
+        log_default = await _db.get_single_value(
+            "SystemSettings", "log_retention_days", DEFAULT_LOG_RETENTION_DAYS
+        )
 
         total = 0
         for dt in await doctype_registry.list_all():

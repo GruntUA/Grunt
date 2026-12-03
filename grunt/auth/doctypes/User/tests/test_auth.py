@@ -6,7 +6,6 @@ from httpx2 import AsyncClient
 from grunt.auth.login import find_or_create_external_user
 from grunt.auth.service import create_access_token
 from grunt.errors import ApplicationError
-from grunt.site.settings import clear_settings_cache
 
 
 @pytest.mark.asyncio
@@ -168,7 +167,6 @@ async def test_self_edit_scope(ctx):
 async def _set_settings(ctx, **values) -> None:
     await ctx.db.set_value("SystemSettings", "SystemSettings", values)
     await ctx.db._session().commit()
-    clear_settings_cache()
 
 
 @pytest.mark.asyncio

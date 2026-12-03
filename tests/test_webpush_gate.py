@@ -3,13 +3,11 @@
 import pytest
 
 from grunt.errors import ApplicationError
-from grunt.site.settings import clear_settings_cache
 
 
 async def _set_push(ctx, enabled: bool) -> None:
     await ctx.db.set_value("SystemSettings", "SystemSettings", {"enable_web_push": enabled})
     await ctx.db._session().commit()
-    clear_settings_cache()
 
 
 @pytest.mark.asyncio
@@ -84,7 +82,6 @@ async def test_test_action_reports_success_and_drops_expired(ctx, monkeypatch):
             },
         )
         await ctx.db._session().commit()
-        clear_settings_cache()
 
         res = await webpush_test(
             {"doctype": "PushSubscription", "name": sub["name"]},
@@ -154,7 +151,6 @@ async def test_send_to_user_action_pushes_every_browser(ctx, monkeypatch):
                 },
             )
         await ctx.db._session().commit()
-        clear_settings_cache()
 
         res = await webpush_send_to_user(
             {"doctype": "User", "name": "b@example.com"}, args={"title": "Hello"}

@@ -22,6 +22,7 @@ from typing import Any, ClassVar, Self, dataclass_transform
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from grunt.db.cached import cached_row
 from grunt.document import pipeline
 from grunt.document.formula import evaluate_read_formulas
 from grunt.document.mixins.lifecycle import DocumentLifecycleMixin, plain, row_of
@@ -515,6 +516,24 @@ class Document(
             await order.save()
         """
         return await _api().doc_of(cls, name, expand=expand, ignore_permissions=ignore_permissions)
+
+    @classmethod
+    async def get_cached(cls, name: str | None = None) -> Self:
+        """The document *name* (a singleton needs none) from the cache - for what
+        is read far more often than written: settings, a company, a currency::
+
+            settings = await SystemSettings.get_cached()
+            if settings.allow_user_registration: ...
+
+        Read once per process, child tables included, and kept until the
+        document is written - here and in every other process. No permission
+        checks (it is the system's own read); each call returns its own copy,
+        safe to change. Raises 404 if missing; a singleton without its row yet
+        has every field ``None``. Read formulas are not evaluated.
+        """
+        doc = cls._from_rows([await cached_row(cls.__doctype__, name)], doctype=cls.__doctype__)[0]
+        doc.session = require_session()
+        return doc
 
     @classmethod
     async def find_doc(

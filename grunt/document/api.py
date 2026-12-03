@@ -19,6 +19,7 @@ from grunt.cache.document_cache import DocumentCache
 from grunt.cache.query_cache import QueryCache
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.db.cached import forget_cached
 from grunt.db.profiler import profile
 from grunt.document import collection
 from grunt.document.update_side_effects import write_bulk_delete_activity_log
@@ -45,7 +46,7 @@ from grunt.permissions.guards import (
 )
 from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import get_roles
-from grunt.site.settings import get_system_settings
+from grunt.site.settings import load_site_rounding
 from grunt.utils.attr_dict import AttrDict, as_row, as_rows
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.db.api import aggregate_query, list_query
@@ -125,6 +126,8 @@ class DocumentAPI:
     async def _invalidate_list_cache(
         self, doctype: str, names: str | list[str] | None = None
     ) -> None:
+        for name in [None] if names is None else [names] if isinstance(names, str) else names:
+            forget_cached(doctype, name)  # Cls.get_cached / grunt.db.get_cached_doc
         cache = getattr(self, "query_cache", None)
         if cache is not None:
             try:
@@ -872,7 +875,7 @@ class DocumentAPI:
         """
         dt, user, _session = await write_guard(doctype, "write")
         row = await doc_guard(doctype, id_or_name, "write")
-        await get_system_settings()  # the rounding method for the coercion below
+        await load_site_rounding()  # for the coercion below
         changes = fieldname if isinstance(fieldname, dict) else {fieldname: value}
         names = set(changes)
         locked = (await permission_checker.hidden_fields(dt, user=user)) | (

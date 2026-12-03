@@ -32,7 +32,6 @@ from grunt.logging_config import configure_logging
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring import perf
 from grunt.site.manager import current_site, site_manager
-from grunt.site.settings import get_setting
 from grunt.startup.validators import load_validators
 from grunt.tasks.broker import broker
 from grunt.tasks.scheduler import start_scheduler, stop_scheduler
@@ -122,7 +121,9 @@ async def _seed_supported_languages() -> None:
         try:
             maker = site_manager.get_session_maker(site)
             async with maker() as session, user_context(session):
-                translation_service.set_default(await get_setting("language"))
+                translation_service.set_default(
+                    await _db.get_single_value("SystemSettings", "language")
+                )
                 rows = await _db.get_all(
                     Language,
                     filters={"is_active": True},

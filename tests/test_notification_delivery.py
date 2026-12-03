@@ -172,7 +172,6 @@ async def test_email_queue_settles_the_delivery(ctx, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_push_without_subscription_is_skipped(ctx):
-    from grunt.site.settings import clear_settings_cache
     from grunt.webpush.service import deliver_push
 
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
@@ -182,7 +181,6 @@ async def test_push_without_subscription_is_skipped(ctx):
 
         # Push switched off on the site: the sender says why it didn't go.
         await ctx.db.set_value("SystemSettings", "SystemSettings", {"enable_web_push": False})
-        clear_settings_cache()
         await deliver_push(
             {"user": USER, "subject": "Пуш", "body": "", "url": "/", "delivery": row["name"]}
         )

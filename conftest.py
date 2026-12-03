@@ -159,12 +159,11 @@ async def setup_db():
         # Seed a permissive SystemSettings row so the production password /
         # registration policy (grunt/auth/password_policy.py, register gate) does
         # not block unrelated tests. Tests that exercise the policy set strict
-        # values themselves and call grunt.site.settings.clear_settings_cache().
+        # values themselves.
         from datetime import UTC, datetime
 
-        from grunt.site.settings import clear_settings_cache
+        from grunt.db.cached import clear_cached
 
-        clear_settings_cache()
         try:
             _ss = compile_doctype_to_table(doctype_registry._doctypes["SystemSettings"])
             _now = datetime.now(UTC)
@@ -187,7 +186,7 @@ async def setup_db():
                 )
         except Exception as exc:  # pragma: no cover - defensive
             logging.getLogger(__name__).warning("SystemSettings test seed failed: %s", exc)
-        clear_settings_cache()
+        clear_cached()  # written past the document API
 
         # Every site has System Manager holding every permission (migration 0025,
         # ensure_system_manager) - tests acting as an administrator rely on it.

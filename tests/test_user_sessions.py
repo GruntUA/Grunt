@@ -246,11 +246,9 @@ async def test_signed_out_browser_reopens_its_session(ctx, client: AsyncClient, 
 
 @pytest.mark.asyncio
 async def test_login_history_is_capped(ctx, client: AsyncClient, account):
-    from grunt.site.settings import clear_settings_cache
 
     await ctx.db.set_value("SystemSettings", "SystemSettings", {"session_login_history": 2})
     await ctx.db._session().commit()
-    clear_settings_cache()
     try:
         for ip in ("10.0.0.1", "10.0.0.2", "10.0.0.3"):
             data = await _login(client, device=LAPTOP, ip=ip)
@@ -259,7 +257,6 @@ async def test_login_history_is_capped(ctx, client: AsyncClient, account):
     finally:
         await ctx.db.set_value("SystemSettings", "SystemSettings", {"session_login_history": 20})
         await ctx.db._session().commit()
-        clear_settings_cache()
 
 
 @pytest.mark.asyncio

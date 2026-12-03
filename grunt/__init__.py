@@ -59,6 +59,8 @@ count = _app.documents.count
 aggregate = _app.documents.aggregate
 exists = _app.documents.exists
 get_value = _app.documents.get_value
+get_cached_doc = _app.db.get_cached_doc
+get_cached_value = _app.db.get_cached_value
 set_value = _app.documents.set_value
 bulk_insert = _app.documents.bulk_insert
 bulk_update = _app.documents.bulk_update
@@ -94,6 +96,8 @@ __all__ = [
     "enqueue_doc",
     "exists",
     "find_doc",
+    "get_cached_doc",
+    "get_cached_value",
     "get_doc",
     "get_engine",
     "get_list",
