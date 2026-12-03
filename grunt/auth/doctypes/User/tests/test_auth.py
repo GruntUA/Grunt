@@ -33,7 +33,7 @@ async def test_deactivation_takes_effect_immediately_despite_auth_cache(ctx, cli
 
     # Deactivate through the generic document API - the same path an admin's
     # "deactivate user" action goes through, and the one doc_cache
-    # invalidation is hooked into (DocumentAPI._invalidate_list_cache).
+    # invalidation is hooked into (grunt.db.written).
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         await ctx.save_doc("User", user.id, {"is_active": False})
         await ctx.db._session().commit()

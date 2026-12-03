@@ -19,6 +19,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from grunt.db.errors import friendly_integrity_error
+from grunt.db.written import written
 from grunt.document import pipeline
 from grunt.document.fetch import apply_fetch_from
 from grunt.document.formula import compute_formulas
@@ -327,6 +328,7 @@ class DocumentLifecycleMixin:
             await permission_checker.require_in_scope(dt, "create", self.data, user=user)
             await self._before_store(dt)
             self.data = await store.insert(self.data, input=data, user=stamp_user(user))
+            await written(self.doctype, self.data.get("name"))
             log.info("document.created", doctype=self.doctype, id=self.data.get("name"))
             await audit.record(
                 self.session,
@@ -461,6 +463,7 @@ class DocumentLifecycleMixin:
         result = await store.update(
             real_id, self.data, before=existing, input=data, user=stamp_user(user)
         )
+        await written(self.doctype, real_id)
         log.info("document.updated", doctype=self.doctype, id=real_id)
         # Access changes are logged whatever the store keeps of history.
         await audit.record(self.session, self.doctype, real_id, existing, result, stamp_user(user))
@@ -533,6 +536,7 @@ class DocumentLifecycleMixin:
         try:
             await self._run_lifecycle_hooks("before_delete")
             await store.delete(real_id, before=existing)
+            await written(self.doctype, real_id)
             await audit.record(self.session, self.doctype, real_id, stored, None, stamp_user(user))
             await fire_delete_services(
                 session=self.session, doctype_name=self.doctype, real_id=real_id, existing=existing

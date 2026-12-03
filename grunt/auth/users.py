@@ -132,7 +132,7 @@ async def get_auth_context_user(uid: str) -> User | None:
     (almost) every request, so this goes through ``documents.doc_cache`` (a
     generic per-document cache, see ``grunt/cache/document_cache.py``) instead
     of hitting the DB each time. The cache is invalidated on every ``User``
-    write (see ``DocumentAPI._invalidate_list_cache``), so a role change or
+    write (see :mod:`grunt.db.written`), so a role change or
     deactivation still takes effect on the very next request - a cache hit is
     never more than that stale-write race, not a TTL.
     """

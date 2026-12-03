@@ -6,7 +6,8 @@ from typing import Any, Literal, cast, overload
 from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.cached import cached_row, cached_value, forget_cached
+from grunt.db.cached import cached_row, cached_value
+from grunt.db.written import written
 from grunt.errors import not_found, unprocessable
 from grunt.i18n import _
 from grunt.local import _session_ctx
@@ -277,7 +278,7 @@ class GruntDB:
                 table.update().where(table.c.name == doc_id).values(values)
             )
         await self._session().flush()
-        forget_cached(dt.name, doc_id)
+        await written(dt.name, doc_id)
 
     async def exists(
         self,
@@ -499,7 +500,7 @@ class GruntDB:
 
         result = await self._session().execute(stmt)
         await self._session().flush()
-        forget_cached(dt.name)
+        await written(dt.name)
         return cast(CursorResult, result).rowcount
 
     async def insert_one(self, doctype: str, values: dict[str, Any]) -> None:
@@ -513,7 +514,7 @@ class GruntDB:
         table = dt.table
         await self._session().execute(table.insert().values(**values))
         await self._session().flush()
-        forget_cached(dt.name, values.get("name"))
+        await written(dt.name, values.get("name"))
 
     async def insert_many(self, doctype: str, rows: list[dict[str, Any]]) -> int:
         """Insert multiple rows into a DocType table and flush the session."""
@@ -524,7 +525,7 @@ class GruntDB:
         table = dt.table
         result = await self._session().execute(table.insert(), rows)
         await self._session().flush()
-        forget_cached(dt.name)
+        await written(dt.name)
         return cast(CursorResult, result).rowcount or len(rows)
 
     async def bulk_update(
@@ -547,7 +548,7 @@ class GruntDB:
 
         result = await self._session().execute(stmt)
         await self._session().flush()
-        forget_cached(dt.name)
+        await written(dt.name)
         return cast(CursorResult, result).rowcount or 0
 
     async def aggregate(

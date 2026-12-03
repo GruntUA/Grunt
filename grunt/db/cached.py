@@ -16,7 +16,9 @@ a datetime-string exactly as ``get_doc`` gives it, a ``Decimal`` a ``Decimal``.
 
 Readers get their own copy (:func:`cached_row`), so changing what came back
 never changes the cache. A transaction that wrote a DocType reads it past the
-cache until it commits - its rows are not the other requests' to see yet.
+cache until it commits - its rows are not the other requests' to see yet. A
+miss loads in a session of its own: the request's transaction may hold an older
+snapshot (MySQL / MariaDB REPEATABLE READ) than the commit that dropped the row.
 """
 
 import copy
@@ -25,12 +27,13 @@ from collections import OrderedDict
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.pool import StaticPool
 
 from grunt.cache.bus import fanout
 from grunt.db.commit import on_commit
 from grunt.errors import not_found
 from grunt.i18n import _
-from grunt.local import _session_ctx, require_session
+from grunt.local import _session_ctx, require_engine, require_session
 from grunt.metadata.registry import doctype_registry
 from grunt.site.manager import current_site
 from grunt.store.lookup import store_for
@@ -39,6 +42,7 @@ TTL_SECONDS = 300.0
 MAX_ENTRIES = 5000  # the least recently read go first
 
 _WROTE = "grunt_cache_wrote"  # session.info: the DocTypes its transaction wrote
+_ALL = "*"  # ... or every DocType (forget_cached() of the whole site)
 
 # (site, doctype, name) -> (loaded at, the row or None - not found)
 _rows: OrderedDict[tuple[str, str, str], tuple[float, dict[str, Any] | None]] = OrderedDict()
@@ -52,9 +56,25 @@ def _key(doctype: str, name: str | None, singleton: bool) -> tuple[str, str, str
 
 
 def _wrote(session: AsyncSession | None, doctype: str) -> bool:
-    return isinstance(session, AsyncSession) and doctype in session.sync_session.info.get(
-        _WROTE, ()
-    )
+    if not isinstance(session, AsyncSession):
+        return False
+    wrote = session.sync_session.info.get(_WROTE, ())
+    return doctype in wrote or _ALL in wrote
+
+
+async def _load_committed(
+    dt: Any, name: str | None, session: AsyncSession
+) -> dict[str, Any] | None:
+    """The latest committed row, not the request transaction's snapshot: read in
+    a session of its own. An engine of one shared connection (SQLite in memory)
+    has no other snapshot to read - there the request's session reads it."""
+    engine = require_engine()
+    if isinstance(engine.pool, StaticPool):
+        row = await store_for(dt, session).get(name or dt.name, expand=None)
+    else:
+        async with AsyncSession(engine, expire_on_commit=False) as fresh:
+            row = await store_for(dt, fresh).get(name or dt.name, expand=None)
+    return dict(row) if row is not None else None
 
 
 async def _shared_row(doctype: str, name: str | None) -> dict[str, Any]:
@@ -67,14 +87,16 @@ async def _shared_row(doctype: str, name: str | None) -> dict[str, Any]:
     session = require_session()
 
     hit = _rows.get(key)
-    if hit is not None and time.monotonic() - hit[0] < TTL_SECONDS and not _wrote(session, dt.name):
+    if _wrote(session, dt.name):
+        # Its own uncommitted rows: read in its transaction, never cached.
+        row = await store_for(dt, session).get(name or dt.name, expand=None)
+    elif hit is not None and time.monotonic() - hit[0] < TTL_SECONDS:
         _rows.move_to_end(key)
         row = hit[1]
     else:
         generation = _generation
-        row = await store_for(dt, session).get(name or dt.name, expand=None)
-        row = dict(row) if row is not None else None
-        if generation == _generation and not _wrote(session, dt.name):
+        row = await _load_committed(dt, name, session)
+        if generation == _generation:
             _rows[key] = (time.monotonic(), row)
             _rows.move_to_end(key)
             while len(_rows) > MAX_ENTRIES:
@@ -132,12 +154,13 @@ def forget_cached(doctype: str | None = None, name: str | None = None) -> None:
     a raw SQL write.
     """
     session = _session_ctx.get()
-    if doctype is not None and isinstance(session, AsyncSession) and session.in_transaction():
+    if isinstance(session, AsyncSession) and session.in_transaction():
         wrote = session.sync_session.info.setdefault(_WROTE, set())
-        wrote.add(doctype)
+        marker = _ALL if doctype is None else doctype
+        wrote.add(marker)
 
         async def committed() -> None:
-            wrote.discard(doctype)
+            wrote.discard(marker)
             _drop(doctype, name)  # a read that slipped in before the commit
 
         on_commit(committed, session=session)
