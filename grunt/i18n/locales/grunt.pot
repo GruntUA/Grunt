@@ -3792,15 +3792,6 @@ msgstr ""
 msgid "DEBUG=true in production exposes extra error details."
 msgstr ""
 
-#: grunt/grunt/api/v1/document/export.py
-msgid "DOCX generation error: %(error)s"
-msgstr ""
-
-#: grunt/grunt/api/v1/document/export.py
-msgid ""
-"DOCX template not found. Create a PrintFormat with template_type='docx'."
-msgstr ""
-
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -15563,7 +15554,7 @@ msgid "Unknown format: %(format)s"
 msgstr ""
 
 #: grunt/grunt/api/v1/document/export.py
-msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
+msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py

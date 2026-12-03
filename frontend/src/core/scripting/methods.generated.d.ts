@@ -99,7 +99,7 @@ interface GruntMethods {
   "grunt.api.v1.document.export.export_file": { args: { doctype: string; fmt?: string; filters?: Record<string, any> | null; fields?: string; search?: string; sort_by?: string; sort_order?: string; group_by?: string; filter_summary?: string; token?: string | null }; result: unknown }
   /** Render an arbitrary Jinja2 HTML template against a document (or sample). */
   "grunt.api.v1.document.export.preview": { args: { doctype: string; template: string; doc_id?: string | null; letter_head?: string | null; no_letter_head?: boolean }; result: unknown }
-  /** Generate document in requested format: html, pdf, xlsx, or docx. */
+  /** Generate document in requested format: html, pdf or xlsx. */
   "grunt.api.v1.document.export.print": { args: { doctype: string; doc_id: string; fmt?: string; print_format?: string | null; autoprint?: boolean; token?: string | null }; result: unknown }
   /** Return the activity log for a document. */
   "grunt.api.v1.document.history.get_activity_log": { args: { doctype: string; doc_id: string; per_page?: number }; result: Record<string, any>[] }
@@ -155,7 +155,7 @@ interface GruntMethods {
   "grunt.api.v1.email.list_accounts": { args: {}; result: Record<string, any>[] }
   /** Permission: grunt.manage_email. */
   "grunt.api.v1.email.list_queue": { args: { status?: string | null; page?: number; per_page?: number }; result: Record<string, any> }
-  /** An EmailTemplate filled with the document's values (``{field}``). */
+  /** An EmailTemplate filled with the document's values (``{field}``) - one bound to another DocType is not offered here, so it is not found. */
   "grunt.api.v1.email.render_email_template": { args: { doctype: string; doc_id: string; template: string }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
   "grunt.api.v1.email.retry_item": { args: { queue_id: string }; result: boolean }

@@ -3,10 +3,9 @@
 Supports:
 - Standard template (auto-generated from DocType fields)
 - Custom PrintFormat templates (stored in DB or files)
-- Output formats: HTML, PDF (headless Chromium via Playwright), DOCX (docxtpl), XLSX (openpyxl)
+- Output formats: HTML, PDF (headless Chromium via Playwright), XLSX (openpyxl)
 """
 
-import io
 import re
 from datetime import UTC, datetime
 from html import escape
@@ -15,7 +14,6 @@ from typing import Any
 
 from jinja2 import BaseLoader, Environment, FileSystemLoader, TemplateNotFound, select_autoescape
 from markupsafe import Markup
-lazy from docxtpl import DocxTemplate
 lazy from jinja2.sandbox import SandboxedEnvironment
 
 from grunt.db.api import GruntDB
@@ -277,25 +275,6 @@ async def render_print_html(
     if letter_head and "letter_head" not in template:
         html = apply_letter_head(html, letter_head)
     return html
-
-
-def render_docx(template_path: str, doc: dict[str, Any]) -> bytes:
-    """Render a DOCX template using docxtpl.
-
-    Args:
-        template_path: Path to the .docx template file.
-        doc: Document data for template variables.
-
-    Returns:
-        DOCX file content as bytes.
-    """
-
-    tpl = DocxTemplate(template_path)
-    tpl.render({"doc": doc, "now": datetime.now(UTC)})
-
-    buf = io.BytesIO()
-    tpl.save(buf)
-    return buf.getvalue()
 
 
 def _render_fallback(doctype_label: str, layout: list[PrintSection], doc: dict[str, Any]) -> str:
