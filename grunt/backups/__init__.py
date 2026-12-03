@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import tarfile
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -169,19 +170,30 @@ def _remove_stale_parts(out: Path) -> None:
                 shutil.rmtree(path) if path.is_dir() else path.unlink()
 
 
+_LOCK_POLL = 0.5  # seconds between tries while waiting for another backup
+
+
 @contextlib.contextmanager
-def _exclusive(site: str):
+def _exclusive(site: str, wait: float = 0):
     """One backup of a site at a time - across the worker's threads and the CLI.
 
     Hourly jobs that piled up while the worker was busy all start together
     once it is free again; without this each would make its own full set
     side by side and fill the disk.
+
+    *wait* - seconds to wait for a running backup to finish (the CLI before
+    migrations); 0 gives up at once (the worker's jobs).
     """
+    deadline = time.monotonic() + wait
     with (site_dir(site) / ".backup.lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise BackupBusyError(_("Another backup is being made right now")) from None
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise BackupBusyError(_("Another backup is being made right now")) from None
+                time.sleep(_LOCK_POLL)
         try:
             yield
         finally:
@@ -323,8 +335,8 @@ def _create_backup_sync(
     return backup
 
 
-def _locked_create_backup(site: str, *args) -> BackupSet:
-    with _exclusive(site):
+def _locked_create_backup(site: str, wait: float, *args) -> BackupSet:
+    with _exclusive(site, wait):
         return _create_backup_sync(site, *args)
 
 
@@ -336,15 +348,18 @@ async def create_backup(
     with_config: bool = True,
     level: int = DEFAULT_COMPRESSION_LEVEL,
     progress: Progress | None = None,
+    wait: float = 0,
 ) -> BackupSet:
     """Make a backup set of *site* (the heavy work runs off the event loop).
 
     *progress* (see :func:`grunt.progress.track_progress`) follows it in bytes.
+    *wait* - seconds to wait for another backup of the site to finish before
+    giving up with :class:`BackupBusyError`.
     """
     started = datetime.now(UTC)
     progress = progress or Progress("", user=None)
     backup = await asyncio.to_thread(
-        _locked_create_backup, site, with_database, with_files, with_config, level, progress
+        _locked_create_backup, site, wait, with_database, with_files, with_config, level, progress
     )
     log.info(
         "backup.created",

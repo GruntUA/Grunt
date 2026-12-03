@@ -8,6 +8,7 @@ lazy from sqlalchemy import inspect
 from grunt.local import system_context
 lazy from grunt.apps.required import DependencyCycleError, MissingAppError
 lazy from grunt.backups import (
+    BackupBusyError,
     create_backup,
     get_backup,
     list_backups,
@@ -413,10 +414,17 @@ def _resolve_site(site: str | None) -> str:
 @click.option("--no-database", is_flag=True, help="Without the database")
 @click.option("--no-files", is_flag=True, help="Without uploaded files")
 @click.option("--no-config", is_flag=True, help="Without the site .env")
-def db_backup(site: str | None, no_database: bool, no_files: bool, no_config: bool):
+@click.option(
+    "--wait",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Seconds to wait for another backup of the site (e.g. the scheduled one) to finish",
+)
+def db_backup(site: str | None, no_database: bool, no_files: bool, no_config: bool, wait: int):
     """Back up the site to sites/<site>/backups/ (database, files, .env)."""
 
-    async def run():
+    async def run(wait: int):
         async with cli_progress("Backup") as progress:
             return await create_backup(
                 _resolve_site(site),
@@ -424,10 +432,20 @@ def db_backup(site: str | None, no_database: bool, no_files: bool, no_config: bo
                 with_files=not no_files,
                 with_config=not no_config,
                 progress=progress,
+                wait=wait,
             )
 
     try:
-        backup = asyncio.run(run())
+        try:
+            backup = asyncio.run(run(0))
+        except BackupBusyError:
+            if not wait:
+                raise
+            click.echo(
+                f"Another backup is being made right now - waiting up to {wait} s for it to finish",
+                err=True,
+            )
+            backup = asyncio.run(run(wait))
     except BackupError as e:
         raise click.ClickException(str(e)) from e
     for kind, path in sorted(backup.files.items()):
