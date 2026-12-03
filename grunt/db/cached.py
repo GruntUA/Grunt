@@ -31,6 +31,7 @@ from sqlalchemy.pool import StaticPool
 
 from grunt.cache.bus import fanout
 from grunt.db.commit import on_commit
+from grunt.db.dialects import dialect_for
 from grunt.errors import not_found
 from grunt.i18n import _
 from grunt.local import _session_ctx, require_engine, require_session
@@ -64,16 +65,33 @@ def _wrote(session: AsyncSession | None, doctype: str) -> bool:
 
 async def _load_committed(
     dt: Any, name: str | None, session: AsyncSession
-) -> dict[str, Any] | None:
-    """The latest committed row, not the request transaction's snapshot: read in
-    a session of its own. An engine of one shared connection (SQLite in memory)
-    has no other snapshot to read - there the request's session reads it."""
+) -> tuple[dict[str, Any] | None, bool]:
+    """The latest committed row, not the request transaction's snapshot - and
+    whether it may go into the cache.
+
+    Read in a session of its own: a REPEATABLE READ transaction (MySQL /
+    MariaDB) may hold an older snapshot than the commit that dropped the row.
+    An engine of one shared connection (SQLite in memory) has no other snapshot
+    to read. A :attr:`~grunt.db.dialects.base.Dialect.single_writer` backend
+    (SQLite) reads through the request's session - a second connection
+    deadlocks a write request - and caches the row only from a snapshot that
+    is current: one this read starts, or a writer's (it holds the lock)."""
     engine = require_engine()
     if isinstance(engine.pool, StaticPool):
-        row = await store_for(dt, session).get(name or dt.name, expand=None)
-    else:
+        return await _read(dt, name, session), True
+    dialect = dialect_for(engine)
+    if not dialect.single_writer:
         async with AsyncSession(engine, expire_on_commit=False) as fresh:
-            row = await store_for(dt, fresh).get(name or dt.name, expand=None)
+            return await _read(dt, name, fresh), True
+    current = not session.in_transaction()
+    if not current:
+        connection = await session.connection()
+        current = await connection.run_sync(dialect.sees_latest_commit)
+    return await _read(dt, name, session), current
+
+
+async def _read(dt: Any, name: str | None, session: AsyncSession) -> dict[str, Any] | None:
+    row = await store_for(dt, session).get(name or dt.name, expand=None)
     return dict(row) if row is not None else None
 
 
@@ -89,14 +107,14 @@ async def _shared_row(doctype: str, name: str | None) -> dict[str, Any]:
     hit = _rows.get(key)
     if _wrote(session, dt.name):
         # Its own uncommitted rows: read in its transaction, never cached.
-        row = await store_for(dt, session).get(name or dt.name, expand=None)
+        row = await _read(dt, name, session)
     elif hit is not None and time.monotonic() - hit[0] < TTL_SECONDS:
         _rows.move_to_end(key)
         row = hit[1]
     else:
         generation = _generation
-        row = await _load_committed(dt, name, session)
-        if generation == _generation:
+        row, cacheable = await _load_committed(dt, name, session)
+        if cacheable and generation == _generation:
             _rows[key] = (time.monotonic(), row)
             _rows.move_to_end(key)
             while len(_rows) > MAX_ENTRIES:

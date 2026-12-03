@@ -89,6 +89,13 @@ class Dialect(ABC):
     #: The database is a local file (no server, no separate databases on it).
     file_based: ClassVar[bool] = False
 
+    #: One writer at a time for the whole database (a file lock). Work inside a
+    #: transaction must not wait for a second connection: in a write
+    #: transaction that connection would wait for the caller's own lock, and
+    #: once the pool runs dry for a connection held by the requests waiting for
+    #: that lock. Such a read goes through the caller's own session instead.
+    single_writer: ClassVar[bool] = False
+
     # ── Engine ──────────────────────────────────────────────────────────────
 
     async def create_database(self, url: Any, name: str, *, replace: bool = False) -> None:
@@ -283,6 +290,12 @@ class Dialect(ABC):
         error. For reads: a write interrupted this way may take the transaction
         with it."""
         yield  # a backend that can't: no limit
+
+    def sees_latest_commit(self, connection: Any) -> bool:
+        """Whether the open transaction on *connection* (sync) sees every commit
+        made so far - and no other can commit before it ends. Asked only of a
+        :attr:`single_writer` backend, before trusting its snapshot."""
+        return False
 
     def is_timeout(self, exc: BaseException) -> bool:
         """*exc* is a statement aborted by :meth:`statement_timeout`."""

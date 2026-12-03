@@ -113,3 +113,21 @@ async def test_immediate_writer_makes_the_other_wait(tmp_path):
         assert (await c.execute(text("select n from t"))).scalar() == 11
     await eng.dispose()
     await other.dispose()
+
+
+@pytest.mark.asyncio
+async def test_only_a_write_lock_holder_sees_the_latest_commit(tmp_path):
+    """The document cache trusts a SQLite snapshot only under BEGIN IMMEDIATE."""
+    from grunt.db.dialects import SqliteDialect
+
+    dialect = SqliteDialect()
+    eng = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'db.sqlite'}")
+    dialect.setup_engine(eng)
+    try:
+        for intent in (True, False):
+            write_intent.set_write_intent(intent)
+            async with eng.connect() as conn:
+                await conn.execute(text("select 1"))
+                assert await conn.run_sync(dialect.sees_latest_commit) is intent
+    finally:
+        await eng.dispose()

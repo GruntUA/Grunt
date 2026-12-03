@@ -80,12 +80,17 @@ def _affinity(declared: str) -> str:
 _PROGRESS_STEPS = 10_000
 
 
+# Connection.info: the open transaction began with BEGIN IMMEDIATE.
+_HOLDS_WRITE_LOCK = "grunt_sqlite_write_lock"
+
+
 class SqliteDialect(Dialect):
     name = "sqlite"
     file_based = True
     can_alter_column_type = False
     vacuum_sql = "VACUUM"
     compaction_scope = "database"  # VACUUM rewrites the whole file, not one table
+    single_writer = True
 
     # ── Engine ──────────────────────────────────────────────────────────────
 
@@ -141,7 +146,15 @@ class SqliteDialect(Dialect):
         @event.listens_for(engine.sync_engine, "begin")
         def _on_begin(conn: Any) -> None:
             # IMMEDIATE for work that will write - see grunt/db/write_intent.py.
-            conn.exec_driver_sql(begin_statement())
+            statement = begin_statement()
+            conn.info[_HOLDS_WRITE_LOCK] = statement == "BEGIN IMMEDIATE"
+            conn.exec_driver_sql(statement)
+
+    def sees_latest_commit(self, connection: Any) -> bool:
+        # BEGIN IMMEDIATE took the write lock: nothing was committed after its
+        # snapshot, nothing can be until it ends. A deferred BEGIN's snapshot is
+        # from its first read - another connection may have committed since.
+        return bool(connection.info.get(_HOLDS_WRITE_LOCK))
 
     def attach_functions(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "connect")
