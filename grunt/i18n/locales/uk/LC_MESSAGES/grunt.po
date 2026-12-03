@@ -3952,15 +3952,6 @@ msgstr "ДД/ММ/РРРР"
 msgid "DEBUG=true in production exposes extra error details."
 msgstr "DEBUG=true у production відкриває зайві подробиці помилок."
 
-#: grunt/grunt/api/v1/document/export.py
-msgid "DOCX generation error: %(error)s"
-msgstr "Помилка генерації DOCX: %(error)s"
-
-#: grunt/grunt/api/v1/document/export.py
-msgid ""
-"DOCX template not found. Create a PrintFormat with template_type='docx'."
-msgstr "Шаблон DOCX не знайдено. Створіть PrintFormat з template_type='docx'."
-
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -16261,8 +16252,8 @@ msgid "Unknown format: %(format)s"
 msgstr "Невідомий формат: %(format)s"
 
 #: grunt/grunt/api/v1/document/export.py
-msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
-msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx, docx"
+msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx"
+msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx"
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
@@ -19519,6 +19510,13 @@ msgstr "Система"
 #~ msgid "Copy ID"
 #~ msgstr "Скопіювати ідентифікатор"
 
+#~ msgid "DOCX generation error: %(error)s"
+#~ msgstr "Помилка генерації DOCX: %(error)s"
+
+#~ msgid ""
+#~ "DOCX template not found. Create a PrintFormat with template_type='docx'."
+#~ msgstr "Шаблон DOCX не знайдено. Створіть PrintFormat з template_type='docx'."
+
 #~ msgid "Document type to restrict access by (e.g. «Company»)."
 #~ msgstr "Тип документа, за яким обмежуємо доступ (напр. «Компанія»)."
 
@@ -19692,6 +19690,9 @@ msgstr "Система"
 
 #~ msgid "This user permission already exists"
 #~ msgstr "Такий дозвіл користувача вже існує"
+
+#~ msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
+#~ msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx, docx"
 
 #~ msgid "User Permission"
 #~ msgstr "Дозвіл користувача"

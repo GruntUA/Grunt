@@ -45,7 +45,6 @@ dependencies = [
     "aioimaplib>=2.0.3",
     "pywebpush>=2.5.0",
     "jinja2>=3.1.6",
-    "docxtpl>=0.20.2",
     "playwright>=1.65.2",   # HTML→PDF via headless Chromium (grunt/print/pdf.py)
     "simpleeval>=1.0.8",
     # Ukrainian name/position declension for print filters (grunt/print/filters.py)
