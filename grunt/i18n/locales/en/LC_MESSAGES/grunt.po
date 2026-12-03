@@ -12460,6 +12460,12 @@ msgstr ""
 msgid "Search icons…"
 msgstr ""
 
+#: grunt/frontend/src/components/search/SearchIndexProgress.vue
+msgid ""
+"Search index is being rebuilt: {percent}% ({done} of {total}). Results may "
+"be incomplete."
+msgstr ""
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
 msgstr ""

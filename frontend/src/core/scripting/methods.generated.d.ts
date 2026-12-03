@@ -244,6 +244,8 @@ interface GruntMethods {
   "grunt.api.v1.search.global_search": { args: { q: string; doctype?: string | null; limit?: number }; result: Record<string, any>[] }
   /** Rebuild the entire search index from scratch. System Manager only. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.search.rebuild_index": { args: {}; result: Record<string, any> }
+  /** Whether the search index is being filled (after the server found it out of step at start) and how far it got - searches meanwhile find only the documents indexed so far. */
+  "grunt.api.v1.search.search_index_status": { args: {}; result: Record<string, any> }
   /** Create a new document share link. Authenticated users only. */
   "grunt.api.v1.share.create_share": { args: { doctype_name: string; doc_id: string; expires_at?: string | null; note?: string }; result: Record<string, any> }
   /** Return a publicly shared document by token. No authentication required. Allowed for guests. */
