@@ -496,6 +496,56 @@ async def _rename_multilink_refs(
     )
 
 
+async def _rename_dynamic_link_refs(
+    session: AsyncSession,
+    doctype_name: str,
+    old_id: str,
+    new_id: str,
+    *,
+    is_merge: bool = False,
+) -> None:
+    """Repoint DynamicLink values that name ``(doctype_name, old_id)``.
+
+    On ``is_merge`` a child row whose parent already holds a row pointing at
+    *new_id* through the same field is dropped instead of repointed - two
+    "links" rows to one document would be a duplicate.
+    """
+    for other_dt in await doctype_registry.list_all():
+        other_meta = Meta(other_dt)
+        ref_table = other_meta.table
+        for f in other_meta.fields_with("dynamic_link"):
+            if f.fieldname not in ref_table.c or not f.options or f.options not in ref_table.c:
+                continue
+            value_col, doctype_col = ref_table.c[f.fieldname], ref_table.c[f.options]
+            if is_merge and other_dt.is_child:
+                twin = ref_table.alias("dl_twin")
+                same_parent = [
+                    twin.c[col] == ref_table.c[col]
+                    for col in ("parent_doctype", "parent_name", "parent_field")
+                    if col in ref_table.c
+                ]
+                twin_exists = (
+                    select(1)
+                    .where(
+                        *same_parent,
+                        twin.c[f.options] == doctype_name,
+                        twin.c[f.fieldname] == new_id,
+                    )
+                    .correlate(ref_table)
+                    .exists()
+                )
+                await session.execute(
+                    ref_table.delete().where(
+                        doctype_col == doctype_name, value_col == old_id, twin_exists
+                    )
+                )
+            await session.execute(
+                update(ref_table)
+                .where(doctype_col == doctype_name, value_col == old_id)
+                .values(**{f.fieldname: new_id})
+            )
+
+
 # System DocTypes that reference a document by id via a hardcoded field name
 # (not a declared Link field, so _rename_child_and_link_refs can't find them).
 _RENAME_SYSTEM_REFS = [
@@ -546,10 +596,11 @@ async def repoint_references(
     Shared by :func:`rename_document` (*old_id* disappears, *new_id* is a fresh
     id) and the replace-on-delete flow (``is_merge=True`` - *new_id* already
     exists, so duplicate multi-link rows are pruned instead of blindly moved).
-    Covers Link fields (top-level and child-table), child ``parent_name``,
-    MultiLink rows and the hardcoded system references.
+    Covers Link and DynamicLink fields (top-level and child-table), child
+    ``parent_name``, MultiLink rows and the hardcoded system references.
     """
     await _rename_child_and_link_refs(session, dt_meta, doctype_name, old_id, new_id)
+    await _rename_dynamic_link_refs(session, doctype_name, old_id, new_id, is_merge=is_merge)
     await _rename_multilink_refs(session, doctype_name, old_id, new_id, is_merge=is_merge)
     await _rename_system_refs(session, old_id, new_id)
 
