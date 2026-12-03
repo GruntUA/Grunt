@@ -145,3 +145,30 @@ def test_scaffold_rejects_bad_field(app_dir, spec, word):
     assert result.exit_code != 0
     assert word in result.output
     assert not (app_dir / "demo" / "doctypes" / "Demo").exists()
+
+
+def test_scaffold_child(app_dir):
+    result = _scaffold("DemoLine", "--child", "--field", "qty:Int")
+    assert result.exit_code == 0, result.output
+    meta = json.loads((app_dir / "demo" / "doctypes" / "DemoLine" / "DemoLine.json").read_text())
+    assert meta["is_child"] is True
+    assert "is_singleton" not in meta
+
+
+def test_scaffold_child_and_singleton_conflict(app_dir):
+    result = _scaffold("DemoLine", "--child", "--singleton")
+    assert result.exit_code != 0 and "--child" in result.output
+
+
+def test_scaffold_new_module_needs_the_flag(app_dir):
+    result = _scaffold("DemoCard", "--module", "cards")
+    assert result.exit_code != 0 and "--create-module" in result.output
+    assert not (app_dir / "demo" / "cards").exists()
+
+    result = _scaffold("DemoCard", "--module", "cards", "--create-module")
+    assert result.exit_code == 0, result.output
+    module = app_dir / "demo" / "cards"
+    assert (module / "__init__.py").exists()
+    assert (module / "doctypes" / "__init__.py").exists()
+    meta = json.loads((module / "doctypes" / "DemoCard" / "DemoCard.json").read_text())
+    assert meta["module"] == "cards"
