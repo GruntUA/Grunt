@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.29.1 - 2026-12-03
+
+### Fixes
+
+- **auth:** write ApiKey.last_used_at at most once a minute
+- review - SQLite branch on the Dialect, cache only a current snapshot
+- **db:** cached reads on SQLite in the request's session, not a second connection
+
 ## v0.29.0 - 2026-12-03
 
 ### Breaking changes
