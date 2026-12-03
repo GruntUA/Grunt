@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.29.0 - 2026-12-03
+
+### Breaking changes
+
+- **db:** cached document reads - Cls.get_cached, grunt.get_cached_doc (#328)
+- drop the DOCX print export (#302)
+
+### Features
+
+- **cli:** grunt db backup --wait for a running backup to finish
+- **cli:** show the progress and version changes of long commands (#324)
+- **email:** email templates bound to a DocType (#344)
+
+### Fixes
+
+- review - cached reads past the request snapshot, every write drops the caches
+- review - progress units, stages and the pool contention test
+- **redis:** queue a burst for the shared pool instead of failing
+- **search:** lock file readable by the owner only
+- **search:** fill the FTS5 index in the background, not before the port opens
+- drop the deprecated Result.tuples() - a Row unpacks as a tuple
+- register EmailTemplate.reference_doctype as naming a DocType (#344)
+
+### Dependencies
+
+- update import for metadata distributions to use importlib.metadata
+
+### Other
+
+- **user-id:** #357 complete — v0.28.0 released, apps merged, dev2 migrated
+
 ## v0.28.0 - 2026-12-02
 
 ### Breaking changes

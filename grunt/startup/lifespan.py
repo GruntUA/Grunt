@@ -5,10 +5,12 @@ Kept out of :mod:`grunt.main` so the entry point stays a thin assembly of
 
 1. configure logging, load validators
 2. bring every site up (search index table, DocType *names* only - full
-   definitions and schema sync are `grunt migrate`'s job, not boot's)
+   definitions and schema sync are `grunt migrate`'s job, not boot's); a
+   full-text index out of step is filled later, in the background
 3. load external apps installed on at least one site
 4. the cache-invalidation listener, the task broker, the scheduler (fires
-   jobs only in the leader process) and the perf-stats flush loop
+   jobs only in the leader process), the perf-stats flush loop and the
+   search index backfill
 
 Steps 1–3 are :func:`boot`, which the task worker runs too.
 """
@@ -30,7 +32,6 @@ from grunt.logging_config import configure_logging
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring import perf
 from grunt.site.manager import current_site, site_manager
-from grunt.site.settings import get_setting
 from grunt.startup.validators import load_validators
 from grunt.tasks.broker import broker
 from grunt.tasks.scheduler import start_scheduler, stop_scheduler
@@ -65,10 +66,11 @@ async def _bring_up_sites() -> None:
             eng = site_manager.get_engine(site)
             maker = site_manager.get_session_maker(site)
 
-            # Full-text search index table (DDL, not Alembic).
+            # Full-text search index table (DDL, not Alembic). Filling an
+            # index found out of step is left to backfill_search_indexes().
             from grunt.search.service import search_index_service
 
-            await search_index_service.ensure_table(eng)
+            await search_index_service.ensure_table(eng, backfill=False)
 
             async with maker() as session:
                 # Only names - for both core and user-created DocTypes. Full
@@ -79,6 +81,28 @@ async def _bring_up_sites() -> None:
                 await session.commit()
         except Exception as e:
             log.error("grunt.site.startup_error", site=site, error=str(e))
+        finally:
+            current_site.reset(token)
+
+
+async def backfill_search_indexes() -> None:
+    """Fill every site's full-text search index found out of step at boot.
+
+    Runs as a background task once the process is up (web server and task
+    worker alike): a full refill on a large site takes minutes, and the server
+    must not keep its port closed for them. Until it ends, that site's searches
+    find only what is indexed so far; the search UI shows the progress
+    (``search_index_status``). Only one process fills a site at a time (see
+    ``SqliteFts5.backfill``).
+    """
+    from grunt.search.service import search_index_service
+
+    for site in site_manager.get_sites():
+        token = current_site.set(site)
+        try:
+            await search_index_service.backfill(site_manager.get_engine(site))
+        except Exception as e:  # noqa: BLE001 - retried at the next start
+            log.warning("search_index.backfill_failed", site=site, error=str(e))
         finally:
             current_site.reset(token)
 
@@ -97,7 +121,9 @@ async def _seed_supported_languages() -> None:
         try:
             maker = site_manager.get_session_maker(site)
             async with maker() as session, user_context(session):
-                translation_service.set_default(await get_setting("language"))
+                translation_service.set_default(
+                    await _db.get_single_value("SystemSettings", "language")
+                )
                 rows = await _db.get_all(
                     Language,
                     filters={"is_active": True},
@@ -144,10 +170,12 @@ async def lifespan(app: FastAPI):
     await broker.startup()
     await start_scheduler()
     perf_flush = asyncio.create_task(perf.run_flush_loop())
+    search_backfill = asyncio.create_task(backfill_search_indexes())
 
     yield
 
     # Shutdown
+    await cancel_and_wait(search_backfill)
     await cancel_and_wait(perf_flush)
     await stop_scheduler()
     await broker.shutdown()

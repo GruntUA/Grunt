@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import tarfile
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -31,7 +32,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 from grunt.db.dialects import dialect_for
-from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL, BackupError, zstd_options
+from grunt.db.dialects.archive import (
+    DEFAULT_COMPRESSION_LEVEL,
+    BackupError,
+    CountingReader,
+    zstd_options,
+)
 from grunt.i18n import _
 from grunt.log import log
 from grunt.progress import Progress
@@ -112,25 +118,12 @@ def rotate(site: str, keep: int) -> list[str]:
 # Making a backup
 
 
-class _CountingReader:
-    """A file whose reads advance *progress* - a big file moves the bar as it goes."""
-
-    def __init__(self, f, progress: Progress):
-        self._f = f
-        self._progress = progress
-
-    def read(self, size: int = -1) -> bytes:
-        chunk = self._f.read(size)
-        self._progress.advance(len(chunk))
-        return chunk
-
-
 class _CountingTarFile(tarfile.TarFile):
     progress: Progress
 
     def addfile(self, tarinfo, fileobj=None):
         if fileobj is not None:
-            fileobj = _CountingReader(fileobj, self.progress)
+            fileobj = CountingReader(fileobj, self.progress)
         super().addfile(tarinfo, fileobj)
 
 
@@ -177,19 +170,30 @@ def _remove_stale_parts(out: Path) -> None:
                 shutil.rmtree(path) if path.is_dir() else path.unlink()
 
 
+_LOCK_POLL = 0.5  # seconds between tries while waiting for another backup
+
+
 @contextlib.contextmanager
-def _exclusive(site: str):
+def _exclusive(site: str, wait: float = 0):
     """One backup of a site at a time - across the worker's threads and the CLI.
 
     Hourly jobs that piled up while the worker was busy all start together
     once it is free again; without this each would make its own full set
     side by side and fill the disk.
+
+    *wait* - seconds to wait for a running backup to finish (the CLI before
+    migrations); 0 gives up at once (the worker's jobs).
     """
+    deadline = time.monotonic() + wait
     with (site_dir(site) / ".backup.lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise BackupBusyError(_("Another backup is being made right now")) from None
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise BackupBusyError(_("Another backup is being made right now")) from None
+                time.sleep(_LOCK_POLL)
         try:
             yield
         finally:
@@ -331,8 +335,8 @@ def _create_backup_sync(
     return backup
 
 
-def _locked_create_backup(site: str, *args) -> BackupSet:
-    with _exclusive(site):
+def _locked_create_backup(site: str, wait: float, *args) -> BackupSet:
+    with _exclusive(site, wait):
         return _create_backup_sync(site, *args)
 
 
@@ -344,15 +348,18 @@ async def create_backup(
     with_config: bool = True,
     level: int = DEFAULT_COMPRESSION_LEVEL,
     progress: Progress | None = None,
+    wait: float = 0,
 ) -> BackupSet:
     """Make a backup set of *site* (the heavy work runs off the event loop).
 
     *progress* (see :func:`grunt.progress.track_progress`) follows it in bytes.
+    *wait* - seconds to wait for another backup of the site to finish before
+    giving up with :class:`BackupBusyError`.
     """
     started = datetime.now(UTC)
     progress = progress or Progress("", user=None)
     backup = await asyncio.to_thread(
-        _locked_create_backup, site, with_database, with_files, with_config, level, progress
+        _locked_create_backup, site, wait, with_database, with_files, with_config, level, progress
     )
     log.info(
         "backup.created",
@@ -368,26 +375,36 @@ async def create_backup(
 # Restoring
 
 
-def restore_backup(site: str, backup: BackupSet, *, with_files: bool = False) -> Path:
+def restore_backup(
+    site: str, backup: BackupSet, *, with_files: bool = False, progress: Progress | None = None
+) -> Path:
     """Put a backup back in place. The server and worker must be stopped.
 
     The current database (and uploads, with *with_files*) are moved aside to
     ``backups/pre-restore-<time>/`` first, so a restore can itself be undone.
-    Returns that directory.
+    Returns that directory. *progress* follows each part in bytes of its archive.
     """
     if "database" not in backup.files:
         raise BackupError(_("This backup has no database"))
+    progress = progress or Progress("", user=None)
+    files = with_files and "files" in backup.files
     aside = backups_dir(site) / f"pre-restore-{datetime.now(UTC):%Y%m%d-%H%M%S}"
     aside.mkdir(mode=0o700)
     url = _db_url(site)
 
-    dialect_for(url).restore_dump(url, backup.files["database"], aside)
+    steps = 2 if files else 1
+    progress.set(step=1, steps=steps, done=0, total=backup.size("database"))
+    dialect_for(url).restore_dump(url, backup.files["database"], aside, progress)
 
-    if with_files and "files" in backup.files:
+    if files:
+        progress.set(step=2, done=0, total=backup.size("files"), stage=_("Unpacking files"))
         uploads = site_dir(site) / "uploads"
         if uploads.exists():
             shutil.move(uploads, aside / "uploads")
-        with tarfile.open(backup.files["files"], "r:zst") as tar:
+        with (
+            backup.files["files"].open("rb") as raw,
+            tarfile.open(fileobj=CountingReader(raw, progress), mode="r|zst") as tar,
+        ):
             tar.extractall(site_dir(site), filter="data")
     log.info("backup.restored", site=site, id=backup.id, aside=str(aside))
     return aside

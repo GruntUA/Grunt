@@ -8,11 +8,13 @@ lazy from sqlalchemy import inspect
 from grunt.local import system_context
 lazy from grunt.apps.required import DependencyCycleError, MissingAppError
 lazy from grunt.backups import (
+    BackupBusyError,
     create_backup,
     get_backup,
     list_backups,
     restore_backup,
 )
+lazy from grunt.cli.progress import cli_progress
 lazy from grunt.cli.utils import _site_session, resolve_site
 lazy from grunt.db.dialects.archive import BackupError
 lazy from grunt.db.write_intent import set_process_default
@@ -214,34 +216,40 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                             others = defined.get(compile_doctype_to_table(dt).name, {})
                             return set().union(*(v for k, v in others.items() if k != dt.name))
 
-                        for dt in all_dts:
-                            try:
-                                if dt.name in from_json:
-                                    continue
-                                if not dt.has_table:
-                                    skipped += 1
-                                    continue
-                                if dry_run:
-                                    plan = await preview_sync(
-                                        dt, session=session, drop_indexes=True, keep=keep_for(dt)
-                                    )
-                                    for line in plan:
-                                        click.echo(f"    [dry-run] {dt.name}: {line}")
-                                    changed += bool(plan)
-                                elif await sync_table(
-                                    dt,
-                                    eng,
-                                    session=session,
-                                    rebuild=True,
-                                    drop_indexes=True,
-                                    keep=keep_for(dt),
-                                ):
-                                    click.echo(f"    synced: {dt.name}")
-                                    changed += 1
-                                checked += 1
-                            except Exception as e:
-                                failed.append(f"{site_name}: {dt.name}")
-                                click.echo(f"    [error] {dt.name}: {e}", err=True)
+                        async with cli_progress("DocType tables", unit=None) as progress:
+                            progress.set(total=len(all_dts))
+                            for dt in all_dts:
+                                progress.advance(1)
+                                try:
+                                    if dt.name in from_json:
+                                        continue
+                                    if not dt.has_table:
+                                        skipped += 1
+                                        continue
+                                    if dry_run:
+                                        plan = await preview_sync(
+                                            dt,
+                                            session=session,
+                                            drop_indexes=True,
+                                            keep=keep_for(dt),
+                                        )
+                                        for line in plan:
+                                            click.echo(f"    [dry-run] {dt.name}: {line}")
+                                        changed += bool(plan)
+                                    elif await sync_table(
+                                        dt,
+                                        eng,
+                                        session=session,
+                                        rebuild=True,
+                                        drop_indexes=True,
+                                        keep=keep_for(dt),
+                                    ):
+                                        click.echo(f"    synced: {dt.name}")
+                                        changed += 1
+                                    checked += 1
+                                except Exception as e:
+                                    failed.append(f"{site_name}: {dt.name}")
+                                    click.echo(f"    [error] {dt.name}: {e}", err=True)
 
                         # Global search index: drop DocTypes switched out of it
                         # (in_global_search off, is_log, deleted) - incl. ones
@@ -290,8 +298,10 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                         # The versions this database is now migrated to.
                         if not any(f.startswith(f"{site_name}:") for f in failed):
                             async with maker() as session, system_context(session, eng):
-                                await record_migrated_versions()
+                                changes = await record_migrated_versions()
                                 await session.commit()
+                            for app, was, now in changes:
+                                click.echo(f"  {app}: {was or '-'} → {now or '-'}")
 
                     # 5. Trigger hot-reload for running servers - nothing to reload
                     #    after a dry run.
@@ -404,18 +414,38 @@ def _resolve_site(site: str | None) -> str:
 @click.option("--no-database", is_flag=True, help="Without the database")
 @click.option("--no-files", is_flag=True, help="Without uploaded files")
 @click.option("--no-config", is_flag=True, help="Without the site .env")
-def db_backup(site: str | None, no_database: bool, no_files: bool, no_config: bool):
+@click.option(
+    "--wait",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Seconds to wait for another backup of the site (e.g. the scheduled one) to finish",
+)
+def db_backup(site: str | None, no_database: bool, no_files: bool, no_config: bool, wait: int):
     """Back up the site to sites/<site>/backups/ (database, files, .env)."""
 
-    try:
-        backup = asyncio.run(
-            create_backup(
+    async def run(wait: int):
+        async with cli_progress("Backup") as progress:
+            return await create_backup(
                 _resolve_site(site),
                 with_database=not no_database,
                 with_files=not no_files,
                 with_config=not no_config,
+                progress=progress,
+                wait=wait,
             )
-        )
+
+    try:
+        try:
+            backup = asyncio.run(run(0))
+        except BackupBusyError:
+            if not wait:
+                raise
+            click.echo(
+                f"Another backup is being made right now - waiting up to {wait} s for it to finish",
+                err=True,
+            )
+            backup = asyncio.run(run(wait))
     except BackupError as e:
         raise click.ClickException(str(e)) from e
     for kind, path in sorted(backup.files.items()):
@@ -455,8 +485,15 @@ def db_restore(backup_id: str, site: str | None, with_files: bool, yes: bool):
             f"with backup {backup_id}? The server and worker must be stopped.",
             abort=True,
         )
+
+    async def run():
+        async with cli_progress("Restore") as progress:
+            return await asyncio.to_thread(
+                restore_backup, target, backup, with_files=with_files, progress=progress
+            )
+
     try:
-        aside = restore_backup(target, backup, with_files=with_files)
+        aside = asyncio.run(run())
     except BackupError as e:
         raise click.ClickException(str(e)) from e
     click.echo(f"Restored from {backup_id}. Previous state: {aside}")
@@ -511,10 +548,14 @@ def db_fetch_backup(remote: str, backup_id: str, site: str | None):
     """
 
     target = _resolve_site(site)
+
+    async def fetch(row):
+        async with cli_progress("Download") as progress:
+            progress.set(stage=f"Downloading {backup_id} from {remote}")
+            return await fetch_backup(target, row, backup_id, progress)
+
     try:
-        backup = asyncio.run(
-            _cloud_remote(target, remote)(lambda row: fetch_backup(target, row, backup_id))
-        )
+        backup = asyncio.run(_cloud_remote(target, remote)(fetch))
     except RemoteError as e:
         raise click.ClickException(str(e)) from e
     for kind, path in sorted(backup.files.items()):
@@ -532,8 +573,14 @@ def db_upload_backup(remote: str, backup_id: str | None, site: str | None):
     backup = get_backup(target, backup_id) if backup_id else next(iter(list_backups(target)), None)
     if backup is None:
         raise click.ClickException("No such backup; see `grunt db backups`")
+
+    async def upload(row):
+        async with cli_progress("Upload") as progress:
+            progress.set(stage=f"Uploading {backup.id} to {remote}", total=backup.size())
+            return await upload_backup(target, backup, row, progress)
+
     try:
-        asyncio.run(_cloud_remote(target, remote)(lambda row: upload_backup(target, backup, row)))
+        asyncio.run(_cloud_remote(target, remote)(upload))
     except RemoteError as e:
         raise click.ClickException(str(e)) from e
     click.echo(f"Uploaded {backup.id} to {remote}")

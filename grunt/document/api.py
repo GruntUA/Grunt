@@ -19,7 +19,9 @@ from grunt.cache.document_cache import DocumentCache
 from grunt.cache.query_cache import QueryCache
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.db.cached import forget_cached
 from grunt.db.profiler import profile
+from grunt.db.written import on_written, written
 from grunt.document import collection
 from grunt.document.update_side_effects import write_bulk_delete_activity_log
 from grunt.document.validation import refuse_set_once_changes
@@ -45,7 +47,7 @@ from grunt.permissions.guards import (
 )
 from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import get_roles
-from grunt.site.settings import get_system_settings
+from grunt.site.settings import load_site_rounding
 from grunt.utils.attr_dict import AttrDict, as_row, as_rows
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.db.api import aggregate_query, list_query
@@ -94,6 +96,7 @@ class DocumentAPI:
         self.doc_cache = DocumentCache()
         self.query_cache.subscribe()
         self.doc_cache.subscribe()
+        on_written("documents", self._drop_caches)
 
     db: GruntDB
     query_cache: QueryCache
@@ -122,26 +125,21 @@ class DocumentAPI:
         roles = sorted(await get_roles(user))
         return repr((roles, predicate))
 
-    async def _invalidate_list_cache(
-        self, doctype: str, names: str | list[str] | None = None
-    ) -> None:
-        cache = getattr(self, "query_cache", None)
-        if cache is not None:
-            try:
-                await cache.invalidate_doctype(doctype)
-            except Exception as exc:
-                log.warning("query_cache.invalidate_failed", doctype=doctype, error=str(exc))
-
-        doc_cache = getattr(self, "doc_cache", None)
-        if doc_cache is None:
-            return
+    async def _drop_caches(self, doctype: str, names: list[str] | None) -> None:
+        """Forget what the list and document caches keep of a write - a
+        :func:`grunt.db.written.written` listener, so it runs for every write,
+        through this API or past it (``await doc.save()``, ``grunt.db``)."""
+        try:
+            await self.query_cache.invalidate_doctype(doctype)
+        except Exception as exc:  # noqa: BLE001 - a cache must not fail the write
+            log.warning("query_cache.invalidate_failed", doctype=doctype, error=str(exc))
         try:
             if names is None:
-                await doc_cache.invalidate_doctype(doctype)
+                await self.doc_cache.invalidate_doctype(doctype)
             else:
-                for name in [names] if isinstance(names, str) else names:
-                    await doc_cache.invalidate(doctype, name)
-        except Exception as exc:
+                for name in names:
+                    await self.doc_cache.invalidate(doctype, name)
+        except Exception as exc:  # noqa: BLE001
             log.warning("doc_cache.invalidate_failed", doctype=doctype, error=str(exc))
 
     async def _load(
@@ -354,7 +352,6 @@ class DocumentAPI:
         _dt, user, _session = await write_guard(doctype, "create")
         doc = await self._new(doctype, dict(data), user)
         created = await doc._insert(ignore_required=ignore_required)
-        await self._invalidate_list_cache(doctype, created.get("name"))
         try:
             _, _, hidden_fields = await read_guard(doctype)
         except HTTPException:
@@ -384,7 +381,6 @@ class DocumentAPI:
         _dt, user, _session = await write_guard(doctype, "write")
         doc = await self._new(doctype, {}, user)
         updated = await doc._update(id_or_name, data, ignore_required=ignore_required)
-        await self._invalidate_list_cache(doctype, id_or_name)
         _, _, hidden_fields = await read_guard(doctype)
         return as_row(apply_hidden_fields_to_doc(updated, hidden_fields))
 
@@ -407,7 +403,6 @@ class DocumentAPI:
         _dt, user, _session = await write_guard(doctype, "delete")
         doc = await self._new(doctype, {"name": id_or_name}, user)
         await doc._delete(replace_with=replace_with)
-        await self._invalidate_list_cache(doctype, id_or_name)
 
     async def rename_doc(self, doctype: str, old_id: str, new_id: str) -> dict[str, Any]:
         """Rename a document and cascade all references."""
@@ -434,7 +429,8 @@ class DocumentAPI:
             user=user,
             session=session,
         )
-        await self._invalidate_list_cache(doctype, [old_id, new_id])
+        await written(doctype, [old_id, new_id])
+        forget_cached()  # links to it in other documents were rewritten too
         return res
 
     async def bulk_delete_docs(
@@ -485,7 +481,7 @@ class DocumentAPI:
                 user=user,
             )
 
-        await self._invalidate_list_cache(doctype, ids)
+        await written(doctype, ids)  # one batch, past the lifecycle
         return deleted, errors
 
     @profile("grunt.get_list")
@@ -535,7 +531,7 @@ class DocumentAPI:
 
         result = None
         # Only rows that change through create/update/delete - the paths that
-        # invalidate this cache (_invalidate_list_cache) - are cached: a store
+        # invalidate this cache (grunt.db.written) - are cached: a store
         # outside SQL (ring buffer, external API, ...) changes on its own, and a
         # cached snapshot of it could go stale forever.
         cache_eligible = (
@@ -627,7 +623,6 @@ class DocumentAPI:
 
         await self.db.insert_many(doctype, rows)
         log.info("grunt.bulk_insert", doctype=doctype, count=len(rows))
-        await self._invalidate_list_cache(doctype)
         return names
 
     async def bulk_update(
@@ -645,7 +640,6 @@ class DocumentAPI:
 
         row_count = await self.db.bulk_update(doctype, filters, update_values)
         log.info("grunt.bulk_update", doctype=doctype, rows=row_count)
-        await self._invalidate_list_cache(doctype)
         return row_count
 
     @profile("grunt.count")
@@ -667,7 +661,7 @@ class DocumentAPI:
 
         Permission-aware counts are cached per (doctype, user, filters) - cheap
         to keep fresh because every create/update/delete already invalidates
-        the doctype's cache entries (see ``_invalidate_list_cache``), so the
+        the doctype's cache entries (see :mod:`grunt.db.written`), so the
         TTL only covers the gap until that invalidation lands (e.g. a write
         made outside the ORM, or a Redis hiccup), not routine staleness.
         """
@@ -872,7 +866,7 @@ class DocumentAPI:
         """
         dt, user, _session = await write_guard(doctype, "write")
         row = await doc_guard(doctype, id_or_name, "write")
-        await get_system_settings()  # the rounding method for the coercion below
+        await load_site_rounding()  # for the coercion below
         changes = fieldname if isinstance(fieldname, dict) else {fieldname: value}
         names = set(changes)
         locked = (await permission_checker.hidden_fields(dt, user=user)) | (
@@ -887,7 +881,6 @@ class DocumentAPI:
         # The new values must keep the document in the user's scope (invariant 6).
         await permission_checker.require_in_scope(dt, "write", {**row, **changes}, user=user)
         await self.db.set_value(doctype, id_or_name, fieldname, value)
-        await self._invalidate_list_cache(doctype, id_or_name)
 
     async def copy_data(self, doctype: str, id_or_name: str) -> dict[str, Any]:
         """The values a copy of a document starts with - what "Duplicate" and

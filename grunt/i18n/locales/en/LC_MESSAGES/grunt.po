@@ -2511,6 +2511,10 @@ msgstr ""
 msgid "Checked for a reply"
 msgstr ""
 
+#: grunt/grunt/storage/gc.py
+msgid "Checking File records"
+msgstr ""
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "Checking links…"
@@ -2727,6 +2731,10 @@ msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "City (text)"
+msgstr ""
+
+#: grunt/grunt/storage/gc.py
+msgid "Cleaning cloud storage"
 msgstr ""
 
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -3050,7 +3058,7 @@ msgstr ""
 msgid "Compressed"
 msgstr ""
 
-#: grunt/grunt/storage/tasks.py
+#: grunt/grunt/storage/images.py grunt/grunt/storage/tasks.py
 msgid "Compressing images"
 msgstr ""
 
@@ -3523,6 +3531,10 @@ msgstr ""
 msgid "Could not send the code"
 msgstr ""
 
+#: grunt/grunt/auth/email_change.py
+msgid "Could not send the confirmation letter. Try again later."
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Could not set the password"
 msgstr ""
@@ -3714,6 +3726,10 @@ msgid ""
 "changes first."
 msgstr ""
 
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Creating thumbnails"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Credential ID"
 msgstr ""
@@ -3794,15 +3810,6 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 msgid "DEBUG=true in production exposes extra error details."
-msgstr ""
-
-#: grunt/grunt/api/v1/document/export.py
-msgid "DOCX generation error: %(error)s"
-msgstr ""
-
-#: grunt/grunt/api/v1/document/export.py
-msgid ""
-"DOCX template not found. Create a PrintFormat with template_type='docx'."
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
@@ -4237,6 +4244,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
 msgid "Deleting records…"
+msgstr ""
+
+#: grunt/grunt/storage/gc.py
+msgid "Deleting unreferenced files"
 msgstr ""
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
@@ -4694,6 +4705,7 @@ msgstr ""
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/document/doctypes/Comment/Comment.json
 #: grunt/grunt/document/doctypes/DocTag/DocTag.json
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
@@ -5085,7 +5097,7 @@ msgstr ""
 msgid "Email subject"
 msgstr ""
 
-#: grunt/grunt/email/templates.py
+#: grunt/grunt/email/templates.py grunt/grunt/api/v1/email.py
 msgid "Email template “%(name)s” not found or disabled"
 msgstr ""
 
@@ -8133,6 +8145,10 @@ msgstr ""
 msgid "List the pages in sitemap.xml; otherwise they are marked noindex"
 msgstr ""
 
+#: grunt/grunt/storage/gc.py
+msgid "Listing stored files"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Lists the sets in the storage; the chosen one is downloaded to the server "
@@ -11076,6 +11092,10 @@ msgstr ""
 msgid "Rate {n}"
 msgstr ""
 
+#: grunt/grunt/storage/gc.py
+msgid "Re-hashing stored files"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid ""
 "Re-save the document? Formulas are recalculated and validate/before_save "
@@ -11440,6 +11460,10 @@ msgstr ""
 msgid "Remove {name} from assignees?"
 msgstr ""
 
+#: grunt/grunt/storage/gc.py
+msgid "Removing abandoned uploads"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/views/form/FormHeader.vue
@@ -11763,6 +11787,10 @@ msgstr ""
 
 #: grunt/grunt/db/dialects/base.py
 msgid "Restoring %(backend)s is not supported"
+msgstr ""
+
+#: grunt/grunt/db/dialects/postgresql.py
+msgid "Restoring the database"
 msgstr ""
 
 #: grunt/frontend/src/components/views/list/ListHeader.vue
@@ -12325,6 +12353,10 @@ msgstr ""
 msgid "Saved {time}"
 msgstr ""
 
+#: grunt/grunt/db/dialects/postgresql.py
+msgid "Saving the current database"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/BarCode/BarCode.vue
 msgid "Scan or enter manually"
 msgstr ""
@@ -12462,6 +12494,12 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
+msgstr ""
+
+#: grunt/frontend/src/components/search/SearchIndexProgress.vue
+msgid ""
+"Search index is being rebuilt: {percent}% ({done} of {total}). Results may "
+"be incomplete."
 msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
@@ -14372,6 +14410,12 @@ msgstr ""
 msgid "The email could not be queued"
 msgstr ""
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid ""
+"The email dialog of this DocType's forms offers the template; empty - "
+"offered on every form"
+msgstr ""
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "The email of your account was changed from %(old)s to %(new)s."
@@ -15565,7 +15609,7 @@ msgid "Unknown format: %(format)s"
 msgstr ""
 
 #: grunt/grunt/api/v1/document/export.py
-msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
+msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
@@ -15606,6 +15650,14 @@ msgstr ""
 
 #: grunt/frontend/src/components/layout/NotificationsPopover.vue
 msgid "Unmute notification sound"
+msgstr ""
+
+#: grunt/grunt/backups/__init__.py
+msgid "Unpacking files"
+msgstr ""
+
+#: grunt/grunt/db/dialects/sqlite.py
+msgid "Unpacking the database"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -18408,6 +18460,13 @@ msgstr ""
 #~ msgid "Copy ID"
 #~ msgstr ""
 
+#~ msgid "DOCX generation error: %(error)s"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "DOCX template not found. Create a PrintFormat with template_type='docx'."
+#~ msgstr ""
+
 #~ msgid "Document type to restrict access by (e.g. «Company»)."
 #~ msgstr ""
 
@@ -18552,6 +18611,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "This user permission already exists"
+#~ msgstr ""
+
+#~ msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
 #~ msgstr ""
 
 #~ msgid "User Permission"

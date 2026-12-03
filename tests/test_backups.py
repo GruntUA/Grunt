@@ -3,11 +3,13 @@ signed downloads, and the «Стан системи» check."""
 
 import sqlite3
 import stat
+import threading
 from compression import zstd
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from click.testing import CliRunner
 from sqlalchemy.engine import make_url
 
 from grunt import backups
@@ -119,8 +121,13 @@ async def test_restore_brings_back_database_and_files_and_keeps_the_old_state(si
     conn.close()
     (site / "uploads" / "2026" / "scan.pdf").write_bytes(b"overwritten")
 
-    aside = backups.restore_backup(SITE, backup, with_files=True)
+    from grunt.progress import Progress
 
+    progress = Progress("Restore", user=None)
+    aside = backups.restore_backup(SITE, backup, with_files=True, progress=progress)
+
+    assert (progress.step, progress.steps) == (2, 2)
+    assert progress.done == progress.total == backup.size("files")  # the archive read through
     assert _rows(site / "grunt.db") == ["original"]
     assert (site / "uploads" / "2026" / "scan.pdf").read_bytes() == b"%PDF-1.4 original"
     assert _rows(aside / "grunt.db") == ["after backup"]  # undo is possible
@@ -289,6 +296,46 @@ async def test_only_one_backup_at_a_time(site):
 
 
 @pytest.mark.asyncio
+async def test_wait_for_a_running_backup(site, monkeypatch):
+    """Before migrations the CLI waits for the scheduled backup instead of failing."""
+    monkeypatch.setattr(backups, "_LOCK_POLL", 0.01)
+    held = backups._exclusive(SITE)
+    held.__enter__()
+    threading.Timer(0.2, held.__exit__, (None, None, None)).start()
+    assert await backups.create_backup(SITE, wait=10)
+
+
+@pytest.mark.asyncio
+async def test_wait_gives_up_after_the_timeout(site, monkeypatch):
+    monkeypatch.setattr(backups, "_LOCK_POLL", 0.01)
+    with backups._exclusive(SITE), pytest.raises(backups.BackupBusyError):
+        await backups.create_backup(SITE, wait=0.05)
+
+
+def test_cli_waits_only_when_asked(monkeypatch):
+    from grunt.cli import db as db_cli
+
+    calls: list[float] = []
+
+    async def create(site, *, wait=0, **kw):
+        calls.append(wait)
+        if wait < 5:
+            raise backups.BackupBusyError("busy")
+        return backups.BackupSet("20261203-100000")
+
+    monkeypatch.setattr(db_cli, "create_backup", create)
+    monkeypatch.setattr(db_cli, "_resolve_site", lambda s: SITE)
+
+    result = CliRunner().invoke(db_cli.db_backup, [])
+    assert result.exit_code == 1 and "busy" in result.output and calls == [0]
+
+    calls.clear()
+    result = CliRunner().invoke(db_cli.db_backup, ["--wait", "60"])
+    assert result.exit_code == 0, result.output
+    assert calls == [0, 60] and "waiting up to 60 s" in result.output
+
+
+@pytest.mark.asyncio
 async def test_queued_scheduled_backup_skips_a_running_one(site, monkeypatch):
     async def busy(*a, **kw):
         raise backups.BackupBusyError("busy")
@@ -342,3 +389,20 @@ async def test_space_needed_follows_the_latest_set(site):
     steps = [backups._Step(10**9, 10**9, dest, lambda p: None)]
     assert backups._space_needed(steps, first, 0) == int(first.size("files") * 1.1)
     assert backups._space_needed(steps, None, 0) == int(10**9 * 1.1)
+
+
+def test_cli_backup_shows_stages_on_stderr_and_paths_on_stdout(site):
+    from click.testing import CliRunner
+
+    from grunt.cli.db import db_backup
+
+    result = CliRunner().invoke(db_backup, ["--site", SITE])
+    assert result.exit_code == 0, result.output
+    assert [line.split()[0] for line in result.stdout.splitlines()] == [
+        "config",
+        "database",
+        "files",
+    ]
+    stages = result.stderr.splitlines()
+    assert len(stages) >= 3
+    assert any("(3/3)" in line for line in stages)

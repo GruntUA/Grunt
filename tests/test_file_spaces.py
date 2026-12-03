@@ -194,13 +194,11 @@ async def test_moving_a_folder_to_another_space_carries_its_subtree(
 @pytest.mark.asyncio
 async def test_quota_blocks_uploads_beyond_the_limit(ctx, people, storage, db_session, engine):
     import grunt
-    from grunt.site.settings import clear_settings_cache
     from grunt.storage.doctypes.File.file import upload
     from grunt.storage.doctypes.FileFolder.file_folder import get_home_folder, get_storage_usage
 
     await ctx.set_value("User", ANN, "storage_quota_mb", 1)
     await ctx.db._session().commit()
-    clear_settings_cache()
     async with grunt.context(db_session, engine, _as(ANN)):
         home = (await get_home_folder())["name"]
         await upload(_file("small.bin", b"x" * 700_000), folder=home)

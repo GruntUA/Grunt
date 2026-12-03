@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 lazy from openpyxl.cell import Cell
 
 from grunt.auth.current import user_context
+from grunt.db.api import GruntDB
 from grunt.db.dialects import dialect_for
 from grunt.db.session import get_engine as _engine_factory
 from grunt.document.query import expand_child_of_filters
@@ -30,7 +31,8 @@ from grunt.scripting.safe_globals import build_safe_globals, compile_script
 from grunt.store.base import SQL
 from grunt.store.lookup import supports
 lazy from grunt.document.api import documents
-lazy from grunt.site.settings import get_setting
+
+_db = GruntDB()  # stateless: reads through the context's session
 
 #: Fields of a ``Report`` the engine runs it by (plus :data:`ACCESS_FIELDS`).
 REPORT_FIELDS = [
@@ -100,7 +102,12 @@ class ReportEngine:
         """Run *report* (a row :meth:`load` returned) within its time limit."""
         timeout = report.get("timeout") or None
         if timeout is None and not background:
-            timeout = await get_setting("report_timeout", DEFAULT_REPORT_TIMEOUT) or None
+            timeout = (
+                await _db.get_single_value(
+                    "SystemSettings", "report_timeout", DEFAULT_REPORT_TIMEOUT
+                )
+                or None
+            )
         dialect = dialect_for(session.get_bind())
         try:
             async with dialect.statement_timeout(session, timeout):

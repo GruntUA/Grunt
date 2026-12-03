@@ -15,7 +15,6 @@ from grunt.db.commit import on_commit
 from grunt.i18n import _
 from grunt.local import require_session, system_context
 from grunt.log import log
-from grunt.site.settings import get_setting
 from grunt.storage.files import store
 from grunt.tasks.broker import by_name
 lazy from grunt.document.api import documents
@@ -413,7 +412,7 @@ class EmailService:
         otherwise the first ``EmailAccount`` with ``enable_outgoing=True``.
         """
         async with system_context(session):
-            configured = await get_setting("default_email_account")
+            configured = await _db.get_single_value("SystemSettings", "default_email_account")
             if configured and await _db.exists("EmailAccount", {"name": configured}):
                 return str(configured)
             accounts = await _db.get_all(
@@ -475,7 +474,9 @@ class EmailService:
                 session
             )
             async with system_context(session):
-                raw_footer = (await get_setting("email_footer") or "").strip()
+                raw_footer = (
+                    await _db.get_single_value("SystemSettings", "email_footer") or ""
+                ).strip()
                 # Ignore markup-only footers like "<p></p>" that a rich-text
                 # editor leaves behind when the field is "empty".
                 if footer and re.sub(r"<[^>]+>", "", raw_footer).strip():

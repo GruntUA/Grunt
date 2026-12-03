@@ -83,6 +83,18 @@ async def _readable_ids(doctype: str, ids: list[str]) -> set[str]:
     return {str(row["name"]) for row in rows}
 
 
+@whitelist()
+async def search_index_status() -> dict[str, Any]:
+    """Whether the search index is being filled (after the server found it out
+    of step at start) and how far it got - searches meanwhile find only the
+    documents indexed so far."""
+    progress = await search_index_service.backfill_progress(require_session())
+    if progress is None:
+        return {"rebuilding": False}
+    done, total = progress
+    return {"rebuilding": True, "done": done, "total": total}
+
+
 @whitelist(perm="grunt.manage_doctypes")
 async def rebuild_index() -> dict[str, Any]:
     """Rebuild the entire search index from scratch. System Manager only."""

@@ -16,7 +16,6 @@ from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.metadata.registry import doctype_registry
-from grunt.site.settings import get_setting
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -32,7 +31,11 @@ async def table_of(doctype: str) -> Table:
 async def space_quota(space_user: str) -> int | None:
     """The space's limit in bytes, ``None`` when unlimited."""
     own = await _db.get_value("User", space_user, "storage_quota_mb")
-    mb = own if own and own > 0 else await get_setting("personal_storage_quota_mb", 1024)
+    mb = (
+        own
+        if own and own > 0
+        else await _db.get_single_value("SystemSettings", "personal_storage_quota_mb", 1024)
+    )
     return int(mb) * _MB if mb and mb > 0 else None
 
 

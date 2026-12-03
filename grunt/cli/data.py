@@ -28,11 +28,14 @@ from typing import Any
 import click
 from sqlalchemy import bindparam, inspect, text
 
+from grunt.cli.progress import cli_progress
 from grunt.cli.utils import _site_session
 from grunt.local import system_context
 from grunt.metadata.registry import doctype_registry
+lazy from grunt.db.dialects.archive import NoProgress
 lazy from grunt.db.write_intent import set_process_default
 lazy from grunt.document.api import documents
+lazy from grunt.progress import Progress
 lazy from grunt.storage.backends import get_storage_backend
 lazy from grunt.storage.cloud.files import blob_path
 
@@ -131,16 +134,13 @@ def data_export(output: Path, specs: tuple[str, ...], site: str | None):
 
     output.parent.mkdir(parents=True, exist_ok=True)
     part = output.with_name(output.name + ".part")
-    with tarfile.open(part, "w") as tar:
-        info = tarfile.TarInfo("data.json")
-        info.size = len(raw)
-        tar.addfile(info, io.BytesIO(raw))
-        with click.progressbar(blobs.items(), label="Files") as items:
-            for key, (blob, thumb) in items:
-                if blob.is_file():
-                    tar.add(blob, arcname=f"blobs/{key}")
-                if thumb.is_file():
-                    tar.add(thumb, arcname=f"thumbs/{key}.webp")
+
+    async def _write():
+        async with cli_progress("Export") as progress:
+            progress.set(stage="Writing the bundle")
+            await asyncio.to_thread(_write_bundle, part, raw, blobs, progress)
+
+    asyncio.run(_write())
     part.replace(output)
     click.echo(f"Bundle: {output} ({output.stat().st_size / 2**20:.0f} MB)")
 
@@ -182,7 +182,9 @@ def data_import(bundle: Path, site: str | None, yes: bool):
             # an existing blob is the same file).
             await session.rollback()
             backend = get_storage_backend()
-            placed = await asyncio.to_thread(_place_files, bundle, backend)
+            async with cli_progress("Import") as progress:
+                progress.set(stage="Placing stored files")
+                placed = await asyncio.to_thread(_place_files, bundle, backend, progress)
             click.echo(f"Stored files: {placed} new")
 
             touched = []
@@ -306,33 +308,68 @@ async def _insert(session, table: str, rows: list[dict]) -> int:
     return len(rows)
 
 
-def _place_files(bundle: Path, backend) -> int:
-    """Put blobs/thumbnails from the bundle where the storage expects them."""
+def _write_bundle(
+    part: Path, raw: bytes, blobs: dict[str, tuple[Path, Path]], progress: Progress
+) -> None:
+    """The tar of ``data.json`` and the stored files; *progress* in bytes of them."""
+    files = [
+        (path, arcname)
+        for key, (blob, thumb) in blobs.items()
+        for path, arcname in ((blob, f"blobs/{key}"), (thumb, f"thumbs/{key}.webp"))
+        if path.is_file()
+    ]
+    progress.set(total=len(raw) + sum(path.stat().st_size for path, _ in files))
+    with tarfile.open(part, "w") as tar:
+        info = tarfile.TarInfo("data.json")
+        info.size = len(raw)
+        tar.addfile(info, io.BytesIO(raw))
+        progress.advance(len(raw))
+        for path, arcname in files:
+            tar.add(path, arcname=arcname)
+            progress.advance(path.stat().st_size)
+
+
+def _place_files(bundle: Path, backend, progress: Progress | None = None) -> int:
+    """Put blobs/thumbnails from the bundle where the storage expects them.
+
+    *progress* - bytes of the members' contents, advanced as each one is copied
+    (a member skipped - already stored, or not a stored file - counts at once).
+    """
+    counter = progress or NoProgress()
     placed = 0
     with tarfile.open(bundle) as tar:
-        for member in tar:
-            if not member.isfile():
-                continue
-            folder, _, fname = member.name.partition("/")
-            if folder == "blobs":
-                dest = backend.path(fname)
-            elif folder == "thumbs" and fname.endswith(".webp"):
-                dest = backend.thumbnail_path(fname.removesuffix(".webp"))
-            else:
-                continue
-            if dest.exists():
+        members = tar.getmembers()  # a plain tar: the index is a quick seek-through
+        counter.set(total=sum(m.size for m in members))
+        for member in members:
+            dest = _destination(member, backend)
+            if dest is None or dest.exists():
+                counter.advance(member.size)
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_name(dest.name + ".part")
             source = tar.extractfile(member)
             if source is None:
+                counter.advance(member.size)
                 continue
             with source, open(tmp, "wb") as out:
                 while chunk := source.read(1 << 20):
                     out.write(chunk)
+                    counter.advance(len(chunk))
             tmp.replace(dest)
-            placed += folder == "blobs"
+            placed += member.name.startswith("blobs/")
     return placed
+
+
+def _destination(member: tarfile.TarInfo, backend) -> Path | None:
+    """Where a bundle member goes in the storage; None - not a stored file."""
+    if not member.isfile():
+        return None
+    folder, _, fname = member.name.partition("/")
+    if folder == "blobs":
+        return backend.path(fname)
+    if folder == "thumbs" and fname.endswith(".webp"):
+        return backend.thumbnail_path(fname.removesuffix(".webp"))
+    return None
 
 
 def _chunks(items: list, size: int = 400):

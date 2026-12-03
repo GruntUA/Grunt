@@ -9,8 +9,9 @@ nothing here is auth-specific: any doctype with a similar hot get-by-id path
 can use it the same way.
 
 Same in-memory-always / Redis-when-configured layering as ``QueryCache``, and
-invalidated through the same choke point (``DocumentAPI._invalidate_list_cache``,
-which already runs on every write to keep ``QueryCache`` fresh). The other
+invalidated through the same choke point (:func:`grunt.db.written.written`,
+which runs on every write - the document lifecycle and ``grunt.db`` - to keep
+``QueryCache`` fresh). The other
 processes drop their memory copy via :mod:`grunt.cache.bus`. The TTL is a
 backstop for a write path that bypasses that hook (or a Redis outage), not the
 primary freshness mechanism - invalidation is.

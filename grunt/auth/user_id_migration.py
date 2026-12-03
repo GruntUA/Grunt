@@ -270,7 +270,7 @@ class _Pass:
 
     def build_map(self, user_table: str) -> dict[str, str]:
         users = sa.table(user_table, sa.column("name"), sa.column("email"))
-        rows = self.conn.execute(sa.select(users.c.name, users.c.email)).tuples().all()
+        rows = self.conn.execute(sa.select(users.c.name, users.c.email)).all()
         self.taken = {name for name, _ in rows} | BUILTIN_IDS
         for name, _ in rows:
             if "@" in name:
@@ -436,7 +436,7 @@ class _Pass:
             ref = sa.column(dt_col)
             cond = sa.and_(cond, sa.or_(ref.is_(None), ref != USER))
         changed = 0
-        for name, value in self.conn.execute(sa.select(t.c.name, col).where(cond)).tuples():
+        for name, value in self.conn.execute(sa.select(t.c.name, col).where(cond)):
             data = json.loads(value) if isinstance(value, str) else value
             new = _replace_deep(data, mapping)
             if new == data:
@@ -454,7 +454,7 @@ class _Pass:
             for c in p.code_columns:
                 t = sa.table(p.table, sa.column("name"), sa.column(c))
                 query = sa.select(t.c.name, t.c[c]).where(t.c[c].like("%@%"))
-                for name, text in self.conn.execute(query).tuples():
+                for name, text in self.conn.execute(query):
                     for value in sorted(set(_EMAIL.findall(str(text or "")))):
                         if value in mapping:
                             self.report.literals.append(CodeLiteral(p.doctype, name, c, value))

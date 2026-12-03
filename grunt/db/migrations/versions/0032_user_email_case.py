@@ -36,7 +36,7 @@ def upgrade() -> None:
         return
     users = sa.table(table, sa.column("name"), sa.column("email"))
     groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    for name, email in conn.execute(sa.select(users.c.name, users.c.email)).tuples():
+    for name, email in conn.execute(sa.select(users.c.name, users.c.email)):
         if email:
             groups[normalize_email(email)].append((name, email))
     for normal, rows in groups.items():

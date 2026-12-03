@@ -19,6 +19,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from grunt.db.errors import friendly_integrity_error
+from grunt.db.written import written
 from grunt.document import pipeline
 from grunt.document.fetch import apply_fetch_from
 from grunt.document.formula import compute_formulas
@@ -50,7 +51,7 @@ from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import role_access
 from grunt.query.query import Query
 from grunt.search.service import search_index_service
-from grunt.site.settings import get_system_settings
+from grunt.site.settings import load_site_rounding
 from grunt.storage.references import release_dropped_files
 from grunt.storage.signing import strip_file_signatures
 from grunt.store.base import DELETE, HISTORY, INSERT, REFERENCES, UPDATE, Store
@@ -154,10 +155,9 @@ class DocumentLifecycleMixin:
     async def _resolve_dt(self, doctype_name: str) -> Any:
         """Return the freshest DocType definition, forcing a lazy reload if needed.
 
-        Also reads the (cached) site settings: value coercion is sync and rounds
-        numbers by the site's rounding_method (grunt.utils.numbers), which this
-        read keeps current for the save that follows."""
-        await get_system_settings()
+        Also loads the site's rounding method (cached): value coercion is sync
+        and rounds numbers by it (grunt.utils.numbers) in the save that follows."""
+        await load_site_rounding()
 
         fresh = await doctype_registry._lazy_load(doctype_name)
         if fresh is not None:
@@ -328,6 +328,7 @@ class DocumentLifecycleMixin:
             await permission_checker.require_in_scope(dt, "create", self.data, user=user)
             await self._before_store(dt)
             self.data = await store.insert(self.data, input=data, user=stamp_user(user))
+            await written(self.doctype, self.data.get("name"))
             log.info("document.created", doctype=self.doctype, id=self.data.get("name"))
             await audit.record(
                 self.session,
@@ -462,6 +463,7 @@ class DocumentLifecycleMixin:
         result = await store.update(
             real_id, self.data, before=existing, input=data, user=stamp_user(user)
         )
+        await written(self.doctype, real_id)
         log.info("document.updated", doctype=self.doctype, id=real_id)
         # Access changes are logged whatever the store keeps of history.
         await audit.record(self.session, self.doctype, real_id, existing, result, stamp_user(user))
@@ -534,6 +536,7 @@ class DocumentLifecycleMixin:
         try:
             await self._run_lifecycle_hooks("before_delete")
             await store.delete(real_id, before=existing)
+            await written(self.doctype, real_id)
             await audit.record(self.session, self.doctype, real_id, stored, None, stamp_user(user))
             await fire_delete_services(
                 session=self.session, doctype_name=self.doctype, real_id=real_id, existing=existing

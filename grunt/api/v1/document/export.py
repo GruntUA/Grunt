@@ -1,7 +1,7 @@
 """Export and Print RPC methods (``/api/v1/method/...``).
 
 RPC: grunt.api.v1.document.export.export_csv - CSV export (list view)
-RPC: grunt.api.v1.document.export.print - single doc as html/pdf/xlsx/docx
+RPC: grunt.api.v1.document.export.print - single doc as html/pdf/xlsx
 RPC: grunt.api.v1.document.export.preview - render an ad-hoc Jinja2 template
 RPC: grunt.api.v1.document.export.export_file - bulk export via io registry (any registered format)
 """
@@ -20,7 +20,7 @@ from grunt.api.context import whitelist
 from grunt.auth.user_display import name_user_columns, user_columns
 from grunt.i18n import _
 from grunt.io.exporters.registry import ListExportContext, get_exporter, get_exporters
-from grunt.local import require_session, user_id
+from grunt.local import user_id
 from grunt.log import log
 from grunt.permissions.access_log import record_access
 from grunt.permissions.guards import doctype_guard
@@ -30,9 +30,7 @@ lazy from grunt.document.api import documents
 lazy from grunt.print.pdf import PdfEngineError, html_to_pdf
 lazy from grunt.print.renderer import (
     apply_letter_head,
-    get_print_format_template,
     load_letter_head,
-    render_docx,
     render_from_string,
     render_letter_head,
     render_print_html,
@@ -172,17 +170,16 @@ async def export_csv(
 async def print(
     doctype: str,
     doc_id: str,
-    fmt: str = "html",  # html | pdf | xlsx | docx
+    fmt: str = "html",  # html | pdf | xlsx
     print_format: str | None = None,
     autoprint: bool = False,
     token: str | None = None,  # unused: absorbs ?token= consumed by auth, not by us
 ) -> Response:
-    """Generate document in requested format: html, pdf, xlsx, or docx."""
+    """Generate document in requested format: html, pdf or xlsx."""
 
     doc = await documents.get_doc(doctype, doc_id)
     dt = await doctype_guard(doctype, "print")
     await permission_checker.require(dt, "print", doc)
-    session = require_session()
 
     if fmt == "xlsx":
         content = _generate_xlsx_single(dt.doc, doc)
@@ -191,32 +188,6 @@ async def print(
             content=content,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f'attachment; filename="{doctype}_{doc_id[:8]}.xlsx"'},
-        )
-
-    if fmt == "docx":
-        pf = await get_print_format_template(session, doctype, print_format)
-        if pf and pf[1] == "docx":
-            try:
-                docx_bytes = render_docx(pf[0], doc)
-                await record_access("Print", doctype, doc_id=doc_id, file_format=fmt)
-                return Response(
-                    content=docx_bytes,
-                    media_type=(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    ),
-                    headers={
-                        "Content-Disposition": (
-                            f'attachment; filename="{doctype}_{doc_id[:8]}.docx"'
-                        )
-                    },
-                )
-            except Exception as e:
-                raise HTTPException(
-                    status_code=500, detail=_("DOCX generation error: %(error)s") % {"error": e}
-                ) from e
-        raise HTTPException(
-            status_code=404,
-            detail=_("DOCX template not found. Create a PrintFormat with template_type='docx'."),
         )
 
     if fmt in ("pdf", "html"):
@@ -246,7 +217,7 @@ async def print(
 
     raise HTTPException(
         status_code=400,
-        detail=_("Unknown format: %(format)s. Supported: html, pdf, xlsx, docx") % {"format": fmt},
+        detail=_("Unknown format: %(format)s. Supported: html, pdf, xlsx") % {"format": fmt},
     )
 
 

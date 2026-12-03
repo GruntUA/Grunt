@@ -2,8 +2,6 @@
 
 import pytest
 
-from grunt.site.settings import clear_settings_cache
-
 _METHOD = "/api/v1/method/grunt.api.v1.site_config.get_public_config"
 _KEYS = {
     "app_name",
@@ -46,7 +44,6 @@ async def test_public_config_reflects_system_settings(ctx, client):
             },
         )
         await ctx.db._session().commit()
-    clear_settings_cache()
 
     data = (await client.post(_METHOD, json={})).json()["data"]
     assert data["app_name"] == "Реєстр громади"

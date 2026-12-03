@@ -35,7 +35,6 @@ from grunt.db.api import GruntDB
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.site.settings import get_setting
 lazy from grunt.document.api import documents
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -46,7 +45,9 @@ DEVICE_COOKIE = "grunt_device"
 async def session_ttl_minutes() -> int:
     """Idle timeout of a UserSession, from ``SystemSettings.session_timeout``."""
 
-    minutes = await get_setting("session_timeout", settings.access_token_expire_minutes)
+    minutes = await _db.get_single_value(
+        "SystemSettings", "session_timeout", settings.access_token_expire_minutes
+    )
     try:
         return max(1, int(minutes))
     except TypeError, ValueError:
@@ -202,7 +203,9 @@ async def open_session(
         return sid, refresh_token
 
     sid = rows[0].name
-    keep = await get_setting("session_login_history", DEFAULT_LOGIN_HISTORY)
+    keep = await _db.get_single_value(
+        "SystemSettings", "session_login_history", DEFAULT_LOGIN_HISTORY
+    )
     doc = await UserSession.get_doc(sid, ignore_permissions=True)
     logins = [{key: row.get(key) for key in login} for row in doc.logins or []]
     logins = [*logins, login][-max(int(keep or 1), 1) :]

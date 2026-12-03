@@ -19,7 +19,7 @@
       "fieldname": "template_type",
       "label": "Template type",
       "fieldtype": "Select",
-      "options": "html\ndocx",
+      "options": "html",
       "default": "html",
       "in_list_view": true
     },
@@ -35,15 +35,14 @@
       "label": "Letter Head",
       "fieldtype": "Link",
       "options": "LetterHead",
-      "depends_on": "eval: doc.template_type !== 'docx' && !doc.no_letter_head",
+      "depends_on": "eval: !doc.no_letter_head",
       "description": "Empty: the default letterhead"
     },
     {
       "fieldname": "no_letter_head",
       "label": "Without letter head",
       "fieldtype": "Check",
-      "default": false,
-      "depends_on": "eval: doc.template_type !== 'docx'"
+      "default": false
     },
     {
       "fieldname": "is_standard",

@@ -40,7 +40,6 @@ from grunt.metadata.compiler import get_table_name
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring.rows import ERROR, INFO, OK, WARNING, Row, row
 from grunt.site.manager import current_site, site_manager
-from grunt.site.settings import get_setting
 from grunt.tasks import scheduler as cron
 from grunt.tasks.redis_introspect import DEAD_CONSUMER_IDLE_MS, redis_conn, s, stream_broker
 from grunt.utils.redis import connect
@@ -534,8 +533,8 @@ async def check_backups() -> list[Row]:
     cat = _("Backups")
     site = site_manager.get_active_site()
     backups = list_backups(site)
-    enabled = bool(await get_setting("backup_enabled", True))
-    interval = int(await get_setting("backup_interval_hours", 24) or 24)
+    enabled = bool(await _db.get_single_value("SystemSettings", "backup_enabled", True))
+    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     rows = []
     if not enabled:
         rows.append(
@@ -611,7 +610,7 @@ async def check_cloud() -> list[Row]:
                 _("It will be downloaded automatically on first use."),
             )
         )
-    interval = int(await get_setting("backup_interval_hours", 24) or 24)
+    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     for remote in remotes:
         title = remote.title or remote.name
         if remote.last_status == "Error":

@@ -3,7 +3,6 @@
 import pytest
 
 from grunt.email.service import email_service
-from grunt.site.settings import clear_settings_cache
 
 
 @pytest.mark.asyncio
@@ -27,7 +26,6 @@ async def test_queue_email_uses_configured_account_and_footer(ctx):
             },
         )
         await ctx.db._session().commit()
-        clear_settings_cache()
 
         record_id = await email_service.queue_email(
             session=ctx.db._session(),
@@ -66,7 +64,6 @@ async def test_queue_email_falls_back_to_first_outgoing(ctx):
             {"default_email_account": None, "email_footer": ""},
         )
         await ctx.db._session().commit()
-        clear_settings_cache()
 
         record_id = await email_service.queue_email(
             session=ctx.db._session(),

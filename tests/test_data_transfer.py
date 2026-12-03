@@ -10,7 +10,8 @@ from pathlib import Path
 import click
 import pytest
 
-from grunt.cli.data import _decode, _encode, _parse_spec, _place_files
+from grunt.cli.data import _decode, _encode, _parse_spec, _place_files, _write_bundle
+from grunt.progress import Progress
 from grunt.storage.backends import LocalStorageBackend
 
 
@@ -70,3 +71,20 @@ def test_place_files_rejects_bad_keys(tmp_path: Path) -> None:
     _bundle(bundle, {"blobs/../../escape": b"x"})
     with pytest.raises(FileNotFoundError, match="Invalid storage key"):
         _place_files(bundle, LocalStorageBackend(tmp_path / "uploads"))
+
+
+def test_bundle_is_written_with_its_progress_in_bytes(tmp_path: Path) -> None:
+    key = "cd" * 32
+    blob, thumb = tmp_path / "blob", tmp_path / "missing-thumb"
+    blob.write_bytes(b"x" * 1000)
+    progress = Progress("Export", user=None)
+
+    _write_bundle(tmp_path / "out.tar", b"{}", {key: (blob, thumb)}, progress)
+
+    assert progress.done == progress.total == 2 + 1000
+    with tarfile.open(tmp_path / "out.tar") as tar:
+        assert tar.getnames() == ["data.json", f"blobs/{key}"]
+
+    placed = Progress("Import", user=None)
+    _place_files(tmp_path / "out.tar", LocalStorageBackend(tmp_path / "uploads"), placed)
+    assert placed.done == placed.total == 1002

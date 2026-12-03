@@ -99,7 +99,7 @@ interface GruntMethods {
   "grunt.api.v1.document.export.export_file": { args: { doctype: string; fmt?: string; filters?: Record<string, any> | null; fields?: string; search?: string; sort_by?: string; sort_order?: string; group_by?: string; filter_summary?: string; token?: string | null }; result: unknown }
   /** Render an arbitrary Jinja2 HTML template against a document (or sample). */
   "grunt.api.v1.document.export.preview": { args: { doctype: string; template: string; doc_id?: string | null; letter_head?: string | null; no_letter_head?: boolean }; result: unknown }
-  /** Generate document in requested format: html, pdf, xlsx, or docx. */
+  /** Generate document in requested format: html, pdf or xlsx. */
   "grunt.api.v1.document.export.print": { args: { doctype: string; doc_id: string; fmt?: string; print_format?: string | null; autoprint?: boolean; token?: string | null }; result: unknown }
   /** Return the activity log for a document. */
   "grunt.api.v1.document.history.get_activity_log": { args: { doctype: string; doc_id: string; per_page?: number }; result: Record<string, any>[] }
@@ -155,7 +155,7 @@ interface GruntMethods {
   "grunt.api.v1.email.list_accounts": { args: {}; result: Record<string, any>[] }
   /** Permission: grunt.manage_email. */
   "grunt.api.v1.email.list_queue": { args: { status?: string | null; page?: number; per_page?: number }; result: Record<string, any> }
-  /** An EmailTemplate filled with the document's values (``{field}``). */
+  /** An EmailTemplate filled with the document's values (``{field}``) - one bound to another DocType is not offered here, so it is not found. */
   "grunt.api.v1.email.render_email_template": { args: { doctype: string; doc_id: string; template: string }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
   "grunt.api.v1.email.retry_item": { args: { queue_id: string }; result: boolean }
@@ -244,6 +244,8 @@ interface GruntMethods {
   "grunt.api.v1.search.global_search": { args: { q: string; doctype?: string | null; limit?: number }; result: Record<string, any>[] }
   /** Rebuild the entire search index from scratch. System Manager only. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.search.rebuild_index": { args: {}; result: Record<string, any> }
+  /** Whether the search index is being filled (after the server found it out of step at start) and how far it got - searches meanwhile find only the documents indexed so far. */
+  "grunt.api.v1.search.search_index_status": { args: {}; result: Record<string, any> }
   /** Create a new document share link. Authenticated users only. */
   "grunt.api.v1.share.create_share": { args: { doctype_name: string; doc_id: string; expires_at?: string | null; note?: string }; result: Record<string, any> }
   /** Return a publicly shared document by token. No authentication required. Allowed for guests. */

@@ -6,7 +6,6 @@ from httpx2 import AsyncClient
 from grunt.auth.login import find_or_create_external_user
 from grunt.auth.service import create_access_token
 from grunt.errors import ApplicationError
-from grunt.site.settings import clear_settings_cache
 
 
 @pytest.mark.asyncio
@@ -34,7 +33,7 @@ async def test_deactivation_takes_effect_immediately_despite_auth_cache(ctx, cli
 
     # Deactivate through the generic document API - the same path an admin's
     # "deactivate user" action goes through, and the one doc_cache
-    # invalidation is hooked into (DocumentAPI._invalidate_list_cache).
+    # invalidation is hooked into (grunt.db.written).
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         await ctx.save_doc("User", user.id, {"is_active": False})
         await ctx.db._session().commit()
@@ -168,7 +167,6 @@ async def test_self_edit_scope(ctx):
 async def _set_settings(ctx, **values) -> None:
     await ctx.db.set_value("SystemSettings", "SystemSettings", values)
     await ctx.db._session().commit()
-    clear_settings_cache()
 
 
 @pytest.mark.asyncio

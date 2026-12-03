@@ -16,7 +16,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.sql.dml import Insert
 
-from grunt.db.dialects.archive import BackupError, zstd_options
+from grunt.db.dialects.archive import BackupError, CountingReader, NoProgress, zstd_options
 from grunt.db.dialects.base import (
     LIKE_ESCAPE,
     ConstraintViolation,
@@ -80,12 +80,17 @@ def _affinity(declared: str) -> str:
 _PROGRESS_STEPS = 10_000
 
 
+# Connection.info: the open transaction began with BEGIN IMMEDIATE.
+_HOLDS_WRITE_LOCK = "grunt_sqlite_write_lock"
+
+
 class SqliteDialect(Dialect):
     name = "sqlite"
     file_based = True
     can_alter_column_type = False
     vacuum_sql = "VACUUM"
     compaction_scope = "database"  # VACUUM rewrites the whole file, not one table
+    single_writer = True
 
     # ── Engine ──────────────────────────────────────────────────────────────
 
@@ -141,7 +146,15 @@ class SqliteDialect(Dialect):
         @event.listens_for(engine.sync_engine, "begin")
         def _on_begin(conn: Any) -> None:
             # IMMEDIATE for work that will write - see grunt/db/write_intent.py.
-            conn.exec_driver_sql(begin_statement())
+            statement = begin_statement()
+            conn.info[_HOLDS_WRITE_LOCK] = statement == "BEGIN IMMEDIATE"
+            conn.exec_driver_sql(statement)
+
+    def sees_latest_commit(self, connection: Any) -> bool:
+        # BEGIN IMMEDIATE took the write lock: nothing was committed after its
+        # snapshot, nothing can be until it ends. A deferred BEGIN's snapshot is
+        # from its first read - another connection may have committed since.
+        return bool(connection.info.get(_HOLDS_WRITE_LOCK))
 
     def attach_functions(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "connect")
@@ -477,12 +490,19 @@ class SqliteDialect(Dialect):
                     fout.write(chunk)
                     progress.advance(len(chunk))
 
-    def restore_dump(self, url: Any, src: Path, aside: Path) -> None:
+    def restore_dump(self, url: Any, src: Path, aside: Path, progress: Any = None) -> None:
+        progress = progress or NoProgress()
         db_path = self._db_path(url)
         restored = aside / "restored.sqlite"
         try:
-            with zstd.open(src, "rb") as fin, restored.open("wb") as fout:
+            progress.set(stage=_("Unpacking the database"))
+            with (
+                src.open("rb") as raw,
+                zstd.open(CountingReader(raw, progress), "rb") as fin,
+                restored.open("wb") as fout,
+            ):
                 shutil.copyfileobj(fin, fout, length=1024 * 1024)
+            progress.set(stage=_("Checking the database copy"))
             with closing(sqlite3.connect(restored)) as check:
                 result = check.execute("PRAGMA quick_check").fetchone()[0]
         except (zstd.ZstdError, sqlite3.DatabaseError) as exc:

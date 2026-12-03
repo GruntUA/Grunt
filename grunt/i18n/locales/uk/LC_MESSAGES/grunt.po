@@ -2640,6 +2640,10 @@ msgstr "Перевірено"
 msgid "Checked for a reply"
 msgstr "Перевірено на відповідь"
 
+#: grunt/grunt/storage/gc.py
+msgid "Checking File records"
+msgstr "Перевірка записів File"
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "Checking links…"
@@ -2860,6 +2864,10 @@ msgstr "Місто (довідник)"
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "City (text)"
 msgstr "Місто (текст)"
+
+#: grunt/grunt/storage/gc.py
+msgid "Cleaning cloud storage"
+msgstr "Очищення хмарного сховища"
 
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
@@ -3188,7 +3196,7 @@ msgstr "Стискати завантажені зображення"
 msgid "Compressed"
 msgstr "Стиснено"
 
-#: grunt/grunt/storage/tasks.py
+#: grunt/grunt/storage/images.py grunt/grunt/storage/tasks.py
 msgid "Compressing images"
 msgstr "Стиснення зображень"
 
@@ -3667,6 +3675,10 @@ msgstr "Не вдалося зберегти тег"
 msgid "Could not send the code"
 msgstr "Не вдалося надіслати код"
 
+#: grunt/grunt/auth/email_change.py
+msgid "Could not send the confirmation letter. Try again later."
+msgstr "Не вдалося надіслати лист-підтвердження. Спробуйте пізніше."
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Could not set the password"
 msgstr "Помилка при встановленні пароля"
@@ -3866,6 +3878,10 @@ msgstr ""
 "Створює кореневу теку, записує й видаляє невеликий тестовий файл. Спершу "
 "збережіть зміни."
 
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Creating thumbnails"
+msgstr "Створення мініатюр"
+
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Credential ID"
 msgstr "ID облікових даних"
@@ -3947,15 +3963,6 @@ msgstr "ДД/ММ/РРРР"
 #: grunt/grunt/monitoring/health.py
 msgid "DEBUG=true in production exposes extra error details."
 msgstr "DEBUG=true у production відкриває зайві подробиці помилок."
-
-#: grunt/grunt/api/v1/document/export.py
-msgid "DOCX generation error: %(error)s"
-msgstr "Помилка генерації DOCX: %(error)s"
-
-#: grunt/grunt/api/v1/document/export.py
-msgid ""
-"DOCX template not found. Create a PrintFormat with template_type='docx'."
-msgstr "Шаблон DOCX не знайдено. Створіть PrintFormat з template_type='docx'."
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -4410,6 +4417,10 @@ msgstr "Видалення записів"
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
 msgid "Deleting records…"
 msgstr "Видалення записів…"
+
+#: grunt/grunt/storage/gc.py
+msgid "Deleting unreferenced files"
+msgstr "Видалення файлів без посилань"
 
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Deletion"
@@ -4877,6 +4888,7 @@ msgstr "Документ поширено"
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/grunt/reports/doctypes/Report/Report.json
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/document/doctypes/Comment/Comment.json
 #: grunt/grunt/document/doctypes/DocTag/DocTag.json
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
@@ -5275,7 +5287,7 @@ msgstr "Підпис у листах"
 msgid "Email subject"
 msgstr "Тема листа"
 
-#: grunt/grunt/email/templates.py
+#: grunt/grunt/email/templates.py grunt/grunt/api/v1/email.py
 msgid "Email template “%(name)s” not found or disabled"
 msgstr "Email-шаблон «%(name)s» не знайдено або вимкнено"
 
@@ -8462,6 +8474,10 @@ msgstr "Звіт-список потребує DocType"
 msgid "List the pages in sitemap.xml; otherwise they are marked noindex"
 msgstr "Додавати сторінки в sitemap.xml; інакше вони позначаються noindex"
 
+#: grunt/grunt/storage/gc.py
+msgid "Listing stored files"
+msgstr "Перелік збережених файлів"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Lists the sets in the storage; the chosen one is downloaded to the server "
@@ -11556,6 +11572,10 @@ msgstr "Діапазон"
 msgid "Rate {n}"
 msgstr "Оцінити на {n}"
 
+#: grunt/grunt/storage/gc.py
+msgid "Re-hashing stored files"
+msgstr "Перерахунок хешів збережених файлів"
+
 #: grunt/grunt/actions/builtin.py
 msgid ""
 "Re-save the document? Formulas are recalculated and validate/before_save "
@@ -11939,6 +11959,10 @@ msgstr "Прибрати {name}"
 msgid "Remove {name} from assignees?"
 msgstr "Прибрати {name} з відповідальних?"
 
+#: grunt/grunt/storage/gc.py
+msgid "Removing abandoned uploads"
+msgstr "Видалення покинутих завантажень"
+
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/views/form/FormHeader.vue
@@ -12271,6 +12295,10 @@ msgstr "Відновлено: %(name)s"
 #: grunt/grunt/db/dialects/base.py
 msgid "Restoring %(backend)s is not supported"
 msgstr "Відновлення %(backend)s не підтримується"
+
+#: grunt/grunt/db/dialects/postgresql.py
+msgid "Restoring the database"
+msgstr "Відновлення бази даних"
 
 #: grunt/frontend/src/components/views/list/ListHeader.vue
 msgid "Restrictions"
@@ -12860,6 +12888,10 @@ msgstr "Збережені звіти для «{doctype}»"
 msgid "Saved {time}"
 msgstr "Збережено {time}"
 
+#: grunt/grunt/db/dialects/postgresql.py
+msgid "Saving the current database"
+msgstr "Збереження поточної бази даних"
+
 #: grunt/frontend/src/components/fields/BarCode/BarCode.vue
 msgid "Scan or enter manually"
 msgstr "Відскануйте або введіть вручну"
@@ -13002,6 +13034,14 @@ msgstr "Пошук поля…"
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr "Пошук іконок…"
+
+#: grunt/frontend/src/components/search/SearchIndexProgress.vue
+msgid ""
+"Search index is being rebuilt: {percent}% ({done} of {total}). Results may "
+"be incomplete."
+msgstr ""
+"Пошуковий індекс перебудовується: {percent}% ({done} з {total}). Результати "
+"можуть бути неповними."
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
@@ -14977,6 +15017,14 @@ msgstr ""
 msgid "The email could not be queued"
 msgstr "Не вдалося поставити лист у чергу"
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid ""
+"The email dialog of this DocType's forms offers the template; empty - "
+"offered on every form"
+msgstr ""
+"Шаблон пропонується в діалозі листа на формах цього DocType; порожньо - на "
+"всіх формах"
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "The email of your account was changed from %(old)s to %(new)s."
@@ -16248,8 +16296,8 @@ msgid "Unknown format: %(format)s"
 msgstr "Невідомий формат: %(format)s"
 
 #: grunt/grunt/api/v1/document/export.py
-msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
-msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx, docx"
+msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx"
+msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx"
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
@@ -16290,6 +16338,14 @@ msgstr "Більше не подобається"
 #: grunt/frontend/src/components/layout/NotificationsPopover.vue
 msgid "Unmute notification sound"
 msgstr "Увімкнути звук сповіщень"
+
+#: grunt/grunt/backups/__init__.py
+msgid "Unpacking files"
+msgstr "Розпакування файлів"
+
+#: grunt/grunt/db/dialects/sqlite.py
+msgid "Unpacking the database"
+msgstr "Розпакування бази даних"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
@@ -19506,6 +19562,13 @@ msgstr "Система"
 #~ msgid "Copy ID"
 #~ msgstr "Скопіювати ідентифікатор"
 
+#~ msgid "DOCX generation error: %(error)s"
+#~ msgstr "Помилка генерації DOCX: %(error)s"
+
+#~ msgid ""
+#~ "DOCX template not found. Create a PrintFormat with template_type='docx'."
+#~ msgstr "Шаблон DOCX не знайдено. Створіть PrintFormat з template_type='docx'."
+
 #~ msgid "Document type to restrict access by (e.g. «Company»)."
 #~ msgstr "Тип документа, за яким обмежуємо доступ (напр. «Компанія»)."
 
@@ -19679,6 +19742,9 @@ msgstr "Система"
 
 #~ msgid "This user permission already exists"
 #~ msgstr "Такий дозвіл користувача вже існує"
+
+#~ msgid "Unknown format: %(format)s. Supported: html, pdf, xlsx, docx"
+#~ msgstr "Невідомий формат: %(format)s. Підтримуються: html, pdf, xlsx, docx"
 
 #~ msgid "User Permission"
 #~ msgstr "Дозвіл користувача"

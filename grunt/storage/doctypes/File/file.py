@@ -371,24 +371,35 @@ def _upload_payload(doc: dict[str, Any], *, deduped: bool) -> dict[str, Any]:
     }
 
 
-async def generate_missing_thumbnails(limit: int = 500) -> int:
-    """Backfill previews for files that have none (made before, or on a failure)."""
+async def generate_missing_thumbnails(limit: int = 500, progress: Any = None) -> int:
+    """Backfill previews for files that have none (made before, or on a failure).
+
+    *progress* (a ``grunt.progress.Progress``) counts the files looked at; when
+    *limit* stops the run early, the total shrinks to what was looked at.
+    """
     rows = await _db.get_all(
         "File",
         filters={"thumbnail_url__isnull": True},
         fields=["name", "content_hash", "content_type"],
         limit=None,
     )
+    rows = [row for row in rows if row.content_hash and can_thumbnail(row.content_type)]
+    if progress:
+        progress.set(stage=_("Creating thumbnails"), total=len(rows))
     made = 0
     for row in rows:
         if made >= limit:
             break
+        if progress:
+            progress.advance(1)
         key, ctype = row.content_hash, row.content_type
         if not key or not can_thumbnail(ctype) or not await files.ensure_thumbnail(key, ctype):
             continue
         url = files.thumbnail_url(str(row.name), key, ctype)
         await _db.set_value("File", row.name, {"thumbnail_url": url})
         made += 1
+    if progress:
+        progress.set(total=progress.done)  # the limit stopped it: what was looked at
     return made
 
 

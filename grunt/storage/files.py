@@ -20,7 +20,6 @@ from grunt.storage.optimize import OPTIMIZABLE, optimize_image, renamed
 from grunt.storage.thumbnails import THUMB_WIDTH, WEB_WIDTHS, can_thumbnail, make_thumbnail
 lazy from grunt.document.api import documents
 lazy from grunt.local import _user_ctx
-lazy from grunt.site.settings import get_setting
 lazy from grunt.storage.cloud.files import read_blob
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -49,7 +48,7 @@ def parse_file_types(value: str | None) -> set[str]:
 async def allowed_file_types() -> set[str]:
     """``SystemSettings.allowed_file_types``, parsed; the field's default
     until the settings row has a value."""
-    value = await get_setting("allowed_file_types")
+    value = await _db.get_single_value("SystemSettings", "allowed_file_types")
     if value is None:
         meta = await doctype_registry.get_meta("SystemSettings")
         field = meta.get_field("allowed_file_types") if meta else None
