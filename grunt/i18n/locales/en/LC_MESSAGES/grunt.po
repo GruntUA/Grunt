@@ -3058,7 +3058,7 @@ msgstr ""
 msgid "Compressed"
 msgstr ""
 
-#: grunt/grunt/storage/tasks.py
+#: grunt/grunt/storage/images.py grunt/grunt/storage/tasks.py
 msgid "Compressing images"
 msgstr ""
 
@@ -3724,6 +3724,10 @@ msgstr ""
 msgid ""
 "Creates the root folder, writes and deletes a small test file. Save your "
 "changes first."
+msgstr ""
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Creating thumbnails"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json

@@ -273,3 +273,25 @@ async def test_a_burst_of_publishes_waits_for_a_connection(redis):
     message = json.dumps({"sender": "test", "topic": "noop", "site": None, "kwargs": {}})
     await asyncio.gather(*(bus._send(message) for _ in range(shared.max_connections * 4)))
     assert shared._retry_at == 0.0  # no failure, so no back-off either
+
+
+@pytest.mark.asyncio
+async def test_a_send_waits_for_a_free_connection_then_goes(redis, monkeypatch):
+    """With every pool slot taken, a send waits (no "Too many connections",
+    no back-off) and goes as soon as one is released."""
+    monkeypatch.setattr(shared, "max_connections", 2)
+    client = shared.get()
+    assert client is not None
+    pool = client.connection_pool
+    held = [await pool.get_connection() for _ in range(2)]
+    message = json.dumps({"sender": "test", "topic": "noop", "site": None, "kwargs": {}})
+
+    send = asyncio.create_task(bus._send(message))
+    await asyncio.sleep(0.3)
+    assert not send.done()  # queued for a connection
+
+    await pool.release(held.pop())
+    await asyncio.wait_for(send, timeout=2)
+    assert shared._retry_at == 0.0
+    for conn in held:
+        await pool.release(conn)

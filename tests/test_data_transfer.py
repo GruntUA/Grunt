@@ -87,4 +87,4 @@ def test_bundle_is_written_with_its_progress_in_bytes(tmp_path: Path) -> None:
 
     placed = Progress("Import", user=None)
     _place_files(tmp_path / "out.tar", LocalStorageBackend(tmp_path / "uploads"), placed)
-    assert placed.done == 1002
+    assert placed.done == placed.total == 1002

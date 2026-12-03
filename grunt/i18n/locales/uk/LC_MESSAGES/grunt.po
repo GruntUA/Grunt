@@ -3196,7 +3196,7 @@ msgstr "Стискати завантажені зображення"
 msgid "Compressed"
 msgstr "Стиснено"
 
-#: grunt/grunt/storage/tasks.py
+#: grunt/grunt/storage/images.py grunt/grunt/storage/tasks.py
 msgid "Compressing images"
 msgstr "Стиснення зображень"
 
@@ -3877,6 +3877,10 @@ msgid ""
 msgstr ""
 "Створює кореневу теку, записує й видаляє невеликий тестовий файл. Спершу "
 "збережіть зміни."
+
+#: grunt/grunt/storage/doctypes/File/file.py
+msgid "Creating thumbnails"
+msgstr "Створення мініатюр"
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Credential ID"

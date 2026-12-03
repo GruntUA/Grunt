@@ -183,7 +183,7 @@ def data_import(bundle: Path, site: str | None, yes: bool):
             await session.rollback()
             backend = get_storage_backend()
             async with cli_progress("Import") as progress:
-                progress.set(stage="Placing stored files", total=bundle.stat().st_size)
+                progress.set(stage="Placing stored files")
                 placed = await asyncio.to_thread(_place_files, bundle, backend, progress)
             click.echo(f"Stored files: {placed} new")
 
@@ -330,34 +330,46 @@ def _write_bundle(
 
 
 def _place_files(bundle: Path, backend, progress: Progress | None = None) -> int:
-    """Put blobs/thumbnails from the bundle where the storage expects them."""
+    """Put blobs/thumbnails from the bundle where the storage expects them.
+
+    *progress* - bytes of the members' contents, advanced as each one is copied
+    (a member skipped - already stored, or not a stored file - counts at once).
+    """
     counter = progress or NoProgress()
     placed = 0
     with tarfile.open(bundle) as tar:
-        for member in tar:
-            counter.advance(member.size)
-            if not member.isfile():
-                continue
-            folder, _, fname = member.name.partition("/")
-            if folder == "blobs":
-                dest = backend.path(fname)
-            elif folder == "thumbs" and fname.endswith(".webp"):
-                dest = backend.thumbnail_path(fname.removesuffix(".webp"))
-            else:
-                continue
-            if dest.exists():
+        members = tar.getmembers()  # a plain tar: the index is a quick seek-through
+        counter.set(total=sum(m.size for m in members))
+        for member in members:
+            dest = _destination(member, backend)
+            if dest is None or dest.exists():
+                counter.advance(member.size)
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_name(dest.name + ".part")
             source = tar.extractfile(member)
             if source is None:
+                counter.advance(member.size)
                 continue
             with source, open(tmp, "wb") as out:
                 while chunk := source.read(1 << 20):
                     out.write(chunk)
+                    counter.advance(len(chunk))
             tmp.replace(dest)
-            placed += folder == "blobs"
+            placed += member.name.startswith("blobs/")
     return placed
+
+
+def _destination(member: tarfile.TarInfo, backend) -> Path | None:
+    """Where a bundle member goes in the storage; None - not a stored file."""
+    if not member.isfile():
+        return None
+    folder, _, fname = member.name.partition("/")
+    if folder == "blobs":
+        return backend.path(fname)
+    if folder == "thumbs" and fname.endswith(".webp"):
+        return backend.thumbnail_path(fname.removesuffix(".webp"))
+    return None
 
 
 def _chunks(items: list, size: int = 400):
