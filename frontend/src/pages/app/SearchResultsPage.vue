@@ -13,8 +13,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { docUrl } from '@/core/workspaceUrl'
+import { useSearchIndexStatus } from '@/core/composables/useSearchIndexStatus'
+import SearchIndexProgress from '@/components/search/SearchIndexProgress.vue'
 
 const { t } = useI18n()
+const searchIndex = useSearchIndexStatus(ref(true))
 
 defineProps<{ workspaceName?: string }>()
 
@@ -150,6 +153,9 @@ async function reindex() {
       />
       <X v-if="inputQ" class="absolute right-3 top-1/2 -translate-y-1/2 size-4 cursor-pointer text-muted-foreground hover:text-foreground transition-colors" @click="inputQ = ''" />
     </div>
+
+    <SearchIndexProgress v-if="searchIndex.rebuilding.value"
+      :percent="searchIndex.percent.value" :done="searchIndex.done.value" :total="searchIndex.total.value" />
 
     <!-- Loading -->
     <div v-if="isLoading" class="flex flex-col gap-2">

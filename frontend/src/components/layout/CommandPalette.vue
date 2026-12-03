@@ -21,6 +21,8 @@ import {
     Equal,
 } from '@lucide/vue'
 import { useShortcut } from '@/core/composables/useShortcuts'
+import { useSearchIndexStatus } from '@/core/composables/useSearchIndexStatus'
+import SearchIndexProgress from '@/components/search/SearchIndexProgress.vue'
 import { useToast } from '@/core/composables/useToast'
 import { tryCalc, formatCalcResult } from '@/lib/calc'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -37,6 +39,7 @@ const auth = useAuthStore()
 const dtStore = useDocTypeStore()
 const appStore = useAppStore()
 const uiStore = useUIStore()
+const searchIndex = useSearchIndexStatus(computed(() => uiStore.isCommandPaletteOpen))
 
 const search = ref('')
 const results = ref<any[]>([])
@@ -248,6 +251,8 @@ const HighlightFirst = defineComponent({
                         class="placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden" />
                     <Kbd>Esc</Kbd>
                 </div>
+                <SearchIndexProgress v-if="searchIndex.rebuilding.value" class="border-b px-3 py-2"
+                    :percent="searchIndex.percent.value" :done="searchIndex.done.value" :total="searchIndex.total.value" />
 
                 <CommandList class="max-h-[400px]">
                     <div v-if="loading && results.length === 0"

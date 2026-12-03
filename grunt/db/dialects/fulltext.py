@@ -10,6 +10,10 @@ engine for that backend:
   hash of the key, so it survives ``VACUUM`` and needs no triggers; the
   caller keeps it in step through :meth:`FullText.write` / :meth:`FullText.delete`.
   If FTS5 is unavailable on an engine, :meth:`FullText.match` returns ``None``.
+  When the FTS table is out of step with the indexed table, :meth:`FullText.ensure`
+  only notes it; :meth:`FullText.backfill` fills it in short transactions while
+  searches already use what is there, and :meth:`FullText.backfill_progress`
+  tells how far it got.
 * **PostgreSQL** - GIN ``tsvector`` index, prefix ``tsquery``, ``ts_rank``.
 * **MySQL** - native ``FULLTEXT`` in boolean mode.
 
@@ -19,9 +23,14 @@ when the engine can't serve the query (nothing to tokenize, engine
 unavailable) - the caller then falls back to a ``LIKE`` search.
 """
 
+import asyncio
+import fcntl
 import hashlib
+import os
+import time
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -38,6 +47,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from grunt.db.write_intent import write_intent
 from grunt.log import log
 from grunt.search.tokens import fts5_query, mysql_boolean_query, tsquery
 
@@ -67,7 +77,16 @@ class FullText(ABC):
 
     @abstractmethod
     async def ensure(self, engine: AsyncEngine) -> None:
-        """Create the engine's indexes/tables if missing (idempotent)."""
+        """Create the engine's indexes/tables if missing (idempotent). Quick:
+        an index that needs filling is left to :meth:`backfill`."""
+
+    async def backfill(self, engine: AsyncEngine) -> None:
+        """Fill in what :meth:`ensure` found missing - for engines with a side table."""
+        return None  # the index lives on the table itself
+
+    async def backfill_progress(self, session: Any) -> tuple[int, int] | None:
+        """(rows indexed, rows in all) while a backfill is under way, else ``None``."""
+        return None  # the index lives on the table itself
 
     @abstractmethod
     def match(self, session: Any, base: Select, q: str) -> Select | None:
@@ -107,6 +126,34 @@ def _fts_title(title: str | None, label: str | None) -> str:
 
 
 _CHUNK = 500
+#: Seconds between tries for the backfill lock another process holds.
+_LOCK_POLL = 2.0
+#: Seconds the backfill rests between chunks. A writer waiting for SQLite's
+#: write lock retries on a backoff that reaches 100 ms, so without a gap this
+#: long the next chunk takes the lock again before it gets a turn.
+_PAUSE = 0.1
+#: Log backfill progress every this many chunks.
+_PROGRESS_EVERY = 20
+
+
+@asynccontextmanager
+async def _file_lock(path: str | None) -> AsyncIterator[None]:
+    """Hold an exclusive lock on *path* (none for an in-memory database),
+    waiting for another process that holds it without blocking the loop."""
+    if not path:
+        yield
+        return
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                await asyncio.sleep(_LOCK_POLL)
+        yield
+    finally:
+        os.close(fd)  # releases the lock
 
 
 class SqliteFts5(FullText):
@@ -115,6 +162,8 @@ class SqliteFts5(FullText):
         self.fts_name = f"{spec.name}_fts"
         #: Engine URLs where the FTS5 table could not be created.
         self._unavailable: set[str] = set()
+        #: Engine URLs whose FTS5 table is out of step until :meth:`backfill` runs.
+        self._stale: set[str] = set()
         f, k = self.fts_name, spec.key
         # The FTS column carries the key under its own name, so a table made
         # by an earlier version (same layout) keeps working.
@@ -124,13 +173,31 @@ class SqliteFts5(FullText):
         self._delete = text(f"DELETE FROM {f} WHERE rowid IN :rowids").bindparams(
             bindparam("rowids", expanding=True)
         )
+        self._present = text(f"SELECT rowid FROM {f} WHERE rowid IN :rowids").bindparams(
+            bindparam("rowids", expanding=True)
+        )
+        self._fts_first = text(f"SELECT rowid, {k} FROM {f} ORDER BY rowid LIMIT :n")
+        self._fts_next = text(
+            f"SELECT rowid, {k} FROM {f} WHERE rowid > :last ORDER BY rowid LIMIT :n"
+        )
+
+    @staticmethod
+    def _url(bind: Any) -> str:
+        bind = getattr(bind, "bind", None) or bind
+        return str(getattr(bind, "url", ""))
 
     def _available(self, bind: Any) -> bool:
-        bind = getattr(bind, "bind", None) or bind
-        return str(getattr(bind, "url", "")) not in self._unavailable
+        return self._url(bind) not in self._unavailable
+
+    async def _counts(self, conn: Any) -> tuple[int, int]:
+        """(FTS rows, indexed-table rows)."""
+        fts = (await conn.execute(text(f"SELECT count(*) FROM {self.fts_name}"))).scalar_one()
+        base = (await conn.execute(select(func.count()).select_from(self.t))).scalar_one()
+        return fts, base
 
     async def ensure(self, engine: AsyncEngine) -> None:
-        """Create the FTS5 table and backfill it when it is out of step."""
+        """Create the FTS5 table and note whether it is out of step - the
+        filling itself is :meth:`backfill`'s, so startup does not wait for it."""
         url = str(engine.url)
         try:
             async with engine.begin() as conn:
@@ -142,35 +209,128 @@ class SqliteFts5(FullText):
                         "tokenize = 'unicode61 remove_diacritics 0', prefix = '2 3')"
                     )
                 )
-                fts_count = (
-                    await conn.execute(text(f"SELECT count(*) FROM {self.fts_name}"))
-                ).scalar_one()
-                base_count = (
-                    await conn.execute(select(func.count()).select_from(self.t))
-                ).scalar_one()
-                if fts_count != base_count:
-                    await self._rebuild(conn)
-                    log.info("search_index.fts_rebuilt", rows=base_count, was=fts_count)
+                fts_count, base_count = await self._counts(conn)
             self._unavailable.discard(url)
         except Exception as e:
             self._unavailable.add(url)
             log.warning("search_index.fts_unavailable", error=str(e))
+            return
+        if fts_count != base_count:
+            self._stale.add(url)
+            log.info("search_index.fts_out_of_step", rows=base_count, fts=fts_count)
+        else:
+            self._stale.discard(url)
 
-    async def _rebuild(self, conn: Any) -> None:
-        await conn.execute(text(f"DELETE FROM {self.fts_name}"))
+    async def backfill(self, engine: AsyncEngine) -> None:
+        """Bring the FTS5 table in step with the indexed table: add the rows
+        it lacks, drop the ones it has extra.
+
+        Each chunk is its own short write transaction, so the site keeps
+        working (and writing - documents saved meanwhile index themselves) while
+        it runs, and an interrupted run keeps what it did: the next one only
+        reads the keys of rows already there. One process at a time - a lock
+        file next to the database; a process that waited for it finds the work
+        done and only rechecks the counts.
+        """
+        url = str(engine.url)
+        if url not in self._stale or url in self._unavailable:
+            return
+        async with _file_lock(self._lock_path(engine)):
+            async with engine.connect() as conn:
+                fts_count, base_count = await self._counts(conn)
+            if fts_count != base_count:
+                started = time.monotonic()
+                log.info("search_index.fts_backfill_started", rows=base_count, fts=fts_count)
+                added = await self._add_missing(engine, base_count)
+                async with engine.connect() as conn:
+                    fts_count, base_count = await self._counts(conn)
+                removed = await self._drop_extra(engine) if fts_count > base_count else 0
+                log.info(
+                    "search_index.fts_backfilled",
+                    rows=base_count,
+                    added=added,
+                    removed=removed,
+                    seconds=round(time.monotonic() - started, 1),
+                )
+        self._stale.discard(url)
+
+    async def backfill_progress(self, session: Any) -> tuple[int, int] | None:
+        """Counted from the tables, so it shows the progress of whichever
+        process holds the backfill lock."""
+        if self._url(session) not in self._stale:
+            return None
+        fts_count, base_count = await self._counts(session)
+        if fts_count == base_count:
+            return None  # done - this process notices once it gets the lock
+        return min(fts_count, base_count), base_count
+
+    @staticmethod
+    def _lock_path(engine: AsyncEngine) -> str | None:
+        """The backfill lock file, next to the database (none in memory)."""
+        database = engine.url.database
+        return f"{database}-fts.lock" if database and database != ":memory:" else None
+
+    async def _add_missing(self, engine: AsyncEngine, total: int) -> int:
+        """Index every row of the table the FTS table lacks. Returns the count."""
         s, t = self.spec, self.t
         key = t.c[s.key]
-        cols = select(key, t.c[s.title], t.c[s.label], t.c[s.content]).order_by(key)
+        keys = select(key).order_by(key).limit(_CHUNK)
+        full = select(key, t.c[s.title], t.c[s.label], t.c[s.content])
         last: str | None = None
+        added = done = chunks = 0
         while True:
-            page = cols if last is None else cols.where(key > last)
-            chunk = (await conn.execute(page.limit(_CHUNK))).mappings().all()
-            if not chunk:
-                break
-            last = chunk[-1][s.key]
-            await conn.execute(self._insert, [self._params(r) for r in chunk])
+            # BEGIN IMMEDIATE: read and write under one write lock, so a
+            # document saved by another connection can't slip in between.
+            with write_intent():
+                async with engine.begin() as conn:
+                    page = keys if last is None else keys.where(key > last)
+                    chunk = list((await conn.execute(page)).scalars())
+                    if not chunk:
+                        break
+                    last = chunk[-1]
+                    rowids = {fts_rowid(k): k for k in chunk}
+                    present = set(
+                        (await conn.execute(self._present, {"rowids": list(rowids)})).scalars()
+                    )
+                    missing = [k for r, k in rowids.items() if r not in present]
+                    if missing:
+                        rows = (await conn.execute(full.where(key.in_(missing)))).mappings()
+                        await conn.execute(self._insert, [self._params(r) for r in rows])
+                        added += len(missing)
+            done += len(chunk)
+            chunks += 1
+            if chunks % _PROGRESS_EVERY == 0:
+                log.info("search_index.fts_backfill_progress", done=done, rows=total, added=added)
+            await asyncio.sleep(_PAUSE)  # let the site's writes in between chunks
+        return added
 
-    def _params(self, row: Mapping[str, Any]) -> dict[str, Any]:
+    async def _drop_extra(self, engine: AsyncEngine) -> int:
+        """Delete FTS rows whose key the table no longer has. Returns the count."""
+        key = self.t.c[self.spec.key]
+        last: int | None = None
+        removed = 0
+        while True:
+            with write_intent():
+                async with engine.begin() as conn:
+                    stmt, params = (
+                        (self._fts_first, {"n": _CHUNK})
+                        if last is None
+                        else (self._fts_next, {"last": last, "n": _CHUNK})
+                    )
+                    page = (await conn.execute(stmt, params)).all()
+                    if not page:
+                        break
+                    last = page[-1][0]
+                    keys = [k for _, k in page]
+                    known = set((await conn.execute(select(key).where(key.in_(keys)))).scalars())
+                    extra = [r for r, k in page if k not in known]
+                    if extra:
+                        await conn.execute(self._delete, {"rowids": extra})
+                        removed += len(extra)
+            await asyncio.sleep(_PAUSE)
+        return removed
+
+    def _params(self, row: Mapping[Any, Any]) -> dict[str, Any]:
         s = self.spec
         return {
             "rowid": fts_rowid(row[s.key]),

@@ -157,13 +157,30 @@ class SearchIndexService:
             ft = self._fulltext_by_dialect[dialect] = dialect.fulltext(_FULLTEXT)
         return ft
 
-    async def ensure_table(self, engine: AsyncEngine) -> None:
-        """Create grunt_search_index, its indexes and the full-text engine's objects."""
+    async def ensure_table(self, engine: AsyncEngine, *, backfill: bool = True) -> None:
+        """Create grunt_search_index, its indexes and the full-text engine's objects.
+
+        *backfill* - also fill a full-text index found out of step before
+        returning. The server passes ``False`` and runs :meth:`backfill` in the
+        background instead: on a large site that takes minutes. Searches
+        meanwhile find only what is indexed so far (:meth:`backfill_progress`).
+        """
         async with engine.begin() as conn:
             await conn.run_sync(_INDEX_META.create_all, checkfirst=True)
             # create_all adds indexes only together with a new table
             await conn.run_sync(lambda c: _doctype_index.create(c, checkfirst=True))
         await self._fulltext(engine).ensure(engine)
+        if backfill:
+            await self.backfill(engine)
+
+    async def backfill(self, engine: AsyncEngine) -> None:
+        """Fill the full-text index where :meth:`ensure_table` found it out of step."""
+        await self._fulltext(engine).backfill(engine)
+
+    async def backfill_progress(self, session: AsyncSession) -> tuple[int, int] | None:
+        """(entries indexed, entries in all) while the full-text index is being
+        filled, else ``None``."""
+        return await self._fulltext(session).backfill_progress(session)
 
     async def empty(self, conn: Any) -> None:
         """Delete every index entry, the full-text engine's included (tests)."""

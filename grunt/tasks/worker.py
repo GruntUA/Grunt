@@ -25,7 +25,7 @@ from grunt.db.write_intent import set_process_default
 from grunt.log import log
 from grunt.monitoring import perf
 from grunt.site.manager import site_manager
-from grunt.startup.lifespan import boot
+from grunt.startup.lifespan import backfill_search_indexes, boot
 from grunt.tasks.broker import broker
 from grunt.tasks.redis_introspect import prune_dead_consumers, unregister_consumer
 from grunt.utils.aio import cancel_and_wait
@@ -96,13 +96,14 @@ async def _boot_worker(state: TaskiqState) -> None:
     except Exception as e:  # noqa: BLE001 - housekeeping must not stop the worker
         log.warning("worker.prune_consumers_failed", error=str(e))
     state.perf_flush = asyncio.create_task(perf.run_flush_loop())
+    state.search_backfill = asyncio.create_task(backfill_search_indexes())
 
 
 @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
 async def _stop_worker(state: TaskiqState) -> None:
-    flush = getattr(state, "perf_flush", None)
-    if flush is not None:
-        await cancel_and_wait(flush)
+    for name in ("search_backfill", "perf_flush"):
+        if (task := getattr(state, name, None)) is not None:
+            await cancel_and_wait(task)
     await bus.stop()
     try:
         await unregister_consumer()

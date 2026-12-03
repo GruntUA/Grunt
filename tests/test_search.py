@@ -567,6 +567,122 @@ async def test_fts_table_rebuilt_when_out_of_sync(ctx):
     assert [r["name"] for r in await global_search(q="Сидоренко")] == ["P-3"]
 
 
+async def _fts_out_of_step(ctx, keep: int = 0):
+    """People indexed, then the FTS5 table left with only *keep* of them plus a
+    stray row - returns the session (SQLite only)."""
+    from sqlalchemy import text
+
+    await _people(ctx)
+    session = ctx.db._session()
+    if session.bind.dialect.name != "sqlite":
+        pytest.skip("FTS5 companion table is SQLite-only")
+    await session.execute(
+        text(
+            "DELETE FROM grunt_search_fts WHERE rowid NOT IN "
+            "(SELECT rowid FROM grunt_search_fts ORDER BY idx_id LIMIT :keep)"
+        ),
+        {"keep": keep},
+    )
+    await session.execute(
+        text(
+            "INSERT INTO grunt_search_fts (rowid, idx_id, title, content) "
+            "VALUES (42, 'ПошукОсоба:GONE', 'Зниклий', 'Зниклий')"
+        )
+    )
+    await session.commit()
+    return session
+
+
+async def _fts_keys(session) -> list[str]:
+    from sqlalchemy import text
+
+    rows = await session.execute(text("SELECT idx_id FROM grunt_search_fts ORDER BY idx_id"))
+    keys = list(rows.scalars())
+    await session.commit()
+    return keys
+
+
+async def _index_keys(session) -> list[str]:
+    from sqlalchemy import text
+
+    rows = await session.execute(text("SELECT idx_id FROM grunt_search_index ORDER BY idx_id"))
+    keys = list(rows.scalars())
+    await session.commit()
+    return keys
+
+
+@pytest.mark.asyncio
+async def test_fts_out_of_step_at_boot_reports_progress_until_backfilled(ctx):
+    """The server's ensure_table(backfill=False) returns without filling the
+    FTS5 table; searches meanwhile use what is indexed so far, the status says
+    how far the refill got, and backfill() adds what is missing and drops what
+    is extra."""
+    from grunt.api.v1.search import global_search, search_index_status
+    from grunt.search.service import search_index_service
+
+    session = await _fts_out_of_step(ctx, keep=1)
+    assert await search_index_status() == {"rebuilding": False}
+    await search_index_service.ensure_table(ctx.get_engine(), backfill=False)
+    assert len(await _fts_keys(session)) == 2  # untouched
+    total = len(await _index_keys(session))
+    assert await search_index_status() == {"rebuilding": True, "done": 2, "total": total}
+    assert not await global_search(q="Сидоренко")  # not indexed yet
+
+    await search_index_service.backfill(ctx.get_engine())
+    assert await _fts_keys(session) == await _index_keys(session)
+    assert [r["name"] for r in await global_search(q="Сидоренко")] == ["P-3"]
+    assert await search_index_status() == {"rebuilding": False}
+
+
+@pytest.mark.asyncio
+async def test_fts_backfill_keeps_rows_already_there(ctx, monkeypatch):
+    """A refill after an interrupted one only inserts the rows still missing."""
+    from grunt.db.dialects import fulltext
+    from grunt.search.service import search_index_service
+
+    session = await _fts_out_of_step(ctx, keep=2)
+    monkeypatch.setattr(fulltext, "_CHUNK", 2)  # several chunks, one transaction each
+    inserted: list[str] = []
+    original = fulltext.SqliteFts5._params
+
+    def spy(self, row):
+        inserted.append(row["idx_id"])
+        return original(self, row)
+
+    monkeypatch.setattr(fulltext.SqliteFts5, "_params", spy)
+    before = set(await _fts_keys(session))
+    await search_index_service.ensure_table(ctx.get_engine())
+    index = await _index_keys(session)
+    assert await _fts_keys(session) == index
+    assert sorted(inserted) == sorted(set(index) - before)
+
+
+@pytest.mark.asyncio
+async def test_fts_backfill_waits_for_another_process(ctx, monkeypatch, tmp_path):
+    """Only one process fills the FTS5 table: another one holding the lock file
+    is waited for, then the counts are checked again."""
+    import asyncio
+    import fcntl
+
+    from grunt.db.dialects import fulltext
+    from grunt.search.service import search_index_service
+
+    session = await _fts_out_of_step(ctx)
+    path = str(tmp_path / "grunt.db-fts.lock")
+    monkeypatch.setattr(fulltext.SqliteFts5, "_lock_path", staticmethod(lambda engine: path))
+    monkeypatch.setattr(fulltext, "_LOCK_POLL", 0.01)
+    engine = ctx.get_engine()
+    await search_index_service.ensure_table(engine, backfill=False)
+    with open(path, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        task = asyncio.create_task(search_index_service.backfill(engine))
+        await asyncio.sleep(0.1)
+        assert not task.done()
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        await asyncio.wait_for(task, 10)
+    assert await _fts_keys(session) == await _index_keys(session)
+
+
 async def _pg_search_index(conn) -> tuple[bool, str]:
     """(indisvalid, definition) of the PostgreSQL search index."""
     from sqlalchemy import text

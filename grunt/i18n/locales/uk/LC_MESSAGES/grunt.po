@@ -12999,6 +12999,14 @@ msgstr "Пошук поля…"
 msgid "Search icons…"
 msgstr "Пошук іконок…"
 
+#: grunt/frontend/src/components/search/SearchIndexProgress.vue
+msgid ""
+"Search index is being rebuilt: {percent}% ({done} of {total}). Results may "
+"be incomplete."
+msgstr ""
+"Пошуковий індекс перебудовується: {percent}% ({done} з {total}). Результати "
+"можуть бути неповними."
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
 msgstr "Результати пошуку «{q}»"
