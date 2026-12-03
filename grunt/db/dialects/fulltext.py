@@ -143,7 +143,7 @@ async def _file_lock(path: str | None) -> AsyncIterator[None]:
     if not path:
         yield
         return
-    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         while True:
             try:
