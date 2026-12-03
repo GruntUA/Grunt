@@ -3,11 +3,13 @@ signed downloads, and the «Стан системи» check."""
 
 import sqlite3
 import stat
+import threading
 from compression import zstd
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from click.testing import CliRunner
 from sqlalchemy.engine import make_url
 
 from grunt import backups
@@ -291,6 +293,46 @@ async def test_only_one_backup_at_a_time(site):
         await backups.create_backup(SITE)
     assert list(backups.backups_dir(SITE).iterdir()) == []
     assert await backups.create_backup(SITE)  # the lock is free again
+
+
+@pytest.mark.asyncio
+async def test_wait_for_a_running_backup(site, monkeypatch):
+    """Before migrations the CLI waits for the scheduled backup instead of failing."""
+    monkeypatch.setattr(backups, "_LOCK_POLL", 0.01)
+    held = backups._exclusive(SITE)
+    held.__enter__()
+    threading.Timer(0.2, held.__exit__, (None, None, None)).start()
+    assert await backups.create_backup(SITE, wait=10)
+
+
+@pytest.mark.asyncio
+async def test_wait_gives_up_after_the_timeout(site, monkeypatch):
+    monkeypatch.setattr(backups, "_LOCK_POLL", 0.01)
+    with backups._exclusive(SITE), pytest.raises(backups.BackupBusyError):
+        await backups.create_backup(SITE, wait=0.05)
+
+
+def test_cli_waits_only_when_asked(monkeypatch):
+    from grunt.cli import db as db_cli
+
+    calls: list[float] = []
+
+    async def create(site, *, wait=0, **kw):
+        calls.append(wait)
+        if wait < 5:
+            raise backups.BackupBusyError("busy")
+        return backups.BackupSet("20261203-100000")
+
+    monkeypatch.setattr(db_cli, "create_backup", create)
+    monkeypatch.setattr(db_cli, "_resolve_site", lambda s: SITE)
+
+    result = CliRunner().invoke(db_cli.db_backup, [])
+    assert result.exit_code == 1 and "busy" in result.output and calls == [0]
+
+    calls.clear()
+    result = CliRunner().invoke(db_cli.db_backup, ["--wait", "60"])
+    assert result.exit_code == 0, result.output
+    assert calls == [0, 60] and "waiting up to 60 s" in result.output
 
 
 @pytest.mark.asyncio
