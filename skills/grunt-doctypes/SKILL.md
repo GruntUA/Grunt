@@ -261,6 +261,12 @@ class ExternalCustomer(Document):
 { "fieldtype": "Link", "options": "Employee", "link_filters": "{\"status\": \"Працює\"}" }
 ```
 
+Контакти й адреси кількох документів — не поля `phone`/`email`/`address` у кожному DocType, а
+`Contact` / `Address` з таблицею `links`; на пов'язаному DocType — рядок `links` (DocTypeLink)
+`{"link_doctype": "Contact", "link_fieldname": "link_name", "parent_doctype": "LinkedDocument",
+"table_fieldname": "links"}`, і панель «Зв'язки» показує їх; формат адреси —
+`Country.address_template` (docs/guide/contacts-addresses.md).
+
 `"ignore_scope": true` на Link — вільне посилання, а не область: роль з областю на цей DocType
 (рядок `UserRole` зі `scope_doctype`) це поле не дивиться. Потрібно, коли кілька Link на той самий
 DocType, а місце документа в області задає лише одне (у листа «відділ реєстрації» — так,

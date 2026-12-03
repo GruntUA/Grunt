@@ -1,0 +1,143 @@
+{
+  "name": "Contact",
+  "label": "Contact",
+  "module": "contacts",
+  "autoname": "hash",
+  "title_field": "full_name",
+  "icon": "contact",
+  "in_global_search": true,
+  "quick_entry": true,
+  "track_changes": true,
+  "fields": [
+    {
+      "fieldname": "sec_person",
+      "label": "Person",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "last_name",
+      "label": "Last name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "first_name",
+      "label": "First name",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "middle_name",
+      "label": "Middle name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "col_person",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "position",
+      "label": "Position",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Data",
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "full_name",
+      "label": "Full name",
+      "fieldtype": "Data",
+      "read_only": true,
+      "in_list_view": true,
+      "description": "Built automatically from the name fields"
+    },
+    {
+      "fieldname": "sec_reach",
+      "label": "Email and phones",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "email_ids",
+      "label": "Emails",
+      "fieldtype": "Table",
+      "options": "ContactEmail"
+    },
+    {
+      "fieldname": "col_reach",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "phone_nos",
+      "label": "Phones",
+      "fieldtype": "Table",
+      "options": "ContactPhone"
+    },
+    {
+      "fieldname": "sec_primary",
+      "label": "",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "email",
+      "label": "Primary email",
+      "fieldtype": "Data",
+      "read_only": true,
+      "in_list_view": true,
+      "description": "The primary row of the emails table"
+    },
+    {
+      "fieldname": "col_primary",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "phone",
+      "label": "Primary phone",
+      "fieldtype": "Data",
+      "read_only": true,
+      "in_list_view": true,
+      "description": "The primary row of the phones table"
+    },
+    {
+      "fieldname": "sec_links",
+      "label": "Linked documents",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "links",
+      "label": "Linked documents",
+      "fieldtype": "Table",
+      "options": "LinkedDocument"
+    },
+    {
+      "fieldname": "sec_notes",
+      "label": "Notes",
+      "fieldtype": "Section",
+      "collapsible": true
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "LongText"
+    }
+  ],
+  "default_view": "list",
+  "search_fields": [
+    "full_name",
+    "organization",
+    "email",
+    "phone"
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "actions": ["read", "write", "create", "delete", "export", "import", "print", "share", "report"]
+    }
+  ]
+}

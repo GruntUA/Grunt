@@ -96,6 +96,13 @@
       "in_list_view": true,
       "in_filter": true,
       "in_quick_filter": true
+    },
+    {
+      "fieldname": "address_template",
+      "label": "Address template",
+      "fieldtype": "Code",
+      "options": "html",
+      "description": "Jinja template of an address in this country. Empty: the built-in format. Variables: the Address fields plus country_title, region_title, city_title"
     }
   ],
   "default_view": "list",

@@ -1034,6 +1034,14 @@ msgstr "Адреса"
 msgid "Address (URL)"
 msgstr "Адреса (URL)"
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid "Address template"
+msgstr "Шаблон адреси"
+
+#: grunt/grunt/geo/doctypes/Country/country.py
+msgid "Address template: %(error)s"
+msgstr "Шаблон адреси: %(error)s"
+
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Address type"
 msgstr "Тип адреси"
@@ -2213,6 +2221,10 @@ msgstr "Будинок"
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Built automatically from the address fields"
 msgstr "Формується автоматично з полів адреси"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Built automatically from the name fields"
+msgstr "Складається автоматично з прізвища, імені та по батькові"
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -3406,6 +3418,18 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 msgid "Consumer name the worker process registered with in the queue."
 msgstr "Ім'я, під яким процес-воркер зареєструвався в черзі."
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Contact"
+msgstr "Контакт"
+
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+msgid "Contact email"
+msgstr "Email контакту"
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Contact phone"
+msgstr "Телефон контакту"
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Contacts"
@@ -4745,10 +4769,10 @@ msgstr "DocType «%(doctype)s» більше не існує"
 
 #: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
 #: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
-#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
-#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
-#: grunt/grunt/document/links.py
+#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
+#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
+#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
+#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
 msgid "DocType “%(doctype)s” not found"
 msgstr "DocType «%(doctype)s» не знайдено"
 
@@ -4766,6 +4790,7 @@ msgstr "DocType-и"
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Document"
@@ -4915,6 +4940,7 @@ msgstr "Документ поширено"
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -4946,6 +4972,7 @@ msgid "Document “%(name)s” already exists. Restore with a new ID?"
 msgstr "Документ «%(name)s» уже існує. Відновити з новим ID?"
 
 #: grunt/grunt/document/base.py grunt/grunt/permissions/guards.py
+#: grunt/grunt/db/cached.py
 msgid "Document “%(name)s” not found"
 msgstr "Документ «%(name)s» не знайдено"
 
@@ -5207,6 +5234,7 @@ msgstr "Підвищення прав"
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
 msgid "Email"
 msgstr "Електронна пошта"
 
@@ -5237,6 +5265,10 @@ msgstr "Email адреса"
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Email addresses, comma-separated or one per line."
 msgstr "Email-адреси через кому або кожна з нового рядка."
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Email and phones"
+msgstr "Email і телефони"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Email body"
@@ -5312,6 +5344,10 @@ msgstr "Email: файли, прикріплені до документа (ра�
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Email: this mailbox instead of the site's default"
 msgstr "Email: ця скринька замість типової для сайту"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Emails"
+msgstr "Email-и"
 
 #: grunt/grunt/monitoring/health.py
 msgid "Emails (password reset, notifications) will not be sent."
@@ -5895,6 +5931,10 @@ msgstr "Швидке видалення"
 msgid "Fast delete all matching"
 msgstr "Швидко видалити всі за фільтром"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Fax"
+msgstr "Факс"
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "February"
 msgstr "Лютий"
@@ -6374,6 +6414,7 @@ msgid "First choose a mail service or enter an SMTP server."
 msgstr "Спочатку оберіть поштову службу або вкажіть SMTP-сервер."
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "First name"
 msgstr "Ім'я"
 
@@ -6701,6 +6742,7 @@ msgid "Full email address. For Gmail it is also used as the SMTP login."
 msgstr "Повна адреса пошти. Для Gmail вона ж використовується як логін SMTP."
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Full name"
 msgstr "Повне ім'я"
@@ -7114,6 +7156,7 @@ msgstr "Виділити маркером"
 msgid "History"
 msgstr "Історія"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/frontend/src/router/index.ts
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 msgid "Home"
@@ -7955,6 +7998,14 @@ msgstr ""
 "Jinja HTML на початку документа. Доступно: doc, letter_head.logo, site_url, "
 "now; фільтри, напр. | qr"
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid ""
+"Jinja template of an address in this country. Empty: the built-in format. "
+"Variables: the Address fields plus country_title, region_title, city_title"
+msgstr ""
+"Шаблон Jinja адреси в цій країні. Порожній — вбудований формат. Змінні: поля"
+" адреси, а також country_title, region_title, city_title"
+
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Jinja templates, e.g."
 msgstr "Шаблони Jinja, напр."
@@ -8186,6 +8237,7 @@ msgid "Last login"
 msgstr "Останній вхід"
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Last name"
 msgstr "Прізвище"
 
@@ -8430,6 +8482,15 @@ msgstr "Посилання {n}"
 #: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
 msgid "Linked DocType"
 msgstr "Пов'язаний DocType"
+
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Linked document"
+msgstr "Пов’язаний документ"
+
+#: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Linked documents"
+msgstr "Пов’язані документи"
 
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
 msgid ""
@@ -8927,6 +8988,10 @@ msgstr "Спани методів"
 msgid "Microsoft 365"
 msgstr "Microsoft 365"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Middle name"
+msgstr "По батькові"
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Milestone"
 msgstr "Етап"
@@ -8992,6 +9057,10 @@ msgstr "Відсутня відповідь WebAuthn"
 #: grunt/grunt/api/v1/method.py
 msgid "Missing required parameters: %(items)s"
 msgstr "Бракує обов'язкових параметрів: %(items)s"
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Mobile"
+msgstr "Мобільний"
 
 #: grunt/grunt/permissions/perms.py
 msgid "Moderate comments"
@@ -9982,6 +10051,7 @@ msgid "Note"
 msgstr "Примітка"
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Notes"
 msgstr "Примітки"
 
@@ -10667,6 +10737,10 @@ msgstr ""
 "Бланк установи (логотип, реквізити, підвал), що додається до друкованих "
 "документів і PDF"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Organization"
+msgstr "Організація"
+
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
 msgid "Original size"
 msgstr "Оригінальний розмір"
@@ -10683,6 +10757,7 @@ msgstr "Розмір оригіналу (байти)"
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Other"
 msgstr "Інше"
 
@@ -11082,6 +11157,10 @@ msgstr "Закріпити сховище браузера"
 msgid "Persistent storage"
 msgstr "Постійне сховище"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Person"
+msgstr "Особа"
+
 #: grunt/frontend/src/components/views/list/QuickFilterSettingsDialog.vue
 msgid "Personal setting — only for you, on this device."
 msgstr "Особисте налаштування — лише для вас, на цьому пристрої."
@@ -11093,8 +11172,13 @@ msgid "Personal space quota, MB"
 msgstr "Квота особистого простору, МБ"
 
 #: grunt/grunt/validators/phone.py grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Phone"
 msgstr "Телефон"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Phones"
+msgstr "Телефони"
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
 msgid "Photo"
@@ -11177,6 +11261,10 @@ msgstr "Населення"
 msgid "Port"
 msgstr "Порт"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Position"
+msgstr "Посада"
+
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal"
 msgstr "Поштова"
@@ -11256,9 +11344,23 @@ msgstr "Хеш попереднього токена"
 msgid "Previous value"
 msgstr "Попереднє значення"
 
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Primary"
+msgstr "Основний"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Primary Date/Datetime field that places the event on the calendar"
 msgstr "Основне Date/Datetime-поле, за яким подія розміщується на календарі"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary email"
+msgstr "Основний email"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary phone"
+msgstr "Основний телефон"
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
@@ -15212,6 +15314,10 @@ msgstr ""
 "знову. Доступ, наданий у провайдера, лишиться — за потреби відкличте його в "
 "налаштуваннях безпеки облікового запису."
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "The main record of its kind for this document"
+msgstr "Головний запис такого типу для цього документа"
+
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid ""
 "The matrix shows what the role may do with each document type of this page. "
@@ -15294,6 +15400,14 @@ msgstr "Пароль повинен %(requirements)s."
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 msgid "The person's email - a user's or any address a rule writes to."
 msgstr "Email людини — користувача або будь-яка адреса, на яку пише правило."
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the emails table"
+msgstr "Основний рядок таблиці email-ів"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the phones table"
+msgstr "Основний рядок таблиці телефонів"
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/connected_app.py
 msgid "The provider addresses must start with https://"
@@ -16139,6 +16253,7 @@ msgstr "Двобуквений код мови (uk, en, de, fr)"
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/dashboard/WidgetConfigPanel.vue
@@ -17390,6 +17505,10 @@ msgstr "Без бланка"
 #: grunt/frontend/src/components/fields/RichText/extensions/fileEmbed.ts
 msgid "Word, Excel and PowerPoint files are shown on the published page"
 msgstr "Файли Word, Excel і PowerPoint показуються на опублікованій сторінці"
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Work"
+msgstr "Робочий"
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json

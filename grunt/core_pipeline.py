@@ -1,8 +1,8 @@
 """The framework's own parts in the document write pipeline (:mod:`grunt.document.pipeline`).
 
 Workflow guards and transitions, web-page routes, outgoing webhooks, the
-activity feed, realtime progress and the server scripts that may still refuse a
-write - subsystems above the document layer.
+activity feed, realtime progress, the server scripts that may still refuse a
+write and the links of contacts / addresses - subsystems above the document layer.
 The pipeline imports this module by path before the first write; the document
 layer itself imports none of them.
 """
@@ -14,6 +14,7 @@ from typing import Any
 from grunt.activity import record_activity
 from grunt.activity.follow import notify_followers_of_update
 from grunt.api.v1.ws import manager
+from grunt.contacts.links import drop_links
 from grunt.document.pipeline import UpdateScope, WriteExtension, register
 from grunt.errors import throw
 from grunt.local import notifications_muted, rebound, session_user
@@ -181,6 +182,20 @@ class ServerScriptExtension(WriteExtension):
 BLOCKING_SCRIPT_EVENTS = frozenset({"validate", "before_insert", "before_save", "before_delete"})
 
 
+class LinkedRecordsExtension(WriteExtension):
+    """Contacts / addresses (:mod:`grunt.contacts.links`): a deleted document's
+    links go, and a record left without any link goes with them - one delete
+    or a bulk one alike."""
+
+    name = "linked_records"
+
+    async def after_write(
+        self, event: str, session: Any, doctype: str, row: dict[str, Any]
+    ) -> None:
+        if event == "after_delete" and row.get("name"):
+            await drop_links(session, doctype, [str(row["name"])])
+
+
 for _extension in (
     WorkflowExtension(),
     WebsiteExtension(),
@@ -188,5 +203,6 @@ for _extension in (
     ActivityExtension(),
     RealtimeExtension(),
     ServerScriptExtension(),
+    LinkedRecordsExtension(),
 ):
     register(_extension)

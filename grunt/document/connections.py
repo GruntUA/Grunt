@@ -13,7 +13,10 @@ Two link shapes are supported:
 * **via child table** - ``parent_doctype`` (a child DocType) has the Link
   field ``link_fieldname``; the documents shown are the ``link_doctype``
   parents that own a matching child row. ``table_fieldname`` optionally pins
-  which Table field on ``link_doctype`` holds those rows.
+  which Table field on ``link_doctype`` holds those rows (and lets "+ New"
+  preset that row). A DynamicLink field works too - its DocType field must
+  name this document's DocType: contacts and addresses
+  (``LinkedDocument.link_name`` in the ``links`` table).
 
 The ``links`` table is authoritative: a DocType that declares no rows shows
 no connection chips. Backlinks are never derived from reverse Link fields.
@@ -21,7 +24,7 @@ no connection chips. Backlinks are never derived from reverse Link fields.
 
 from typing import Any
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import func, select
 
 from grunt.api.context import whitelist
 from grunt.errors import not_found
@@ -34,10 +37,20 @@ from grunt.permissions.guards import doc_guard
 lazy from grunt.document.api import documents
 
 _PREVIEW_LIMIT = 5
+# Parents of a via-child link handed to "view all" as a name filter.
+_NAMES_LIMIT = 200
 
 
-async def _child_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, list[dict[str, Any]]]:
-    """Count + preview for a via-child-table link."""
+async def _child_link_stats(
+    link: DocTypeLink, doctype: str, doc_name: str
+) -> tuple[int, list[dict[str, Any]], dict[str, Any]]:
+    """Count + preview for a via-child-table link, and what the chip needs besides.
+
+    When the child's field is a DynamicLink (``LinkedDocument.link_name``) its
+    DocType field must name *doctype* too - ``X`` of another DocType is
+    another document. The extras: ``names`` (the parents, for "view all")
+    and ``preset`` (a new parent already holding the row, for "+ New").
+    """
 
     session = require_session()
     child_dt = await doctype_registry.get_meta(link.parent_doctype or "")
@@ -46,18 +59,26 @@ async def _child_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, list
     child_table = child_dt.table
 
     if link.link_fieldname not in child_table.c:
-        return 0, []
+        return 0, [], {}
 
     where = [child_table.c[link.link_fieldname] == doc_name]
     if link.table_fieldname and "parent_field" in child_table.c:
         where.append(child_table.c.parent_field == link.table_fieldname)
+    row: dict[str, Any] = {link.link_fieldname: doc_name}
+    field = child_dt.get_field(link.link_fieldname)
+    if field is not None and field.has_trait("dynamic_link") and field.options in child_table.c:
+        where.append(child_table.c[field.options] == doctype)
+        row[field.options] = doctype
 
-    parents_subq = select(distinct(child_table.c.parent_name)).where(*where)
+    parents_subq = select(child_table.c.parent_name).where(*where).distinct()
     total = await session.scalar(select(func.count()).select_from(parents_subq.subquery())) or 0
 
-    parent_names = (await session.execute(parents_subq.limit(_PREVIEW_LIMIT))).scalars().all()
-    preview = await _resolve_titles(link.link_doctype, list(parent_names))
-    return int(total), preview
+    names = (await session.execute(parents_subq.limit(_NAMES_LIMIT))).scalars().all()
+    preview = await _resolve_titles(link.link_doctype, list(names[:_PREVIEW_LIMIT]))
+    extra: dict[str, Any] = {"names": list(names)}
+    if link.table_fieldname:
+        extra["preset"] = {link.table_fieldname: [row]}
+    return int(total), preview, extra
 
 
 async def _direct_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, list[dict[str, Any]]]:
@@ -126,9 +147,10 @@ async def get_connections(doctype: str, doc_id: str) -> dict[str, Any]:
 
     groups: dict[str, list[dict[str, Any]]] = {}
     for link in links:
+        extra: dict[str, Any] = {}
         try:
             if link.parent_doctype:
-                count, preview = await _child_link_stats(link, doc_name)
+                count, preview, extra = await _child_link_stats(link, doctype, doc_name)
             else:
                 count, preview = await _direct_link_stats(link, doc_name)
         except Exception:
@@ -144,6 +166,7 @@ async def get_connections(doctype: str, doc_id: str) -> dict[str, Any]:
                 "via_child": bool(link.parent_doctype),
                 "count": count,
                 "preview": preview,
+                **extra,
             }
         )
 

@@ -956,6 +956,14 @@ msgstr ""
 msgid "Address (URL)"
 msgstr ""
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid "Address template"
+msgstr ""
+
+#: grunt/grunt/geo/doctypes/Country/country.py
+msgid "Address template: %(error)s"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Address type"
 msgstr ""
@@ -2086,6 +2094,10 @@ msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Built automatically from the address fields"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Built automatically from the name fields"
 msgstr ""
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
@@ -3255,6 +3267,18 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 msgid "Consumer name the worker process registered with in the queue."
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Contact"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+msgid "Contact email"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Contact phone"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -4557,10 +4581,10 @@ msgstr ""
 
 #: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
 #: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
-#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
-#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
-#: grunt/grunt/document/links.py
+#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
+#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
+#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
+#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
@@ -4578,6 +4602,7 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Document"
@@ -4724,6 +4749,7 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -4755,6 +4781,7 @@ msgid "Document “%(name)s” already exists. Restore with a new ID?"
 msgstr ""
 
 #: grunt/grunt/document/base.py grunt/grunt/permissions/guards.py
+#: grunt/grunt/db/cached.py
 msgid "Document “%(name)s” not found"
 msgstr ""
 
@@ -5009,6 +5036,7 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
 msgid "Email"
 msgstr ""
 
@@ -5038,6 +5066,10 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Email addresses, comma-separated or one per line."
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Email and phones"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -5109,6 +5141,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Email: this mailbox instead of the site's default"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Emails"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -5671,6 +5707,10 @@ msgstr ""
 msgid "Fast delete all matching"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Fax"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "February"
 msgstr ""
@@ -6124,6 +6164,7 @@ msgid "First choose a mail service or enter an SMTP server."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "First name"
 msgstr ""
 
@@ -6444,6 +6485,7 @@ msgid "Full email address. For Gmail it is also used as the SMTP login."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Full name"
 msgstr ""
@@ -6841,6 +6883,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/frontend/src/router/index.ts
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 msgid "Home"
@@ -7636,6 +7679,12 @@ msgid ""
 "site_url, now; filters such as | qr"
 msgstr ""
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid ""
+"Jinja template of an address in this country. Empty: the built-in format. "
+"Variables: the Address fields plus country_title, region_title, city_title"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Jinja templates, e.g."
 msgstr ""
@@ -7857,6 +7906,7 @@ msgid "Last login"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Last name"
 msgstr ""
 
@@ -8091,6 +8141,15 @@ msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
 msgid "Linked DocType"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Linked document"
+msgstr ""
+
+#: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Linked documents"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
@@ -8574,6 +8633,10 @@ msgstr ""
 msgid "Microsoft 365"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Middle name"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Milestone"
 msgstr ""
@@ -8638,6 +8701,10 @@ msgstr ""
 
 #: grunt/grunt/api/v1/method.py
 msgid "Missing required parameters: %(items)s"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Mobile"
 msgstr ""
 
 #: grunt/grunt/permissions/perms.py
@@ -9590,6 +9657,7 @@ msgid "Note"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Notes"
 msgstr ""
 
@@ -10224,6 +10292,10 @@ msgid ""
 "and PDFs"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Organization"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
 msgid "Original size"
 msgstr ""
@@ -10240,6 +10312,7 @@ msgstr ""
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Other"
 msgstr ""
 
@@ -10620,6 +10693,10 @@ msgstr ""
 msgid "Persistent storage"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Person"
+msgstr ""
+
 #: grunt/frontend/src/components/views/list/QuickFilterSettingsDialog.vue
 msgid "Personal setting — only for you, on this device."
 msgstr ""
@@ -10631,7 +10708,12 @@ msgid "Personal space quota, MB"
 msgstr ""
 
 #: grunt/grunt/validators/phone.py grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Phone"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Phones"
 msgstr ""
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
@@ -10708,6 +10790,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Port"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Position"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
@@ -10787,8 +10873,22 @@ msgstr ""
 msgid "Previous value"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Primary"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Primary Date/Datetime field that places the event on the calendar"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary email"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary phone"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
@@ -14575,6 +14675,10 @@ msgid ""
 "security settings if needed."
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "The main record of its kind for this document"
+msgstr ""
+
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid ""
 "The matrix shows what the role may do with each document type of this page. "
@@ -14647,6 +14751,14 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 msgid "The person's email - a user's or any address a rule writes to."
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the emails table"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the phones table"
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/connected_app.py
@@ -15445,6 +15557,7 @@ msgstr ""
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/dashboard/WidgetConfigPanel.vue
@@ -16617,6 +16730,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/extensions/fileEmbed.ts
 msgid "Word, Excel and PowerPoint files are shown on the published page"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Work"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json

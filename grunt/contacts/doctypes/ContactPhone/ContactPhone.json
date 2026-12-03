@@ -1,0 +1,31 @@
+{
+  "name": "ContactPhone",
+  "label": "Contact phone",
+  "module": "contacts",
+  "is_child": true,
+  "fields": [
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data",
+      "validator": "phone",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "kind",
+      "label": "Type",
+      "fieldtype": "Select",
+      "options": "Mobile\nWork\nHome\nFax\nOther",
+      "default": "Mobile",
+      "translatable": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "is_primary",
+      "label": "Primary",
+      "fieldtype": "Check",
+      "in_list_view": true
+    }
+  ]
+}

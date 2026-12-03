@@ -76,6 +76,17 @@
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "LongText"
+    },
+    {
+      "fieldname": "sec_links",
+      "label": "Linked documents",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "links",
+      "label": "Linked documents",
+      "fieldtype": "Table",
+      "options": "LinkedDocument"
     }
   ],
   "default_view": "list",

@@ -1,0 +1,31 @@
+{
+  "name": "LinkedDocument",
+  "label": "Linked document",
+  "module": "contacts",
+  "is_child": true,
+  "fields": [
+    {
+      "fieldname": "link_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "link_name",
+      "label": "Document",
+      "fieldtype": "DynamicLink",
+      "options": "link_doctype",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "is_primary",
+      "label": "Primary",
+      "fieldtype": "Check",
+      "in_list_view": true,
+      "description": "The main record of its kind for this document"
+    }
+  ]
+}

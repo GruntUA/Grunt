@@ -169,6 +169,10 @@ export interface DocConnectionsResult {
       via_child: boolean
       count: number
       preview: { name: string; title: string }[]
+      /** Via a child table: the parent documents (for "view all"). */
+      names?: string[]
+      /** Via a child table with `table_fieldname`: a new parent's values, holding the row. */
+      preset?: Record<string, unknown>
     }[]
   }[]
 }

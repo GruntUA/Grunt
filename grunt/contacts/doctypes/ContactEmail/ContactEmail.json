@@ -1,0 +1,22 @@
+{
+  "name": "ContactEmail",
+  "label": "Contact email",
+  "module": "contacts",
+  "is_child": true,
+  "fields": [
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data",
+      "validator": "email",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "is_primary",
+      "label": "Primary",
+      "fieldtype": "Check",
+      "in_list_view": true
+    }
+  ]
+}

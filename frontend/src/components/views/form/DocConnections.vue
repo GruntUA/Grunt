@@ -71,18 +71,25 @@ async function load() {
 
 watch(() => [props.dt?.name, props.document?.name], load, { immediate: true })
 
-function listTo(link: { link_doctype: string; fieldname: string }) {
-  return appUrl({
-    name: link.link_doctype,
-    workspace: props.workspace,
-    query: { [`filter[${link.fieldname}__eq]`]: docLinkValue() },
-  })
+type ConnectionLink = DocConnectionsResult['groups'][number]['links'][number]
+
+function listTo(link: ConnectionLink) {
+  // Via a child table the list has no field to filter on - the parents by name.
+  const query = link.via_child
+    ? { 'filter[name__in]': (link.names ?? []).join(',') }
+    : { [`filter[${link.fieldname}__eq]`]: docLinkValue() }
+  return appUrl({ name: link.link_doctype, workspace: props.workspace, query })
 }
 
-function handleAdd(link: { link_doctype: string; fieldname: string; via_child: boolean }) {
+/** "+ New": a direct link presets the Link field; a child-table one, the row. */
+function canAdd(link: ConnectionLink): boolean {
+  return !link.via_child || !!link.preset
+}
+
+function handleAdd(link: ConnectionLink) {
   const id = docLinkValue()
-  if (!id || link.via_child) return // child-table links can't be prefilled generically
-  emit('create-new', link.link_doctype, { [link.fieldname]: id }, '')
+  if (!id || !canAdd(link)) return
+  emit('create-new', link.link_doctype, link.preset ?? { [link.fieldname]: id }, '')
 }
 
 const hasAny = computed(() => (result.value?.groups ?? []).some((g) => g.links.length > 0))
@@ -144,7 +151,7 @@ function groupTotal(group: { links: { count: number }[] }): number {
             </CollapsibleTrigger>
 
             <Button
-              v-if="!link.via_child"
+              v-if="canAdd(link)"
               type="button"
               variant="ghost"
               size="icon-xs"
