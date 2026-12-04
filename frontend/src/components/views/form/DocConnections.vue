@@ -22,7 +22,7 @@ const dashboardState = inject<FormDashboardState | null>(FORM_DASHBOARD, null)
 
 const props = defineProps<{
   dt: DocType
-  document: Record<string, any>
+  document: Record<string, unknown>
   workspace?: string
 }>()
 
@@ -60,6 +60,8 @@ async function load() {
     loading.value = false
     return
   }
+  // Another document's chips (and its "+ New" preset) must not linger meanwhile.
+  result.value = null
   loading.value = true
   try {
     const { data } = await client.get(

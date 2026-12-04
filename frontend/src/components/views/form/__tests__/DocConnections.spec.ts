@@ -96,4 +96,13 @@ describe('DocConnections reloads', () => {
     expect(w.text()).toContain('1')
     expect(w.text()).not.toContain('7')
   })
+
+  it('the previous document\'s "+ New" is gone while the next one loads', async () => {
+    const client = (await import('@/core/api/client')).default
+    const w = mountIt(VIA_CHILD)
+    await flushPromises()
+    vi.mocked(client.get).mockImplementationOnce(() => new Promise(() => {}) as never)
+    await w.setProps({ document: { name: 'cp2' } })
+    expect(w.find('button[aria-label^="New"]').exists()).toBe(false)
+  })
 })

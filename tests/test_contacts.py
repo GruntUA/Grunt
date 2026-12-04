@@ -243,6 +243,34 @@ async def test_merge_keeps_one_primary(ctx, party):
     assert not _primary_for(await ctx.get_doc("Contact", of_a), b)
 
 
+async def test_merge_moves_primary_of_a_dropped_duplicate(ctx, party):
+    a, b = await _party(ctx, "A"), await _party(ctx, "B")
+    gone = await _contact(ctx, "Тимчасовий", b)
+    both = await _contact(ctx, "Обидва", a, b)  # primary for A, not for B
+    await ctx.delete_doc("Contact", gone)  # B is left without a primary
+    await _commit(ctx)
+
+    await ctx.delete_doc("CtParty", a, b)
+    await _commit(ctx)
+
+    assert _rows(await ctx.get_doc("Contact", both)) == [
+        {"link_doctype": "CtParty", "link_name": b, "is_primary": True}
+    ]
+
+
+async def test_merge_keeps_primary_of_the_target(ctx, party):
+    a, b = await _party(ctx, "A"), await _party(ctx, "B")
+    of_b = await _contact(ctx, "Від Б", b)
+    both = await _contact(ctx, "Обидва", a, b)
+    await _commit(ctx)
+
+    await ctx.delete_doc("CtParty", a, b)
+    await _commit(ctx)
+
+    assert _primary_for(await ctx.get_doc("Contact", of_b), b)
+    assert not _primary_for(await ctx.get_doc("Contact", both), b)
+
+
 async def test_delete_drops_links_and_unlinked_records(ctx, party):
     a, b = await _party(ctx, "A"), await _party(ctx, "B")
     shared = await _contact(ctx, "Спільний", a, b)

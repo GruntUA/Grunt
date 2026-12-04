@@ -404,8 +404,8 @@ def doctype_scaffold(
             raise SystemExit(1)
         _create_module_package(module_path)
         click.echo(f"✓ Created module package {module_path}")
-    if module_path not in {d.parent for d in _app_doctype_dirs(app_path)}:
-        listed = module_path.relative_to(app_path).as_posix()
+    listed = module_path.relative_to(app_path).as_posix()
+    if is_app(app_path) and listed not in read_manifest(app_path)["modules"]:
         click.echo(
             f'Warning: add "{listed}" to [tool.grunt].modules in {app_path.name}/pyproject.toml'
             " - an install registers DocTypes of the listed modules only.",

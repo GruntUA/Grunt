@@ -15,7 +15,7 @@ from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
 lazy from grunt.apps.loader import register_record_hooks
-lazy from grunt.apps.manifest import is_app, read_manifest
+lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import ensure_site_dependencies
 lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
@@ -319,7 +319,8 @@ async def _seed_app_workspace_from_registry(
     """Auto-seed the workspace from registered DocTypes when no fixture provided one."""
 
     all_doctypes = await doctype_registry.list_all()
-    app_doctypes = [dt for dt in all_doctypes if dt.module in app_modules and not dt.is_child]
+    names = module_names(app_modules)
+    app_doctypes = [dt for dt in all_doctypes if dt.module in names and not dt.is_child]
     await _auto_seed_workspace(app_name, app_meta, app_doctypes)
 
 

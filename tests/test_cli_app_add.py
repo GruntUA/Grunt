@@ -5,6 +5,7 @@ import json
 import pytest
 from click.testing import CliRunner
 
+from grunt.apps.manifest import module_names, read_manifest
 from grunt.cli.app import app_add_group
 from grunt.cli.doctype import doctype_scaffold
 from grunt.site.manager import site_manager
@@ -193,3 +194,11 @@ def test_scaffold_module_found_once_listed(app_dir):
     assert found is not None and found[1] == "demo"
     result = _scaffold("DemoCard2", "--module", "cards")
     assert result.exit_code == 0 and "[tool.grunt].modules" not in result.output
+    # Uninstall and workspace seeding match the DocType's module to the entry.
+    meta = json.loads(found[0].read_text())
+    assert meta["module"] in module_names(read_manifest(app_dir)["modules"])
+
+    # Listed: only the nested module - the app's own package is not.
+    pyproject.write_text(text.replace("[tool.grunt]", '[tool.grunt]\nmodules = ["demo/cards"]'))
+    result = _scaffold("DemoTop")
+    assert result.exit_code == 0 and 'add "demo" to [tool.grunt].modules' in result.output

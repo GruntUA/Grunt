@@ -19,7 +19,7 @@ lazy from grunt.apps.deps import (
     uninstall_app_package,
     version_changes,
 )
-lazy from grunt.apps.manifest import is_app, read_manifest
+lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import (
     CORE_APP,
     DependencyCycleError,
@@ -560,7 +560,7 @@ async def _do_uninstall(
         return
 
     # Модулі додатку - з маніфесту; якщо директорії вже немає, це [name]
-    app_modules = read_manifest(site_manager.bench_dir / "apps" / name)["modules"]
+    app_modules = module_names(read_manifest(site_manager.bench_dir / "apps" / name)["modules"])
 
     token = current_site.set(target_site)
     try:
