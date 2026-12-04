@@ -1,5 +1,7 @@
 """`grunt app types`: the typed `grunt.call` registry from @grunt.whitelist methods."""
 
+import importlib
+import sys
 import textwrap
 from pathlib import Path
 
@@ -108,6 +110,23 @@ def test_collects_whitelisted_methods_only(demo):
     assert "tg_demo_app.api.get_stats" in paths
     assert "tg_demo_app.api.not_exposed" not in paths
     assert not any(".tests." in p for p in paths)
+
+
+def test_lazy_import_is_no_reexport(demo, monkeypatch):
+    pkg = demo / "tg_demo_app"
+    (pkg / "eager.py").write_text("from tg_demo_app.api import get_stats\n")
+    (pkg / "uses_lazy.py").write_text(
+        "lazy from tg_demo_app.api import get_stats\n\n\ndef stats():\n    return get_stats\n"
+    )
+    # An earlier test imported the package from its own tmp dir: forget it.
+    for name in [m for m in sys.modules if m.split(".")[0] == "tg_demo_app"]:
+        monkeypatch.delitem(sys.modules, name)
+    importlib.import_module("tg_demo_app.uses_lazy").stats()  # resolves the lazy name
+
+    paths = {m.path for m in typegen.collect_methods(pkg, "tg_demo_app")}
+    assert "tg_demo_app.eager.get_stats" in paths
+    # Listed or not depending on whether anything used it yet - so never.
+    assert "tg_demo_app.uses_lazy.get_stats" not in paths
 
 
 def test_mixin_methods_exposed_on_direct_subclass(demo):
