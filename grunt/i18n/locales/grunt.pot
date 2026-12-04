@@ -7682,7 +7682,8 @@ msgstr ""
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid ""
 "Jinja template of an address in this country. Empty: the built-in format. "
-"Variables: the Address fields plus country_title, region_title, city_title"
+"Variables: street, building, apartment, zip_code, city_text, address_type, "
+"country, region, city (ids), country_title, region_title, city_title (names)"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue

@@ -10,6 +10,7 @@ address template.
 import pytest
 from fastapi import HTTPException
 
+from grunt.contacts.links import linked_docs
 from grunt.document.connections import get_connections
 from grunt.geo.address_format import builtin_template, render_lines
 from grunt.i18n.service import use_language
@@ -31,6 +32,10 @@ PARTY_DT = {
     "title_field": "title",
     "fields": [{"fieldname": "title", "label": "Title", "fieldtype": "Data", "required": True}],
     "links": [CONTACTS_LINK],
+    "permissions": [
+        {"role": "System Manager", "actions": ["read", "write", "create", "delete"]},
+        {"role": "Ct Reader", "actions": ["read"]},
+    ],
 }
 
 OTHER_DT = {**PARTY_DT, "name": "CtOther", "label": "Ct Other"}
@@ -159,6 +164,44 @@ async def test_connections_list_contacts_of_this_doctype_only(ctx, party):
     assert link["preset"] == {"links": [{"link_name": p, "link_doctype": "CtParty"}]}
 
 
+async def test_connections_skip_addresses_and_unreadable(ctx, party, ukraine, db_session, engine):
+    from tests.support import make_user
+
+    p = await _party(ctx, "Acme")
+    ivan = await _contact(ctx, "Іван", p)
+    # An address of the same document: LinkedDocument rows too, not contacts.
+    await ctx.new_doc(
+        "Address",
+        {
+            "country": "UA",
+            "city_text": "Київ",
+            "street": "Main",
+            "links": [{"link_doctype": "CtParty", "link_name": p}],
+        },
+    )
+    await _commit(ctx)
+
+    (link,) = (await get_connections("CtParty", p))["groups"][0]["links"]
+    assert link["count"] == 1 and link["names"] == [ivan]
+
+    # Reads the document, not contacts: no chip - not even their number.
+    async with ctx.context(db_session, engine, make_user("reader@example.com", ["Ct Reader"])):
+        assert (await get_connections("CtParty", p))["groups"] == []
+
+
+async def test_linked_docs_primary_first(ctx, party):
+    p = await _party(ctx, "Acme")
+    first = await _contact(ctx, "Перший", p)
+    second = await _contact(ctx, "Другий", p)
+    rows = _rows(await ctx.get_doc("Contact", second))
+    rows[0]["is_primary"] = True
+    await ctx.save_doc("Contact", second, {"links": rows})
+    await _commit(ctx)
+
+    docs = await linked_docs("Contact", "CtParty", p)
+    assert [(d["name"], d["is_primary"]) for d in docs] == [(second, True), (first, False)]
+
+
 # Rename / merge / delete of the linked document
 
 
@@ -185,6 +228,19 @@ async def test_merge_does_not_duplicate_links(ctx, party):
 
     assert [r["link_name"] for r in (await ctx.get_doc("Contact", both))["links"]] == [b]
     assert [r["link_name"] for r in (await ctx.get_doc("Contact", only_a))["links"]] == [b]
+
+
+async def test_merge_keeps_one_primary(ctx, party):
+    a, b = await _party(ctx, "A"), await _party(ctx, "B")
+    of_a = await _contact(ctx, "Від А", a)
+    of_b = await _contact(ctx, "Від Б", b)
+    await _commit(ctx)
+
+    await ctx.delete_doc("CtParty", a, b)
+    await _commit(ctx)
+
+    assert _primary_for(await ctx.get_doc("Contact", of_b), b)
+    assert not _primary_for(await ctx.get_doc("Contact", of_a), b)
 
 
 async def test_delete_drops_links_and_unlinked_records(ctx, party):

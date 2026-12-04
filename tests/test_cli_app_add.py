@@ -172,3 +172,24 @@ def test_scaffold_new_module_needs_the_flag(app_dir):
     assert (module / "doctypes" / "__init__.py").exists()
     meta = json.loads((module / "doctypes" / "DemoCard" / "DemoCard.json").read_text())
     assert meta["module"] == "cards"
+
+
+def test_scaffold_module_found_once_listed(app_dir):
+    from grunt.cli.doctype import _find_doctype_json
+
+    result = _scaffold("DemoCard", "--module", "cards", "--create-module")
+    # An install registers the listed modules only - the CLI says so ...
+    assert "[tool.grunt].modules" in result.output
+    assert _find_doctype_json("DemoCard") is None
+
+    # ... and, listed, finds the DocType there like the install does.
+    pyproject = app_dir / "pyproject.toml"
+    text = pyproject.read_text()
+    assert "[tool.grunt]" in text
+    pyproject.write_text(
+        text.replace("[tool.grunt]", '[tool.grunt]\nmodules = ["demo", "demo/cards"]')
+    )
+    found = _find_doctype_json("DemoCard")
+    assert found is not None and found[1] == "demo"
+    result = _scaffold("DemoCard2", "--module", "cards")
+    assert result.exit_code == 0 and "[tool.grunt].modules" not in result.output

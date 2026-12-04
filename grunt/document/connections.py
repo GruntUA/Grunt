@@ -22,9 +22,10 @@ The ``links`` table is authoritative: a DocType that declares no rows shows
 no connection chips. Backlinks are never derived from reverse Link fields.
 """
 
+from itertools import islice
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from grunt.api.context import whitelist
 from grunt.errors import not_found
@@ -34,11 +35,14 @@ from grunt.log import log
 from grunt.metadata.doctype import DocTypeLink
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
+from grunt.permissions.rbac import permission_checker
 lazy from grunt.document.api import documents
 
 _PREVIEW_LIMIT = 5
 # Parents of a via-child link handed to "view all" as a name filter.
 _NAMES_LIMIT = 200
+# Values in one IN (...) - SQLite allows 999 parameters a statement.
+_IN_CHUNK = 500
 
 
 async def _child_link_stats(
@@ -62,6 +66,10 @@ async def _child_link_stats(
         return 0, [], {}
 
     where = [child_table.c[link.link_fieldname] == doc_name]
+    if "parent_doctype" in child_table.c:
+        # One child DocType serves several parents (LinkedDocument: Contact,
+        # Address) - only rows of link_doctype's table count here.
+        where.append(child_table.c.parent_doctype == link.link_doctype)
     if link.table_fieldname and "parent_field" in child_table.c:
         where.append(child_table.c.parent_field == link.table_fieldname)
     row: dict[str, Any] = {link.link_fieldname: doc_name}
@@ -70,21 +78,41 @@ async def _child_link_stats(
         where.append(child_table.c[field.options] == doctype)
         row[field.options] = doctype
 
-    parents_subq = select(child_table.c.parent_name).where(*where).distinct()
-    total = await session.scalar(select(func.count()).select_from(parents_subq.subquery())) or 0
-
-    names = (await session.execute(parents_subq.limit(_NAMES_LIMIT))).scalars().all()
-    preview = await _resolve_titles(link.link_doctype, list(names[:_PREVIEW_LIMIT]))
-    extra: dict[str, Any] = {"names": list(names)}
+    parents = select(child_table.c.parent_name).where(*where).distinct()
+    found = [str(n) for n in (await session.execute(parents)).scalars().all()]
+    # Only the parents the user may read: count, preview and "view all" alike.
+    visible = await _readable(link.link_doctype, found)
+    extra: dict[str, Any] = {"names": [r["name"] for r in visible[:_NAMES_LIMIT]]}
     if link.table_fieldname:
         extra["preset"] = {link.table_fieldname: [row]}
-    return int(total), preview, extra
+    return len(visible), visible[:_PREVIEW_LIMIT], extra
+
+
+async def _readable(doctype: str, names: list[str]) -> list[dict[str, Any]]:
+    """``{name, title}`` of the *names* the user may read, most recent first
+    (within each chunk of names)."""
+    dt = await doctype_registry.get_meta(doctype)
+    if dt is None:
+        raise ValueError(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
+    title_field = dt.title_field or "name"
+    fields = ["name"] if title_field == "name" else ["name", title_field]
+    rows: list[Any] = []
+    it = iter(names)
+    while chunk := list(islice(it, _IN_CHUNK)):
+        rows += await documents.get_list(
+            doctype,
+            filters={"name__in": chunk},
+            fields=fields,
+            limit=len(chunk),
+            include_total=False,
+        )
+    return [{"name": r["name"], "title": r.get(title_field) or r["name"]} for r in rows]
 
 
 async def _direct_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, list[dict[str, Any]]]:
     """Count + preview for a direct reverse-Link link."""
     filters = {link.link_fieldname: doc_name}
-    total = await documents.count(link.link_doctype, filters=filters)
+    total = await documents.count(link.link_doctype, filters=filters, respect_permissions=True)
 
     link_dt = await doctype_registry.get_meta(link.link_doctype)
     if link_dt is None:
@@ -102,21 +130,6 @@ async def _direct_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, lis
     )
     preview = [{"name": r["name"], "title": r.get(title_field) or r["name"]} for r in rows]
     return int(total), preview
-
-
-async def _resolve_titles(doctype: str, names: list[str]) -> list[dict[str, Any]]:
-    if not names:
-        return []
-    dt = await doctype_registry.get_meta(doctype)
-    if dt is None:
-        raise ValueError(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
-    title_field = dt.title_field or "name"
-    fields = ["name"] if title_field == "name" else ["name", title_field]
-    rows = await documents.get_list(
-        doctype, filters={"name__in": names}, fields=fields, limit=len(names)
-    )
-    by_name = {r["name"]: (r.get(title_field) or r["name"]) for r in rows}
-    return [{"name": n, "title": by_name.get(n, n)} for n in names]
 
 
 @whitelist()
@@ -148,6 +161,9 @@ async def get_connections(doctype: str, doc_id: str) -> dict[str, Any]:
     groups: dict[str, list[dict[str, Any]]] = {}
     for link in links:
         extra: dict[str, Any] = {}
+        link_dt = await doctype_registry.get_meta(link.link_doctype)
+        if link_dt is None or not await permission_checker.check(link_dt, "read"):
+            continue  # no chip for documents the user may not read at all
         try:
             if link.parent_doctype:
                 count, preview, extra = await _child_link_stats(link, doctype, doc_name)
@@ -157,11 +173,10 @@ async def get_connections(doctype: str, doc_id: str) -> dict[str, Any]:
             log.exception("connections.link_error", doctype=doctype, link_doctype=link.link_doctype)
             continue
 
-        link_dt = await doctype_registry.get_meta(link.link_doctype)
         groups.setdefault(link.group or "", []).append(
             {
                 "link_doctype": link.link_doctype,
-                "label": link.label or (link_dt.label if link_dt else None) or link.link_doctype,
+                "label": link.label or link_dt.label or link.link_doctype,
                 "fieldname": link.link_fieldname,
                 "via_child": bool(link.parent_doctype),
                 "count": count,

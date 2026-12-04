@@ -496,6 +496,46 @@ async def _rename_multilink_refs(
     )
 
 
+# Child rows that only link their parent to a document (contacts, addresses):
+# see grunt.contacts.links. Named here - the document layer sits below it.
+_LINK_ROWS = "LinkedDocument"
+
+
+async def _drop_merged_primary(
+    session: AsyncSession, table: Any, f: Any, doctype_name: str, old_id: str, new_id: str
+) -> None:
+    """Merge: a primary row about to point at *new_id* loses the flag when
+    another record of its kind is already primary for *new_id*."""
+    if "is_primary" not in table.c:
+        return
+    other = table.alias("dl_primary")
+    target_has_primary = (
+        select(1)
+        .where(
+            *(
+                other.c[col] == table.c[col]
+                for col in ("parent_doctype", "parent_field")
+                if col in table.c
+            ),
+            other.c[f.options] == doctype_name,
+            other.c[f.fieldname] == new_id,
+            other.c.is_primary.is_(True),
+        )
+        .correlate(table)
+        .exists()
+    )
+    await session.execute(
+        update(table)
+        .where(
+            table.c[f.options] == doctype_name,
+            table.c[f.fieldname] == old_id,
+            table.c.is_primary.is_(True),
+            target_has_primary,
+        )
+        .values(is_primary=False)
+    )
+
+
 async def _rename_dynamic_link_refs(
     session: AsyncSession,
     doctype_name: str,
@@ -506,9 +546,12 @@ async def _rename_dynamic_link_refs(
 ) -> None:
     """Repoint DynamicLink values that name ``(doctype_name, old_id)``.
 
-    On ``is_merge`` a child row whose parent already holds a row pointing at
-    *new_id* through the same field is dropped instead of repointed - two
-    "links" rows to one document would be a duplicate.
+    On ``is_merge``, for link rows (:data:`_LINK_ROWS` - nothing but the
+    link and its "primary" flag): a row whose parent already holds a row
+    pointing at *new_id* is dropped instead of repointed - two "links" rows to
+    one document would be a duplicate; and a repointed row stops being primary
+    when *new_id* already has a primary record of that kind. Rows of other
+    child DocTypes carry data of their own and are always repointed.
     """
     for other_dt in await doctype_registry.list_all():
         other_meta = Meta(other_dt)
@@ -517,7 +560,7 @@ async def _rename_dynamic_link_refs(
             if f.fieldname not in ref_table.c or not f.options or f.options not in ref_table.c:
                 continue
             value_col, doctype_col = ref_table.c[f.fieldname], ref_table.c[f.options]
-            if is_merge and other_dt.is_child:
+            if is_merge and other_dt.name == _LINK_ROWS:
                 twin = ref_table.alias("dl_twin")
                 same_parent = [
                     twin.c[col] == ref_table.c[col]
@@ -539,6 +582,7 @@ async def _rename_dynamic_link_refs(
                         doctype_col == doctype_name, value_col == old_id, twin_exists
                     )
                 )
+                await _drop_merged_primary(session, ref_table, f, doctype_name, old_id, new_id)
             await session.execute(
                 update(ref_table)
                 .where(doctype_col == doctype_name, value_col == old_id)

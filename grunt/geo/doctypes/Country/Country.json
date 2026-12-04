@@ -102,7 +102,7 @@
       "label": "Address template",
       "fieldtype": "Code",
       "options": "html",
-      "description": "Jinja template of an address in this country. Empty: the built-in format. Variables: the Address fields plus country_title, region_title, city_title"
+      "description": "Jinja template of an address in this country. Empty: the built-in format. Variables: street, building, apartment, zip_code, city_text, address_type, country, region, city (ids), country_title, region_title, city_title (names)"
     }
   ],
   "default_view": "list",

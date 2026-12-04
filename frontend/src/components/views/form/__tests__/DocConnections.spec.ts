@@ -80,3 +80,20 @@ describe('DocConnections via a child table', () => {
     expect(w.emitted('create-new')?.[0]).toEqual(['Contact', { counterparty: 'cp1' }, ''])
   })
 })
+
+describe('DocConnections reloads', () => {
+  it('a late reply about the previous document is dropped', async () => {
+    const client = (await import('@/core/api/client')).default
+    const get = vi.mocked(client.get)
+    let releaseOld: (v: unknown) => void = () => {}
+    get.mockImplementationOnce(() => new Promise((r) => (releaseOld = r)) as never)
+    const w = mountIt(VIA_CHILD)
+    state.result = { groups: [{ name: '', links: [{ ...VIA_CHILD, count: 1 }] }] }
+    await w.setProps({ document: { name: 'cp2' } })
+    await flushPromises()
+    releaseOld({ data: { data: { groups: [{ name: '', links: [VIA_CHILD] }] } } })
+    await flushPromises()
+    expect(w.text()).toContain('1')
+    expect(w.text()).not.toContain('7')
+  })
+})

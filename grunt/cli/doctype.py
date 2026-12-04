@@ -6,6 +6,7 @@ import click
 
 from grunt.cli.utils import AliasedGroup, _site_session
 from grunt.utils.strings import to_snake_case
+lazy from grunt.apps.manifest import is_app, read_manifest
 lazy from grunt.metadata import store
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.field import get_registered_fieldtypes
@@ -36,10 +37,18 @@ def _search_dirs() -> list[tuple[Path, str]]:
         for app_dir in sorted((site_manager.bench_dir / "apps").iterdir()):
             if not app_dir.is_dir() or app_dir.name == "grunt":
                 continue
-            for dt_dir in (app_dir / app_dir.name / "doctypes", app_dir / "doctypes"):
+            for dt_dir in _app_doctype_dirs(app_dir):
                 if dt_dir.is_dir():
                     search_dirs.append((dt_dir, app_dir.name))
     return search_dirs
+
+
+def _app_doctype_dirs(app_dir: Path) -> list[Path]:
+    """The app's ``doctypes`` dirs - those of its modules (``[tool.grunt].modules``,
+    what an install registers), then the legacy top-level one."""
+    modules = read_manifest(app_dir)["modules"] if is_app(app_dir) else [app_dir.name]
+    dirs = [app_dir / module / "doctypes" for module in modules]
+    return list(dict.fromkeys([*dirs, app_dir / app_dir.name / "doctypes", app_dir / "doctypes"]))
 
 
 def _find_doctype_json(name: str) -> tuple[Path, str] | None:
@@ -395,6 +404,13 @@ def doctype_scaffold(
             raise SystemExit(1)
         _create_module_package(module_path)
         click.echo(f"✓ Created module package {module_path}")
+    if module_path not in {d.parent for d in _app_doctype_dirs(app_path)}:
+        listed = module_path.relative_to(app_path).as_posix()
+        click.echo(
+            f'Warning: add "{listed}" to [tool.grunt].modules in {app_path.name}/pyproject.toml'
+            " - an install registers DocTypes of the listed modules only.",
+            err=True,
+        )
 
     doctype_dir = module_path / "doctypes" / name
     if doctype_dir.exists() and not force:

@@ -280,21 +280,27 @@ async def render_print_html(
     return html
 
 
+_COMPOSES = re.compile(r"\{%-?\s*(include|extends|import|from)\b")
+
+
 async def _linked_context(doctype: str, doc: dict[str, Any], template: str) -> dict[str, Any]:
     """``addresses`` / ``contacts`` linked to the document (primary first) and
     ``primary_address`` / ``primary_contact`` - only for a template that names
-    them. Each address carries ``display``: its lines for print, ``<br>``-joined."""
+    them or includes, extends or imports another. Each address carries
+    ``display``: its lines for print, ``<br>``-joined."""
     context: dict[str, Any] = {}
     name = str(doc.get("name") or "")
     if not name:
         return context
-    if "address" in template:
+    # A template pulling in others may use them there - unseen from here.
+    composed = _COMPOSES.search(template) is not None
+    if composed or "address" in template:
         addresses = await linked_docs("Address", doctype, name)
         for address in addresses:
             address["display"] = lines_html(await address_lines(address))
         context["addresses"] = addresses
         context["primary_address"] = addresses[0] if addresses else None
-    if "contact" in template:
+    if composed or "contact" in template:
         contacts = await linked_docs("Contact", doctype, name)
         context["contacts"] = contacts
         context["primary_contact"] = contacts[0] if contacts else None

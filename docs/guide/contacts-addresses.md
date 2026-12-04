@@ -38,6 +38,7 @@ Contact and Address do it in their controllers. A DocType of your own with a
 ```python
 lazy from grunt.contacts.links import fill_primary, sync_primary
 
+
 class Site(Document):
     async def validate(self) -> None:
         await fill_primary(self)
@@ -69,14 +70,17 @@ already linked to this document:
 document of another type with the same name is not counted. The panel shows
 on the first tab of the form, or on the Tab with `show_connections`.
 
-Who sees what follows the permissions on Contact / Address. By default only
-System Manager has access to Contact.
+Who sees what follows the permissions on Contact / Address: a user who may
+not read contacts gets no contacts chip, and the count, preview and "view
+all" cover only the records the user may read. By default only System
+Manager has access to Contact.
 
 ## Rename, merge, delete
 
 - **Rename** of a linked document rewrites its links.
 - **Delete with a replacement** moves the links to the replacement; a record
-  linked to both keeps one link.
+  linked to both keeps one link. When the replacement already has a primary
+  contact (address), it stays the only one.
 - **Delete** removes the links to the document. A contact or address left
   without any link is deleted with it.
 
@@ -96,7 +100,7 @@ stray commas are dropped, so a template can name every field without
 ```
 
 Variables: the Address fields (`street`, `building`, `apartment`, `zip_code`,
-`address_type`, `country`, `region`, `city`) and `country_title`,
+`city_text`, `address_type`, `country`, `region`, `city`) and `country_title`,
 `region_title`, `city_title`: the names from the directory, in Ukrainian
 when the reader's language is Ukrainian, else in English. `city_title` is
 the typed city when there is one.
@@ -124,4 +128,5 @@ document, primary first:
 ```
 
 They are only loaded for a template whose text contains `address` /
-`contact`, and only the records the user may read.
+`contact` or that includes, extends or imports another template, and only the
+records the user may read.

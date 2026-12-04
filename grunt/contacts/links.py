@@ -18,7 +18,7 @@ own ``links`` table; the linked document lists them in its connections panel
 from itertools import islice
 from typing import Any
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import Integer, and_, cast, func, select, update
 
 from grunt.errors import not_found
 from grunt.i18n import _
@@ -54,9 +54,11 @@ async def _link_table() -> Any:
 async def _linked_names(target: str, field: str, doctype: str, name: str) -> dict[str, bool]:
     """``record name -> is primary`` of the *target* records linked to ``doctype/name``."""
     child = await _link_table()
+    # MAX over a boolean is not defined in PostgreSQL - over 0/1 it is.
+    primary = func.max(cast(child.c.is_primary, Integer))
     rows = (
         await require_session().execute(
-            select(child.c.parent_name, func.max(child.c.is_primary))
+            select(child.c.parent_name, primary)
             .where(
                 child.c.parent_doctype == target,
                 child.c.parent_field == field,
@@ -64,6 +66,7 @@ async def _linked_names(target: str, field: str, doctype: str, name: str) -> dic
                 child.c.link_name == name,
             )
             .group_by(child.c.parent_name)
+            .order_by(primary.desc(), child.c.parent_name)  # the primary survives the limit
             .limit(_LIST_LIMIT)
         )
     ).all()

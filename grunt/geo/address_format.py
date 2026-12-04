@@ -27,7 +27,7 @@ lazy from grunt.geo.doctypes.Region.region import Region
 _TEMPLATE_DIR = Path(__file__).parent / "templates" / "address"
 _DEFAULT = "default"
 
-_ADDRESS_FIELDS = ("street", "building", "apartment", "zip_code", "address_type")
+_ADDRESS_FIELDS = ("street", "building", "apartment", "zip_code", "city_text", "address_type")
 _SEPARATORS = re.compile(r"^[\s,;]+|[\s,;]+$")
 _REPEATED = re.compile(r"\s*,(\s*,)+\s*")
 

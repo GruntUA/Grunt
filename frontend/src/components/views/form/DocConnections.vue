@@ -49,10 +49,15 @@ function docLinkValue(): string {
   return v ? String(v) : ''
 }
 
+// A reply to an earlier document must not overwrite the current one.
+let requestSeq = 0
+
 async function load() {
+  const seq = ++requestSeq
   const id = docLinkValue()
   if (!id || !props.dt?.name) {
     result.value = null
+    loading.value = false
     return
   }
   loading.value = true
@@ -61,11 +66,11 @@ async function load() {
       '/api/v1/method/grunt.document.connections.get_connections',
       { params: { doctype: props.dt.name, doc_id: props.document?.name ?? id } },
     )
-    result.value = data?.data ?? null
+    if (seq === requestSeq) result.value = data?.data ?? null
   } catch {
-    result.value = null
+    if (seq === requestSeq) result.value = null
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
