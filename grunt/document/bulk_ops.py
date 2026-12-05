@@ -16,6 +16,7 @@ from grunt.log import log
 from grunt.metadata.compiler import MULTI_LINK_TABLE
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm
+from grunt.query.parse import as_list
 from grunt.search.service import _search_index_table
 from grunt.store.sql import delete_child_rows
 lazy from grunt.document.api import documents
@@ -88,7 +89,12 @@ class BulkDeleteTask:
                 user,
                 {
                     "event": "bulk_delete_done",
-                    "data": {"deleted": 0, "total": total, "errors": [str(e)]},
+                    # Nothing is committed: the batch rolled back.
+                    "data": {
+                        "deleted": 0,
+                        "total": total,
+                        "errors": [str(getattr(e, "detail", e))],
+                    },
                 },
             )
 
@@ -128,16 +134,23 @@ class BulkDeleteTask:
             batch_size=batch_size,
         )
 
+        # Documents a check refused stay in the table - the next batch skips them.
+        refused: set[str] = set()
         try:
             while True:
                 # Fetch the next batch of IDs that still exist.
+                batch_filters: dict[str, Any] = dict(filters or {})
+                if refused:
+                    batch_filters["name__nin"] = sorted(
+                        refused | set(as_list(batch_filters.get("name__nin", [])))
+                    )
                 async with (
                     async_session_factory() as session,
                     user_context(session, engine, user),
                 ):
                     rows = await documents.get_list(
                         doctype,
-                        filters=filters,
+                        filters=batch_filters,
                         search=search,
                         fields=["name"],
                         limit=batch_size,
@@ -158,6 +171,8 @@ class BulkDeleteTask:
 
                 total_deleted += deleted
                 all_errors.extend(errors)
+                before = len(refused)
+                refused.update(i for i in ids if any(e.startswith(f"{i}: ") for e in errors))
 
                 # Stream progress to the requesting user.
                 await self._manager.send_to_user(
@@ -180,9 +195,9 @@ class BulkDeleteTask:
                     grand_total=grand_total,
                 )
 
-                if deleted == 0:
-                    # No progress made - all docs in this batch failed (e.g. blocked
-                    # by a before_delete hook).  Stop to avoid an infinite loop.
+                if deleted == 0 and len(refused) == before:
+                    # No progress made and nothing new to skip - stop rather
+                    # than fetch the same batch again.
                     log.warning(
                         "bulk_delete_all.no_progress",
                         doctype=doctype,

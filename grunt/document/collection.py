@@ -16,6 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from grunt.db.written import written
 from grunt.document.document_list import DocumentList
 from grunt.document.formula import (
     evaluate_read_formulas,
@@ -30,10 +31,8 @@ from grunt.document.relations import _resolve_attach_labels, _resolve_link_label
 from grunt.document.serde import serialize_datetimes
 from grunt.document.update_side_effects import (
     bulk_delete_one_by_one,
-    collect_bulk_delete_candidates,
-    run_bulk_after_delete_hooks,
-    run_bulk_before_delete_hooks,
     run_bulk_delete_writes,
+    write_bulk_delete_activity_log,
 )
 from grunt.errors import unprocessable
 from grunt.i18n import _
@@ -317,10 +316,16 @@ async def bulk_delete(
     replace_with: str | None = None,
     progress_cb: Any | None = None,
 ) -> tuple[int, list[str]]:
-    """Delete multiple documents efficiently in a single transaction.
+    """Delete multiple documents in a single transaction.
 
-    Runs per-document hooks (before/after_delete) but batches all DB
-    writes (DELETE, multi-link cleanup, search index) into one flush.
+    Each document goes through the same delete pipeline as a single delete -
+    permission and workflow checks, ``before_delete`` / ``after_delete``
+    events and controller hooks, audit - only the writes are batched: one
+    DELETE (child rows, MultiLink relations, search index) for every document
+    that passed its checks. A document refused by a check is left alone and
+    reported; its partial changes are rolled back to a savepoint. A failure
+    after the rows are gone (an ``after_delete`` hook) fails the whole batch,
+    as it fails a single delete - the caller's transaction rolls back.
 
     ``replace_with`` - when given, every reference to each deleted id is
     repointed to this surviving document (of the same DocType) before the
@@ -328,7 +333,7 @@ async def bulk_delete(
 
     ``progress_cb`` is an optional async callable
     ``(done: int, total: int, errors: int) -> None`` called after each
-    before_delete hook phase and once after the batch commit.
+    document's checks and once after the batch commit.
 
     Returns ``(deleted_count, error_messages)``.
     """
@@ -345,63 +350,57 @@ async def bulk_delete(
     if not store_for(dt, session).can(BULK):
         return await bulk_delete_one_by_one(session, engine, doctype_name, ids)
 
-    table = dt.table
-
-    if replace_with:
-        for src in ids:
-            if src == replace_with:
-                continue
-            await validate_replacement(session, dt, src, replace_with)
-            await repoint_references(session, dt, doctype_name, src, replace_with, is_merge=True)
-        await session.flush()
-    ml = MultiLinkService(session)
-    to_delete, errors = await collect_bulk_delete_candidates(
-        session=session, dt=dt, table=table, ids=ids
-    )
-
-    if not to_delete:
-        return 0, errors
-
+    ids = list(dict.fromkeys(ids))
     total = len(ids)
-
-    async def _report(done: int) -> None:
-        if progress_cb is not None:
-            await progress_cb(done, total, len(errors))
-
-    with rebound(session, engine):
-        controllers = await run_bulk_before_delete_hooks(
-            doctype_name=doctype_name,
-            docs=to_delete,
-            user=user,
-            session=session,
-            errors=errors,
-            report=_report,
-        )
-
-    if not controllers:
-        return 0, errors
-
-    final_ids = [str(d["name"]) for d, _ in controllers]
+    errors: list[str] = []
+    controller_cls = document_registry.get(doctype_name)
+    prepared: list[tuple[Any, tuple[str, str, dict[str, Any], dict[str, Any]]]] = []
 
     with rebound(session, engine):
+        for done, doc_id in enumerate(ids, start=1):
+            if doc_id == replace_with:
+                errors.append(f"{doc_id}: " + _("A document can't replace itself"))
+            else:
+                doc = controller_cls(doctype_name, {"name": doc_id}, session=session, engine=engine)
+                try:
+                    async with session.begin_nested():
+                        state = await doc._prepare_delete(replace_with=replace_with)
+                except Exception as e:  # noqa: BLE001 - reported per document
+                    errors.append(f"{doc_id}: {error_text(e)}")
+                else:
+                    prepared.append((doc, state))
+            if progress_cb is not None:
+                await progress_cb(done, total, len(errors))
+
+        if not prepared:
+            return 0, errors
+
+        final_ids = [state[1] for _doc, state in prepared]
         await run_bulk_delete_writes(
             session=session,
-            ml=ml,
+            ml=MultiLinkService(session),
             dt=dt,
-            table=table,
+            table=dt.table,
             doctype_name=doctype_name,
             final_ids=final_ids,
         )
-        await run_bulk_after_delete_hooks(
-            session=session,
-            doctype_name=doctype_name,
-            controllers=controllers,
-            errors=errors,
+        await write_bulk_delete_activity_log(
+            session=session, doctype_name=doctype_name, doc_ids=final_ids, user=user
         )
+        await written(doctype_name, final_ids)
+        for doc, state in prepared:
+            await doc._complete_delete(*state, bulk=True)
 
-    deleted = len(final_ids)
-    await _report(total)
-    return deleted, errors
+    if progress_cb is not None:
+        await progress_cb(total, total, len(errors))
+    return len(final_ids), errors
+
+
+def error_text(e: Exception) -> str:
+    """The message of *e* for a per-document error list."""
+    if isinstance(e, HTTPException):
+        return str(e.detail)
+    return str(e)
 
 
 # Rename
