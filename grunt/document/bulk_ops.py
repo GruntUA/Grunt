@@ -89,7 +89,12 @@ class BulkDeleteTask:
                 user,
                 {
                     "event": "bulk_delete_done",
-                    "data": {"deleted": 0, "total": total, "errors": [str(e)]},
+                    # Nothing is committed: the batch rolled back.
+                    "data": {
+                        "deleted": 0,
+                        "total": total,
+                        "errors": [str(getattr(e, "detail", e))],
+                    },
                 },
             )
 

@@ -16,6 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from grunt.db.written import written
 from grunt.document.document_list import DocumentList
 from grunt.document.formula import (
     evaluate_read_formulas,
@@ -322,7 +323,9 @@ async def bulk_delete(
     events and controller hooks, audit - only the writes are batched: one
     DELETE (child rows, MultiLink relations, search index) for every document
     that passed its checks. A document refused by a check is left alone and
-    reported; its partial changes are rolled back to a savepoint.
+    reported; its partial changes are rolled back to a savepoint. A failure
+    after the rows are gone (an ``after_delete`` hook) fails the whole batch,
+    as it fails a single delete - the caller's transaction rolls back.
 
     ``replace_with`` - when given, every reference to each deleted id is
     repointed to this surviving document (of the same DocType) before the
@@ -347,6 +350,7 @@ async def bulk_delete(
     if not store_for(dt, session).can(BULK):
         return await bulk_delete_one_by_one(session, engine, doctype_name, ids)
 
+    ids = list(dict.fromkeys(ids))
     total = len(ids)
     errors: list[str] = []
     controller_cls = document_registry.get(doctype_name)
@@ -360,9 +364,11 @@ async def bulk_delete(
                 doc = controller_cls(doctype_name, {"name": doc_id}, session=session, engine=engine)
                 try:
                     async with session.begin_nested():
-                        prepared.append((doc, await doc._prepare_delete(replace_with=replace_with)))
+                        state = await doc._prepare_delete(replace_with=replace_with)
                 except Exception as e:  # noqa: BLE001 - reported per document
                     errors.append(f"{doc_id}: {error_text(e)}")
+                else:
+                    prepared.append((doc, state))
             if progress_cb is not None:
                 await progress_cb(done, total, len(errors))
 
@@ -381,11 +387,9 @@ async def bulk_delete(
         await write_bulk_delete_activity_log(
             session=session, doctype_name=doctype_name, doc_ids=final_ids, user=user
         )
+        await written(doctype_name, final_ids)
         for doc, state in prepared:
-            try:
-                await doc._complete_delete(*state, bulk=True)
-            except Exception as e:  # noqa: BLE001 - the row is gone; report the hook
-                errors.append(f"{state[1]}: {error_text(e)}")
+            await doc._complete_delete(*state, bulk=True)
 
     if progress_cb is not None:
         await progress_cb(total, total, len(errors))

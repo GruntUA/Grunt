@@ -254,3 +254,43 @@ async def test_delete_all_skips_refused_documents(ctx, items, db_session, engine
         assert not await ctx.db.exists("BdItem", name)
     for name in refused:
         assert await ctx.db.exists("BdItem", name)
+
+
+async def test_duplicate_ids_delete_once(ctx, items):
+    a = await _item(ctx, "Twice")
+    await _commit(ctx)
+
+    deleted, errors = await ctx.bulk_delete_docs("BdItem", [a, a])
+    await _commit(ctx)
+
+    assert (deleted, errors) == (1, [])
+    entries = await ctx.db.get_all(
+        "ActivityLog", filters={"ref_doctype": "BdItem", "action": "Delete"}, pluck="doc_id"
+    )
+    assert entries == [a]
+
+
+async def test_failing_after_delete_fails_the_batch(ctx, items, monkeypatch):
+    """Like a single delete: once the rows are gone, a failing ``after_delete``
+    hook can't be reported per document - the whole batch rolls back."""
+    from grunt.document.registry import document_registry
+
+    a, b = await _item(ctx, "A"), await _item(ctx, "B")
+    await _commit(ctx)
+
+    controller = document_registry.get("BdItem")
+    original = controller.after_delete
+
+    async def after_delete(self) -> None:
+        if self.data["name"] == b:
+            throw("Broken hook")
+        await original(self)
+
+    monkeypatch.setattr(controller, "after_delete", after_delete)
+
+    with pytest.raises(Exception, match="Broken hook"):
+        await ctx.bulk_delete_docs("BdItem", [a, b])
+    await ctx.db._session().rollback()
+
+    assert await ctx.db.exists("BdItem", a)
+    assert await ctx.db.exists("BdItem", b)

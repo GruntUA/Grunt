@@ -596,6 +596,7 @@ class DocumentLifecycleMixin:
         finally:
             self._reset_grunt_context(tokens)
 
+        # ``bulk`` only when set: a subscriber without ``**kwargs`` keeps working.
         await fire(
             "after_delete",
             doctype=self.doctype,
@@ -603,7 +604,7 @@ class DocumentLifecycleMixin:
             doc=existing,
             user=user,
             session=self.session,
-            bulk=bulk,
+            **({"bulk": True} if bulk else {}),
         )
 
 

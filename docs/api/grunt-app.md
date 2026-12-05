@@ -104,7 +104,7 @@ Delete a document (runs `before_delete` / `after_delete` hooks).
 
 ### `grunt.bulk_delete_docs(doctype, ids, *, replace_with=None)`
 
-Delete several documents in one transaction. Each one goes through the same checks and hooks as `delete_doc`: permissions (a `match` too), the workflow, write guards, `before_delete` / `after_delete`. Only the writes are batched. A document a check refuses stays and is reported; its partial changes are rolled back. Returns `(deleted_count, errors)`, with errors as `"<id>: <message>"`.
+Delete several documents in one transaction. Each one goes through the same checks and hooks as `delete_doc`: permissions (a `match` too), the workflow, write guards, `before_delete` / `after_delete`. Only the writes are batched. A document a check refuses stays and is reported; its partial changes are rolled back. A failing `after_delete` hook fails the whole batch, as it fails a single delete. Returns `(deleted_count, errors)`, with errors as `"<id>: <message>"`.
 
 `after_delete` handlers get `bulk=True`: the search entries and the activity log are already written for the whole batch, so a handler can skip work it would batch itself.
 
