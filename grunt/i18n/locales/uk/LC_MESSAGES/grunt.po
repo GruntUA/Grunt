@@ -2894,6 +2894,7 @@ msgstr "Очищення хмарного сховища"
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr "Очистити"
 
@@ -3528,6 +3529,7 @@ msgstr "Скільки копій тримати тут"
 #: grunt/frontend/src/components/fields/Code/CodeView.vue
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Copy"
 msgstr "Копіювати"
 
@@ -3858,6 +3860,10 @@ msgstr "Створити Сторінку"
 msgid "Create report"
 msgstr "Створити звіт"
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Create the document from the form first"
+msgstr "Спершу створити документ із форми"
+
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Create the first one"
 msgstr "Створити перший"
@@ -3879,6 +3885,10 @@ msgstr "Створено %(doctype)s %(name)s"
 #: grunt/frontend/src/core/composables/useListColumns.ts
 msgid "Created by"
 msgstr "Автор"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Created document"
+msgstr "Створений документ"
 
 #: grunt/grunt/api/v1/docs/utils.py grunt/grunt/website/www/share/{token}.py
 #: grunt/frontend/src/core/composables/useListColumns.ts
@@ -4797,6 +4807,7 @@ msgstr "DocType-и"
 #: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Document"
 msgstr "Документ"
 
@@ -5607,6 +5618,7 @@ msgstr "Дорівнює"
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -6149,6 +6161,7 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
 msgstr "Поля"
 
@@ -6385,6 +6398,10 @@ msgstr "Збіглися фільтри"
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Filters hash"
 msgstr "Хеш фільтрів"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Filters on no field of the DocType are skipped"
+msgstr "Фільтри за полями, яких немає в DocType, пропускаються"
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Final"
@@ -6961,6 +6978,7 @@ msgstr "Група"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Group by"
 msgstr "Групувати за"
 
@@ -8408,6 +8426,10 @@ msgstr ""
 "у фігурних дужках {department}. Для всього, що перед лічильником, — свій "
 "лік."
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Limit"
+msgstr "Ліміт"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Limit of {n} records reached — totals cover only these."
 msgstr "Досягнуто ліміту {n} записів — підсумки лише за ними."
@@ -8526,6 +8548,7 @@ msgstr "Посилання на адреси внутрішньої мережі
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "List"
 msgstr "Список"
 
@@ -8540,6 +8563,10 @@ msgstr "Параметри звіту-списку"
 #: grunt/grunt/reports/engine.py
 msgid "List report requires a DocType"
 msgstr "Звіт-список потребує DocType"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "List request"
+msgstr "Запит списку"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "List the pages in sitemap.xml; otherwise they are marked noindex"
@@ -8564,6 +8591,7 @@ msgstr "Найменш завантаженому"
 
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Load error"
 msgstr "Помилка завантаження"
 
@@ -9621,6 +9649,7 @@ msgstr "Файлів ще немає"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No grouping"
 msgstr "Без групування"
 
@@ -11260,6 +11289,10 @@ msgstr ""
 "Підстановки: {name} — документ, {subject} — тема листа, {sender} — адреса "
 "відправника"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Playground"
+msgstr "Пісочниця"
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid "Please enter the 6-digit code from your app or a backup code."
 msgstr "Будь ласка, введіть 6-значний код з вашого додатку або резервний код."
@@ -11684,6 +11717,10 @@ msgid ""
 msgstr ""
 "REDIS_URL не задано: задачі виконуються в процесі сервера й губляться при "
 "перезапуску. Для production налаштуйте Redis і воркер."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "REST API"
+msgstr "REST API"
 
 #: grunt/grunt/validators/rnocpp.py
 msgid "RNOKPP (individual tax number)"
@@ -12724,6 +12761,10 @@ msgstr ""
 msgid "Run the data import?"
 msgstr "Запустити імпорт даних?"
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Run the request"
+msgstr "Виконати запит"
+
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Run the trial"
 msgstr "Запустити пробу"
@@ -12939,6 +12980,10 @@ msgstr ""
 "Збережіть це як rclone.conf десь поза цією системою. Паролі в ньому лише "
 "замасковані, не зашифровані — тримайте файл у таємниці. Щоб забрати резервну"
 " копію: rclone copy secret:backups/<site>/ ./ (без шифрування — remote:)."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Save the DocType to try it out."
+msgstr "Збережіть DocType, щоб його спробувати."
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Save the account first"
@@ -15429,6 +15474,10 @@ msgstr "Пароль повинен %(requirements)s."
 msgid "The person's email - a user's or any address a rule writes to."
 msgstr "Email людини — користувача або будь-яка адреса, на яку пише правило."
 
+#: grunt/grunt/document/playground.py
+msgid "The playground is for DocTypes with documents of their own"
+msgstr "Пісочниця — для DocType із власними документами"
+
 #: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "The primary row of the emails table"
 msgstr "Основний рядок таблиці email-ів"
@@ -15574,6 +15623,14 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
 msgstr "Сервер не налаштовано для Push-сповіщень (відсутній VAPID ключ)"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the document"
+msgstr "Сервер відхилив документ"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the request"
+msgstr "Сервер відхилив запит"
 
 #: grunt/grunt/automation/builtin.py
 msgid "The server script failed"
@@ -16241,6 +16298,20 @@ msgstr "Спробувати ще раз"
 #: grunt/frontend/src/pages/app/SearchResultsPage.vue
 msgid "Try rebuilding the index"
 msgstr "Спробувати перебудувати індекс"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid ""
+"Try the saved DocType out: the server creates the document and runs the list"
+" request for real, as you, and then rolls everything back - nothing is "
+"saved, nothing is sent."
+msgstr ""
+"Спробуйте збережений DocType: сервер по-справжньому створює документ і "
+"виконує запит списку від вашого імені, а потім усе відкочує — нічого не "
+"зберігається і не надсилається."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Try to create"
+msgstr "Спробувати створити"
 
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "Tue"
@@ -17564,6 +17635,7 @@ msgid "Workflow transition"
 msgstr "Перехід Workflow"
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Would send"
 msgstr "Надіслало б"
 
@@ -18849,6 +18921,7 @@ msgid "{n} copies"
 msgstr "{n} копії"
 
 #: grunt/frontend/src/pages/DeskPage.vue grunt/frontend/src/core/duration.ts
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "{n} d"
 msgstr "{n} дн"
 
