@@ -322,6 +322,12 @@ msgstr "Необхідно вказати місто: оберіть зі спи
 msgid "A comment cannot reply to itself"
 msgstr "Коментар не може відповідати сам собі"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid ""
+"A date (2026-01-31) or a day relative to today: today, today-30, today+7"
+msgstr ""
+"Дата (2026-01-31) або день відносно сьогодні: today, today-30, today+7"
+
 #: grunt/grunt/document/collection.py
 msgid "A descendant cannot be used as the replacement"
 msgstr "Не можна підставити підлеглий елемент як заміну"
@@ -2600,6 +2606,10 @@ msgstr "Тип графіка"
 msgid "Check"
 msgstr "Перевірка"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Check a value"
+msgstr "Перевірити значення"
+
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -4615,6 +4625,10 @@ msgstr "Різниця з правилами застосунку"
 msgid "Digits (0–9)"
 msgstr "Цифри (0–9)"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Digits only"
+msgstr "Лише цифри"
+
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Direct link"
 msgstr "Пряме посилання"
@@ -5156,6 +5170,10 @@ msgstr "Тривалість (ms)"
 msgid "EDRPOU"
 msgstr "ЄДРПОУ"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "EDRPOU code (8 digits)"
+msgstr "Код ЄДРПОУ (8 цифр)"
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid ""
 "Each code can be used once if you lose access to your authenticator. They "
@@ -5635,6 +5653,10 @@ msgstr "Повідомлення про помилку"
 msgid "Error log"
 msgstr "Журнал помилок"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Error message"
+msgstr "Повідомлення про помилку"
+
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Error text"
 msgstr "Текст помилки"
@@ -6046,6 +6068,10 @@ msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
 msgstr "Поле «%(label)s» занадто довге (максимум %(max)s символів)"
 
 #: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” is too short (minimum %(min)s characters)"
+msgstr "Поле «%(label)s» занадто коротке (мінімум %(min)s символів)"
+
+#: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be a file or an http(s) link"
 msgstr "Поле «%(label)s» має містити файл або посилання http(s)"
 
@@ -6056,6 +6082,14 @@ msgstr "Поле «%(label)s» має бути не менше %(min)s"
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be at most %(max)s"
 msgstr "Поле «%(label)s» має бути не більше %(max)s"
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or after %(min)s"
+msgstr "Поле «%(label)s» має бути не раніше %(min)s"
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or before %(max)s"
+msgstr "Поле «%(label)s» має бути не пізніше %(max)s"
 
 #: grunt/grunt/validators/edrpou.py
 msgid "Field “{label}”: invalid EDRPOU code (8 or 10 digits)"
@@ -7300,6 +7334,10 @@ msgstr "Нагадаю {when}"
 msgid "IANA identifier"
 msgstr "IANA-ідентифікатор"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "IBAN (UA + 27 digits)"
+msgstr "IBAN (UA + 27 цифр)"
+
 #: grunt/grunt/validators/iban_ua.py
 msgid "IBAN (Ukraine)"
 msgstr "IBAN (Україна)"
@@ -8338,6 +8376,10 @@ msgstr "Остання копія в «%(name)s»"
 msgid "Latin"
 msgstr "Латиниця"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Latin letters, digits, - and _"
+msgstr "Латинські літери, цифри, - і _"
+
 #: grunt/grunt/geo/doctypes/City/City.json
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Latitude"
@@ -9025,6 +9067,11 @@ msgstr "Мілісекунди"
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Min"
 msgstr "Мін."
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/MaxLengthSection.vue
+msgid "Min length"
+msgstr "Мін. довжина"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 msgid "Min. value"
@@ -9830,6 +9877,10 @@ msgstr ""
 "змінює документ у стані «З» (наприклад, змінена опублікована сторінка "
 "повертається на модерацію)"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not a valid regular expression"
+msgstr "Некоректний регулярний вираз"
+
 #: grunt/grunt/api/v1/document/collaboration.py
 msgid "Not allowed"
 msgstr "Не дозволено"
@@ -9874,6 +9925,11 @@ msgstr "Не згортається"
 msgid "Not delivered"
 msgstr "Не доставлено"
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not earlier than"
+msgstr "Не раніше"
+
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
 msgstr ""
@@ -9905,6 +9961,11 @@ msgstr "Не знайдено"
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Not included (need aggregation): {columns}"
 msgstr "Не включено (потребують агрегації): {columns}"
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not later than"
+msgstr "Не пізніше"
 
 #: grunt/grunt/monitoring/health.py
 msgid "Not loaded: %(reason)s"
@@ -10847,6 +10908,10 @@ msgstr ""
 "Окремий текст для цього каналу (Jinja), напр. короткий для SMS; порожньо — "
 "текст сповіщення"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Own regular expression"
+msgstr "Власний регулярний вираз"
+
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 msgid ""
 "Own subject for this channel (Jinja); empty: the notification's subject"
@@ -11191,6 +11256,10 @@ msgstr "Квота особистого простору, МБ"
 msgid "Phone"
 msgstr "Телефон"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Phone number (digits, optional +)"
+msgstr "Номер телефону (цифри, можна з +)"
+
 #: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Phones"
 msgstr "Телефони"
@@ -11287,6 +11356,10 @@ msgstr "Поштова"
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal code"
 msgstr "Поштовий індекс"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Postal code (5 digits)"
+msgstr "Поштовий індекс (5 цифр)"
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
@@ -13866,6 +13939,10 @@ msgstr ""
 "Відображається у заголовку вкладки браузера, боковому меню та системних "
 "листах."
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Shown instead of the default message"
+msgstr "Показується замість стандартного повідомлення"
+
 #: grunt/grunt/site/doctypes/ModuleOnboarding/ModuleOnboarding.json
 msgid "Shown on this app's home; on the desk home in any case"
 msgstr ""
@@ -14765,6 +14842,10 @@ msgid ""
 msgstr ""
 "Задачі, які воркер взяв і ще не завершив. У мертвого воркера вони зависли, "
 "доки їх не підхопить живий."
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Taxpayer number (10 digits)"
+msgstr "РНОКПП (10 цифр)"
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Technical details"
@@ -15736,6 +15817,10 @@ msgid "The value of field “%(label)s” already exists. Enter a unique value."
 msgstr ""
 "Значення поля «%(label)s» вже існує в системі. Введіть унікальне значення."
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "The value passes"
+msgstr "Значення проходить перевірку"
+
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "The value stored in the target document's state field"
 msgstr "Значення, що зберігається в полі стану цільового документа"
@@ -16342,6 +16427,10 @@ msgstr ""
 msgid "URL template: %(error)s"
 msgstr "Шаблон URL: %(error)s"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Ukrainian letters"
+msgstr "Українські літери"
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Unanswered letters"
 msgstr "Листи без відповіді"
@@ -16924,6 +17013,10 @@ msgstr "Значення (для поля стану)"
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Value columns"
 msgstr "Колонки-значення"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Value format"
+msgstr "Формат значення"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue

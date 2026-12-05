@@ -79,7 +79,13 @@ export interface DocField {
   min_value?: number
   max_value?: number
   max_length?: number
+  min_length?: number
   regex?: string
+  /** Date / Datetime: an ISO date or `today` / `today±N`. */
+  min_date?: string
+  max_date?: string
+  /** Shown instead of the default message when a rule is broken. */
+  validation_message?: string
   // Conditional
   depends_on?: string
   mandatory_depends_on?: string

@@ -308,6 +308,11 @@ msgstr ""
 msgid "A comment cannot reply to itself"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid ""
+"A date (2026-01-31) or a day relative to today: today, today-30, today+7"
+msgstr ""
+
 #: grunt/grunt/document/collection.py
 msgid "A descendant cannot be used as the replacement"
 msgstr ""
@@ -2472,6 +2477,10 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Check a value"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -4440,6 +4449,10 @@ msgstr ""
 msgid "Digits (0–9)"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Digits only"
+msgstr ""
+
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Direct link"
 msgstr ""
@@ -4969,6 +4982,10 @@ msgstr ""
 msgid "EDRPOU"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "EDRPOU code (8 digits)"
+msgstr ""
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid ""
 "Each code can be used once if you lose access to your authenticator. They "
@@ -5435,6 +5452,10 @@ msgstr ""
 msgid "Error log"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Error message"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Error text"
 msgstr ""
@@ -5830,6 +5851,10 @@ msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” is too short (minimum %(min)s characters)"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be a file or an http(s) link"
 msgstr ""
 
@@ -5839,6 +5864,14 @@ msgstr ""
 
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be at most %(max)s"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or after %(min)s"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or before %(max)s"
 msgstr ""
 
 #: grunt/grunt/validators/edrpou.py
@@ -7020,6 +7053,10 @@ msgstr ""
 msgid "IANA identifier"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "IBAN (UA + 27 digits)"
+msgstr ""
+
 #: grunt/grunt/validators/iban_ua.py
 msgid "IBAN (Ukraine)"
 msgstr ""
@@ -8015,6 +8052,10 @@ msgstr ""
 msgid "Latin"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Latin letters, digits, - and _"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/City/City.json
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Latitude"
@@ -8679,6 +8720,11 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Min"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/MaxLengthSection.vue
+msgid "Min length"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
@@ -9459,6 +9505,10 @@ msgid ""
 " back to review)"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not a valid regular expression"
+msgstr ""
+
 #: grunt/grunt/api/v1/document/collaboration.py
 msgid "Not allowed"
 msgstr ""
@@ -9501,6 +9551,11 @@ msgstr ""
 msgid "Not delivered"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not earlier than"
+msgstr ""
+
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
 msgstr ""
@@ -9525,6 +9580,11 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Not included (need aggregation): {columns}"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not later than"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -10409,6 +10469,10 @@ msgid ""
 "notification's message"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Own regular expression"
+msgstr ""
+
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 msgid ""
 "Own subject for this channel (Jinja); empty: the notification's subject"
@@ -10737,6 +10801,10 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Phone number (digits, optional +)"
+msgstr ""
+
 #: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Phones"
 msgstr ""
@@ -10827,6 +10895,10 @@ msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal code"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Postal code (5 digits)"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
@@ -13300,6 +13372,10 @@ msgstr ""
 msgid "Shown in the browser tab title, the sidebar and system emails."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Shown instead of the default message"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/ModuleOnboarding/ModuleOnboarding.json
 msgid "Shown on this app's home; on the desk home in any case"
 msgstr ""
@@ -14170,6 +14246,10 @@ msgstr ""
 msgid ""
 "Tasks this worker has taken and not finished yet. On a dead worker these "
 "tasks are stuck until a live worker picks them up."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Taxpayer number (10 digits)"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
@@ -15074,6 +15154,10 @@ msgstr ""
 msgid "The value of field “%(label)s” already exists. Enter a unique value."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "The value passes"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "The value stored in the target document's state field"
 msgstr ""
@@ -15655,6 +15739,10 @@ msgstr ""
 msgid "URL template: %(error)s"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Ukrainian letters"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Unanswered letters"
 msgstr ""
@@ -16216,6 +16304,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Value columns"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Value format"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json

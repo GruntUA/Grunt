@@ -1,6 +1,7 @@
 """Validation and type coercion for Documents."""
 
 import re
+from datetime import date, datetime
 from typing import Any
 
 from grunt.auth.constants import SYSTEM_USER_ID
@@ -9,6 +10,7 @@ from grunt.i18n import _
 from grunt.i18n.meta import option_values
 from grunt.log import log
 from grunt.metadata.field import get_field_type_class, is_physical_fieldtype
+from grunt.utils.dates import relative_date, site_timezone
 lazy from grunt.document.meta import Meta
 lazy from grunt.errors import forbidden
 lazy from grunt.metadata.doctype import DocType
@@ -91,50 +93,98 @@ def _validate_data(
                 errors.append(f"{field.fieldname}: {error}")
 
         if value is not None and value != "":
-            column_spec = get_field_type_class(field.fieldtype).column_for(field)
-            if column_spec is not None:
-                sa_type_name, *args = column_spec
-                # SQLite doesn't enforce VARCHAR length - check it ourselves so a
-                # value that "fits" in dev doesn't fail only once deployed on
-                # Postgres/MySQL, where VARCHAR(n) is a hard limit.
-                if sa_type_name == "String" and args and len(str(value)) > args[0]:
-                    errors.append(
-                        f"{field.fieldname}: "
-                        + _("Field “%(label)s” is too long (maximum %(max)s characters)")
-                        % {**_label(field), "max": args[0]}
-                    )
-
-        if (field.min_value is not None or field.max_value is not None) and (
-            value is not None and value != ""
-        ):
-            number = field.coerce(value)
-            if isinstance(number, int | float) and not isinstance(number, bool):
-                if field.min_value is not None and number < field.min_value:
-                    errors.append(
-                        f"{field.fieldname}: "
-                        + _("Field “%(label)s” must be at least %(min)s")
-                        % {**_label(field), "min": field.min_value}
-                    )
-                if field.max_value is not None and number > field.max_value:
-                    errors.append(
-                        f"{field.fieldname}: "
-                        + _("Field “%(label)s” must be at most %(max)s")
-                        % {**_label(field), "max": field.max_value}
-                    )
-
-        if field.regex and value is not None and value != "":
-            try:
-                matched = re.match(field.regex, str(value))
-            except re.error:
-                log.warning("field.invalid_regex", fieldname=field.fieldname, pattern=field.regex)
-            else:
-                if not matched:
-                    errors.append(
-                        f"{field.fieldname}: "
-                        + _("Field “%(label)s” does not match the format") % _label(field)
-                    )
+            errors.extend(f"{field.fieldname}: {e}" for e in _rule_errors(field, value))
 
     return errors
+
+
+def _rule_errors(field: Any, value: Any) -> list[str]:
+    """What the field's rules say about a filled-in *value*: length, numeric
+    and date range, format. The field's ``validation_message``, when set,
+    stands in for each of these messages."""
+    found: list[str] = []
+    text = str(value)
+    column_spec = get_field_type_class(field.fieldtype).column_for(field)
+    if column_spec is not None:
+        sa_type_name, *args = column_spec
+        # SQLite doesn't enforce VARCHAR length - check it ourselves so a
+        # value that "fits" in dev doesn't fail only once deployed on
+        # Postgres/MySQL, where VARCHAR(n) is a hard limit.
+        if sa_type_name == "String" and args and len(text) > args[0]:
+            found.append(
+                _("Field “%(label)s” is too long (maximum %(max)s characters)")
+                % {**_label(field), "max": args[0]}
+            )
+    if field.min_length and isinstance(value, str) and len(value) < field.min_length:
+        found.append(
+            _("Field “%(label)s” is too short (minimum %(min)s characters)")
+            % {**_label(field), "min": field.min_length}
+        )
+
+    if field.min_value is not None or field.max_value is not None:
+        number = field.coerce(value)
+        if isinstance(number, int | float) and not isinstance(number, bool):
+            if field.min_value is not None and number < field.min_value:
+                found.append(
+                    _("Field “%(label)s” must be at least %(min)s")
+                    % {**_label(field), "min": field.min_value}
+                )
+            if field.max_value is not None and number > field.max_value:
+                found.append(
+                    _("Field “%(label)s” must be at most %(max)s")
+                    % {**_label(field), "max": field.max_value}
+                )
+
+    if field.min_date or field.max_date:
+        found.extend(_date_range_errors(field, value))
+
+    if field.regex:
+        try:
+            matched = re.match(field.regex, text)
+        except re.error:
+            log.warning("field.invalid_regex", fieldname=field.fieldname, pattern=field.regex)
+        else:
+            if not matched:
+                found.append(_("Field “%(label)s” does not match the format") % _label(field))
+
+    if found and field.validation_message:
+        return [_(field.validation_message)]
+    return found
+
+
+def _bound_date(bound: str | None) -> date | None:
+    """A ``min_date`` / ``max_date``: an ISO date or ``today`` / ``today±N``."""
+    if not bound:
+        return None
+    resolved = relative_date(bound)
+    if resolved is not None:
+        return resolved
+    try:
+        return date.fromisoformat(bound.strip()[:10])
+    except ValueError:
+        log.warning("field.invalid_date_bound", bound=bound)
+        return None
+
+
+def _date_range_errors(field: Any, value: Any) -> list[str]:
+    day = field.coerce(value)
+    if isinstance(day, datetime):
+        day = day.astimezone(site_timezone()).date() if day.tzinfo else day.date()
+    if not isinstance(day, date):
+        return []
+    found: list[str] = []
+    low, high = _bound_date(field.min_date), _bound_date(field.max_date)
+    if low is not None and day < low:
+        found.append(
+            _("Field “%(label)s” must be on or after %(min)s")
+            % {**_label(field), "min": low.strftime("%d.%m.%Y")}
+        )
+    if high is not None and day > high:
+        found.append(
+            _("Field “%(label)s” must be on or before %(max)s")
+            % {**_label(field), "max": high.strftime("%d.%m.%Y")}
+        )
+    return found
 
 
 async def validate_child_rows(
