@@ -277,7 +277,8 @@ async function load() {
 onMounted(load)
 watch(() => props.refreshKey, (_v, old) => { if (old !== undefined) load() })
 watch([() => props.activeFilters, () => props.quickFilterValues], load, { deep: true })
-watch([() => props.doctype.name, period], load)
+// The group field is one of the loaded fields: another one needs a reload.
+watch([() => props.doctype.name, period, groupField], load)
 
 // Rows: one per document, or one per group value with its bars in lanes
 const rows = computed(() => buildRows(tasks.value, !!groupField.value))
