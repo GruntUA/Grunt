@@ -1,0 +1,132 @@
+# Contacts and addresses
+
+A **Contact** (a person, with emails and phones) and an **Address** can belong
+to several documents at once: the same director is the contact of a
+counterparty and of a contract, the same office is the address of two
+organisations. Each keeps one record instead of copies in every app.
+
+## The records
+
+**Contact**: last name, first name, middle name, position, organisation, notes,
+and two tables:
+
+- **Emails**: one or more addresses; one of them is primary.
+- **Phones**: number and type (mobile, work, home, fax, other); one is primary.
+
+When no row is marked, the first one becomes primary. The primary email and
+phone are copied to the contact itself (`email`, `phone`) for the list,
+search and filters. `full_name` is built from the name fields.
+
+**Address**: country, region, city, postal code, street, building, apartment.
+`full_address` is the whole address on one line, written by the country's
+template (see below).
+
+Both have a **Linked documents** table (`links`, rows of `LinkedDocument`):
+document type, document, and **Primary**.
+
+## Primary per document
+
+"Primary" belongs to the link, not to the record: Ivan can be the primary
+contact of counterparty A and an ordinary one of counterparty B.
+
+- The first contact (address) linked to a document becomes its primary one.
+- Marking another one primary clears the flag on the others of that document.
+
+Contact and Address do it in their controllers. A DocType of your own with a
+`LinkedDocument` table gets the same by calling the helpers:
+
+```python
+lazy from grunt.contacts.links import fill_primary, sync_primary
+
+
+class Site(Document):
+    async def validate(self) -> None:
+        await fill_primary(self)
+
+    async def after_save(self) -> None:
+        await sync_primary(self)
+```
+
+## Linking
+
+**On the contact or address**: its **Linked documents** table, a row per
+document; tick **Primary** to make it the main one of that document.
+
+**On the linked document**: declare the records in its DocType's **Document
+links** table (DocType → Actions and links), and its form's connections panel
+lists them, with a count, a preview, "view all" and **+** for a new one
+already linked to this document:
+
+```json
+"links": [
+  {"link_doctype": "Contact", "link_fieldname": "link_name",
+   "parent_doctype": "LinkedDocument", "table_fieldname": "links", "group": "Contacts"},
+  {"link_doctype": "Address", "link_fieldname": "link_name",
+   "parent_doctype": "LinkedDocument", "table_fieldname": "links", "group": "Contacts"}
+]
+```
+
+`link_name` is a DynamicLink, so the panel matches `link_doctype` too: a
+document of another type with the same name is not counted. The panel shows
+on the first tab of the form, or on the Tab with `show_connections`.
+
+Who sees what follows the permissions on Contact / Address: a user who may
+not read contacts gets no contacts chip, and the count, preview and "view
+all" cover only the records the user may read. By default only System
+Manager has access to Contact.
+
+## Rename, merge, delete
+
+- **Rename** of a linked document rewrites its links.
+- **Delete with a replacement** moves the links to the replacement; a record
+  linked to both keeps one link. When the replacement already has a primary
+  contact (address), it stays the only one.
+- **Delete** removes the links to the document. A contact or address left
+  without any link is deleted with it.
+
+## Address format per country
+
+**Country → Address template** is a Jinja template of an address in that
+country. Each line of the output is a line of the address. Empty lines and
+stray commas are dropped, so a template can name every field without
+`{% if %}` around each one:
+
+```jinja
+{{ street }}, {{ building }}, {{ apartment }}
+{{ city_title }}
+{{ region_title }}
+{{ zip_code }}
+{{ country_title }}
+```
+
+Variables: the Address fields (`street`, `building`, `apartment`, `zip_code`,
+`city_text`, `address_type`, `country`, `region`, `city`) and `country_title`,
+`region_title`, `city_title`: the names from the directory, in Ukrainian
+when the reader's language is Ukrainian, else in English. `city_title` is
+the typed city when there is one.
+
+An empty template means the built-in one, a file in
+`grunt/geo/templates/address/`: `<country code>.jinja` (`UA.jinja`, the
+Ukrainian order above), else `default.jinja` ("street, postal code + city,
+region, country").
+
+## In print formats
+
+A print format that mentions them gets the records linked to the printed
+document, primary first:
+
+- `addresses`, `primary_address`: each address has every field plus `display`,
+  its lines joined by `<br>`;
+- `contacts`, `primary_contact`.
+
+```html
+{% if primary_address %}<p>{{ primary_address.display }}</p>{% endif %}
+{% if primary_contact %}
+  <p>{{ primary_contact.full_name }}, {{ primary_contact.position }}<br>
+     {{ primary_contact.phone }} · {{ primary_contact.email }}</p>
+{% endif %}
+```
+
+They are only loaded for a template whose text contains `address` /
+`contact` or that includes, extends or imports another template, and only the
+records the user may read.

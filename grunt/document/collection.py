@@ -496,6 +496,107 @@ async def _rename_multilink_refs(
     )
 
 
+# Child rows that only link their parent to a document (contacts, addresses):
+# see grunt.contacts.links. Named here - the document layer sits below it.
+_LINK_ROWS = "LinkedDocument"
+
+
+# Keys in one IN (...) - SQLite allows 999 parameters a statement.
+_KEY_CHUNK = 500
+
+
+async def _merge_link_rows(
+    session: AsyncSession, table: Any, f: Any, doctype_name: str, old_id: str, new_id: str
+) -> None:
+    """Merge *old_id* into *new_id* for link rows (:data:`_LINK_ROWS`).
+
+    A row whose parent already links *new_id* is dropped - two links to one
+    document would be a duplicate; its "primary" flag moves to the row that
+    stays when *new_id* has no primary record of that kind yet. A row that
+    gets repointed stops being primary when *new_id* already has one.
+
+    Rows are read first and changed by key: MySQL refuses an UPDATE / DELETE
+    whose subquery reads the table it changes.
+    """
+    pk = next(iter(table.primary_key.columns))
+    names = [c for c in ("parent_doctype", "parent_name", "parent_field") if c in table.c]
+    # Primary is per kind of record: per parent DocType and table field.
+    kind_at = [i for i, c in enumerate(names) if c != "parent_name"]
+    has_primary = "is_primary" in table.c
+    flag = [table.c.is_primary] if has_primary else []
+
+    async def rows_of(value: str) -> list[Any]:
+        query = select(pk, *(table.c[c] for c in names), *flag).where(
+            table.c[f.options] == doctype_name, table.c[f.fieldname] == value
+        )
+        return list((await session.execute(query)).all())
+
+    def parent(row: Any) -> tuple:
+        return tuple(row[1 : 1 + len(names)])
+
+    def kind(row: Any) -> tuple:
+        return tuple(parent(row)[i] for i in kind_at)
+
+    def primary(row: Any) -> bool:
+        return has_primary and bool(row[-1])
+
+    targets = await rows_of(new_id)
+    twin_of = {parent(r): r[0] for r in targets}
+    primary_kinds = {kind(r) for r in targets if primary(r)}
+    drop, promote, demote = [], [], []
+    for row in await rows_of(old_id):
+        twin = twin_of.get(parent(row))
+        if twin is not None:
+            drop.append(row[0])
+            if primary(row) and kind(row) not in primary_kinds:
+                promote.append(twin)
+                primary_kinds.add(kind(row))
+        elif primary(row):
+            if kind(row) in primary_kinds:
+                demote.append(row[0])
+            else:
+                primary_kinds.add(kind(row))
+
+    for keys, change in (
+        (drop, lambda chunk: table.delete().where(pk.in_(chunk))),
+        (promote, lambda chunk: update(table).where(pk.in_(chunk)).values(is_primary=True)),
+        (demote, lambda chunk: update(table).where(pk.in_(chunk)).values(is_primary=False)),
+    ):
+        for i in range(0, len(keys), _KEY_CHUNK):
+            await session.execute(change(keys[i : i + _KEY_CHUNK]))
+
+
+async def _rename_dynamic_link_refs(
+    session: AsyncSession,
+    doctype_name: str,
+    old_id: str,
+    new_id: str,
+    *,
+    is_merge: bool = False,
+) -> None:
+    """Repoint DynamicLink values that name ``(doctype_name, old_id)``.
+
+    On ``is_merge``, for link rows (:data:`_LINK_ROWS` - nothing but the
+    link and its "primary" flag) duplicates are dropped and one primary
+    record of each kind kept - see :func:`_merge_link_rows`. Rows of other
+    child DocTypes carry data of their own and are always repointed.
+    """
+    for other_dt in await doctype_registry.list_all():
+        other_meta = Meta(other_dt)
+        ref_table = other_meta.table
+        for f in other_meta.fields_with("dynamic_link"):
+            if f.fieldname not in ref_table.c or not f.options or f.options not in ref_table.c:
+                continue
+            value_col, doctype_col = ref_table.c[f.fieldname], ref_table.c[f.options]
+            if is_merge and other_dt.name == _LINK_ROWS:
+                await _merge_link_rows(session, ref_table, f, doctype_name, old_id, new_id)
+            await session.execute(
+                update(ref_table)
+                .where(doctype_col == doctype_name, value_col == old_id)
+                .values(**{f.fieldname: new_id})
+            )
+
+
 # System DocTypes that reference a document by id via a hardcoded field name
 # (not a declared Link field, so _rename_child_and_link_refs can't find them).
 _RENAME_SYSTEM_REFS = [
@@ -546,10 +647,11 @@ async def repoint_references(
     Shared by :func:`rename_document` (*old_id* disappears, *new_id* is a fresh
     id) and the replace-on-delete flow (``is_merge=True`` - *new_id* already
     exists, so duplicate multi-link rows are pruned instead of blindly moved).
-    Covers Link fields (top-level and child-table), child ``parent_name``,
-    MultiLink rows and the hardcoded system references.
+    Covers Link and DynamicLink fields (top-level and child-table), child
+    ``parent_name``, MultiLink rows and the hardcoded system references.
     """
     await _rename_child_and_link_refs(session, dt_meta, doctype_name, old_id, new_id)
+    await _rename_dynamic_link_refs(session, doctype_name, old_id, new_id, is_merge=is_merge)
     await _rename_multilink_refs(session, doctype_name, old_id, new_id, is_merge=is_merge)
     await _rename_system_refs(session, old_id, new_id)
 

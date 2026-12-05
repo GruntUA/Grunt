@@ -303,11 +303,16 @@ export function useFormController(
       startLinkCreate(linkedDoctype, preset, fieldname, parentDoctype, parentId, formSnapshot, ws)
     },
     navigateToNew: (linkedDoctype, preset) => {
+      // Scalars ride the URL; rows of a table (a child-table link's preset) go
+      // through history state - they do not survive String().
       const query: Record<string, string> = {}
+      const rows: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(preset)) {
-        query[k] = String(v)
+        if (v !== null && typeof v === 'object') rows[k] = v
+        else query[k] = String(v)
       }
-      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query })
+      const state = Object.keys(rows).length ? { initial_data: JSON.stringify(rows) } : undefined
+      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query, state })
     },
   })
 
