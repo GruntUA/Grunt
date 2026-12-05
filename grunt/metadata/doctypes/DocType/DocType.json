@@ -239,6 +239,14 @@
       "options": "DocField"
     },
     {
+      "fieldname": "tab_playground",
+      "label": "Playground",
+      "fieldtype": "Tab",
+      "tab_component": "PlaygroundTab",
+      "icon": "FlaskConical",
+      "depends_on": "eval:!doc.is_child && !doc.is_singleton && doc.storage !== 'virtual'"
+    },
+    {
       "fieldname": "tab_views",
       "label": "Views",
       "fieldtype": "Tab",

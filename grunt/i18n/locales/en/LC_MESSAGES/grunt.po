@@ -2762,6 +2762,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr ""
 
@@ -3386,6 +3387,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Code/CodeView.vue
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Copy"
 msgstr ""
 
@@ -3710,6 +3712,10 @@ msgstr ""
 msgid "Create report"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Create the document from the form first"
+msgstr ""
+
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Create the first one"
 msgstr ""
@@ -3730,6 +3736,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useListColumns.ts
 msgid "Created by"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Created document"
 msgstr ""
 
 #: grunt/grunt/api/v1/docs/utils.py grunt/grunt/website/www/share/{token}.py
@@ -4617,6 +4627,7 @@ msgstr ""
 #: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Document"
 msgstr ""
 
@@ -5407,6 +5418,7 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5927,6 +5939,7 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
 msgstr ""
 
@@ -6145,6 +6158,10 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Filters hash"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Filters on no field of the DocType are skipped"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
@@ -6704,6 +6721,7 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Group by"
 msgstr ""
 
@@ -8080,6 +8098,10 @@ msgid ""
 "own count."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Limit"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Limit of {n} records reached — totals cover only these."
 msgstr ""
@@ -8194,6 +8216,7 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "List"
 msgstr ""
 
@@ -8207,6 +8230,10 @@ msgstr ""
 
 #: grunt/grunt/reports/engine.py
 msgid "List report requires a DocType"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "List request"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -8230,6 +8257,7 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Load error"
 msgstr ""
 
@@ -9256,6 +9284,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No grouping"
 msgstr ""
 
@@ -10801,6 +10830,10 @@ msgid ""
 "{sender} - its address"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Playground"
+msgstr ""
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid "Please enter the 6-digit code from your app or a backup code."
 msgstr ""
@@ -11200,6 +11233,10 @@ msgstr ""
 msgid ""
 "REDIS_URL is not set: jobs run inside the server process and are lost on "
 "restart. Configure Redis and a worker for production."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "REST API"
 msgstr ""
 
 #: grunt/grunt/validators/rnocpp.py
@@ -12205,6 +12242,10 @@ msgstr ""
 msgid "Run the data import?"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Run the request"
+msgstr ""
+
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Run the trial"
 msgstr ""
@@ -12404,6 +12445,10 @@ msgid ""
 "Save it as rclone.conf somewhere outside this system. Passwords are only "
 "obscured, not encrypted — keep the file private. To get a backup back: "
 "rclone copy secret:backups/<site>/ ./ (or remote: without encryption)."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Save the DocType to try it out."
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
@@ -14793,6 +14838,10 @@ msgstr ""
 msgid "The person's email - a user's or any address a rule writes to."
 msgstr ""
 
+#: grunt/grunt/document/playground.py
+msgid "The playground is for DocTypes with documents of their own"
+msgstr ""
+
 #: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "The primary row of the emails table"
 msgstr ""
@@ -14923,6 +14972,14 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the document"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the request"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -15556,6 +15613,17 @@ msgstr ""
 
 #: grunt/frontend/src/pages/app/SearchResultsPage.vue
 msgid "Try rebuilding the index"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid ""
+"Try the saved DocType out: the server creates the document and runs the list"
+" request for real, as you, and then rolls everything back - nothing is "
+"saved, nothing is sent."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Try to create"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
@@ -16802,6 +16870,7 @@ msgid "Workflow transition"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Would send"
 msgstr ""
 
@@ -18058,6 +18127,7 @@ msgid "{n} copies"
 msgstr ""
 
 #: grunt/frontend/src/pages/DeskPage.vue grunt/frontend/src/core/duration.ts
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "{n} d"
 msgstr ""
 

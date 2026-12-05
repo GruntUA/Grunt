@@ -150,6 +150,12 @@ open_orders.meta["total"]
 `asc`/`desc` is a 422 - the list is never quietly sorted by something else.
 The same holds for `grunt.db.get_all` and the REST list (`sort_by` / `sort_order`).
 
+A filter on a field the DocType doesn't have is skipped without an error. The
+DocType form's **Playground** tab (Studio) runs a list request with filters
+and names the skipped ones; it also creates a document from the DocType's form
+and shows the JSON the API returns and the REST calls with `curl` - then rolls
+everything back.
+
 ### `grunt.count(doctype, *, filters)`
 
 Count documents matching filters.

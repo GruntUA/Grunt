@@ -53,6 +53,7 @@ provide(FORM_ERRORS, {
 const customTabComponents: Record<string, Component> = {
   DesignerTab: defineAsyncComponent(() => import('../../pages/studio/builder/DesignerTab.vue')),
   WebFormDesignerTab: defineAsyncComponent(() => import('../../pages/studio/builder/webform/WebFormDesignerTab.vue')),
+  PlaygroundTab: defineAsyncComponent(() => import('../../pages/studio/playground/PlaygroundTab.vue')),
   WorkflowGraphTab: defineAsyncComponent(() => import('@/components/workflow/WorkflowGraphTab.vue')),
 }
 

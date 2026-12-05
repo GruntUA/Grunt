@@ -9,6 +9,7 @@ from grunt.api.context import whitelist
 from grunt.db.api import GruntDB
 from grunt.db.dialects import dialect_for
 from grunt.db.schema.apply import DuplicateDataError
+from grunt.document import playground
 from grunt.document.validators import list_validators as _list
 from grunt.errors import not_found, throw
 from grunt.i18n import _
@@ -266,3 +267,14 @@ async def table_info(name: str) -> dict[str, Any]:
 async def list_validators() -> list[dict[str, object]]:
     """Return all registered field validators for the Studio UI."""
     return _list()
+
+
+@whitelist(perm="grunt.manage_doctypes")
+async def try_doctype(
+    doctype: str,
+    doc: dict[str, Any] | None = None,
+    query: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The DocType playground: create *doc* and run the list *query* after it,
+    as the REST API would - then everything is rolled back."""
+    return await playground.run(doctype, doc, query)
