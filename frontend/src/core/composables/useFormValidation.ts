@@ -84,6 +84,7 @@ export function useFormValidation(params: UseFormValidationParams) {
     }
 
     const nonPhysicalTypes = getNonPhysicalTypeSet()
+    /** Wrong values: rule errors of fields and the first bad cell of each table. */
     const tableErrors: Record<string, string> = {}
     for (const field of params.dt.value.fields) {
       if (params.displayOverrides[field.fieldname] === false) continue
@@ -92,6 +93,12 @@ export function useFormValidation(params: UseFormValidationParams) {
         if (error) tableErrors[field.fieldname] = error
       }
       if (nonPhysicalTypes.has(field.fieldtype)) continue
+
+      // A wrong value (format, length, range) - reported once nothing required is missing.
+      const ruleError = hasTrait(field.fieldtype, 'table')
+        ? null
+        : cellError(params.form.value, field, { includeRequired: false })
+      if (ruleError) tableErrors[field.fieldname] = ruleError
 
       // `mandatory_depends_on` counts while the field is shown (depends_on).
       const isRequired = params.reqdOverrides[field.fieldname] !== undefined

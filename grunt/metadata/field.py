@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from typing import Any, ClassVar, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, field_validator, model_validator
 from sqlalchemy import JSON as SAJSON
 from sqlalchemy import Column, Double, Integer, Numeric, String, Text, Time
 from sqlalchemy.dialects.postgresql import JSONB
@@ -18,6 +18,7 @@ from sqlalchemy.types import TypeEngine
 from grunt.config import settings
 from grunt.db.types import CheckBool, IsoDate, UtcDateTime
 from grunt.log import log
+from grunt.utils.dates import RELATIVE_DATE
 
 # sa_type_name (column_spec's first tuple element) -> SQLAlchemy column type
 # builder. Shared by every DocField.to_sa_column() call instead of being
@@ -453,7 +454,28 @@ class DocField(BaseModel):
     min_value: float | None = None
     max_value: float | None = None
     max_length: int | None = None
+    min_length: int | None = None
     regex: str | None = None
+    # Date / Datetime: an ISO date or a day relative to today (`today`, `today-30`)
+    min_date: str | None = None
+    max_date: str | None = None
+    # Shown instead of the default message when a rule above is broken
+    validation_message: str | None = None
+
+    @field_validator("min_date", "max_date")
+    @classmethod
+    def _date_bound(cls, value: str | None) -> str | None:
+        """An ISO date (``2026-01-31``) or ``today`` / ``today±N``; empty - no bound."""
+        if value is None or not value.strip():
+            return None
+        value = value.strip()
+        if RELATIVE_DATE.match(value):
+            return value
+        try:
+            parsed = datetime.strptime(value, "%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"not a date or today±N: {value!r}") from None
+        return parsed.date().isoformat()  # 2026-1-5 -> 2026-01-05
 
     # Conditions, evaluated in the form only (frontend/src/core/dependsOn.ts) -
     # the server doesn't check them: shown when, required when, read-only when.
