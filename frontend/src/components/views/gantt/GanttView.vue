@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, shallowRef, triggerRef, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, shallowRef, triggerRef, computed, onMounted, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import {
   getLocalTimeZone,
   isWeekend,
-  startOfMonth,
   startOfWeek,
   today,
   type CalendarDate,
@@ -25,10 +25,18 @@ import { docsApi } from '@/core/api/docs'
 import { useToast } from '@/core/composables/useToast'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { ChartGantt, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChartGantt, ChevronLeft, ChevronRight, Printer } from '@lucide/vue'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { isDateType } from '@/core/fieldRegistry'
+import {
+  buildRows,
+  overlapFilters,
+  periodOf,
+  shiftPeriod,
+  type GanttPeriod,
+  type GanttScale,
+} from './ganttLayout'
 
 const { t } = useI18n()
 
@@ -43,42 +51,66 @@ const props = defineProps<{
 const router = useRouter()
 const toast = useToast()
 
-// Config (assembled from the flat gantt_* fields)
-const cfg = computed(() => ({
-  start_field: props.doctype.gantt_start_field ?? '',
-  end_field: props.doctype.gantt_end_field ?? '',
-  title_field: props.doctype.gantt_title_field ?? '',
-  progress_field: props.doctype.gantt_progress_field ?? '',
-  color_field: props.doctype.gantt_color_field ?? '',
-  color_map: props.doctype.gantt_color_map ?? {},
-  default_color: props.doctype.gantt_default_color ?? '',
-  dependencies_field: props.doctype.gantt_dependencies_field ?? '',
-}))
-const startField = computed(() => cfg.value?.start_field || autoDates.value[0] || '')
-const endField = computed(() => cfg.value?.end_field || autoDates.value[1] || '')
-const titleField = computed(() => cfg.value?.title_field || props.doctype.title_field || 'name')
-const progressField = computed(() => cfg.value?.progress_field || '')
-const colorField = computed(() => cfg.value?.color_field || '')
-const colorMap = computed(() => cfg.value?.color_map || {})
-const defaultColor = computed(() => cfg.value?.default_color || 'var(--primary)')
-const depsField = computed(() => cfg.value?.dependencies_field || '')
-
+// Config (the flat gantt_* fields)
 const autoDates = computed(() =>
   props.doctype.fields
     .filter((f) => isDateType(f.fieldtype))
     .map((f) => f.fieldname),
 )
+const startField = computed(() => props.doctype.gantt_start_field || autoDates.value[0] || '')
+const endField = computed(() => props.doctype.gantt_end_field || autoDates.value[1] || '')
+const titleField = computed(() => props.doctype.gantt_title_field || props.doctype.title_field || 'name')
+const progressField = computed(() => props.doctype.gantt_progress_field || '')
+const colorField = computed(() => props.doctype.gantt_color_field || '')
+const colorMap = computed(() => props.doctype.gantt_color_map || {})
+const defaultColor = computed(() => props.doctype.gantt_default_color || 'var(--primary)')
+const depsField = computed(() => props.doctype.gantt_dependencies_field || '')
+const groupField = computed(() => props.doctype.gantt_group_field || '')
+
 const isConfigured = computed(() => !!startField.value && !!endField.value)
 const fieldType = (name: string) =>
   props.doctype.fields.find((f) => f.fieldname === name)?.fieldtype ?? 'Date'
 
-// Zoom
-type Zoom = 'day' | 'week' | 'month'
-const zoom = ref<Zoom>('week')
-const DAY_WIDTH: Record<Zoom, number> = { day: 34, week: 16, month: 5 }
-const dayWidth = computed(() => DAY_WIDTH[zoom.value])
+// Period: a month, a quarter or a year - only documents overlapping it load
+const SCALE_KEY = `grunt_gantt_scale:${props.doctype.name}`
+const SCALES: GanttScale[] = ['month', 'quarter', 'year']
+const stored = localStorage.getItem(SCALE_KEY) as GanttScale | null
+const scale = ref<GanttScale>(stored && SCALES.includes(stored) ? stored : 'quarter')
+const period = shallowRef<GanttPeriod>(periodOf(todayDate(), scale.value))
+
+watch(scale, (s) => {
+  localStorage.setItem(SCALE_KEY, s)
+  const now = todayDate()
+  const holdsToday = now.compare(period.value.start) >= 0 && now.compare(period.value.end) <= 0
+  period.value = periodOf(holdsToday ? now : period.value.start, s)
+})
+
+function shift(steps: number) {
+  period.value = shiftPeriod(period.value, scale.value, steps)
+}
+function goToday() {
+  period.value = periodOf(todayDate(), scale.value)
+}
+
+const periodLabel = computed(() => {
+  const { start } = period.value
+  if (scale.value === 'month') return formatMonthYear(start)
+  if (scale.value === 'quarter') return t('Q{n} {year}', { n: Math.floor((start.month - 1) / 3) + 1, year: start.year })
+  return String(start.year)
+})
+
+// Size: the period fills the width, down to a readable minimum per day
+const LEFT_COL_W = 256
+const MIN_DAY_WIDTH: Record<GanttScale, number> = { month: 24, quarter: 8, year: 2.5 }
 const ROW_H = 38
 const HEADER_H = 52
+const scrollEl = ref<HTMLElement | null>(null)
+const { width: viewWidth } = useElementSize(scrollEl)
+const totalDays = computed(() => daysBetween(period.value.start, period.value.end) + 1)
+const dayWidth = computed(() =>
+  Math.max(MIN_DAY_WIDTH[scale.value], (viewWidth.value - LEFT_COL_W) / totalDays.value),
+)
+const chartWidth = computed(() => totalDays.value * dayWidth.value)
 
 // Data
 interface GanttTask {
@@ -90,12 +122,16 @@ interface GanttTask {
   progress: number
   color: string
   deps: string[]
+  group: string
+  groupLabel: string
 }
 
 // shallowRef: CalendarDate is an immutable value - no deep proxies; mutations call triggerRef.
 const tasks = shallowRef<GanttTask[]>([])
 const isLoading = ref(true)
-const scrollEl = ref<HTMLElement | null>(null)
+/** More documents overlap the period than one request returns. */
+const truncated = ref<{ shown: number; total: number } | null>(null)
+const MAX_TASKS = 500
 
 function resolveColor(row: Record<string, unknown>): string {
   if (colorField.value) {
@@ -105,12 +141,14 @@ function resolveColor(row: Record<string, unknown>): string {
   return defaultColor.value
 }
 
+let loadSeq = 0
 async function load() {
   if (!isConfigured.value) {
     tasks.value = []
     isLoading.value = false
     return
   }
+  const seq = ++loadSeq
   isLoading.value = true
   try {
     const wanted = new Set([
@@ -121,15 +159,20 @@ async function load() {
       progressField.value,
       colorField.value,
       depsField.value,
+      groupField.value,
     ])
     wanted.delete('')
     const resp = await docsApi.list(props.doctype.name, {
       filters: (props.activeFilters as never) ?? [],
       quickFilters: props.quickFilterValues ?? {},
+      rawFilters: overlapFilters(startField.value, endField.value, period.value),
       fields: [...wanted].join(','),
-      per_page: 500,
+      per_page: MAX_TASKS,
     })
+    if (seq !== loadSeq) return
     const rows = (resp.data ?? []) as Record<string, unknown>[]
+    const total = resp.meta?.total ?? rows.length
+    truncated.value = total > rows.length ? { shown: rows.length, total } : null
     const out: GanttTask[] = []
     for (const row of rows) {
       const rawStart = row[startField.value]
@@ -143,6 +186,7 @@ async function load() {
       const progress = Number.isFinite(rawProg)
         ? Math.max(0, Math.min(100, rawProg <= 1 && rawProg > 0 ? rawProg * 100 : rawProg))
         : 0
+      const group = groupField.value ? String(row[groupField.value] ?? '') : ''
       out.push({
         id: String(row.id ?? row.name),
         name: String(row.name),
@@ -157,61 +201,49 @@ async function load() {
               .map((s) => s.trim())
               .filter(Boolean)
           : [],
+        group,
+        groupLabel: group ? String(row[`${groupField.value}__label`] || group) : t('No value'),
       })
     }
-    out.sort((a, b) => a.start.compare(b.start))
     tasks.value = out
   } catch (e) {
     console.error('Gantt: failed to load', e)
     toast.error(t('Could not load Gantt chart data'))
   } finally {
-    isLoading.value = false
+    if (seq === loadSeq) isLoading.value = false
   }
 }
 
-onMounted(async () => {
-  await load()
-  await nextTick()
-  scrollToToday()
-})
+onMounted(load)
 watch(() => props.refreshKey, (_v, old) => { if (old !== undefined) load() })
 watch([() => props.activeFilters, () => props.quickFilterValues], load, { deep: true })
-watch(() => props.doctype.name, load)
+watch([() => props.doctype.name, period], load)
 
-// Timeline range
-const range = computed(() => {
-  const now = todayDate()
-  if (!tasks.value.length) {
-    return { start: now.subtract({ days: 14 }), end: now.add({ days: 30 }) }
-  }
-  let lo = now
-  let hi = now
-  for (const task of tasks.value) {
-    if (task.start.compare(lo) < 0) lo = task.start
-    if (task.end.compare(hi) > 0) hi = task.end
-  }
-  return { start: lo.subtract({ days: 7 }), end: hi.add({ days: 14 }) }
-})
+// Rows: one per document, or one per group value with its bars in lanes
+const rows = computed(() => buildRows(tasks.value, !!groupField.value))
+const laneCount = computed(() => rows.value.reduce((n, r) => n + r.laneCount, 0))
+const chartHeight = computed(() => Math.max(laneCount.value * ROW_H, ROW_H * 3))
 
-const totalDays = computed(() => daysBetween(range.value.start, range.value.end) + 1)
-const chartWidth = computed(() => totalDays.value * dayWidth.value)
-const chartHeight = computed(() => Math.max(tasks.value.length * ROW_H, ROW_H * 3))
+/** Every bar with its lane among all lanes - for the bars and the arrows. */
+const bars = computed(() =>
+  rows.value.flatMap((row) => row.tasks.map((task, i) => ({ task, lane: row.firstLane + row.lanes[i] }))),
+)
 
 function todayDate(): CalendarDate {
   return today(getLocalTimeZone())
 }
 function xFor(d: CalendarDate): number {
-  return daysBetween(range.value.start, d) * dayWidth.value
+  return daysBetween(period.value.start, d) * dayWidth.value
 }
-function rowMid(i: number): number {
-  return i * ROW_H + ROW_H / 2
+function laneMid(lane: number): number {
+  return lane * ROW_H + ROW_H / 2
 }
 
-// Header ticks
+// Header ticks: days of a month, weeks of a quarter, months of a year
 interface Tick { x: number; label: string; sub?: string; width: number }
 const ticks = computed<Tick[]>(() => {
-  const { start, end } = range.value
-  if (zoom.value === 'day') {
+  const { start, end } = period.value
+  if (scale.value === 'month') {
     return eachDate(start, end).map((d) => ({
       x: xFor(d),
       label: String(d.day),
@@ -219,7 +251,7 @@ const ticks = computed<Tick[]>(() => {
       width: dayWidth.value,
     }))
   }
-  if (zoom.value === 'week') {
+  if (scale.value === 'quarter') {
     return eachDate(startOfWeek(start, localeTag(), 'mon'), end, { weeks: 1 }).map((d) => ({
       x: xFor(d),
       label: formatCalendarDate(d, { day: 'numeric', month: 'short' }),
@@ -227,54 +259,44 @@ const ticks = computed<Tick[]>(() => {
       width: dayWidth.value * 7,
     }))
   }
-  return eachDate(startOfMonth(start), end, { months: 1 }).map((d) => ({
+  return eachDate(start, end, { months: 1 }).map((d) => ({
     x: xFor(d),
-    label: formatMonthYear(d),
-    width: dayWidth.value * 31,
+    label: formatCalendarDate(d, { month: 'long' }),
+    width: daysBetween(d, d.add({ months: 1 })) * dayWidth.value,
   }))
 })
 
-const gridLines = computed(() => ticks.value.map((t) => t.x))
+const gridLines = computed(() => ticks.value.map((tick) => tick.x).filter((x) => x >= 0))
 const todayX = computed(() => xFor(todayDate()))
-const showToday = computed(() => todayX.value >= 0 && todayX.value <= chartWidth.value)
+const showToday = computed(() => todayX.value >= 0 && todayX.value < chartWidth.value)
 
 const weekendBands = computed(() => {
-  if (zoom.value !== 'day') return [] as number[]
-  return eachDate(range.value.start, range.value.end)
+  if (scale.value !== 'month') return [] as number[]
+  return eachDate(period.value.start, period.value.end)
     .filter((d) => isWeekend(d, localeTag()))
     .map((d) => xFor(d))
 })
 
-const LEFT_COL_W = 256
-function scrollToToday() {
-  if (!scrollEl.value) return
-  const target = Math.max(0, todayX.value + LEFT_COL_W - scrollEl.value.clientWidth / 3)
-  scrollEl.value.scrollTo({ left: target, behavior: 'smooth' })
-}
-function nudge(dir: number) {
-  scrollEl.value?.scrollBy({ left: dir * 320, behavior: 'smooth' })
-}
-
 // Dependency arrows
 const arrows = computed(() => {
   if (!depsField.value) return [] as { d: string; head: string }[]
-  const byName = new Map(tasks.value.map((t, i) => [t.name, { t, i }]))
+  const byName = new Map(bars.value.map((bar) => [bar.task.name, bar]))
   const out: { d: string; head: string }[] = []
-  tasks.value.forEach((task, i) => {
+  for (const { task, lane } of bars.value) {
     for (const depName of task.deps) {
       const dep = byName.get(depName)
       if (!dep) continue
-      const x1 = xFor(dep.t.end) + dayWidth.value
-      const y1 = rowMid(dep.i)
+      const x1 = xFor(dep.task.end) + dayWidth.value
+      const y1 = laneMid(dep.lane)
       const x2 = xFor(task.start)
-      const y2 = rowMid(i)
+      const y2 = laneMid(lane)
       const midX = Math.max(x1 + 10, x2 - 10)
       out.push({
         d: `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`,
         head: `M ${x2 - 6} ${y2 - 4} L ${x2} ${y2} L ${x2 - 6} ${y2 + 4}`,
       })
     }
-  })
+  }
   return out
 })
 
@@ -290,7 +312,7 @@ interface DragState {
 const drag = ref<DragState | null>(null)
 const isSaving = ref(false)
 
-function barStyle(task: GanttTask, i: number) {
+function barStyle(task: GanttTask, lane: number) {
   let s = task.start
   let e = task.end
   if (drag.value?.id === task.id) {
@@ -300,12 +322,13 @@ function barStyle(task: GanttTask, i: number) {
     else e = e.add({ days: dd })
     if (e.compare(s) < 0) { if (drag.value.mode === 'resize-start') s = e; else e = s }
   }
-  const left = xFor(s)
-  const width = Math.max((daysBetween(s, e) + 1) * dayWidth.value, dayWidth.value)
+  // A bar reaching past the period is cut at its edge.
+  const left = Math.max(xFor(s), 0)
+  const right = Math.min(xFor(e) + dayWidth.value, chartWidth.value)
   return {
     transform: `translateX(${left}px)`,
-    width: `${width}px`,
-    top: `${i * ROW_H + 7}px`,
+    width: `${Math.max(right - left, dayWidth.value)}px`,
+    top: `${lane * ROW_H + 7}px`,
     background: task.color,
   }
 }
@@ -337,7 +360,7 @@ async function onDragEnd() {
   const dd = d.deltaDays
   drag.value = null
   if (!dd) return
-  const task = tasks.value.find((t) => t.id === d.id)
+  const task = tasks.value.find((x) => x.id === d.id)
   if (!task) return
 
   const patch: Record<string, string> = {}
@@ -390,36 +413,69 @@ function fmtSpan(task: GanttTask) {
   return `${short(task.start)} → ${short(task.end)}`
 }
 
-const zoomOptions: { value: Zoom; label: string }[] = [
-  { value: 'day', label: t('Days') },
-  { value: 'week', label: t('Weeks') },
-  { value: 'month', label: t('Months') },
-]
+const scaleOptions = computed<{ value: GanttScale; label: string }[]>(() => [
+  { value: 'month', label: t('Month') },
+  { value: 'quarter', label: t('Quarter') },
+  { value: 'year', label: t('Year') },
+])
+
+// Print: the whole chart (no scrolling) in a window of its own, landscape
+const chartEl = ref<HTMLElement | null>(null)
+function printChart() {
+  if (!chartEl.value) return
+  const win = window.open('', '_blank')
+  if (!win) return
+  const doc = win.document
+  doc.documentElement.className = document.documentElement.className
+  doc.title = `${props.doctype.label} · ${periodLabel.value}`
+  for (const node of document.querySelectorAll('link[rel="stylesheet"], style')) {
+    doc.head.appendChild(doc.importNode(node, true))
+  }
+  const page = doc.createElement('style')
+  page.textContent = `@page { size: landscape; margin: 10mm }
+body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.sticky { position: static !important }
+.gantt-print-title { font: 600 16px sans-serif; margin: 0 0 8px }`
+  doc.head.appendChild(page)
+  const heading = doc.createElement('h1')
+  heading.className = 'gantt-print-title'
+  heading.textContent = doc.title
+  doc.body.append(heading, doc.importNode(chartEl.value, true))
+  // Give the copied stylesheets a moment to load before the print dialog.
+  setTimeout(() => { win.focus(); win.print() }, 500)
+}
 </script>
 
 <template>
   <div class="flex flex-col h-full bg-card border border-border/60 rounded-lg overflow-hidden">
     <!-- Toolbar -->
-    <div class="flex items-center justify-between gap-3 p-3 border-b border-border/40 bg-muted/20">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-b border-border/40 bg-muted/20">
       <div class="flex items-center gap-2">
         <div class="size-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
           <ChartGantt class="size-4 text-primary" />
         </div>
-        <h2 class="text-base font-semibold text-foreground">{{ t('Gantt chart') }}</h2>
+        <h2 class="text-base font-semibold text-foreground first-letter:uppercase">{{ periodLabel }}</h2>
         <span v-if="isSaving" class="text-primary animate-pulse">{{ t('Updating…') }}</span>
+        <span v-if="truncated" class="text-muted-foreground">
+          {{ t('Showing the first {n} of {total} records', { n: truncated.shown, total: truncated.total }) }}
+        </span>
       </div>
 
       <div class="flex items-center gap-2">
-        <ToggleGroup type="single" variant="outline" size="sm" :model-value="zoom"
-          @update:model-value="(v) => v && (zoom = v as typeof zoom)">
-          <ToggleGroupItem v-for="opt in zoomOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</ToggleGroupItem>
+        <Spinner v-if="isLoading" />
+        <ToggleGroup type="single" variant="outline" size="sm" :model-value="scale"
+          @update:model-value="(v) => v && (scale = v as GanttScale)">
+          <ToggleGroupItem v-for="opt in scaleOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</ToggleGroupItem>
         </ToggleGroup>
         <ButtonGroup>
-          <Button variant="outline" size="icon-sm" :aria-label="t('Previous')" @click="nudge(-1)"><ChevronLeft /></Button>
-          <Button variant="outline" size="sm" @click="scrollToToday">{{ t('Today') }}</Button>
-          <Button variant="outline" size="icon-sm" :aria-label="t('Next')" @click="nudge(1)"><ChevronRight /></Button>
+          <Button variant="outline" size="icon-sm" :aria-label="t('Previous')" @click="shift(-1)"><ChevronLeft /></Button>
+          <Button variant="outline" size="sm" @click="goToday">{{ t('Today') }}</Button>
+          <Button variant="outline" size="icon-sm" :aria-label="t('Next')" @click="shift(1)"><ChevronRight /></Button>
         </ButtonGroup>
-        <Spinner v-if="isLoading" />
+        <Button variant="outline" size="icon-sm" :aria-label="t('Print')" :title="t('Print')"
+          :disabled="!isConfigured" @click="printChart">
+          <Printer />
+        </Button>
       </div>
     </div>
 
@@ -432,34 +488,39 @@ const zoomOptions: { value: Zoom; label: string }[] = [
 
     <!-- Chart -->
     <div v-else ref="scrollEl" class="flex-1 min-h-0 overflow-auto custom-scrollbar relative">
-      <div class="flex" :style="{ width: `${chartWidth + 256}px` }">
-        <!-- Frozen task column -->
-        <div class="sticky left-0 z-30 shrink-0 w-64 border-r border-border/40 bg-card">
+      <div ref="chartEl" class="flex bg-card" :style="{ width: `${chartWidth + LEFT_COL_W}px` }">
+        <!-- Frozen row column -->
+        <div class="sticky left-0 z-30 shrink-0 border-r border-border/40 bg-card" :style="{ width: `${LEFT_COL_W}px` }">
           <div class="sticky top-0 z-40 border-b border-border/40 bg-card px-3 flex items-end pb-2 font-semibold text-muted-foreground uppercase tracking-wider"
             :style="{ height: `${HEADER_H}px` }">
             {{ props.doctype.label }}
           </div>
-          <div v-if="!isLoading && !tasks.length" class="p-4 text-muted-foreground">
-            {{ t('No documents with dates filled in.') }}
-          </div>
-          <div v-for="task in tasks" :key="task.id"
-            class="flex items-center gap-2 px-3 border-b border-border/20 cursor-pointer hover:bg-muted/40 transition-colors"
-            :style="{ height: `${ROW_H}px` }" @click="openTask(task)">
-            <span class="size-2 rounded-full shrink-0" :style="{ background: task.color }" />
-            <span class="truncate text-sm text-foreground" :title="task.title">{{ task.title }}</span>
-          </div>
+          <template v-for="row in rows" :key="row.key">
+            <div v-if="groupField"
+              class="flex items-center gap-2 px-3 border-b border-border/20"
+              :style="{ height: `${row.laneCount * ROW_H}px` }">
+              <span class="truncate text-sm text-foreground" :title="row.label">{{ row.label }}</span>
+              <span class="ml-auto shrink-0 text-muted-foreground">{{ row.tasks.length }}</span>
+            </div>
+            <div v-else
+              class="flex items-center gap-2 px-3 border-b border-border/20 cursor-pointer hover:bg-muted/40 transition-colors"
+              :style="{ height: `${ROW_H}px` }" @click="openTask(row.tasks[0])">
+              <span class="size-2 rounded-full shrink-0" :style="{ background: row.tasks[0].color }" />
+              <span class="truncate text-sm text-foreground" :title="row.label">{{ row.label }}</span>
+            </div>
+          </template>
         </div>
 
-        <!-- Timeline -->
-        <div class="relative" :style="{ width: `${chartWidth}px` }">
+        <!-- Timeline: clipped to the period (clip keeps the sticky header working) -->
+        <div class="relative overflow-x-clip" :style="{ width: `${chartWidth}px` }">
           <!-- Header -->
           <div class="sticky top-0 z-20 bg-card/95 backdrop-blur border-b border-border/40"
             :style="{ height: `${HEADER_H}px` }">
-            <div v-for="(t, i) in ticks" :key="i"
+            <div v-for="(tick, i) in ticks" :key="i"
               class="absolute top-0 h-full border-l border-border/40 flex flex-col justify-end pb-1.5 px-1.5 overflow-hidden"
-              :style="{ transform: `translateX(${t.x}px)`, width: `${t.width}px` }">
-              <span class="text-[11px] font-semibold text-foreground leading-none truncate">{{ t.label }}</span>
-              <span v-if="t.sub" class="text-[10px] text-muted-foreground leading-none mt-0.5 truncate">{{ t.sub }}</span>
+              :style="{ transform: `translateX(${tick.x}px)`, width: `${tick.width}px` }">
+              <span class="text-[11px] font-semibold text-foreground leading-none truncate">{{ tick.label }}</span>
+              <span v-if="tick.sub" class="text-[10px] text-muted-foreground leading-none mt-0.5 truncate">{{ tick.sub }}</span>
             </div>
           </div>
 
@@ -474,9 +535,9 @@ const zoomOptions: { value: Zoom; label: string }[] = [
               class="absolute top-0 bottom-0 border-l border-border/25 pointer-events-none"
               :style="{ transform: `translateX(${x}px)` }" />
             <!-- row separators -->
-            <div v-for="(task, i) in tasks" :key="'rs' + task.id"
+            <div v-for="row in rows" :key="'rs' + row.key"
               class="absolute left-0 right-0 border-b border-border/15 pointer-events-none"
-              :style="{ top: `${(i + 1) * ROW_H}px` }" />
+              :style="{ top: `${(row.firstLane + row.laneCount) * ROW_H}px` }" />
             <!-- today -->
             <div v-if="showToday" class="absolute top-0 bottom-0 w-px bg-primary/70 z-10 pointer-events-none"
               :style="{ transform: `translateX(${todayX}px)` }">
@@ -492,9 +553,10 @@ const zoomOptions: { value: Zoom; label: string }[] = [
             </svg>
 
             <!-- bars -->
-            <div v-for="(task, i) in tasks" :key="task.id"
+            <div v-for="{ task, lane } in bars" :key="task.id"
               class="absolute h-6 rounded-md shadow-sm ring-1 ring-black/5 flex items-center overflow-hidden group cursor-grab active:cursor-grabbing select-none"
-              :style="barStyle(task, i)"
+              :style="barStyle(task, lane)"
+              :title="`${task.title} · ${fmtSpan(task)}`"
               @pointerdown="onBarPointerDown($event, task, 'move')"
               @click="openTask(task)">
               <span v-if="task.progress > 0" class="absolute inset-y-0 left-0 bg-black/25"
@@ -506,14 +568,11 @@ const zoomOptions: { value: Zoom; label: string }[] = [
                 @pointerdown.stop="onBarPointerDown($event, task, 'resize-start')" />
               <span class="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100 bg-white/40"
                 @pointerdown.stop="onBarPointerDown($event, task, 'resize-end')" />
-              <span class="pointer-events-none absolute left-0 -bottom-4 hidden group-hover:block text-[10px] text-muted-foreground whitespace-nowrap">
-                {{ fmtSpan(task) }}
-              </span>
             </div>
 
             <div v-if="!isLoading && !tasks.length"
               class="absolute inset-0 flex items-center justify-center text-muted-foreground">
-              {{ t('No documents with start and end dates filled in.') }}
+              {{ t('No documents in this period.') }}
             </div>
           </div>
         </div>

@@ -168,6 +168,7 @@ class DocTypeGanttView(BaseModel):
     color_map: dict[str, str] | None = None  # { value: '#hex' } for color_field
     default_color: str | None = None  # fallback bar colour
     dependencies_field: str | None = None  # comma-separated predecessor doc names / Link
+    group_field: str | None = None  # one row per value, its bars in lanes
 
 
 class DocTypeMapView(BaseModel):
@@ -383,6 +384,8 @@ class DocType(BaseModel):
     gantt_color_map: dict[str, str] | None = None  # { value: '#hex' }
     gantt_default_color: str | None = None
     gantt_dependencies_field: str | None = None
+    # One row per value (e.g. the employee of a leave), its bars stacked in lanes
+    gantt_group_field: str | None = None
 
     # Tree view - hierarchy via a self-referential Link (`tree_parent_field`).
     # Gated by `is_tree`; the assembled config is exposed via `.tree_view`.
@@ -472,6 +475,7 @@ class DocType(BaseModel):
             color_map=self.gantt_color_map,
             default_color=self.gantt_default_color,
             dependencies_field=self.gantt_dependencies_field,
+            group_field=self.gantt_group_field,
         )
 
     @property

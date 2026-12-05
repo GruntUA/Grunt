@@ -352,6 +352,10 @@ msgid ""
 msgstr ""
 "Дія документа, зареєстрована в коді (кнопки вкладки «Дії»), з її аргументами"
 
+#: grunt/grunt/document/collection.py
+msgid "A document can't replace itself"
+msgstr "Документ не може замінити сам себе"
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "A document's stay in one value of a tracked field"
 msgstr "Перебування документа в одному значенні відстежуваного поля"
@@ -4140,7 +4144,6 @@ msgstr "Перехід на літній час"
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/duration.ts
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Days"
 msgstr "Дні"
 
@@ -6766,7 +6769,6 @@ msgid "Gallery"
 msgstr "Галерея"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Gantt chart"
 msgstr "Діаграма Ганта"
 
@@ -6959,6 +6961,10 @@ msgstr "Група"
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
 msgid "Group by"
 msgstr "Групувати за"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Group rows by"
+msgstr "Групувати рядки за"
 
 #: grunt/grunt/io/exporters/templates/list_export.html
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
@@ -9100,13 +9106,13 @@ msgstr "Пн"
 msgid "Monday"
 msgstr "Понеділок"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Month"
+msgstr "Місяць"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Monthly"
 msgstr "Щомісяця"
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Months"
-msgstr "Місяці"
 
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 #: grunt/frontend/src/components/views/form/FormDashboard.vue
@@ -9591,12 +9597,8 @@ msgstr ""
 "вона діє лише там, де код перевіряє роль за назвою."
 
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with dates filled in."
-msgstr "Немає документів із заповненими датами."
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with start and end dates filled in."
-msgstr "Немає документів із заповненими датами початку та завершення."
+msgid "No documents in this period."
+msgstr "У цьому періоді документів немає."
 
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "No fields available"
@@ -9754,6 +9756,7 @@ msgstr "Користувачів не знайдено"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListGroupedView.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No value"
 msgstr "Без значення"
 
@@ -10392,6 +10395,10 @@ msgstr ""
 "Один рядок на кожне заплановане завдання: коли воно запускалося востаннє і "
 "чим це скінчилося. Оновлюється при кожному запуску, зокрема для частих "
 "завдань, успішні запуски яких «Лог завдань планувальника» не зберігає."
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "One row per value (e.g. employee), with all its bars"
+msgstr "Один рядок на значення (наприклад, працівника) з усіма його смугами"
 
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid ""
@@ -11368,6 +11375,7 @@ msgstr "Основний телефон"
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/components/views/map/MapView.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Print"
@@ -11575,6 +11583,10 @@ msgstr "Python пакети"
 msgid "Python script"
 msgstr "Python скрипт"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Quarter"
+msgstr "Квартал"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Query"
 msgstr "Запит"
@@ -11654,6 +11666,10 @@ msgstr "Квота"
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Quote"
 msgstr "Цитата"
+
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Q{n} {year}"
+msgstr "{n}-й квартал {year}"
 
 #: grunt/grunt/monitoring/health.py
 msgid ""
@@ -13821,6 +13837,10 @@ msgstr "Показано перші 10 000 записів"
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Showing the first {n} of {total} files"
 msgstr "Показано перші {n} з {total} файлів"
+
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Showing the first {n} of {total} records"
+msgstr "Показано перші {n} з {total} записів"
 
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "Shown"
@@ -17191,10 +17211,6 @@ msgstr "Щотижня"
 msgid "Weekly notification digest"
 msgstr "Тижневий дайджест сповіщень"
 
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Weeks"
-msgstr "Тижні"
-
 #: grunt/grunt/assignment/doctypes/AssignmentRuleUser/AssignmentRuleUser.json
 msgid "Weight"
 msgstr "Вага"
@@ -17599,6 +17615,7 @@ msgid "YYYY-MM-DD"
 msgstr "РРРР-ММ-ДД"
 
 #: grunt/grunt/metadata/widget.py
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/pages/studio/builder/sections/DisplaySection.vue
 msgid "Year"
 msgstr "Рік"
@@ -19771,8 +19788,17 @@ msgstr "Система"
 #~ msgid "Modified by"
 #~ msgstr "Змінив"
 
+#~ msgid "Months"
+#~ msgstr "Місяці"
+
 #~ msgid "No access: “%(field)s” is outside your user permissions"
 #~ msgstr "Немає доступу: значення поля «%(field)s» поза вашими дозволами"
+
+#~ msgid "No documents with dates filled in."
+#~ msgstr "Немає документів із заповненими датами."
+
+#~ msgid "No documents with start and end dates filled in."
+#~ msgstr "Немає документів із заповненими датами початку та завершення."
 
 #~ msgid "No physical table — data comes from a controller"
 #~ msgstr "Без фізичної таблиці — дані з контролера"
@@ -19885,6 +19911,9 @@ msgstr "Система"
 
 #~ msgid "Virtual DocType “%(doctype)s” has no individual documents"
 #~ msgstr "Віртуальний DocType «%(doctype)s» не має окремих документів"
+
+#~ msgid "Weeks"
+#~ msgstr "Тижні"
 
 #~ msgid ""
 #~ "When enabled, a document with no Link field to the restricted type (or with "
