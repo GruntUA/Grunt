@@ -127,7 +127,7 @@ export interface FormDashboardApi {
   set_headline: (html: string, color?: string, permanent?: boolean) => void
   set_headline_alert: (html: string, color?: string, permanent?: boolean) => void
   clear_headline: () => void
-  /** A coloured stat badge, e.g. `add_indicator('Оплачено: 12 000 ₴', 'green')`. */
+  /** A coloured stat badge, e.g. `add_indicator('Оплачено: 12 000 ₴', 'green')`; an identical one is not added twice. */
   add_indicator: (label: string, color?: string) => void
   /**
    * A progress bar: `percent` is 0-100, or a list of coloured segments.
@@ -151,7 +151,7 @@ export interface FormDashboardApi {
   set_badge_count_for_external_link: FormDashboardApi['set_badge_count']
   /** Status indicator icon / label (Draft, Submitted, Cancelled). */
   set_docstatus_icon: (status: string | number) => void
-  /** An alert line; `permanent` keeps it across reset(). */
+  /** An alert line; `permanent` keeps it across reset(); an identical one is not added twice. */
   add_comment: (html: string, color?: string, permanent?: boolean) => void
   clear_comment: () => void
   show: () => void
@@ -235,6 +235,8 @@ export function createFormDashboard(): FormDashboardApi {
     },
 
     add_indicator(label, color = 'gray') {
+      // The same badge twice says nothing new (a script's late async call after a reset)
+      if (state.indicators.some((i) => i.label === label && i.color === color)) return
       state.indicators.push({ label, color })
     },
 
@@ -313,7 +315,9 @@ export function createFormDashboard(): FormDashboardApi {
     },
 
     add_comment(html, color = 'blue', permanent = false) {
-      state.comments.push({ html, color: ALERT_CLASS_COLOR[color] || color, permanent })
+      const c = ALERT_CLASS_COLOR[color] || color
+      if (state.comments.some((x) => x.html === html && x.color === c)) return
+      state.comments.push({ html, color: c, permanent })
     },
     clear_comment() {
       state.comments = []
