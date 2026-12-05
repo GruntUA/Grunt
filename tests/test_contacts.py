@@ -164,7 +164,7 @@ async def test_connections_list_contacts_of_this_doctype_only(ctx, party):
     assert link["preset"] == {"links": [{"link_name": p, "link_doctype": "CtParty"}]}
 
 
-async def test_connections_skip_addresses_and_unreadable(ctx, party, ukraine, db_session, engine):
+async def test_connections_skip_addresses(ctx, party, ukraine, db_session, engine):
     from tests.support import make_user
 
     p = await _party(ctx, "Acme")
@@ -184,9 +184,10 @@ async def test_connections_skip_addresses_and_unreadable(ctx, party, ukraine, db
     (link,) = (await get_connections("CtParty", p))["groups"][0]["links"]
     assert link["count"] == 1 and link["names"] == [ivan]
 
-    # Reads the document, not contacts: no chip - not even their number.
+    # Reads the document: reads its contacts too (#415).
     async with ctx.context(db_session, engine, make_user("reader@example.com", ["Ct Reader"])):
-        assert (await get_connections("CtParty", p))["groups"] == []
+        (link,) = (await get_connections("CtParty", p))["groups"][0]["links"]
+        assert link["count"] == 1 and link["names"] == [ivan]
 
 
 async def test_linked_docs_primary_first(ctx, party):
