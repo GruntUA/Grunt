@@ -41,6 +41,13 @@ RULES_DT = {
             "min_length": 8,
             "validation_message": "EDRPOU is 8 digits",
         },
+        {
+            "fieldname": "mail",
+            "label": "Mail",
+            "fieldtype": "Data",
+            "validator": "email",
+            "validation_message": "Work email please",
+        },
     ],
 }
 
@@ -57,7 +64,9 @@ async def _refused(ctx, data: dict) -> list[str]:
     with pytest.raises(HTTPException) as exc:
         await ctx.new_doc("RuleItem", data)
     assert exc.value.status_code == 422
-    return exc.value.detail
+    detail = exc.value.detail
+    assert isinstance(detail, list)
+    return detail
 
 
 async def test_min_length(ctx, rules):
@@ -84,6 +93,14 @@ async def test_own_message_replaces_rule_messages(ctx, rules):
     assert (await ctx.new_doc("RuleItem", {"edrpou": "12345678"}))["edrpou"] == "12345678"
 
 
+async def test_own_message_replaces_validator_message(ctx, rules):
+    from grunt.document.validators import register_validator
+    from grunt.validators.email import EmailValidator
+
+    register_validator(EmailValidator)
+    assert await _refused(ctx, {"mail": "not-an-email"}) == ["mail: Work email please"]
+
+
 async def test_empty_value_is_not_checked(ctx, rules):
     assert await ctx.new_doc("RuleItem", {"code": "", "born": None})
 
@@ -91,6 +108,7 @@ async def test_empty_value_is_not_checked(ctx, rules):
 async def test_date_bound_must_be_a_date_or_relative():
     assert DocField(fieldname="d", fieldtype="Date", min_date=" today-7 ").min_date == "today-7"
     assert DocField(fieldname="d", fieldtype="Date", max_date="").max_date is None
+    assert DocField(fieldname="d", fieldtype="Date", min_date="2026-1-5").min_date == "2026-01-05"
     with pytest.raises(ValidationError):
         DocField(fieldname="d", fieldtype="Date", min_date="2026-13-45")
     with pytest.raises(ValidationError):

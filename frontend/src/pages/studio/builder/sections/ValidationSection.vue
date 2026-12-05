@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, onMounted, computed, useId } from 'vue'
+import { ref, onMounted, computed, useId, watch } from 'vue'
 import { CircleCheck, CircleX } from '@lucide/vue'
 import { usePropertyEditor } from '@/core/composables/usePropertyEditor'
 import { metaApi, type ValidatorInfo } from '@/core/api/meta'
 import { isDateType } from '@/core/fieldRegistry'
-import { boundDate, fieldRuleError } from '@/components/fields/Table/useTableCell'
-import { validateFieldValue } from '@/core/validators'
+import { boundDate, fieldValueError } from '@/components/fields/Table/useTableCell'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
@@ -51,11 +50,16 @@ const PRESETS = computed(() => [
   { value: '^[A-Za-z0-9_-]+$', label: t('Latin letters, digits, - and _') },
   { value: "^[А-ЩЬЮЯҐЄІЇа-щьюяґєії'’ -]+$", label: t('Ukrainian letters') },
 ])
+// "Own regular expression" picked with no regex typed yet, or over a preset
+const customMode = ref(false)
+watch(() => field.value.fieldname, () => { customMode.value = false })
 const preset = computed(() => {
+  if (customMode.value) return CUSTOM
   if (!field.value.regex) return NONE
   return PRESETS.value.some(p => p.value === field.value.regex) ? field.value.regex : CUSTOM
 })
 function pickPreset(value: unknown) {
+  customMode.value = value === CUSTOM
   if (value === NONE) updateField('regex', undefined)
   else if (value !== CUSTOM) updateField('regex', String(value))
 }
@@ -78,9 +82,8 @@ function badBound(value: string | undefined): boolean {
 const sample = ref('')
 const sampleResult = computed(() => {
   if (!sample.value) return null
-  const error = fieldRuleError(field.value, sample.value)
-    ?? (field.value.validator ? validateFieldValue(field.value.validator, sample.value) : null)
-  return error ? (field.value.validation_message ? t(field.value.validation_message) : error) : ''
+  if (regexError.value) return regexError.value
+  return fieldValueError(field.value, sample.value) ?? ''
 })
 </script>
 

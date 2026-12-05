@@ -472,10 +472,10 @@ class DocField(BaseModel):
         if RELATIVE_DATE.match(value):
             return value
         try:
-            datetime.strptime(value, "%Y-%m-%d")
+            parsed = datetime.strptime(value, "%Y-%m-%d")
         except ValueError:
             raise ValueError(f"not a date or today±N: {value!r}") from None
-        return value
+        return parsed.date().isoformat()  # 2026-1-5 -> 2026-01-05
 
     # Conditions, evaluated in the form only (frontend/src/core/dependsOn.ts) -
     # the server doesn't check them: shown when, required when, read-only when.

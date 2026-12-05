@@ -85,13 +85,6 @@ def _validate_data(
                 + _("Field “%(label)s” must be a file or an http(s) link") % _label(field)
             )
 
-        if field.validator and value is not None and value != "":
-            error = validate_field_value(
-                field.validator, str(value), field.label or field.fieldname
-            )
-            if error:
-                errors.append(f"{field.fieldname}: {error}")
-
         if value is not None and value != "":
             errors.extend(f"{field.fieldname}: {e}" for e in _rule_errors(field, value))
 
@@ -99,11 +92,15 @@ def _validate_data(
 
 
 def _rule_errors(field: Any, value: Any) -> list[str]:
-    """What the field's rules say about a filled-in *value*: length, numeric
-    and date range, format. The field's ``validation_message``, when set,
-    stands in for each of these messages."""
+    """What the field's rules say about a filled-in *value*: named validator,
+    length, numeric and date range, format. The field's ``validation_message``,
+    when set, stands in for each of these messages."""
     found: list[str] = []
     text = str(value)
+    if field.validator:
+        error = validate_field_value(field.validator, text, field.label or field.fieldname)
+        if error:
+            found.append(error)
     column_spec = get_field_type_class(field.fieldtype).column_for(field)
     if column_spec is not None:
         sa_type_name, *args = column_spec
