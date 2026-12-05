@@ -88,7 +88,7 @@ export function useReportModel(opts: ReportModelOptions) {
   /** Every field that may be shown as a report column. */
   const availableColumns = computed<ListColumn[]>(() =>
     (opts.dt()?.fields ?? [])
-      .filter((f) => !STRUCTURAL.has(f.fieldtype) && !f.hidden)
+      .filter((f) => !STRUCTURAL.has(f.fieldtype) && !f.hidden && !f.report_hide)
       .map((f) => ({ key: f.fieldname, label: f.label, sortable: true })),
   )
 

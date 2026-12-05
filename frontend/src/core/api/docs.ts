@@ -70,6 +70,8 @@ export interface EmailComposeContext {
   subject: string
   files: { name: string; file_name: string; file_size: number | null }[]
   templates: { name: string; label: string | null }[]
+  /** The default template (EmailTemplate.is_default), preselected. */
+  template?: string | null
   can_print: boolean
 }
 

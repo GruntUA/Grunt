@@ -76,6 +76,17 @@
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "LongText"
+    },
+    {
+      "fieldname": "sec_links",
+      "label": "Linked documents",
+      "fieldtype": "Section"
+    },
+    {
+      "fieldname": "links",
+      "label": "Linked documents",
+      "fieldtype": "Table",
+      "options": "LinkedDocument"
     }
   ],
   "default_view": "list",
@@ -85,10 +96,17 @@
     "zip_code",
     "full_address"
   ],
+  "access_from": [["links", "link_doctype", "link_name"]],
+  "access_from_write": true,
   "permissions": [
     {
       "role": "All",
-      "actions": ["read"]
+      "actions": ["read", "write", "delete", "print"],
+      "match": "owner == user"
+    },
+    {
+      "role": "All",
+      "actions": ["create"]
     },
     {
       "role": "System Manager",

@@ -44,6 +44,13 @@ def is_app(app_dir: Path) -> bool:
     return "grunt" in _pyproject(app_dir).get("tool", {})
 
 
+def module_names(modules: list[str] | set[str]) -> set[str]:
+    """The ``module`` values DocTypes of the manifest's *modules* carry: a
+    module is listed as a path (``demo/cards``), a DocType names its last
+    part (``cards``)."""
+    return {m.rstrip("/").rsplit("/", 1)[-1] for m in modules}
+
+
 def read_manifest(app_dir: Path) -> dict[str, Any]:
     """The app's manifest with defaults filled in; empty values for a missing file.
 

@@ -215,6 +215,17 @@ export function useFormController(
       startTour: (name) => tour.start(name),
     },
   })
+
+  // on_load of an existing document waits for both its DocType and its data,
+  // and runs once - initialize() and the document watcher both ask for it.
+  let docOnLoadRan = false
+  async function runDocOnLoad(): Promise<boolean> {
+    if (!id) return runScriptEvent('on_load')
+    if (docOnLoadRan || !dt.value || !document.value) return true
+    docOnLoadRan = true
+    return runScriptEvent('on_load')
+  }
+
   let _duplicateHandler: (() => void | Promise<void>) | null = null
 
   // Declarative document actions (DocType.actions bindings)
@@ -303,11 +314,16 @@ export function useFormController(
       startLinkCreate(linkedDoctype, preset, fieldname, parentDoctype, parentId, formSnapshot, ws)
     },
     navigateToNew: (linkedDoctype, preset) => {
+      // Scalars ride the URL; rows of a table (a child-table link's preset) go
+      // through history state - they do not survive String().
       const query: Record<string, string> = {}
+      const rows: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(preset)) {
-        query[k] = String(v)
+        if (v !== null && typeof v === 'object') rows[k] = v
+        else query[k] = String(v)
       }
-      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query })
+      const state = Object.keys(rows).length ? { initial_data: JSON.stringify(rows) } : undefined
+      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query, state })
     },
   })
 
@@ -339,6 +355,7 @@ export function useFormController(
     id,
     workspace,
     dt,
+    userId: auth.user?.id,
     form,
     validationErrors,
     save,
@@ -360,6 +377,7 @@ export function useFormController(
     doctype,
     id,
     dt,
+    userId: auth.user?.id,
     form,
     loadDocType: async (name: string) => {
       if (name === doctype) dtStore.invalidate(name)
@@ -367,7 +385,7 @@ export function useFormController(
     },
     restoreLinkDraft,
     info: (message: string) => toast.info(message),
-    runOnLoad: () => runScriptEvent('on_load'),
+    runOnLoad: () => runDocOnLoad(),
     checkForDraft,
   })
 
@@ -417,16 +435,16 @@ export function useFormController(
     await initialize()
   })
 
-  // Re-run on_load once document data arrives from the server.
-  // initialize() fires on_load before the async fetch completes, so frm.doc
-  // fields are empty on first call. This watcher catches the "fresh load" case.
+  // An existing document runs on_load once, when its data is there: before
+  // the fetch frm.doc is empty, and a second run (cached doc, then a refetch)
+  // let the first run's async dashboard calls land after the reset - twice.
   if (id) {
     const unwatchDoc = watch(document, async (doc) => {
       if (doc) {
         unwatchDoc()
         emits.onLoaded?.({ doctype, id, title: docTitle.value })
         checkForDraft()
-        await runScriptEvent('on_load')
+        await runDocOnLoad()
       }
     })
 

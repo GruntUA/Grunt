@@ -22,7 +22,7 @@ const dashboardState = inject<FormDashboardState | null>(FORM_DASHBOARD, null)
 
 const props = defineProps<{
   dt: DocType
-  document: Record<string, any>
+  document: Record<string, unknown>
   workspace?: string
 }>()
 
@@ -49,40 +49,54 @@ function docLinkValue(): string {
   return v ? String(v) : ''
 }
 
+// A reply to an earlier document must not overwrite the current one.
+let requestSeq = 0
+
 async function load() {
+  const seq = ++requestSeq
   const id = docLinkValue()
   if (!id || !props.dt?.name) {
     result.value = null
+    loading.value = false
     return
   }
+  // Another document's chips (and its "+ New" preset) must not linger meanwhile.
+  result.value = null
   loading.value = true
   try {
     const { data } = await client.get(
       '/api/v1/method/grunt.document.connections.get_connections',
       { params: { doctype: props.dt.name, doc_id: props.document?.name ?? id } },
     )
-    result.value = data?.data ?? null
+    if (seq === requestSeq) result.value = data?.data ?? null
   } catch {
-    result.value = null
+    if (seq === requestSeq) result.value = null
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
 watch(() => [props.dt?.name, props.document?.name], load, { immediate: true })
 
-function listTo(link: { link_doctype: string; fieldname: string }) {
-  return appUrl({
-    name: link.link_doctype,
-    workspace: props.workspace,
-    query: { [`filter[${link.fieldname}__eq]`]: docLinkValue() },
-  })
+type ConnectionLink = DocConnectionsResult['groups'][number]['links'][number]
+
+function listTo(link: ConnectionLink) {
+  // Via a child table the list has no field to filter on - the parents by name.
+  const query = link.via_child
+    ? { 'filter[name__in]': (link.names ?? []).join(',') }
+    : { [`filter[${link.fieldname}__eq]`]: docLinkValue() }
+  return appUrl({ name: link.link_doctype, workspace: props.workspace, query })
 }
 
-function handleAdd(link: { link_doctype: string; fieldname: string; via_child: boolean }) {
+/** "+ New": a direct link presets the Link field; a child-table one, the row. */
+function canAdd(link: ConnectionLink): boolean {
+  return !link.via_child || !!link.preset
+}
+
+function handleAdd(link: ConnectionLink) {
   const id = docLinkValue()
-  if (!id || link.via_child) return // child-table links can't be prefilled generically
-  emit('create-new', link.link_doctype, { [link.fieldname]: id }, '')
+  if (!id || !canAdd(link)) return
+  emit('create-new', link.link_doctype, link.preset ?? { [link.fieldname]: id }, '')
 }
 
 const hasAny = computed(() => (result.value?.groups ?? []).some((g) => g.links.length > 0))
@@ -144,7 +158,7 @@ function groupTotal(group: { links: { count: number }[] }): number {
             </CollapsibleTrigger>
 
             <Button
-              v-if="!link.via_child"
+              v-if="canAdd(link)"
               type="button"
               variant="ghost"
               size="icon-xs"

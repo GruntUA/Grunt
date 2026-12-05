@@ -30,9 +30,9 @@ what comes back. Each checks the user's `read` permission, hides the fields they
 may not see and fires the read hooks (`before_read`, `after_read`):
 
 ```python
-invoice = await Invoice.get_doc("INV-0001")       # Invoice; 404 if missing
-invoice = await Invoice.find_doc("INV-0001")      # Invoice | None
-invoices = await Invoice.get_list(                # list[Invoice]
+invoice = await Invoice.get_doc("INV-0001")  # Invoice; 404 if missing
+invoice = await Invoice.find_doc("INV-0001")  # Invoice | None
+invoices = await Invoice.get_list(  # list[Invoice]
     filters={"status": "Open", "amount__gte": 1000},
     fields=["name", "customer", "amount"],
     order_by="created_at desc",
@@ -102,6 +102,12 @@ await grunt.save_doc("Order", order["id"], {"status": "Confirmed"})
 
 Delete a document (runs `before_delete` / `after_delete` hooks).
 
+### `grunt.bulk_delete_docs(doctype, ids, *, replace_with=None)`
+
+Delete several documents in one transaction. Each one goes through the same checks and hooks as `delete_doc`: permissions (a `match` too), the workflow, write guards, `before_delete` / `after_delete`. Only the writes are batched. A document a check refuses stays and is reported; its partial changes are rolled back. A failing `after_delete` hook fails the whole batch, as it fails a single delete. Returns `(deleted_count, errors)`, with errors as `"<id>: <message>"`.
+
+`after_delete` handlers get `bulk=True`: the search entries and the activity log are already written for the whole batch, so a handler can skip work it would batch itself.
+
 ### `grunt.copy_doc(doctype, id_or_name, *, overrides)` / `grunt.copy_data(doctype, id_or_name)`
 
 `copy_data` returns the values a copy starts with, and `copy_doc` inserts that copy with `overrides` applied. A copy leaves out:
@@ -143,6 +149,12 @@ open_orders.meta["total"]
 `order`). An unknown field, several fields (`"a, b"`) or another word than
 `asc`/`desc` is a 422 - the list is never quietly sorted by something else.
 The same holds for `grunt.db.get_all` and the REST list (`sort_by` / `sort_order`).
+
+A filter on a field the DocType doesn't have is skipped without an error. The
+DocType form's **Playground** tab (Studio) runs a list request with filters
+and names the skipped ones; it also creates a document from the DocType's form
+and shows the JSON the API returns and the REST calls with `curl` - then rolls
+everything back.
 
 ### `grunt.count(doctype, *, filters)`
 
@@ -377,9 +389,7 @@ async def approve_order(order_id: str) -> dict:
   the current user, returns (or awaits to) a bool:
 
   ```python
-  @grunt.whitelist(
-      require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users")
-  )
+  @grunt.whitelist(require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users"))
   async def reset_own_or_admin(target_id: str) -> None: ...
   ```
 

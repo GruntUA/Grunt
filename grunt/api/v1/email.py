@@ -267,7 +267,7 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         "EmailTemplate",
         filters={"is_active": True},
         or_filters={"reference_doctype": doctype, "reference_doctype__is": "not set"},
-        fields=["name", "label"],
+        fields=["name", "label", "reference_doctype", "is_default"],
         order_by="label",
         order="asc",
         limit=200,
@@ -280,9 +280,18 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         "cc": cc,
         "subject": subject,
         "files": [dict(f) for f in files],
-        "templates": [dict(t) for t in templates],
+        "templates": [{"name": t["name"], "label": t["label"]} for t in templates],
+        "template": _default_template(templates),
         "can_print": await permission_checker.check(meta, "print", doc) if meta else False,
     }
+
+
+def _default_template(templates: list[Any]) -> str | None:
+    """The default template of the dialog: the DocType's own, else a general one."""
+    defaults = [t for t in templates if t["is_default"]]
+    own = [t for t in defaults if t["reference_doctype"]]
+    chosen = (own or defaults or [None])[0]
+    return chosen["name"] if chosen else None
 
 
 @whitelist()

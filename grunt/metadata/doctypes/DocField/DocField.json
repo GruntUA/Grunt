@@ -114,11 +114,23 @@
       "description": "Not printed when the value is zero or unchecked (an empty value is never printed)"
     },
     {
+      "fieldname": "report_hide",
+      "label": "Hide in reports",
+      "fieldtype": "Check",
+      "description": "Not offered when picking columns of a report or the list"
+    },
+    {
       "fieldname": "quick_upload",
       "label": "Quick upload",
       "fieldtype": "Check",
       "depends_on": "eval:['Attach','Image','RichText'].includes(doc.fieldtype)",
       "description": "Attach / Image / RichText: upload from the computer, camera or a link without choosing a folder - the file goes to My files / Attachments / <DocType> / <document>"
+    },
+    {
+      "fieldname": "make_attachment_public",
+      "label": "Public files",
+      "fieldtype": "Check",
+      "description": "Attach / Image: files uploaded here are public, even when the document type keeps attachments private"
     },
     {
       "fieldname": "sec_details",

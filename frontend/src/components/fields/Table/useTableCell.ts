@@ -10,6 +10,9 @@ import { validateFieldValue } from '@/core/validators'
 import { currencyCode, currencyPrecision, formatCurrency } from '@/core/currency'
 import { formatValue } from '@/core/formatValue'
 import { selectOptionLabel } from '@/lib/selectOptions'
+import { parseRelativeDays } from '@/core/relativeDate'
+import { formatCalendarDate, localDayISO, todayISO, toCalendarDay } from '@/core/datetime'
+import { parseDate } from '@internationalized/date'
 
 const LAYOUT_TYPES = getLayoutTypeSet()
 
@@ -34,6 +37,57 @@ function textLimit(f: DocField): number | null {
 }
 
 /**
+ * What the field's rules say about a filled-in value - length, format,
+ * numeric and date range - mirroring the server (grunt/document/validation.py),
+ * or null. The regex is anchored at the start like Python's `re.match`.
+ */
+export function fieldRuleError(f: DocField, v: unknown): string | null {
+  const s = String(v)
+  // Characters as Python counts them (code points), not UTF-16 units
+  const length = Array.from(s).length
+  const limit = textLimit(f)
+  if (limit && length > limit) return `${t('Max length')}: ${limit}`
+  if (f.min_length && typeof v === 'string' && length < f.min_length) return `${t('Min length')}: ${f.min_length}`
+  if (f.regex) {
+    try {
+      if (!new RegExp(`^(?:${f.regex})`).test(s)) return t('Invalid format')
+    } catch {
+      /* bad regex in metadata - ignore */
+    }
+  }
+  if (isNumericType(f.fieldtype)) {
+    const n = Number(v)
+    if (Number.isNaN(n)) return t('Must be a number')
+    if (f.min_value != null && n < f.min_value) return `${t('Min')}: ${f.min_value}`
+    if (f.max_value != null && n > f.max_value) return `${t('Max')}: ${f.max_value}`
+  }
+  if (f.min_date || f.max_date) {
+    const day = localDayISO(s) ?? s.slice(0, 10)
+    const low = boundDate(f.min_date)
+    const high = boundDate(f.max_date)
+    if (low && day < low) return `${t('Not earlier than')} ${formatBound(low)}`
+    if (high && day > high) return `${t('Not later than')} ${formatBound(high)}`
+  }
+  return null
+}
+
+/**
+ * A `min_date` / `max_date` as `YYYY-MM-DD`: an ISO date or `today` / `today±N`
+ * (today in the site time zone, as on the server); null if neither.
+ */
+export function boundDate(bound: string | null | undefined): string | null {
+  if (!bound) return null
+  const days = parseRelativeDays(bound)
+  if (days !== null) return parseDate(todayISO()).add({ days }).toString()
+  const s = bound.trim()
+  return s.length === 10 && toCalendarDay(s) ? s : null
+}
+
+function formatBound(iso: string): string {
+  return formatCalendarDate(parseDate(iso), { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+/**
  * First validation message for a cell, or null. `includeRequired: false`
  * reports only wrong values, not "not filled in yet" - for the row summary
  * and the Add-row gate, so untouched required cells don't cry wolf.
@@ -47,23 +101,17 @@ export function cellError(
   const v = row[f.fieldname]
   if (isEmpty(v)) return f.required && opts.includeRequired !== false ? t('Required') : null
 
-  const s = String(v)
-  const limit = textLimit(f)
-  if (limit && s.length > limit) return `${t('Max length')}: ${limit}`
-  if (f.regex) {
-    try {
-      if (!new RegExp(f.regex).test(s)) return t('Invalid format')
-    } catch {
-      /* bad regex in metadata - ignore */
-    }
-  }
-  if (isNumericType(f.fieldtype)) {
-    const n = Number(v)
-    if (Number.isNaN(n)) return t('Must be a number')
-    if (f.min_value != null && n < f.min_value) return `${t('Min')}: ${f.min_value}`
-    if (f.max_value != null && n > f.max_value) return `${t('Max')}: ${f.max_value}`
-  }
-  return f.validator ? validateFieldValue(f.validator, v) : null
+  return fieldValueError(f, v)
+}
+
+/**
+ * Error for a filled-in value: the field's rules, then its named validator.
+ * The field's `validation_message`, when set, stands in for either - as on
+ * the server.
+ */
+export function fieldValueError(f: DocField, v: unknown): string | null {
+  const error = fieldRuleError(f, v) ?? (f.validator ? validateFieldValue(f.validator, v) : null)
+  return error && f.validation_message ? t(f.validation_message) : error
 }
 
 export function useTableCell() {
