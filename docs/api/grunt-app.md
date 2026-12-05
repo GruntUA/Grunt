@@ -102,6 +102,12 @@ await grunt.save_doc("Order", order["id"], {"status": "Confirmed"})
 
 Delete a document (runs `before_delete` / `after_delete` hooks).
 
+### `grunt.bulk_delete_docs(doctype, ids, *, replace_with=None)`
+
+Delete several documents in one transaction. Each one goes through the same checks and hooks as `delete_doc`: permissions (a `match` too), the workflow, write guards, `before_delete` / `after_delete`. Only the writes are batched. A document a check refuses stays and is reported; its partial changes are rolled back. Returns `(deleted_count, errors)`, with errors as `"<id>: <message>"`.
+
+`after_delete` handlers get `bulk=True`: the search entries and the activity log are already written for the whole batch, so a handler can skip work it would batch itself.
+
 ### `grunt.copy_doc(doctype, id_or_name, *, overrides)` / `grunt.copy_data(doctype, id_or_name)`
 
 `copy_data` returns the values a copy starts with, and `copy_doc` inserts that copy with `overrides` applied. A copy leaves out:

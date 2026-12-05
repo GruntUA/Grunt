@@ -186,7 +186,12 @@ async def log_activity(
     changed_fields: list[str] | None = None,
     **kwargs: Any,
 ) -> None:
-    """Hook adapter: map a lifecycle event to an ActivityLog entry."""
+    """Hook adapter: map a lifecycle event to an ActivityLog entry.
+
+    A bulk delete (``bulk=True``) writes its entries in one batch itself.
+    """
+    if kwargs.get("bulk"):
+        return
     action = _ACTION_MAP.get(event)
     doc_ref = doc or doc_id
 
