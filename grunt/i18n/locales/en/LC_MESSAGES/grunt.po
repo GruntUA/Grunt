@@ -4080,6 +4080,7 @@ msgstr ""
 
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 msgid "Default"
@@ -4145,7 +4146,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/WidgetCard.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
+#: grunt/frontend/src/components/dashboard/sections/DocFiltersEditor.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -6119,6 +6120,7 @@ msgstr ""
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/io/exporters/templates/list_export.html
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -10113,6 +10115,10 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid ""
 "Open a session as «{name}»? You can return to your own account at any time."
+msgstr ""
+
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
+msgid "Open as"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/Page/Page.js

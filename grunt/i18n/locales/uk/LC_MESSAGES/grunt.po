@@ -4243,6 +4243,7 @@ msgstr "Зменшити відступ"
 
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 msgid "Default"
@@ -4312,7 +4313,7 @@ msgstr "Визначення"
 #: grunt/frontend/src/components/dashboard/WidgetCard.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
+#: grunt/frontend/src/components/dashboard/sections/DocFiltersEditor.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -6358,6 +6359,7 @@ msgstr "Фільтр:"
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/io/exporters/templates/list_export.html
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -10531,6 +10533,10 @@ msgid ""
 msgstr ""
 "Відкрити сесію під користувачем «{name}»? Ви зможете повернутися у свій "
 "обліковий запис у будь-який момент."
+
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
+msgid "Open as"
+msgstr "Відкривати як"
 
 #: grunt/grunt/site/doctypes/Page/Page.js
 msgid "Open builder"
