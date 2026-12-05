@@ -46,7 +46,7 @@ from grunt.log import log
 from grunt.monitoring import perf
 from grunt.naming.service import naming_service
 from grunt.permissions import audit
-from grunt.permissions.query import reference_readable
+from grunt.permissions.query import reference_readable, references_allowed
 from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import role_access
 from grunt.query.query import Query
@@ -303,10 +303,11 @@ class DocumentLifecycleMixin:
 
         await self._refuse_hidden_writes(dt, user, data)
 
-        # A comment / tag / attachment may only be added to a readable document.
-        if (
-            not (await role_access(dt, user)).is_unrestricted
-            and await reference_readable(user, dt, data) is False
+        # A comment / tag / attachment may only be added to a readable document;
+        # a contact linked only to documents the user may link it to.
+        if not (await role_access(dt, user)).is_unrestricted and (
+            await reference_readable(user, dt, data) is False
+            or not await references_allowed(user, dt, data)
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail=_("No access to the document")
@@ -412,6 +413,12 @@ class DocumentLifecycleMixin:
         await check_write("update", self.doctype, existing, data, user)
         await self._refuse_hidden_writes(dt, user, data, existing)
         refuse_set_once_changes(dt, data, existing, user)
+        if not (await role_access(dt, user)).is_unrestricted and not await references_allowed(
+            user, dt, data, existing["name"]
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail=_("No access to the document")
+            )
 
         errors = _validate_data(dt, data, partial=True, ignore_required=ignore_required)
         errors += await validate_child_rows(dt, data, ignore_required=ignore_required)

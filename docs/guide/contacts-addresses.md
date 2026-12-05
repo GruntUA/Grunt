@@ -70,10 +70,26 @@ already linked to this document:
 document of another type with the same name is not counted. The panel shows
 on the first tab of the form, or on the Tab with `show_connections`.
 
-Who sees what follows the permissions on Contact / Address: a user who may
-not read contacts gets no contacts chip, and the count, preview and "view
-all" cover only the records the user may read. By default only System
-Manager has access to Contact.
+## Access
+
+Contact and Address take their access from the documents they are linked to
+(`"access_from": [["links", "link_doctype", "link_name"]]` with
+`"access_from_write": true`):
+
+- a user who may **read** one of the linked documents reads the record - in
+  lists, the form, the connections panel, global search and print;
+- a user who may **write** one of them changes and deletes the record;
+- anyone may create a record, but a save may link it to - or unlink it from -
+  only documents the user may write;
+- a record linked to nothing is its owner's (`owner == user`);
+- System Manager changes any record; it reads the ones linked to nothing and
+  the ones of documents it reads (as everyone, a linked record follows its
+  documents).
+
+The same works for any DocType with a child table of references: name the
+Table field and its doctype / id fields in `access_from`. A cycle (an address
+linked to a contact linked back to that address) grants nothing through
+itself. A site may still change these rules on the DocType form.
 
 ## Rename, merge, delete
 

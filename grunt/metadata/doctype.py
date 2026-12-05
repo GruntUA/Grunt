@@ -314,8 +314,14 @@ class DocType(BaseModel):
     # Sources of read access: [<doctype field>, <id field>] pairs and/or Link
     # fieldnames - a row pointing at a document is readable exactly when that
     # document is (comments, tags, attachments, files in a folder, shares).
+    # [<Table field>, <doctype field>, <id field>] - the references are rows of
+    # a child table, one document per row (contacts, addresses: ``links``).
     # Child rows always follow their parent. See grunt.permissions.query.
     access_from: list[str | list[str]] | None = None
+    # True -> write and delete follow the sources too: a user who may write one
+    # of the documents a row points at may change it, and only such documents
+    # can be added to (or dropped from) its references.
+    access_from_write: bool = False
     quick_entry: bool = False  # True -> "Create" opens a dialog instead of full form
     # False -> the form has no "Duplicate" (a document that must not be copied).
     allow_duplicate: bool = True

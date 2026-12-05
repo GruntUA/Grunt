@@ -59,6 +59,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "is_signable",
         "standard_records",
         "access_from",
+        "access_from_write",
         "quick_entry",
         "show_preview_popup",
         "has_web_view",

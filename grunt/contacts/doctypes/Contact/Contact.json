@@ -134,7 +134,18 @@
     "email",
     "phone"
   ],
+  "access_from": [["links", "link_doctype", "link_name"]],
+  "access_from_write": true,
   "permissions": [
+    {
+      "role": "All",
+      "actions": ["read", "write", "delete", "print"],
+      "match": "owner == user"
+    },
+    {
+      "role": "All",
+      "actions": ["create"]
+    },
     {
       "role": "System Manager",
       "actions": ["read", "write", "create", "delete", "export", "import", "print", "share", "report"]

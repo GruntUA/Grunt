@@ -74,7 +74,11 @@ async def explain(
         return trace
     if doc is not None and action in query.READ_ACTIONS:
         trace["followed"] = await _followed_docs(user, meta, doc, query.access_sources(meta))
+        trace["followed"] += await _table_followed_docs(user, meta, doc, "read")
         trace["rules_decide"] = not trace["followed"]
+    elif doc is not None and action in query.WRITE_ACTIONS and query.writes_follow(meta):
+        # Besides the rules: a document the user may write gives the record too.
+        trace["followed"] = await _table_followed_docs(user, meta, doc, "write")
     decide = doc is not None and trace["rules_decide"]
     trace["rules"] = [
         await _rule(access, meta, perm, index, action, doc if decide else None)
@@ -180,6 +184,38 @@ async def _followed_docs(
         out.append(
             {"field": id_field, "doctype": target.name, "name": str(ref_id), "allowed": allowed}
         )
+    return out
+
+
+async def _table_followed_docs(
+    user: str, meta: Meta, doc: dict[str, Any], action: PermissionAction
+) -> list[dict[str, Any]]:
+    """The documents *doc*'s child table references (``access_from`` triples)
+    point at and whether *user* may perform *action* on each."""
+    out: list[dict[str, Any]] = []
+    name = doc.get("name")
+    if not name:
+        return out
+    for source in query.table_sources(meta):
+        for ref_doctype, ref_id in sorted(
+            await query.stored_references(meta, source, str(name)), key=str
+        ):
+            target = await doctype_registry.get_meta(str(ref_doctype)) if ref_doctype else None
+            if target is None or not ref_id:
+                continue
+            lookup = target.name if target.is_singleton else str(ref_id)
+            parent = await store_for(target).get(lookup, expand=[])
+            allowed = parent is not None and await permission_checker.check(
+                target, action, parent, user=user
+            )
+            out.append(
+                {
+                    "field": source[0],
+                    "doctype": target.name,
+                    "name": str(ref_id),
+                    "allowed": allowed,
+                }
+            )
     return out
 
 
