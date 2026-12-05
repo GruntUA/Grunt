@@ -498,6 +498,13 @@
       "description": "Float/Int/Percent — bar fill"
     },
     {
+      "fieldname": "gantt_group_field",
+      "label": "Group rows by",
+      "fieldtype": "Select",
+      "options": "",
+      "description": "One row per value (e.g. employee), with all its bars"
+    },
+    {
       "fieldname": "col_gantt_2",
       "label": "",
       "fieldtype": "Column"

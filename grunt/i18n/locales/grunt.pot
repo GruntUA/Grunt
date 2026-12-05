@@ -325,6 +325,10 @@ msgid ""
 "its arguments"
 msgstr ""
 
+#: grunt/grunt/document/collection.py
+msgid "A document can't replace itself"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "A document's stay in one value of a tracked field"
 msgstr ""
@@ -3975,7 +3979,6 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/duration.ts
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Days"
 msgstr ""
 
@@ -6511,7 +6514,6 @@ msgid "Gallery"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Gantt chart"
 msgstr ""
 
@@ -6692,6 +6694,10 @@ msgstr ""
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
 msgid "Group by"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Group rows by"
 msgstr ""
 
 #: grunt/grunt/io/exporters/templates/list_export.html
@@ -8746,12 +8752,12 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Monthly"
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Month"
 msgstr ""
 
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Months"
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Monthly"
 msgstr ""
 
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
@@ -9217,11 +9223,7 @@ msgid ""
 msgstr ""
 
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with dates filled in."
-msgstr ""
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with start and end dates filled in."
+msgid "No documents in this period."
 msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
@@ -9378,6 +9380,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListGroupedView.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No value"
 msgstr ""
 
@@ -9978,6 +9981,10 @@ msgid ""
 "One row per scheduled job: when it last ran and how it ended. Updated on "
 "every run, including the frequent jobs whose successful runs the Scheduled "
 "Job Log does not keep."
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "One row per value (e.g. employee), with all its bars"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
@@ -10902,6 +10909,7 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/components/views/map/MapView.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Print"
@@ -11093,6 +11101,10 @@ msgstr ""
 msgid "Python script"
 msgstr ""
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Quarter"
+msgstr ""
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Query"
 msgstr ""
@@ -11167,6 +11179,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Quote"
+msgstr ""
+
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Q{n} {year}"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -13251,6 +13267,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Showing the first {n} of {total} files"
+msgstr ""
+
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Showing the first {n} of {total} records"
 msgstr ""
 
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
@@ -16465,10 +16485,6 @@ msgstr ""
 msgid "Weekly notification digest"
 msgstr ""
 
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Weeks"
-msgstr ""
-
 #: grunt/grunt/assignment/doctypes/AssignmentRuleUser/AssignmentRuleUser.json
 msgid "Weight"
 msgstr ""
@@ -16826,6 +16842,7 @@ msgid "YYYY-MM-DD"
 msgstr ""
 
 #: grunt/grunt/metadata/widget.py
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/pages/studio/builder/sections/DisplaySection.vue
 msgid "Year"
 msgstr ""

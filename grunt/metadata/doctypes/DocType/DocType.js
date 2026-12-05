@@ -77,6 +77,7 @@ const PICKERS = {
     gantt_progress_field: 'number',
     gantt_color_field: 'select',
     gantt_dependencies_field: 'all',
+    gantt_group_field: 'all',
     calendar_date_field: 'date',
     calendar_end_date_field: 'date',
     calendar_title_field: 'all',

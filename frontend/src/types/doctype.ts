@@ -64,6 +64,7 @@ export interface DocType {
   gantt_title_field?: string | null
   gantt_progress_field?: string | null
   gantt_color_field?: string | null
+  gantt_group_field?: string | null
   gantt_color_map?: Record<string, string> | null
   gantt_default_color?: string | null
   gantt_dependencies_field?: string | null
