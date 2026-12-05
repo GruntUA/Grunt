@@ -30,9 +30,9 @@ what comes back. Each checks the user's `read` permission, hides the fields they
 may not see and fires the read hooks (`before_read`, `after_read`):
 
 ```python
-invoice = await Invoice.get_doc("INV-0001")       # Invoice; 404 if missing
-invoice = await Invoice.find_doc("INV-0001")      # Invoice | None
-invoices = await Invoice.get_list(                # list[Invoice]
+invoice = await Invoice.get_doc("INV-0001")  # Invoice; 404 if missing
+invoice = await Invoice.find_doc("INV-0001")  # Invoice | None
+invoices = await Invoice.get_list(  # list[Invoice]
     filters={"status": "Open", "amount__gte": 1000},
     fields=["name", "customer", "amount"],
     order_by="created_at desc",
@@ -389,9 +389,7 @@ async def approve_order(order_id: str) -> dict:
   the current user, returns (or awaits to) a bool:
 
   ```python
-  @grunt.whitelist(
-      require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users")
-  )
+  @grunt.whitelist(require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users"))
   async def reset_own_or_admin(target_id: str) -> None: ...
   ```
 

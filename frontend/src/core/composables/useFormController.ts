@@ -355,6 +355,7 @@ export function useFormController(
     id,
     workspace,
     dt,
+    userId: auth.user?.id,
     form,
     validationErrors,
     save,
@@ -376,6 +377,7 @@ export function useFormController(
     doctype,
     id,
     dt,
+    userId: auth.user?.id,
     form,
     loadDocType: async (name: string) => {
       if (name === doctype) dtStore.invalidate(name)

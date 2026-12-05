@@ -423,6 +423,11 @@ msgstr "Домашню теку не можна видалити"
 msgid "A home folder can't be moved"
 msgstr "Домашню теку не можна перемістити"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A long table is shown in pages of this many rows; 0 - no pages"
+msgstr ""
+"Довга таблиця показується сторінками по стільки рядків; 0 — без сторінок"
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A lowercase letter"
 msgstr "Мала літера"
@@ -453,6 +458,14 @@ msgstr "Від'ємне число - днів тому"
 #: grunt/grunt/workflow/guard.py
 msgid "A new document starts in the “%(state)s” state"
 msgstr "Новий документ створюється у стані «%(state)s»"
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid ""
+"A new document starts with the value the user saved last time, unless there "
+"is a default."
+msgstr ""
+"Новий документ починається зі значення, яке користувач зберіг минулого разу,"
+" якщо немає значення за замовчуванням."
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
@@ -540,6 +553,10 @@ msgstr "Правилу потрібен шаблон назви, напр. ВХ-
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "A saved secret is not shown again — to change it, enter a new one."
 msgstr "Збережений секрет більше не показується — щоб змінити, введіть новий."
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A search box appears when the table has more rows than this; 0 - never"
+msgstr "Поле пошуку з’являється, коли в таблиці більше рядків; 0 — ніколи"
 
 #: grunt/grunt/automation/builtin.py
 msgid ""
@@ -1744,6 +1761,14 @@ msgstr ""
 "Attach / Image / RichText: завантаження з комп'ютера, камери чи за "
 "посиланням без вибору папки — файл потрапляє в Мої файли / Вкладення / "
 "<DocType> / <документ>"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image: files uploaded here are public, even when the document type "
+"keeps attachments private"
+msgstr ""
+"Вкладення / Зображення: файли, завантажені сюди, публічні, навіть коли тип "
+"документа тримає вкладення приватними"
 
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
@@ -4264,6 +4289,7 @@ msgstr ""
 msgid "Decrease indent"
 msgstr "Зменшити відступ"
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
 #: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
@@ -7137,12 +7163,21 @@ msgid "Hello, %(name)s,"
 msgstr "Привіт, %(name)s,"
 
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
 msgid "Help"
 msgstr "Довідка"
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Help link"
+msgstr "Посилання на довідку"
 
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 msgid "Help text"
 msgstr "Підказка"
+
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Help: {label}"
+msgstr "Довідка: {label}"
 
 #: grunt/frontend/src/plugins/i18n.ts
 msgid "Hi {name}"
@@ -7192,6 +7227,10 @@ msgstr "Не друкувати"
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "Hide in print if empty"
 msgstr "Не друкувати нуль"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Hide in reports"
+msgstr "Не пропонувати у звітах"
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
@@ -9496,6 +9535,7 @@ msgid "Next name"
 msgstr "Наступна назва"
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Next page"
 msgstr "Наступна сторінка"
 
@@ -9789,6 +9829,10 @@ msgstr "Ролей немає"
 msgid "No rows"
 msgstr "Немає рядків"
 
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the search"
+msgstr "Немає рядків, що відповідають пошуку"
+
 #: grunt/grunt/permissions/warnings.py
 msgid ""
 "No rule grants anything here: only system tasks can reach these documents."
@@ -10003,6 +10047,10 @@ msgstr "Не завантажено: %(reason)s"
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not moved: {n}"
 msgstr "Не переміщено: {n}"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Not offered when picking columns of a report or the list"
+msgstr "Не пропонується при виборі колонок звіту чи списку"
 
 #: grunt/grunt/errors.py
 #: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
@@ -10539,6 +10587,10 @@ msgstr "Лише типи документів з увімкненим «Ств�
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Only files of"
 msgstr "Лише файли з"
+
+#: grunt/frontend/src/pages/studio/builder/sections/FetchFromSection.vue
+msgid "Only fill an empty field"
+msgstr "Заповнювати лише порожнє поле"
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Only for tasks that report progress; empty for the rest."
@@ -11450,6 +11502,7 @@ msgid "Previous actor"
 msgstr "Попередній виконавець"
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Previous page"
 msgstr "Попередня сторінка"
 
@@ -11504,6 +11557,10 @@ msgstr "Формат друку"
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Print format"
 msgstr "Друкована форма"
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Print width"
+msgstr "Ширина в друці"
 
 #: grunt/grunt/monitoring/health.py
 msgid ""
@@ -11605,6 +11662,10 @@ msgstr "Публічний"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Public attachments"
 msgstr "Публічні вкладення"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Public files"
+msgstr "Публічні файли"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Public files too"
@@ -12118,6 +12179,10 @@ msgid ""
 msgstr ""
 "Перезавантажити переклади, меню й схеми; ваші налаштування та чернетки "
 "збережуться"
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid "Remember the last value"
+msgstr "Запам’ятовувати останнє значення"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Remember which users have already opened the document (_seen column)"
@@ -12741,6 +12806,11 @@ msgstr "Рядків"
 msgid "Rows exported"
 msgstr "Експортовано рядків"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Rows in the form"
+msgstr "Рядки у формі"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/views/ListPagination.vue
 msgid "Rows per page"
 msgstr "Рядків на сторінці"
@@ -13275,6 +13345,10 @@ msgstr "Пошук полів…"
 msgid "Search field…"
 msgstr "Пошук поля…"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Search from rows"
+msgstr "Пошук від рядків"
+
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr "Пошук іконок…"
@@ -13290,6 +13364,10 @@ msgstr ""
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
 msgstr "Результати пошуку «{q}»"
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Search rows"
+msgstr "Пошук у рядках"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "Search user…"
@@ -13978,6 +14056,10 @@ msgstr "Показується над формою, поки документ у
 msgid "Shown in"
 msgstr "Де показувати"
 
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Shown in alphabetical order of their captions."
+msgstr "Показуються за абеткою підписів."
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Shown in the browser tab title, the sidebar and system emails."
 msgstr ""
@@ -14267,6 +14349,10 @@ msgstr "Сортувати за"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Sort direction"
 msgstr "Напрям сортування"
+
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Sort options"
+msgstr "Сортувати варіанти"
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
@@ -15280,6 +15366,10 @@ msgid ""
 msgstr ""
 "Шаблон пропонується в діалозі листа на формах цього DocType; порожньо - на "
 "всіх формах"
+
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid "The email dialog starts with this template - one per document type"
+msgstr "Діалог листа починається з цього шаблону — один на тип документа"
 
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
@@ -18254,6 +18344,10 @@ msgstr "не проходить"
 msgid "done"
 msgstr "готово"
 
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "e.g. 30% or 40mm - a column of a printed table"
+msgstr "напр. 30% або 40mm — колонка друкованої таблиці"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "e.g. Work laptop"
 msgstr "напр. Робочий ноутбук"
@@ -18991,6 +19085,10 @@ msgstr "{conflicts} конфліктів, {failed} відхилено"
 #: grunt/grunt/api/v1/document/export.py
 msgid "{error} - details are in the server log."
 msgstr "{error} - подробиці в журналі сервера."
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "{from}–{to} of {total}"
+msgstr "{from}–{to} з {total}"
 
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue

@@ -42,6 +42,10 @@ export interface DocField {
   print_hide_if_no_value?: boolean
   /** Attach / Image / RichText: upload without choosing a folder (My files / Attachments / …). */
   quick_upload?: boolean
+  /** Attach / Image: uploads are public even when the DocType keeps attachments private. */
+  make_attachment_public?: boolean
+  /** Column width in a printed child table (CSS: `30%`, `40mm`). */
+  print_width?: string | null
   /** Read-only once saved with a value (the server refuses a change too). */
   set_only_once?: boolean
   read_only?: boolean
@@ -55,12 +59,18 @@ export interface DocField {
   quick_filter_mode?: 'year' | null
   /** Editable inline in the Report (spreadsheet) grid view. */
   editable_in_grid?: boolean
+  /** Not offered when picking report / list columns. */
+  report_hide?: boolean
+  /** Help link shown next to the label. */
+  documentation_url?: string | null
   // Type-specific
   options?: string
   /** Select / MultiSelect - captions go through the translation catalog. */
   translatable?: boolean
   /** Served for `translatable` fields: {stored value: caption in the user's language}. */
   option_labels?: Record<string, string>
+  /** Select / MultiSelect: options in alphabetical order of their captions. */
+  sort_options?: boolean
   // Name of a backend registry source whose values replace `options` - see
   // grunt.metadata.dynamic_options. Already resolved into `options` by the
   // time the schema reaches the frontend; kept here for completeness.
@@ -120,6 +130,10 @@ export interface DocField {
   read_formula?: string | null
   // Fetch From
   fetch_from?: string | null
+  // fetch_from fills the field only while it is empty
+  fetch_if_empty?: boolean
+  // A new document starts with the value this user chose last time here
+  remember_last_selected_value?: boolean
   // Named validator (e.g. "email", "phone", "url", "iban_ua")
   validator?: string | null
   // Password field - show a live checklist of the SystemSettings password policy.

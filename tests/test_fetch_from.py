@@ -35,6 +35,13 @@ CUSTOMER_DT = {
             "fetch_from": "city.region",
         },
         {"fieldname": "code", "label": "Code", "fieldtype": "Data", "fetch_from": "city.code"},
+        {
+            "fieldname": "zone",
+            "label": "Zone",
+            "fieldtype": "Data",
+            "fetch_from": "city.region",
+            "fetch_if_empty": True,
+        },
     ],
 }
 
@@ -72,3 +79,22 @@ async def test_empty_or_missing_link_leaves_fields(ctx, ff_doctypes):
     assert (doc["region"], doc.get("code")) == ("Manual", None)
     missing = await ctx.new_doc("FfCustomer", {"city": "Nowhere", "region": "Manual"})
     assert missing["region"] == "Manual"
+
+
+async def test_fetch_if_empty_fills_an_empty_field(ctx, ff_doctypes):
+    doc = await ctx.new_doc("FfCustomer", {"city": "Kyiv"})
+    assert doc["zone"] == "Kyivska"
+
+
+async def test_fetch_if_empty_keeps_a_value_when_link_changes(ctx, ff_doctypes):
+    doc = await ctx.new_doc("FfCustomer", {"city": "Kyiv"})
+    updated = await ctx.save_doc("FfCustomer", doc["name"], {"city": "Lviv"})
+    assert (updated["region"], updated["zone"]) == ("Lvivska", "Kyivska")
+    typed = await ctx.new_doc("FfCustomer", {"city": "Lviv", "zone": "Own"})
+    assert typed["zone"] == "Own"
+
+
+async def test_fetch_if_empty_refills_a_cleared_field(ctx, ff_doctypes):
+    doc = await ctx.new_doc("FfCustomer", {"city": "Kyiv"})
+    updated = await ctx.save_doc("FfCustomer", doc["name"], {"city": "Lviv", "zone": ""})
+    assert updated["zone"] == "Lvivska"

@@ -65,8 +65,15 @@ from grunt.automation.steps import StepContext, StepError, automation_step
     "shop.reserve_stock",
     label="Reserve stock",
     doctypes=["Order"],
-    params=[{"fieldname": "warehouse", "label": "Warehouse",
-             "fieldtype": "Link", "options": "Warehouse", "required": True}],
+    params=[
+        {
+            "fieldname": "warehouse",
+            "label": "Warehouse",
+            "fieldtype": "Link",
+            "options": "Warehouse",
+            "required": True,
+        }
+    ],
 )
 async def reserve_stock(ctx: StepContext, params: dict) -> dict | None:
     if not ctx.doc:

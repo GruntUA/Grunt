@@ -478,6 +478,14 @@ async function composeEmail(replyTo?: TimelineItem) {
     return
   }
   const signatureOf = (account: unknown) => start.signatures[String(account ?? start.account ?? '')]
+  // A new letter starts filled from the default template; a reply keeps its
+  // "Re:" subject and only has the template preselected.
+  let initial: { subject: string; body: string } | null = null
+  if (start.template && !replyTo) {
+    try {
+      initial = await docsApi.renderEmailTemplate(props.doctype.name, props.document.name, start.template)
+    } catch { /* the dialog opens empty - the template can still be applied */ }
+  }
   const fields: DialogField[] = []
   if (start.accounts.length > 1) {
     fields.push({
@@ -491,18 +499,19 @@ async function composeEmail(replyTo?: TimelineItem) {
     { fieldname: 'to', label: t('To'), fieldtype: 'Data', required: true, default: start.to },
     { fieldname: 'cc', label: t('Cc'), fieldtype: 'Data', default: start.cc },
     { fieldname: 'bcc', label: t('Bcc'), fieldtype: 'Data' },
-    { fieldname: 'subject', label: t('Subject'), fieldtype: 'Data', required: true, default: start.subject },
+    { fieldname: 'subject', label: t('Subject'), fieldtype: 'Data', required: true, default: initial?.subject || start.subject },
   )
   if (start.templates.length) {
     fields.push({
       fieldname: 'template', label: t('Template'), fieldtype: 'Select',
       options: '\n' + start.templates.map(x => x.name).join('\n'),
       option_labels: Object.fromEntries(start.templates.map(x => [x.name, x.label || x.name])),
+      default: start.template ?? undefined,
     })
   }
   fields.push({
     fieldname: 'content', label: t('Message'), fieldtype: 'RichText',
-    default: withSignature('<p></p>', signatureOf(start.account)),
+    default: withSignature(initial?.body || '<p></p>', signatureOf(start.account)),
   })
   if (start.can_print) {
     fields.push({ fieldname: 'attach_print', label: t('Attach the document as PDF'), fieldtype: 'Check' })

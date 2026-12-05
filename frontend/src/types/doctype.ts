@@ -18,6 +18,10 @@ export interface DocType {
   icon?: string | null
   app?: string | null
   is_child?: boolean
+  /** Child DocType: rows per page in a Table field (default 50, 0 - no pages). */
+  grid_page_length?: number | null
+  /** Child DocType: a search box above more rows than this (default 20, 0 - never). */
+  rows_threshold_for_grid_search?: number | null
   is_singleton?: boolean
   storage?: 'sql' | 'virtual'
   is_tree?: boolean

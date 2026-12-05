@@ -392,6 +392,10 @@ msgstr ""
 msgid "A home folder can't be moved"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A long table is shown in pages of this many rows; 0 - no pages"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A lowercase letter"
 msgstr ""
@@ -415,6 +419,12 @@ msgstr ""
 
 #: grunt/grunt/workflow/guard.py
 msgid "A new document starts in the “%(state)s” state"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid ""
+"A new document starts with the value the user saved last time, unless there "
+"is a default."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -490,6 +500,10 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "A saved secret is not shown again — to change it, enter a new one."
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A search box appears when the table has more rows than this; 0 - never"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -1627,6 +1641,12 @@ msgid ""
 "Attach / Image / RichText: upload from the computer, camera or a link "
 "without choosing a folder - the file goes to My files / Attachments / "
 "<DocType> / <document>"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image: files uploaded here are public, even when the document type "
+"keeps attachments private"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
@@ -4092,6 +4112,7 @@ msgstr ""
 msgid "Decrease indent"
 msgstr ""
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
 #: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
@@ -6866,11 +6887,20 @@ msgid "Hello, %(name)s,"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
 msgid "Help"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Help link"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 msgid "Help text"
+msgstr ""
+
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Help: {label}"
 msgstr ""
 
 #: grunt/frontend/src/plugins/i18n.ts
@@ -6920,6 +6950,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid "Hide in print if empty"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Hide in reports"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -9127,6 +9161,7 @@ msgid "Next name"
 msgstr ""
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Next page"
 msgstr ""
 
@@ -9412,6 +9447,10 @@ msgstr ""
 msgid "No rows"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the search"
+msgstr ""
+
 #: grunt/grunt/permissions/warnings.py
 msgid ""
 "No rule grants anything here: only system tasks can reach these documents."
@@ -9611,6 +9650,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not moved: {n}"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Not offered when picking columns of a report or the list"
 msgstr ""
 
 #: grunt/grunt/errors.py
@@ -10118,6 +10161,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Only files of"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/FetchFromSection.vue
+msgid "Only fill an empty field"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
@@ -10977,6 +11024,7 @@ msgid "Previous actor"
 msgstr ""
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Previous page"
 msgstr ""
 
@@ -11030,6 +11078,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Print format"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Print width"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -11125,6 +11177,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Public attachments"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Public files"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
@@ -11605,6 +11661,10 @@ msgstr ""
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid ""
 "Reload translations, menus and schemas; your settings and drafts are kept"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid "Remember the last value"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -12216,6 +12276,11 @@ msgstr ""
 msgid "Rows exported"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Rows in the form"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/views/ListPagination.vue
 msgid "Rows per page"
 msgstr ""
@@ -12721,6 +12786,10 @@ msgstr ""
 msgid "Search field…"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Search from rows"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr ""
@@ -12733,6 +12802,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Search rows"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
@@ -13402,6 +13475,10 @@ msgstr ""
 msgid "Shown in"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Shown in alphabetical order of their captions."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Shown in the browser tab title, the sidebar and system emails."
 msgstr ""
@@ -13673,6 +13750,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Sort direction"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Sort options"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
@@ -14653,6 +14734,10 @@ msgstr ""
 msgid ""
 "The email dialog of this DocType's forms offers the template; empty - "
 "offered on every form"
+msgstr ""
+
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid "The email dialog starts with this template - one per document type"
 msgstr ""
 
 #: grunt/grunt/auth/email_change.py
@@ -17456,6 +17541,10 @@ msgstr ""
 msgid "done"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "e.g. 30% or 40mm - a column of a printed table"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "e.g. Work laptop"
 msgstr ""
@@ -18182,6 +18271,10 @@ msgstr ""
 
 #: grunt/grunt/api/v1/document/export.py
 msgid "{error} - details are in the server log."
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "{from}–{to} of {total}"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue

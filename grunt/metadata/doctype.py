@@ -275,6 +275,11 @@ class DocType(BaseModel):
 
     # Flags
     is_child: bool = False  # True -> used inside a TABLE field
+    # Child DocTypes: how a Table field of it shows its rows - a search box once
+    # there are more rows than ``rows_threshold_for_grid_search`` (default 20),
+    # pages of ``grid_page_length`` rows (default 50). 0 turns either off.
+    grid_page_length: Annotated[int, Field(ge=0)] | None = None
+    rows_threshold_for_grid_search: Annotated[int, Field(ge=0)] | None = None
     is_singleton: bool = False  # only one document per DocType
     is_tree: bool = False  # True -> hierarchical; requires tree_view.parent_field
     is_log: bool = False  # True -> operational log, excluded from global search index
