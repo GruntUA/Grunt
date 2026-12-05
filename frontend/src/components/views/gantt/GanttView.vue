@@ -29,6 +29,8 @@ import { ChartGantt, ChevronLeft, ChevronRight, Printer } from '@lucide/vue'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { isDateType } from '@/core/fieldRegistry'
+import { statusDotClass } from '@/core/status'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   buildRows,
   overlapFilters,
@@ -63,9 +65,31 @@ const titleField = computed(() => props.doctype.gantt_title_field || props.docty
 const progressField = computed(() => props.doctype.gantt_progress_field || '')
 const colorField = computed(() => props.doctype.gantt_color_field || '')
 const colorMap = computed(() => props.doctype.gantt_color_map || {})
-const defaultColor = computed(() => props.doctype.gantt_default_color || 'var(--primary)')
+const defaultColor = computed(() => props.doctype.gantt_default_color || '')
 const depsField = computed(() => props.doctype.gantt_dependencies_field || '')
-const groupField = computed(() => props.doctype.gantt_group_field || '')
+// Bars take the status indicator colour (e.g. the leave type) unless the
+// Gantt has a colour map of its own.
+const statusField = computed(() =>
+  props.doctype.status_indicators?.length ? props.doctype.status_field || '' : '',
+)
+
+// Group rows by: the DocType's gantt_group_field, or what the user picked here
+const GROUP_KEY = `grunt_gantt_group:${props.doctype.name}`
+const NO_GROUP = '__none'
+const groupOptions = computed(() =>
+  props.doctype.fields.filter((f) => f.fieldtype === 'Link' || f.fieldtype === 'Select'),
+)
+const pickedGroup = ref<string | null>(localStorage.getItem(GROUP_KEY))
+const groupField = computed(() => {
+  const picked = pickedGroup.value
+  if (picked === NO_GROUP) return ''
+  if (picked && groupOptions.value.some((f) => f.fieldname === picked)) return picked
+  return props.doctype.gantt_group_field || ''
+})
+function pickGroup(value: unknown) {
+  pickedGroup.value = String(value || NO_GROUP)
+  localStorage.setItem(GROUP_KEY, pickedGroup.value)
+}
 
 const isConfigured = computed(() => !!startField.value && !!endField.value)
 const fieldType = (name: string) =>
@@ -120,7 +144,9 @@ interface GanttTask {
   start: CalendarDate
   end: CalendarDate
   progress: number
-  color: string
+  color: BarColor
+  /** The status field's value - the bar's label when its title only repeats the row's. */
+  status: string
   deps: string[]
   group: string
   groupLabel: string
@@ -133,13 +159,45 @@ const isLoading = ref(true)
 const truncated = ref<{ shown: number; total: number } | null>(null)
 const MAX_TASKS = 500
 
-function resolveColor(row: Record<string, unknown>): string {
+/** A bar's colour: an inline CSS colour, or classes of a status indicator / the theme. */
+interface BarColor { css?: string; className: string; dotClass: string }
+
+function resolveColor(row: Record<string, unknown>): BarColor {
   if (colorField.value) {
     const v = String(row[colorField.value] ?? '')
-    if (colorMap.value[v]) return colorMap.value[v]
+    if (colorMap.value[v]) return cssColor(colorMap.value[v])
   }
-  return defaultColor.value
+  if (statusField.value) {
+    const value = row[statusField.value]
+    const indicator = props.doctype.status_indicators?.find((i) => i.value === String(value ?? ''))
+    if (indicator) {
+      const dot = statusDotClass(indicator.color)
+      return { className: `${dot} text-white`, dotClass: dot }
+    }
+  }
+  if (defaultColor.value) return cssColor(defaultColor.value)
+  return { className: 'bg-primary text-primary-foreground', dotClass: 'bg-primary' }
 }
+
+function cssColor(css: string): BarColor {
+  return { css, className: isLight(css) ? 'text-zinc-900' : 'text-white', dotClass: '' }
+}
+
+/** A light `#rgb` / `#rrggbb` colour needs dark text on it. */
+function isLight(css: string): boolean {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(css.trim())?.[1]
+  if (!hex) return false
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16))
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160
+}
+
+/** Legend of the status colours the bars use. */
+const legend = computed(() =>
+  statusField.value && !colorField.value
+    ? (props.doctype.status_indicators ?? []).map((i) => ({ label: i.value, dotClass: statusDotClass(i.color) }))
+    : [],
+)
 
 let loadSeq = 0
 async function load() {
@@ -160,6 +218,7 @@ async function load() {
       colorField.value,
       depsField.value,
       groupField.value,
+      statusField.value,
     ])
     wanted.delete('')
     const resp = await docsApi.list(props.doctype.name, {
@@ -195,6 +254,7 @@ async function load() {
         end,
         progress,
         color: resolveColor(row),
+        status: statusField.value ? String(row[statusField.value] ?? '') : '',
         deps: depsField.value
           ? String(row[depsField.value] ?? '')
               .split(',')
@@ -329,7 +389,7 @@ function barStyle(task: GanttTask, lane: number) {
     transform: `translateX(${left}px)`,
     width: `${Math.max(right - left, dayWidth.value)}px`,
     top: `${lane * ROW_H + 7}px`,
-    background: task.color,
+    ...(task.color.css ? { background: task.color.css } : {}),
   }
 }
 
@@ -408,6 +468,23 @@ function openTask(task: GanttTask) {
   router.push(docUrl(props.doctype.name, task.id, props.workspace))
 }
 
+/**
+ * The bar's text. When the title only repeats the row's label (a row per
+ * document, or a row per employee whose name is the title) the bar shows its
+ * dates and length instead - the colour and the legend already tell the status.
+ */
+function barLabel(task: GanttTask): string {
+  const rowLabel = groupField.value ? task.groupLabel : task.title
+  if (task.title !== rowLabel) return task.title
+  const days = daysBetween(task.start, task.end) + 1
+  return `${fmtShortSpan(task)} · ${t('{n} d', { n: days })}`
+}
+
+function fmtShortSpan(task: GanttTask) {
+  const short = (d: CalendarDate) => formatCalendarDate(d, { day: '2-digit', month: '2-digit' })
+  return task.start.compare(task.end) === 0 ? short(task.start) : `${short(task.start)}–${short(task.end)}`
+}
+
 function fmtSpan(task: GanttTask) {
   const short = (d: CalendarDate) => formatCalendarDate(d, { day: '2-digit', month: '2-digit', year: '2-digit' })
   return `${short(task.start)} → ${short(task.end)}`
@@ -421,6 +498,7 @@ const scaleOptions = computed<{ value: GanttScale; label: string }[]>(() => [
 
 // Print: the whole chart (no scrolling) in a window of its own, landscape
 const chartEl = ref<HTMLElement | null>(null)
+const legendEl = ref<HTMLElement | null>(null)
 function printChart() {
   if (!chartEl.value) return
   const win = window.open('', '_blank')
@@ -440,7 +518,9 @@ body { background: white; -webkit-print-color-adjust: exact; print-color-adjust:
   const heading = doc.createElement('h1')
   heading.className = 'gantt-print-title'
   heading.textContent = doc.title
-  doc.body.append(heading, doc.importNode(chartEl.value, true))
+  doc.body.append(heading)
+  if (legendEl.value) doc.body.append(doc.importNode(legendEl.value, true))
+  doc.body.append(doc.importNode(chartEl.value, true))
   // Give the copied stylesheets a moment to load before the print dialog.
   setTimeout(() => { win.focus(); win.print() }, 500)
 }
@@ -463,6 +543,17 @@ body { background: white; -webkit-print-color-adjust: exact; print-color-adjust:
 
       <div class="flex items-center gap-2">
         <Spinner v-if="isLoading" />
+        <Select v-if="groupOptions.length" :model-value="groupField || NO_GROUP" @update:model-value="pickGroup">
+          <SelectTrigger size="sm" class="w-44" :aria-label="t('Group by')">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="NO_GROUP">{{ t('No grouping') }}</SelectItem>
+            <SelectItem v-for="f in groupOptions" :key="f.fieldname" :value="f.fieldname">
+              {{ t('Group by') }}: {{ f.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
         <ToggleGroup type="single" variant="outline" size="sm" :model-value="scale"
           @update:model-value="(v) => v && (scale = v as GanttScale)">
           <ToggleGroupItem v-for="opt in scaleOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</ToggleGroupItem>
@@ -477,6 +568,13 @@ body { background: white; -webkit-print-color-adjust: exact; print-color-adjust:
           <Printer />
         </Button>
       </div>
+    </div>
+
+    <!-- Status colours -->
+    <div v-if="legend.length && isConfigured" ref="legendEl" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 border-b border-border/40 text-muted-foreground">
+      <span v-for="item in legend" :key="item.label" class="flex items-center gap-1.5">
+        <span class="size-2.5 rounded-sm" :class="item.dotClass" />{{ item.label }}
+      </span>
     </div>
 
     <!-- Not configured -->
@@ -505,7 +603,8 @@ body { background: white; -webkit-print-color-adjust: exact; print-color-adjust:
             <div v-else
               class="flex items-center gap-2 px-3 border-b border-border/20 cursor-pointer hover:bg-muted/40 transition-colors"
               :style="{ height: `${ROW_H}px` }" @click="openTask(row.tasks[0])">
-              <span class="size-2 rounded-full shrink-0" :style="{ background: row.tasks[0].color }" />
+              <span class="size-2 rounded-full shrink-0" :class="row.tasks[0].color.dotClass"
+                :style="row.tasks[0].color.css ? { background: row.tasks[0].color.css } : undefined" />
               <span class="truncate text-sm text-foreground" :title="row.label">{{ row.label }}</span>
             </div>
           </template>
@@ -555,14 +654,15 @@ body { background: white; -webkit-print-color-adjust: exact; print-color-adjust:
             <!-- bars -->
             <div v-for="{ task, lane } in bars" :key="task.id"
               class="absolute h-6 rounded-md shadow-sm ring-1 ring-black/5 flex items-center overflow-hidden group cursor-grab active:cursor-grabbing select-none"
+              :class="task.color.className"
               :style="barStyle(task, lane)"
-              :title="`${task.title} · ${fmtSpan(task)}`"
+              :title="[task.title, task.status, fmtSpan(task)].filter(Boolean).join(' · ')"
               @pointerdown="onBarPointerDown($event, task, 'move')"
               @click="openTask(task)">
               <span v-if="task.progress > 0" class="absolute inset-y-0 left-0 bg-black/25"
                 :style="{ width: `${task.progress}%` }" />
-              <span class="relative px-2 text-[11px] font-medium text-white truncate drop-shadow-sm">
-                {{ task.title }}<template v-if="task.progress > 0"> · {{ Math.round(task.progress) }}%</template>
+              <span class="relative px-2 text-[11px] font-medium truncate">
+                {{ barLabel(task) }}<template v-if="task.progress > 0"> · {{ Math.round(task.progress) }}%</template>
               </span>
               <span class="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100 bg-white/40"
                 @pointerdown.stop="onBarPointerDown($event, task, 'resize-start')" />
