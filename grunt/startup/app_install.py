@@ -320,7 +320,9 @@ async def _seed_app_workspace_from_registry(
 
     all_doctypes = await doctype_registry.list_all()
     names = module_names(app_modules)
-    app_doctypes = [dt for dt in all_doctypes if dt.module in names and not dt.is_child]
+    app_doctypes = [
+        dt for dt in all_doctypes if dt.app == app_name and dt.module in names and not dt.is_child
+    ]
     await _auto_seed_workspace(app_name, app_meta, app_doctypes)
 
 

@@ -575,8 +575,12 @@ async def _do_uninstall(
             # there, no need to re-parse its JSON files.
             await doctype_registry.load_all(session)
 
+            # Ownership by `app`: a module name alone may be shared by
+            # another installed app, whose tables must not be dropped.
             app_doctypes = [
-                dt for dt in await doctype_registry.list_all() if dt.module in app_modules
+                dt
+                for dt in await doctype_registry.list_all()
+                if dt.app == name and dt.module in app_modules
             ]
 
             async with system_context(session, eng):
