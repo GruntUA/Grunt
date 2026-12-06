@@ -23,7 +23,13 @@ from grunt.scripting.server_script import server_script_runner
 from grunt.webhook.service import webhook_service
 from grunt.website.generator import fill_route
 from grunt.workflow.engine import workflow_engine
-from grunt.workflow.guard import check_create, check_delete, check_update, is_exempt
+from grunt.workflow.guard import (
+    check_create,
+    check_delete,
+    check_update,
+    final_state_errors,
+    is_exempt,
+)
 from grunt.workflow.registry import get_active_workflow
 from grunt.workflow.transition import ActiveTransition, _active
 
@@ -48,7 +54,8 @@ class _TransitionScope(UpdateScope):
 
 
 class WorkflowExtension(WriteExtension):
-    """The state moves only by transitions; ``edit_roles`` govern edits and deletes."""
+    """The state moves only by transitions; ``edit_roles`` govern edits and deletes;
+    ``required_on_final`` fields are filled in a final state."""
 
     name = "workflow"
 
@@ -79,6 +86,11 @@ class WorkflowExtension(WriteExtension):
 
     async def check_delete(self, doctype: str, existing: dict[str, Any], user: str) -> None:
         await check_delete(doctype, existing, user)
+
+    async def validation_errors(
+        self, dt: Any, data: dict[str, Any], existing: dict[str, Any] | None
+    ) -> list[str]:
+        return await final_state_errors(dt, data, existing)
 
 
 class WebsiteExtension(WriteExtension):

@@ -6101,6 +6101,10 @@ msgstr "Поле «%(label)s» є обов'язковим"
 msgid "Field “%(label)s” is required and cannot be empty."
 msgstr "Поле «%(label)s» є обов'язковим і не може бути порожнім."
 
+#: grunt/grunt/workflow/guard.py
+msgid "Field “%(label)s” is required in the “%(state)s” state"
+msgstr "Поле «%(label)s» обов'язкове у стані «%(state)s»"
+
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
 msgstr "Поле «%(label)s» занадто довге (максимум %(max)s символів)"
@@ -12471,6 +12475,11 @@ msgstr "Вимагати двофакторну автентифікацію"
 msgid "Required"
 msgstr "Обов'язкове"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Required before the final state"
+msgstr "Обов'язкове до фінального стану"
+
 #: grunt/grunt/io/doctypes/DataImport/data_import.py
 msgid "Required fields are missing or empty: %(fields)s"
 msgstr "Обов'язкові поля відсутні або порожні: %(fields)s"
@@ -12757,7 +12766,7 @@ msgstr "Маршрут"
 msgid "Row"
 msgstr "Рядок"
 
-#: grunt/grunt/document/validation.py
+#: grunt/grunt/document/validation.py grunt/grunt/workflow/guard.py
 msgid "Row %(idx)s: %(error)s"
 msgstr "Рядок %(idx)s: %(error)s"
 

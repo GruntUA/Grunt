@@ -5879,6 +5879,10 @@ msgstr ""
 msgid "Field “%(label)s” is required and cannot be empty."
 msgstr ""
 
+#: grunt/grunt/workflow/guard.py
+msgid "Field “%(label)s” is required in the “%(state)s” state"
+msgstr ""
+
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
 msgstr ""
@@ -11956,6 +11960,11 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Required before the final state"
+msgstr ""
+
 #: grunt/grunt/io/doctypes/DataImport/data_import.py
 msgid "Required fields are missing or empty: %(fields)s"
 msgstr ""
@@ -12239,7 +12248,7 @@ msgstr ""
 msgid "Row"
 msgstr ""
 
-#: grunt/grunt/document/validation.py
+#: grunt/grunt/document/validation.py grunt/grunt/workflow/guard.py
 msgid "Row %(idx)s: %(error)s"
 msgstr ""
 

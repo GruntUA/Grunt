@@ -15,6 +15,7 @@ class DocField(Document):
     options: str | None = None  # Options
     precision: int | None = None  # Precision
     required: bool | None = None  # Required
+    required_on_final: bool | None = None  # Required before the final state
     unique: bool | None = None  # Unique
     no_history: bool | None = None  # No history
     read_only: bool | None = None  # Read-only

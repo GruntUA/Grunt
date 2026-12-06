@@ -298,6 +298,8 @@ class DocumentLifecycleMixin:
 
         errors = _validate_data(dt, data, ignore_required=ignore_required)
         errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
+        if not ignore_required:
+            errors += await pipeline.validation_errors(dt, data)
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 
@@ -422,6 +424,8 @@ class DocumentLifecycleMixin:
 
         errors = _validate_data(dt, data, partial=True, ignore_required=ignore_required)
         errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
+        if not ignore_required:
+            errors += await pipeline.validation_errors(dt, data, existing)
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 

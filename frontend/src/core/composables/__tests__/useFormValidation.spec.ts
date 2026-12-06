@@ -102,3 +102,36 @@ describe('useFormValidation - mandatory_depends_on', () => {
     expect(check({ method: 'Other', note: '' }).errors.note).toBeTruthy()
   })
 })
+
+describe('useFormValidation - required_on_final', () => {
+  function check(form: Record<string, unknown>) {
+    const dt = {
+      ...doctype('Ticket', [
+        field({ fieldname: 'status', fieldtype: 'Data', label: 'Status' }),
+        field({ fieldname: 'resolution', fieldtype: 'Data', label: 'Resolution', required_on_final: true }),
+      ]),
+      workflow_state_field: 'status',
+      workflow_final_states: ['Closed'],
+    } as DocType
+    const v = useFormValidation({
+      doctype: 'Ticket',
+      dt: ref(dt),
+      form: ref(form),
+      displayOverrides: {},
+      reqdOverrides: {},
+      toast: { error: vi.fn() },
+    })
+    return { ok: v.validateForm(), errors: v.validationErrors.value }
+  }
+
+  it('may stay empty before the final state', () => {
+    expect(check({ status: 'Open' }).ok).toBe(true)
+  })
+
+  it('is required in a final state', () => {
+    const { ok, errors } = check({ status: 'Closed' })
+    expect(ok).toBe(false)
+    expect(errors.resolution).toBeTruthy()
+    expect(check({ status: 'Closed', resolution: 'Done' }).ok).toBe(true)
+  })
+})

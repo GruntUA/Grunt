@@ -121,6 +121,8 @@ async function copyFieldname() {
     <Label v-if="!hasOwnLabel" :id="labelId" class="gap-1">
       {{ field.label }}
       <span v-if="field.required" class="text-destructive" aria-hidden="true">*</span>
+      <span v-else-if="field.required_on_final" class="text-muted-foreground"
+        :title="t('Required before the final state')" aria-hidden="true">*</span>
       <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer"
         :title="t('Help')" :aria-label="t('Help: {label}', { label: field.label })"
         class="text-muted-foreground hover:text-foreground">

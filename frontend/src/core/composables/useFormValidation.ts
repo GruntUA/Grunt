@@ -1,4 +1,5 @@
 import { evalCondition, evalDependsOn } from '@/core/dependsOn'
+import { inFinalState } from '@/core/finalState'
 import { nextTick, ref, type Ref } from 'vue'
 
 import { getNonPhysicalTypeSet, hasTrait } from '@/core/fieldRegistry'
@@ -84,6 +85,7 @@ export function useFormValidation(params: UseFormValidationParams) {
     }
 
     const nonPhysicalTypes = getNonPhysicalTypeSet()
+    const finalState = inFinalState(params.dt.value, params.form.value)
     /** Wrong values: rule errors of fields and the first bad cell of each table. */
     const tableErrors: Record<string, string> = {}
     for (const field of params.dt.value.fields) {
@@ -100,10 +102,11 @@ export function useFormValidation(params: UseFormValidationParams) {
         : cellError(params.form.value, field, { includeRequired: false })
       if (ruleError) tableErrors[field.fieldname] = ruleError
 
-      // `mandatory_depends_on` counts while the field is shown (depends_on).
+      // `mandatory_depends_on` counts while the field is shown (depends_on);
+      // `required_on_final` in a final workflow state.
       const isRequired = params.reqdOverrides[field.fieldname] !== undefined
         ? params.reqdOverrides[field.fieldname]
-        : field.required || (
+        : field.required || (!!field.required_on_final && finalState) || (
           evalCondition(field.mandatory_depends_on, params.form.value)
           && evalDependsOn(field.depends_on, params.form.value)
         )
