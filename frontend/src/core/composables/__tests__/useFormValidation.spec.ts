@@ -104,11 +104,12 @@ describe('useFormValidation - mandatory_depends_on', () => {
 })
 
 describe('useFormValidation - required_on_final', () => {
-  function check(form: Record<string, unknown>) {
+  function check(form: Record<string, unknown>, saved: Record<string, unknown> = form) {
     const dt = {
       ...doctype('Ticket', [
         field({ fieldname: 'status', fieldtype: 'Data', label: 'Status' }),
         field({ fieldname: 'resolution', fieldtype: 'Data', label: 'Resolution', required_on_final: true }),
+        field({ fieldname: 'tags', fieldtype: 'MultiLink', label: 'Tags', required_on_final: true }),
       ]),
       workflow_state_field: 'status',
       workflow_final_states: ['Closed'],
@@ -120,18 +121,29 @@ describe('useFormValidation - required_on_final', () => {
       displayOverrides: {},
       reqdOverrides: {},
       toast: { error: vi.fn() },
+      saved: ref(saved),
     })
     return { ok: v.validateForm(), errors: v.validationErrors.value }
   }
 
   it('may stay empty before the final state', () => {
-    expect(check({ status: 'Open' }).ok).toBe(true)
+    expect(check({ status: 'Open', resolution: '' }, { status: 'Open', resolution: 'x' }).ok).toBe(true)
   })
 
-  it('is required in a final state', () => {
-    const { ok, errors } = check({ status: 'Closed' })
+  it('can not be cleared in a final state', () => {
+    const { ok, errors } = check({ status: 'Closed', resolution: '' }, { status: 'Closed', resolution: 'Done' })
     expect(ok).toBe(false)
     expect(errors.resolution).toBeTruthy()
-    expect(check({ status: 'Closed', resolution: 'Done' }).ok).toBe(true)
+    expect(check({ status: 'Closed', resolution: 'Other' }, { status: 'Closed', resolution: 'Done' }).ok).toBe(true)
+  })
+
+  it('a document closed with it empty stays editable', () => {
+    expect(check({ status: 'Closed', resolution: '', title: 'new' }, { status: 'Closed', resolution: '' }).ok).toBe(true)
+  })
+
+  it('a list field may not lose its last item', () => {
+    const { ok, errors } = check({ status: 'Closed', resolution: 'x', tags: [] }, { status: 'Closed', resolution: 'x', tags: ['a'] })
+    expect(ok).toBe(false)
+    expect(errors.tags).toBeTruthy()
   })
 })

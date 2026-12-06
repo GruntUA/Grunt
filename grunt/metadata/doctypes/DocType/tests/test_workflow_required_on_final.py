@@ -17,6 +17,13 @@ ROW = {
     "fields": [
         {"fieldname": "step", "label": "Step", "fieldtype": "Data"},
         {"fieldname": "result", "label": "Result", "fieldtype": "Data", "required_on_final": True},
+        {
+            "fieldname": "checked",
+            "label": "Checked",
+            "fieldtype": "Data",
+            "required_on_final": True,
+            "default": "yes",
+        },
     ],
 }
 
@@ -128,7 +135,30 @@ async def test_an_old_closed_document_stays_editable(ctx, db_session, engine):
     await ctx.db._session().commit()
     async with grunt.context(db_session, engine, AGENT):
         saved = await grunt.save_doc("Ticket", doc["name"], {"title": "Old, renamed"})
+        # The form sends the whole document - the field still empty as stored.
+        stored = await grunt.get_doc("Ticket", doc["name"])
+        await grunt.save_doc("Ticket", doc["name"], {**stored, "title": "Old, again"})
     assert saved["title"] == "Old, renamed"
+
+
+@pytest.mark.asyncio
+async def test_a_row_added_in_a_final_state_must_be_complete(ctx, db_session, engine):
+    await _setup(ctx)
+    doc = await ctx.new_doc(
+        "Ticket",
+        {"title": "Old", "status": "Closed", "steps": [{"step": "Was empty"}]},
+        ignore_required=True,
+    )
+    await ctx.db._session().commit()
+    async with grunt.context(db_session, engine, AGENT):
+        stored = await grunt.get_doc("Ticket", doc["name"])
+        rows = [dict(r) for r in stored["steps"]]
+        # The stored row may stay as empty as it was.
+        await grunt.save_doc("Ticket", doc["name"], {"steps": rows})
+        errors = await _errors(
+            grunt.save_doc("Ticket", doc["name"], {"steps": [*rows, {"step": "New"}]})
+        )
+    assert len(errors) == 1 and errors[0].startswith("steps: ") and "2" in errors[0]
 
 
 @pytest.mark.asyncio

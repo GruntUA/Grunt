@@ -177,9 +177,9 @@ async def final_state_errors(
     *existing* the stored document (``None`` on create). Entering a final state
     - a transition, an ``on_edit`` one, a document created in it - checks every
     such field of the resulting document; an edit of a document already in a
-    final state checks only the fields it writes, as ``required`` does for a
-    partial update. Rows of child tables count likewise
-    (``items: Row 2: ...``). Errors are ``fieldname: message``, as from
+    final state refuses only clearing a stored value (see :func:`_required_now`).
+    Rows of child tables count likewise (``items: Row 2: ...``); MultiLink and
+    table fields need an item. Errors are ``fieldname: message``, as from
     :func:`grunt.document.validation._validate_data`.
     """
 
@@ -199,35 +199,59 @@ async def final_state_errors(
         return []
     entering = existing is None or not _same(state, before)
     label = final.label or final.state
+    stored = existing or {}
     errors: list[str] = []
     for df in doctype.fields:
         table = df.has_trait("table")
-        if not table and not is_physical_fieldtype(df.fieldtype):
+        listed = table or df.fieldtype == "MultiLink"
+        if not listed and not is_physical_fieldtype(df.fieldtype):
             continue
         written = df.fieldname in data
         if not entering and not written:
             continue
-        value = data[df.fieldname] if written else (existing or {}).get(df.fieldname)
-        if df.required_on_final and _empty(value) and (existing is not None or df.default is None):
+        value = data[df.fieldname] if written else stored.get(df.fieldname)
+        if df.required_on_final and _empty(value) and _required_now(df, entering, existing):
             errors.append(f"{df.fieldname}: {_missing(df, label)}")
         if table and isinstance(value, list) and value:
-            errors.extend(await _row_errors(df, value, label))
+            before_rows = None if entering else stored.get(df.fieldname)
+            errors.extend(await _row_errors(df, value, before_rows, label))
     return errors
 
 
-async def _row_errors(table: Any, rows: list[Any], state: str) -> list[str]:
+def _required_now(df: Any, entering: bool, existing: dict[str, Any] | None) -> bool:
+    """Entering the final state - required (a new document's default fills it);
+    staying there - only clearing a stored value is refused: the form sends the
+    whole document, and one closed before the flag was set stays editable."""
+    if existing is None:
+        return df.default is None
+    return entering or not _empty(existing.get(df.fieldname))
+
+
+async def _row_errors(table: Any, rows: list[Any], before_rows: Any, state: str) -> list[str]:
+    """Rows with a ``required_on_final`` field empty. *before_rows* - the stored
+    rows when the document stays in the final state: a stored row may stay as
+    empty as it was, a new one must be complete."""
     child = await doctype_registry.get(table.options) if table.options else None
     if child is None:
         return []
-    fields = [f for f in child.fields if f.required_on_final]
+    fields = [f for f in child.fields if f.required_on_final and f.default is None]
+    if not fields:
+        return []
+    stored: dict[Any, dict[str, Any]] | None = None
+    if before_rows is not None:
+        stored = {r.get("name"): r for r in before_rows if isinstance(r, dict) and r.get("name")}
     errors: list[str] = []
     for idx, row in enumerate(rows, start=1):
         if not isinstance(row, dict):
             continue
+        old = stored.get(row.get("name")) if stored is not None else None
         for df in fields:
-            if _empty(row.get(df.fieldname)):
-                message = _("Row %(idx)s: %(error)s") % {"idx": idx, "error": _missing(df, state)}
-                errors.append(f"{table.fieldname}: {message}")
+            if not _empty(row.get(df.fieldname)):
+                continue
+            if old is not None and _empty(old.get(df.fieldname)):
+                continue
+            message = _("Row %(idx)s: %(error)s") % {"idx": idx, "error": _missing(df, state)}
+            errors.append(f"{table.fieldname}: {message}")
     return errors
 
 

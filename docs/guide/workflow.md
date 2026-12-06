@@ -32,9 +32,10 @@ While a DocType has an active workflow:
   transition into a state marked `is_final` — and a document created in one —
   is refused (422, `fieldname: message` per field) until every such field is
   filled, child-table rows included (a table field with the flag needs at
-  least one row). In a final state an edit can't clear such a field; an edit
-  that leaves it alone is not checked, so documents closed before the flag
-  was set stay editable. Everyone is checked, the system user too; only
+  least one row, so does a MultiLink). In a final state an edit can't clear
+  such a field, and a row added there must be complete; a field (or row)
+  stored empty may stay empty, so documents closed before the flag was set
+  stay editable from the form. Everyone is checked, the system user too; only
   `ignore_required` (imports) skips it. The form marks these fields with a
   grey asterisk, and in a final state treats them as required.
 - After it: an `ActivityLog` entry (`action="Workflow"`), the comment (if any)

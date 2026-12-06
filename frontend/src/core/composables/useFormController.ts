@@ -264,6 +264,8 @@ export function useFormController(
     try {
       await docsApi.applyTransition(doctype, id, action, values)
       pendingTransition.value = null
+      // Fields a refused attempt marked are filled now.
+      resetValidationErrors()
       await reload()
     } catch (err: unknown) {
       const { message, fields } = transitionErrors(err)
@@ -307,7 +309,7 @@ export function useFormController(
   )
 
   // Validation
-  const { validationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
+  const { validationErrors, resetValidationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
     doctype,
     dt,
     form,
@@ -315,6 +317,7 @@ export function useFormController(
     reqdOverrides,
     toast,
     activeTab,
+    saved: computed(() => document.value as Record<string, unknown> | null),
   })
 
   // Link creation (quick entry + full navigation)
