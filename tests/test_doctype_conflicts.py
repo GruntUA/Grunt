@@ -46,6 +46,34 @@ def test_one_app_defining_a_name_in_two_modules(tmp_path):
     ]
 
 
+def test_a_module_listed_twice_is_not_a_conflict(tmp_path):
+    _app(tmp_path, "cms", ["Post"], modules=["cms", "cms"])
+
+    assert conflicts.doctype_conflicts(tmp_path, ["cms"]) == []
+
+
+def test_a_broken_doctype_file_is_left_to_the_install(tmp_path):
+    """``[]`` / ``null`` / no name - the install logs and skips such a file;
+    the check must not stop on it."""
+    _app(tmp_path, "cms", ["Post"])
+    for dt, text in (("Empty", "[]"), ("Null", "null"), ("NoName", "{}"), ("Bad", "{")):
+        dt_dir = tmp_path / "cms" / "cms" / "doctypes" / dt
+        dt_dir.mkdir(parents=True)
+        (dt_dir / f"{dt}.json").write_text(text)
+
+    assert set(conflicts.app_doctype_names(tmp_path / "cms")) == {"Post"}
+
+
+def test_a_dir_without_an_app_manifest_is_skipped(tmp_path):
+    """The install registers nothing from it - neither does the check count it."""
+    _app(tmp_path, "cms", ["Post"])
+    stale = tmp_path / "oldblog" / "oldblog" / "doctypes" / "Post"
+    stale.mkdir(parents=True)
+    (stale / "Post.json").write_text(json.dumps({"name": "Post"}))
+
+    assert conflicts.doctype_conflicts(tmp_path, ["cms", "oldblog"]) == []
+
+
 def test_adopted_doctype_is_not_a_conflict(tmp_path):
     _app(tmp_path, "hrm", ["Employee"])
     _app(tmp_path, "staff", ["Employee"], depends_on=["hrm"], adopts=["Employee"])

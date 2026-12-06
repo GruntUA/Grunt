@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from grunt.apps.manifest import module_names, read_manifest
+from grunt.apps.manifest import is_app, module_names, read_manifest
 from grunt.apps.required import CORE_APP
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.startup.doctypes import _core_doctype_files
@@ -51,7 +51,8 @@ def app_doctype_names(app_dir: Path) -> dict[str, list[Path]]:
     module that defines it). Read like the install does: ``<module>/doctypes/
     <Dir>/<Dir>.json``, the name from the JSON."""
     found: dict[str, list[Path]] = {}
-    for module in read_manifest(app_dir)["modules"]:
+    # A module listed twice is still one set of files.
+    for module in dict.fromkeys(read_manifest(app_dir)["modules"]):
         doctypes_dir = app_dir / module / "doctypes"
         if not doctypes_dir.is_dir():
             continue
@@ -59,25 +60,25 @@ def app_doctype_names(app_dir: Path) -> dict[str, list[Path]]:
             dt_file = dt_dir / f"{dt_dir.name}.json"
             if dt_dir.name.startswith((".", "_")) or not dt_file.is_file():
                 continue
-            try:
-                name = json.loads(dt_file.read_text()).get("name")
-            except ValueError:
-                continue  # the install reports a broken file itself
+            name = _doctype_name(dt_file)
             if name:
                 found.setdefault(name, []).append(dt_file)
     return found
 
 
+def _doctype_name(dt_file: Path) -> str | None:
+    """The ``name`` in a DocType JSON; ``None`` for a broken file - the install
+    reports and skips it itself, so it must not stop the check."""
+    try:
+        data = json.loads(dt_file.read_text())
+    except ValueError:
+        return None
+    name = data.get("name") if isinstance(data, dict) else None
+    return name if isinstance(name, str) and name else None
+
+
 def _core_names() -> set[str]:
-    names = set()
-    for dt_file in _core_doctype_files():
-        try:
-            name = json.loads(dt_file.read_text()).get("name")
-        except ValueError:
-            continue
-        if name:
-            names.add(name)
-    return names
+    return {name for f in _core_doctype_files() if (name := _doctype_name(f))}
 
 
 def takes_over(apps_dir: Path, app: str, name: str, from_app: str) -> bool:
@@ -99,7 +100,8 @@ def doctype_conflicts(apps_dir: Path, apps: Iterable[str]) -> list[DoctypeConfli
     its modules is listed twice."""
     owners: dict[str, list[str]] = {name: [CORE_APP] for name in _core_names()}
     for app in dict.fromkeys(apps):
-        if app == CORE_APP or not (apps_dir / app).is_dir():
+        # Only what the install registers: a dir without an app manifest is skipped.
+        if app == CORE_APP or not is_app(apps_dir / app):
             continue
         for name, files in app_doctype_names(apps_dir / app).items():
             owners.setdefault(name, []).extend([app] * len(files))
@@ -123,7 +125,8 @@ def registry_conflicts(apps_dir: Path, apps: Iterable[str]) -> list[DoctypeConfl
     """
     conflicts = []
     for app in dict.fromkeys(apps):
-        if app == CORE_APP or not (apps_dir / app).is_dir():
+        # Only what the install registers: a dir without an app manifest is skipped.
+        if app == CORE_APP or not is_app(apps_dir / app):
             continue
         modules = module_names(read_manifest(apps_dir / app)["modules"])
         for name in sorted(app_doctype_names(apps_dir / app)):
