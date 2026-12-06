@@ -14,6 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
+lazy from grunt.apps.conflicts import (
+    doctype_conflicts,
+    ensure_no_conflicts,
+    registry_conflicts,
+    takes_over,
+)
 lazy from grunt.apps.loader import register_record_hooks
 lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import ensure_site_dependencies
@@ -160,16 +166,30 @@ async def _register_app_doctypes(
                             from_app=existing_dt.app,
                         )
                     elif existing_dt.app and existing_dt.app != app_name:
+                        if takes_over(app_dir.parent, existing_dt.app, dt_name, app_name):
+                            # The new owner took it over - this app's copy is stale.
+                            continue
                         # Name collision with a doctype owned by a different
                         # app (or grunt core) - updating here would silently
                         # overwrite it, and whichever app's sync runs last
-                        # would "win" on every migrate. Refuse instead: the
-                        # colliding app must rename its doctype.
+                        # would "win" on every migrate. _check_conflicts
+                        # refuses it up front; this keeps the stored one.
                         log.error(
                             "startup.app_doctype_name_collision",
                             app=app_name,
                             doctype=dt_name,
                             owned_by=existing_dt.app,
+                        )
+                        continue
+                    elif not existing_dt.app and existing_dt.module not in module_names(
+                        app_modules
+                    ):
+                        # A DocType created on the site, not exported to this app.
+                        log.error(
+                            "startup.app_doctype_name_collision",
+                            app=app_name,
+                            doctype=dt_name,
+                            owned_by="site",
                         )
                         continue
                     # The site's own rules survive the app's JSON (the site layer).
@@ -199,6 +219,14 @@ async def _register_app_doctypes(
     return synced
 
 
+def _check_conflicts(installed_apps: list[str]) -> None:
+    """Refuse (DoctypeConflictError) before any app DocType is written when a
+    name is defined twice - on disk or against what the site stores."""
+    apps_dir = site_manager.bench_dir / "apps"
+    ensure_no_conflicts(doctype_conflicts(apps_dir, installed_apps))
+    ensure_no_conflicts(registry_conflicts(apps_dir, installed_apps))
+
+
 def _table(dt: DocType) -> str:
     return dt.table_name or get_table_name(dt.module, dt.name)
 
@@ -225,6 +253,7 @@ async def register_installed_app_doctypes(session: AsyncSession, site_name: str)
     synced: set[str] = set()
     async with system_context(session, eng):
         await doctype_registry.load_all(session)
+        _check_conflicts(installed_apps)
         for app_name in installed_apps:
             app_dir = site_manager.bench_dir / "apps" / app_name
             if app_name == "grunt" or not is_app(app_dir):
@@ -376,6 +405,7 @@ async def sync_installed_apps(
     async with system_context(session, eng):
         if not doctypes_registered:
             await doctype_registry.load_all(session)
+            _check_conflicts(installed_apps)
 
         for app_name in installed_apps:
             if app_name == "grunt":

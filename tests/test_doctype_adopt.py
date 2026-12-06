@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from grunt.apps.conflicts import DoctypeConflictError
 from grunt.metadata.doctype import DocType
 from grunt.metadata.field import DocField
 from grunt.testkit import write_app_manifest
@@ -94,7 +95,12 @@ async def test_not_adopted_without_dependency(ctx, db_session, engine, bench):
     await _owned_by_oldapp(db_session, engine)
     bench(table_name=OLD_TABLE, adopts=["AdoptTarget"])
 
-    assert (await _sync(db_session)).app == "oldapp"
+    # A name clash, not a move - the sync refuses it (#365).
+    with pytest.raises(DoctypeConflictError, match="AdoptTarget: oldapp, newapp"):
+        await _sync(db_session)
+    from grunt.metadata.registry import doctype_registry
+
+    assert doctype_registry._doctypes["AdoptTarget"].app == "oldapp"
 
 
 @pytest.mark.asyncio

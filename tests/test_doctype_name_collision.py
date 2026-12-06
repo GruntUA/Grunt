@@ -5,12 +5,14 @@ grunt core) defining a doctype with the same name would silently clobber
 each other on every `grunt migrate` — whichever synced last "won", with
 no warning. Found via a real collision: cms's WebPage/WebsiteSettings share
 a name with grunt core's own built-in WebPage/WebsiteSettings doctypes.
+Now the sync refuses before writing anything (#365).
 """
 
 import json
 
 import pytest
 
+from grunt.apps.conflicts import DoctypeConflictError
 from grunt.metadata.doctype import DocType
 from grunt.testkit import write_app_manifest
 
@@ -55,8 +57,8 @@ async def test_app_doctype_name_collision_is_refused(
     monkeypatch.setattr(site_manager, "sites_dir", sites_dir)
     monkeypatch.setattr(site_manager, "get_engine", lambda site_name: engine)
 
-    await sync_installed_apps(db_session, "testsite")
-    await db_session.commit()
+    with pytest.raises(DoctypeConflictError, match="CollisionTarget: grunt, collidingapp"):
+        await sync_installed_apps(db_session, "testsite")
 
     # The original, core-owned definition must survive untouched — not
     # silently overwritten by the colliding app's version.

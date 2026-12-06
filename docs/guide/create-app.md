@@ -240,6 +240,12 @@ Create a JSON file in `my_crm/doctypes/Customer/`:
 }
 ```
 
+DocType names are global across the site: a name the core, another installed
+app or the site itself (a DocType made in the desk) already uses makes
+`grunt app install`, `grunt migrate` and `grunt site create` stop with the list
+of clashing owners - rename one of them. The only exception is a DocType moving
+between apps with `adopts` (in an app that `depends_on` the old owner).
+
 `actions` lists what the role may do: `read`, `select` (search a Link field's
 values only), `write`, `create`, `delete`, and - granted separately from read -
 `export`, `import`, `print`, `share` and `report` (reports on this DocType).
