@@ -1,0 +1,529 @@
+"""Integrations hand over values; the core writes what they may write and turns
+the rest into ``ChangeSuggestion`` records a person accepts or rejects.
+
+How each field is treated is the app's declaration (:mod:`.field_sources`):
+
+* ``own`` - written when it differs;
+* ``fill`` - written while the document's field is empty; once a person has
+  filled it, a different value is an ``Update`` suggestion;
+* ``suggest`` - an ``Update`` suggestion while it differs; once the document
+  matches, the open suggestion is ``Outdated``.
+
+Fields listed together in ``groups`` make one suggestion, accepted or rejected
+as a whole (a status and its date). ``None`` is a value the source doesn't know:
+it never makes a difference by itself (a person fills it when accepting).
+A rejected suggestion stays silent while
+neither the document's nor the source's value changes.
+
+Writes run through the ordinary save (validation, controllers, versions) with
+the source recorded on the version. A document that fails validation for any
+reason is skipped and gets a ``Note`` with the error; the sync goes on.
+
+Call these in a system context (a scheduled sync); a person acts on the
+suggestions through the whitelisted :func:`list_for`, :func:`accept`,
+:func:`reject` and :func:`mark_created` - rights are those on the document,
+not on ``ChangeSuggestion`` (its rows are written past its own permissions).
+"""
+
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
+
+from grunt.api.context import whitelist
+from grunt.config import settings
+from grunt.db.api import GruntDB
+from grunt.errors import forbidden
+from grunt.i18n import _
+from grunt.integrations.field_sources import field_mode, has_sources
+from grunt.local import require_session, user_id, with_change_source
+from grunt.log import log
+lazy from grunt.document.api import documents
+lazy from grunt.document.collection import error_text
+lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.permissions.guards import doc_guard, read_guard
+lazy from grunt.permissions.rbac import permission_checker
+
+DOCTYPE = "ChangeSuggestion"
+OPEN, ACCEPTED, REJECTED, OUTDATED = "Open", "Accepted", "Rejected", "Outdated"
+
+_db = GruntDB()  # stateless: reads through the context's session
+
+
+@dataclass
+class SyncResult:
+    written: list[str] = field(default_factory=list)
+    suggested: list[str] = field(default_factory=list)
+    closed: int = 0
+    error: str | None = None
+
+
+def plain(value: Any) -> Any:
+    """A value as stored in a suggestion and compared: JSON-safe, empty = None."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def _moment(value: Any) -> datetime | None:
+    """A date / datetime string as an aware datetime (naive - UTC)."""
+    if not isinstance(value, str) or len(value) < 10:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _same(a: Any, b: Any) -> bool:
+    """Equal as a person reads them: "5" is 5, a date is its midnight, naive is UTC."""
+    a, b = plain(a), plain(b)
+    if a == b:
+        return True
+    if (x := _number(a)) is not None and (y := _number(b)) is not None:
+        return x == y
+    if (x := _moment(a)) is not None and (y := _moment(b)) is not None:
+        return x == y
+    return False
+
+
+def _same_map(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None) -> bool:
+    a, b = a or {}, b or {}
+    return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def _rows(**filters: Any) -> list[Any]:
+    return await _db.get_all(
+        DOCTYPE,
+        filters=filters,
+        fields=["*"],
+        order_by="created_at",
+        order="desc",
+        limit=None,
+    )
+
+
+async def _write(name: str | None, values: dict[str, Any]) -> str:
+    """Create (*name* None) or update a suggestion - past its own permissions."""
+    if name is None:
+        doc = await documents.new_doc(DOCTYPE, values, ignore_permissions=True)
+        return str(doc["name"])
+    await documents.save_doc(DOCTYPE, name, values, ignore_permissions=True)
+    return name
+
+
+async def _set_status(name: str, status: str, by: str | None = None) -> None:
+    await _write(name, {"status": status, "resolved_at": _now(), "resolved_by": by})
+
+
+async def _upsert(
+    key: dict[str, Any],
+    *,
+    current: dict[str, Any] | None,
+    proposed: dict[str, Any] | None,
+    note: str | None,
+    source_key: str | None,
+) -> str | None:
+    """Open (or refresh) the suggestion with *key*; ``None`` - a rejected one
+    with the same values keeps it silent."""
+    rows = await _rows(**key, status__in=[OPEN, REJECTED])
+    for r in rows:
+        if (
+            r.status == REJECTED
+            and _same_map(r.current_value, current)
+            and _same_map(r.proposed_value, proposed)
+            and (r.note or None) == (note or None)
+        ):
+            return None
+    values = {
+        "current_value": current,
+        "proposed_value": proposed,
+        "note": note,
+        "source_key": source_key,
+    }
+    if opened := next((r for r in rows if r.status == OPEN), None):
+        if not (
+            _same_map(opened.current_value, current)
+            and _same_map(opened.proposed_value, proposed)
+            and (opened.note or None) == (note or None)
+            and (opened.source_key or None) == (source_key or None)
+        ):
+            await _write(str(opened.name), values)
+        return str(opened.name)
+    return await _write(None, {**key, **values, "status": OPEN})
+
+
+async def _close_other_groups(
+    source: str, doctype: str, name: str, members: tuple[str, ...]
+) -> int:
+    """Open updates of these fields grouped differently (``groups`` changed): outdated."""
+    rows = await _rows(
+        source=source, ref_doctype=doctype, ref_name=name, kind="Update", status=OPEN
+    )
+    closed = 0
+    for r in rows:
+        fields = set((r.fields or "").split(","))
+        if fields != set(members) and fields & set(members):
+            await _set_status(r.name, OUTDATED)
+            closed += 1
+    return closed
+
+
+async def _close(key: dict[str, Any]) -> int:
+    """Outdate the open and rejected suggestions with *key* (the difference is gone)."""
+    rows = await _rows(**key, status__in=[OPEN, REJECTED])
+    for r in rows:
+        await _set_status(r.name, OUTDATED)
+    return len(rows)
+
+
+def _check_mode(doctype: str, fieldname: str, source: str) -> str | None:
+    mode = field_mode(doctype, fieldname, source)
+    if mode is None:
+        message = f"{source} may not write {doctype}.{fieldname} (not in its field_sources)"
+        if settings.debug:
+            raise ValueError(message)
+        log.warning("suggestions.undeclared_field", doctype=doctype, field=fieldname, source=source)
+    return mode
+
+
+async def sync_values(
+    doctype: str,
+    name: str,
+    values: Mapping[str, Any],
+    *,
+    source: str,
+    source_key: str | None = None,
+    notes: Mapping[str, str] | None = None,
+    groups: Sequence[Sequence[str]] = (),
+) -> SyncResult:
+    """Bring *values* from *source* into the document - see the module docstring."""
+    result = SyncResult()
+    doc = await documents.get_doc(doctype, name)
+    notes = notes or {}
+
+    writes: dict[str, Any] = {}
+    suggest: dict[str, Any] = {}
+    for fieldname, value in values.items():
+        mode = _check_mode(doctype, fieldname, source)
+        current = doc.get(fieldname)
+        if plain(value) is None and mode == "own":
+            continue  # a value the source doesn't know never clears the field
+        if mode == "own" and not _same(current, value):
+            writes[fieldname] = value
+        elif mode == "fill" and plain(current) is None:
+            if plain(value) is not None:
+                writes[fieldname] = value
+        elif mode in ("fill", "suggest"):
+            # Filled by a person (fill) or the source only proposes (suggest).
+            suggest[fieldname] = value
+
+    group_of: dict[str, tuple[str, ...]] = {}
+    for group in groups:
+        members = tuple(sorted(f for f in group if f in suggest))
+        for f in members:
+            group_of[f] = members
+    seen: set[tuple[str, ...]] = set()
+    for fieldname in suggest:
+        members = group_of.get(fieldname, (fieldname,))
+        if members in seen:
+            continue
+        seen.add(members)
+        key = {
+            "source": source,
+            "ref_doctype": doctype,
+            "ref_name": name,
+            "kind": "Update",
+            "fields": ",".join(members),
+        }
+        current = {f: plain(doc.get(f)) for f in members}
+        proposed = {f: plain(suggest[f]) for f in members}
+        # None - a value the source doesn't know: never a difference by itself.
+        known = {f: v for f, v in proposed.items() if v is not None}
+        if all(_same(current[f], v) for f, v in known.items()):
+            result.closed += await _close(key)
+            continue
+        result.closed += await _close_other_groups(source, doctype, name, members)
+        note = "\n".join(notes[f] for f in members if notes.get(f)) or None
+        if await _upsert(key, current=current, proposed=proposed, note=note, source_key=source_key):
+            result.suggested.extend(members)
+
+    error_key = {
+        "source": source,
+        "ref_doctype": doctype,
+        "ref_name": name,
+        "kind": "Note",
+        "source_key": f"{source_key or name}:error",
+    }
+    if not writes:
+        # Nothing left to write (a person fixed the document): no failure to report.
+        await _close(error_key)
+    else:
+        session = require_session()
+        try:
+            async with session.begin_nested():
+                with with_change_source(source):
+                    await documents.save_doc(doctype, name, writes)
+        except Exception as e:  # noqa: BLE001 - one broken document must not stop the sync
+            result.error = error_text(e)
+            log.warning("suggestions.write_failed", doctype=doctype, name=name, error=result.error)
+            await suggest_note(
+                doctype,
+                name,
+                source=source,
+                source_key=f"{source_key or name}:error",
+                note=_("Could not save the data from the source: %(error)s")
+                % {"error": result.error},
+            )
+        else:
+            result.written = list(writes)
+            await _close(error_key)
+    return result
+
+
+async def suggest_create(
+    doctype: str,
+    values: Mapping[str, Any],
+    *,
+    source: str,
+    source_key: str,
+    note: str | None = None,
+) -> str | None:
+    """Suggest creating a *doctype* document with *values* (prefilled in its form)."""
+    key = {"source": source, "ref_doctype": doctype, "kind": "Create", "source_key": source_key}
+    proposed = {k: plain(v) for k, v in values.items()}
+    return await _upsert(key, current=None, proposed=proposed, note=note, source_key=source_key)
+
+
+async def suggest_note(
+    doctype: str,
+    name: str | None,
+    *,
+    source: str,
+    source_key: str,
+    note: str,
+) -> str | None:
+    """A note for a person on a document (or on *doctype* as a whole, *name* None)."""
+    key = {"source": source, "ref_doctype": doctype, "kind": "Note", "source_key": source_key}
+    if name:
+        key["ref_name"] = name
+    return await _upsert(key, current=None, proposed=None, note=note, source_key=source_key)
+
+
+async def sweep_suggestions(source: str, seen_keys: Collection[str]) -> int:
+    """After a full sync: outdate *source*'s open and rejected suggestions whose
+    key (``source_key``, else the document) was not seen this time."""
+    seen = set(seen_keys)
+    closed = 0
+    for r in await _rows(source=source, status__in=[OPEN, REJECTED]):
+        key = r.source_key or r.ref_name
+        if key and key.split(":error")[0] in seen:
+            continue
+        await _set_status(r.name, OUTDATED)
+        closed += 1
+    return closed
+
+
+# A person acts on suggestions ------------------------------------------------
+
+
+async def _may(doctype: str, action: str, name: str | None = None) -> bool:
+    try:
+        if name:
+            await doc_guard(doctype, name, action)  # type: ignore[arg-type]
+            return True
+        meta = await doctype_registry.get_meta(doctype)
+        return meta is not None and await permission_checker.check(meta.doc, action, None)  # type: ignore[arg-type]
+    except Exception:  # noqa: BLE001 - 403/404 alike: not this user's to act on
+        return False
+
+
+async def _labels(doctype: str, fieldnames: Collection[str]) -> dict[str, str]:
+    meta = await doctype_registry.get_meta(doctype)
+    by_name = {f.fieldname: f.label for f in meta.doc.fields} if meta else {}
+    return {f: by_name.get(f) or f for f in fieldnames}
+
+
+@whitelist()
+async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
+    """The open suggestions for a document (the reader may read it)."""
+    await doc_guard(doctype, name, "read")
+    _dt, _user, hidden = await read_guard(doctype)
+    rows = await _rows(ref_doctype=doctype, ref_name=name, status=OPEN)
+    out = []
+    for r in rows:
+        fields = (r.fields or "").split(",") if r.fields else []
+        if hidden and any(f in hidden for f in fields):
+            continue  # a field the reader may not see - not even its proposed value
+        out.append(
+            {
+                "name": r.name,
+                "kind": r.kind,
+                "fields": fields,
+                "labels": await _labels(doctype, fields),
+                "current_value": r.current_value,
+                "proposed_value": r.proposed_value,
+                "note": r.note,
+                "source": r.source,
+                "created_at": r.created_at,
+            }
+        )
+    return out
+
+
+@whitelist()
+async def accept(names: list[str]) -> dict[str, Any]:
+    """Apply update suggestions: one ordinary save per document, as the user,
+    with the source on the version. ``stale`` - accepted although the document
+    had changed since the suggestion was made."""
+    accepted: list[str] = []
+    stale: list[str] = []
+    errors: dict[str, str] = {}
+    by_doc: dict[tuple[str, str, str], list[Any]] = {}
+    for name in names:
+        row = await _db.get_doc(DOCTYPE, name)
+        if row is None or row.get("status") != OPEN:
+            errors[name] = _("The suggestion is no longer open")
+        elif row.get("kind") == "Create":
+            if not await _may(row["ref_doctype"], "create"):
+                errors[name] = _("You may not create this document")
+            elif created := await _create(row, errors):
+                await _write(
+                    name,
+                    {
+                        "status": ACCEPTED,
+                        "ref_name": created,
+                        "resolved_at": _now(),
+                        "resolved_by": user_id(),
+                    },
+                )
+                accepted.append(name)
+        elif row.get("kind") != "Update":
+            errors[name] = _("A note is dismissed, not accepted")
+        elif not await _may(row["ref_doctype"], "write", row["ref_name"]):
+            errors[name] = _("You may not change this document")
+        else:
+            key = (row["ref_doctype"], row["ref_name"], row["source"])
+            by_doc.setdefault(key, []).append(row)
+
+    me = user_id()
+    for (doctype, docname, source), rows in by_doc.items():
+        doc = await documents.get_doc(doctype, docname)
+        values: dict[str, Any] = {}
+        for row in rows:
+            # None - a value the source doesn't know: the document keeps its own.
+            values |= {f: v for f, v in (row.get("proposed_value") or {}).items() if v is not None}
+        session = require_session()
+        try:
+            async with session.begin_nested():
+                with with_change_source(source):
+                    await documents.save_doc(doctype, docname, values)
+        except Exception as e:  # noqa: BLE001 - reported per suggestion
+            for row in rows:
+                errors[row["name"]] = error_text(e)
+            continue
+        for row in rows:
+            current = row.get("current_value") or {}
+            if not all(_same(doc.get(f), v) for f, v in current.items()):
+                stale.append(row["name"])
+            await _set_status(row["name"], ACCEPTED, me)
+            accepted.append(row["name"])
+    return {"accepted": accepted, "stale": stale, "errors": errors}
+
+
+async def _create(row: Any, errors: dict[str, str]) -> str | None:
+    """The document a create suggestion proposes, made as the user (``None`` -
+    refused; the reason is in *errors* - the person opens the form instead)."""
+    session = require_session()
+    try:
+        async with session.begin_nested():
+            with with_change_source(row["source"]):
+                doc = await documents.new_doc(row["ref_doctype"], row.get("proposed_value") or {})
+    except Exception as e:  # noqa: BLE001 - reported per suggestion
+        errors[row["name"]] = error_text(e)
+        return None
+    return str(doc["name"])
+
+
+@whitelist()
+async def reject(names: list[str]) -> int:
+    """Reject suggestions (dismiss notes) the user may act on; returns how many."""
+    me = user_id()
+    done = 0
+    for name in names:
+        row = await _db.get_doc(DOCTYPE, name)
+        if row is None or row.get("status") != OPEN:
+            continue
+        action = "create" if row.get("kind") == "Create" else "write"
+        if not await _may(row["ref_doctype"], action, row.get("ref_name")):
+            continue
+        await _set_status(name, REJECTED, me)
+        done += 1
+    return done
+
+
+@whitelist()
+async def mark_created(name: str, doc_name: str) -> None:
+    """A create suggestion was carried out: *doc_name* is the new document."""
+    row = await _db.get_doc(DOCTYPE, name)
+    if row is None or row.get("kind") != "Create" or row.get("status") != OPEN:
+        return
+    if not await _may(row["ref_doctype"], "create"):
+        raise forbidden(_("You may not create this document"))
+    await doc_guard(row["ref_doctype"], doc_name, "read")
+    await _write(
+        name,
+        {"status": ACCEPTED, "ref_name": doc_name, "resolved_at": _now(), "resolved_by": user_id()},
+    )
+
+
+# Suggestions follow their document (core_hooks "*") ----------------------------
+
+
+async def outdate_on_save(doc: dict[str, Any], doctype: str) -> None:
+    """A person set the document to what a suggestion proposes: it's done."""
+    if doctype == DOCTYPE or not has_sources(doctype):
+        return
+    rows = await _rows(ref_doctype=doctype, ref_name=doc.get("name"), status=OPEN, kind="Update")
+    for r in rows:
+        # A value the source doesn't know (None in a group) - whatever the person set.
+        known = {f: v for f, v in (r.proposed_value or {}).items() if v is not None}
+        if known and all(_same(doc.get(f), v) for f, v in known.items()):
+            await _set_status(r.name, OUTDATED)
+
+
+async def drop_on_delete(doc: dict[str, Any] | str, doctype: str) -> None:
+    """The document is gone: its open suggestions are outdated; accepted and
+    rejected ones stay as history. Only DocTypes integrations write to."""
+    if doctype == DOCTYPE or not has_sources(doctype):
+        return
+    name = doc if isinstance(doc, str) else doc.get("name")
+    if not name:
+        return
+    for r in await _rows(ref_doctype=doctype, ref_name=name, status=OPEN):
+        await _set_status(r.name, OUTDATED)

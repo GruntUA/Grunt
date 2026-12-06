@@ -13,6 +13,7 @@ from grunt.document import playground
 from grunt.document.validators import list_validators as _list
 from grunt.errors import not_found, throw
 from grunt.i18n import _
+from grunt.integrations.field_sources import field_owner, has_sources
 from grunt.local import require_engine, require_session, session_user
 from grunt.log import log
 from grunt.metadata.compiler import get_table_name, sync_table
@@ -57,7 +58,26 @@ async def get_doctype(name: str, raw: bool = False) -> dict[str, Any]:
         if meta is None:
             raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": name})
         fresh = meta.doc
-    return await _dump_doctype(fresh, translate=not raw)
+    data = await _dump_doctype(fresh, translate=not raw)
+    if not raw:
+        _mark_owned_fields(data)
+    return data
+
+
+def _mark_owned_fields(data: dict[str, Any]) -> None:
+    """Fields an integration owns (``field_sources`` ``own``) are read-only in the
+    form, with the app that writes them."""
+    name = data.get("name") or ""
+    if has_sources(name):
+        data["has_field_sources"] = True  # the form asks for change suggestions
+    if not (owners := field_owner(name)):
+        return
+    for f in data.get("fields") or []:
+        if app := owners.get(f.get("fieldname")):
+            f["read_only"] = True
+            f["owner_app"] = app
+            hint = _("Written by the “%(app)s” integration") % {"app": app}
+            f["description"] = f"{f['description']}\n{hint}" if f.get("description") else hint
 
 
 @whitelist()

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { userName } from '@/core/users'
+import { actorLabel } from '@/core/changeSource'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ArrowRight, Trash2, Send, Reply, Users, Mail, Paperclip } from '@lucide/vue'
@@ -663,7 +664,7 @@ onMounted(loadTimeline)
         <div class="flex min-w-0 flex-1 flex-col gap-2 pb-6">
           <div class="flex min-h-7 items-center gap-2">
             <p class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
-              <span class="shrink-0 font-medium">{{ item.user_name || userName(item.user) }}</span>
+              <span class="shrink-0 font-medium">{{ actorLabel(item.user_name || userName(item.user), item.user, item.source) }}</span>
               <span class="truncate text-muted-foreground">{{ summary(item) }}</span>
             </p>
             <Tooltip>

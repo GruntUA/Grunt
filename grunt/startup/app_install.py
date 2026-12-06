@@ -20,12 +20,14 @@ lazy from grunt.apps.conflicts import (
     registry_conflicts,
     takes_over,
 )
+lazy from grunt.apps.loader import _iter_hooks_modules as iter_hooks_modules
 lazy from grunt.apps.loader import register_record_hooks
 lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import ensure_site_dependencies
 lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
 lazy from grunt.fixtures import apply_doctype_fixture
+lazy from grunt.integrations import field_sources
 lazy from grunt.metadata import permission_layers
 lazy from grunt.metadata.compiler import get_table_name
 lazy from grunt.metadata.doctype import DocType
@@ -225,6 +227,24 @@ def _check_conflicts(installed_apps: list[str]) -> None:
     apps_dir = site_manager.bench_dir / "apps"
     ensure_no_conflicts(doctype_conflicts(apps_dir, installed_apps))
     ensure_no_conflicts(registry_conflicts(apps_dir, installed_apps))
+    field_sources.ensure_no_owner_conflicts(_declared_field_sources(apps_dir, installed_apps))
+
+
+def _declared_field_sources(apps_dir: Path, apps: list[str]) -> dict[str, dict[str, dict]]:
+    """``field_sources`` of the apps' ``hooks.py`` on disk, merged per app."""
+    found: dict[str, dict[str, dict]] = {}
+    for app in apps:
+        app_dir = apps_dir / app
+        if not app_dir.is_dir():
+            continue
+        merged: dict[str, dict] = {}
+        for mod in iter_hooks_modules(app_dir):
+            declared = getattr(mod, "field_sources", None) or {}
+            for doctype, fields in field_sources.normalized_sources(declared).items():
+                merged.setdefault(doctype, {}).update(fields)
+        if merged:
+            found[app] = merged
+    return found
 
 
 def _table(dt: DocType) -> str:

@@ -28,6 +28,12 @@ from grunt.errors import throw
 from grunt.monitoring.error_log import record_error as log_error
 from grunt.version import framework_version
 from grunt.local import session_user
+lazy from grunt.integrations.suggestions import (  # values from an outside system
+    suggest_create,
+    suggest_note,
+    sweep_suggestions,
+    sync_values,
+)
 
 from grunt.app import grunt as _app  # after the helpers above - see the module docstring
 # isort: on
@@ -122,6 +128,10 @@ __all__ = [
     "set_context",
     "set_value",
     "submit",
+    "suggest_create",
+    "suggest_note",
+    "sweep_suggestions",
+    "sync_values",
     "system_context",
     "sudo",
     "throw",

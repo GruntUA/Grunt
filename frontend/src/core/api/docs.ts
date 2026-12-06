@@ -38,6 +38,8 @@ export interface TimelineItem {
   /** version items only: the version number and its field-level diff. */
   version?: number
   changes?: DocVersionChange[] | null
+  /** version items only: the app the change was made on behalf of (an integration). */
+  source?: string | null
   user: string
   /** Author's full name / avatar, resolved server-side. */
   user_name?: string | null
