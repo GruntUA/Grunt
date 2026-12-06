@@ -54,6 +54,7 @@ class FieldOwnerConflictError(Exception):
 def normalized_sources(mapping: FieldSources) -> dict[str, dict[str, Mode]]:
     out: dict[str, dict[str, Mode]] = {}
     for doctype, fields in mapping.items():
+        out.setdefault(doctype, {})  # ``{"Department": {}}`` - notes only
         for field, mode in fields.items():
             if mode not in MODES:
                 raise ValueError(

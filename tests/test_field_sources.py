@@ -182,3 +182,9 @@ def test_site_without_a_config_sees_every_app(monkeypatch):
     finally:
         current_site.reset(token)
         fs._site_apps_cache.clear()
+
+
+def test_doctype_without_fields_is_still_declared():
+    """``{"Department": {}}`` - the app only leaves notes on its documents."""
+    fs.register_field_sources("idoc", {"Department": {}})
+    assert fs.has_sources("Department")

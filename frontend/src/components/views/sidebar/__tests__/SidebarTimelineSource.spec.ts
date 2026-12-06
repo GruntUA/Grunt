@@ -53,4 +53,19 @@ describe('SidebarTimeline - change source', () => {
     ])
     expect(w.text()).toContain('Ivan, via idoc')
   })
+
+  it('a second state change in the same moments does not take the first step\'s source', async () => {
+    const LATER = '2026-12-06T10:00:05Z'
+    const w = await mountWith([
+      { id: 'a1', type: 'activity', action: 'Workflow', user: 'u1', user_name: 'Ivan', created_at: AT, content: 'Approve' },
+      { id: 'v1', type: 'version', user: 'u1', user_name: 'Ivan', created_at: AT, changes: [{ field: 'state', old: 'Draft', new: 'Approved' }] },
+      { id: 'a2', type: 'activity', action: 'Workflow', user: 'u1', user_name: 'Ivan', created_at: LATER, content: 'Close' },
+      {
+        id: 'v2', type: 'version', user: 'u1', user_name: 'Ivan', created_at: LATER, source: 'idoc',
+        changes: [{ field: 'state', old: 'Approved', new: 'Closed' }],
+      },
+    ])
+    const labels = w.text().match(/Ivan(, via idoc)?/g)
+    expect(labels).toEqual(['Ivan, via idoc', 'Ivan'])
+  })
 })
