@@ -63,3 +63,15 @@ async def test_create_has_no_document(ctx):
         },
     )
     assert doc["status"] == "Open"
+
+
+async def test_open_status_reads_as_a_state_in_ukrainian(ctx):
+    """ "Open" alone is the verb «Відкрити»; a suggestion's status is «Відкрита»."""
+    from grunt.i18n.meta import translate_doctype_meta
+    from grunt.metadata.registry import doctype_registry
+
+    meta = await doctype_registry.get_meta("ChangeSuggestion")
+    assert meta
+    data = translate_doctype_meta(meta.doc.model_dump(), lang="uk")
+    labels = {i["value"]: i["label"] for i in data["status_indicators"]}
+    assert labels["Open"] == "Відкрита"

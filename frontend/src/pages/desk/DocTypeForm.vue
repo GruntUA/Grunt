@@ -230,6 +230,7 @@ async function setSidebarImage(url: string | null) {
             :doctype="props.doctype"
             :doc-id="id"
             :document="form"
+            :dirty="isDirty"
             :refresh-key="`${document?.modified_at ?? ''}:${timelineRefreshKey}`"
             @loaded="(rows) => (suggestionRows = rows)"
             @applied="onVersionRestored"

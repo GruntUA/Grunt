@@ -7,6 +7,8 @@ const api = vi.hoisted(() => ({
   reject: vi.fn(async (names: string[]) => names.length),
 }))
 vi.mock('@/core/api/suggestions', () => ({ suggestionsApi: api }))
+const toast = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn(), success: vi.fn() }))
+vi.mock('@/core/composables/useToast', () => ({ toast }))
 
 import i18n from '@/plugins/i18n'
 import SuggestionsPanel from '../SuggestionsPanel.vue'
@@ -127,5 +129,24 @@ describe('SuggestionsPanel', () => {
   it('reports the loaded suggestions', async () => {
     const w = await mountWith([POSITION, NOTE])
     expect(w.emitted('loaded')?.at(-1)).toEqual([[POSITION, NOTE]])
+  })
+
+  it('accepting with unsaved edits in the form asks to save first', async () => {
+    const w = await mountWith([POSITION], { dirty: true })
+    await button(w, 'Accept', 's1').trigger('click')
+    await flushPromises()
+    expect(api.accept).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledWith('Save or discard your changes in the form first')
+  })
+
+  it('a rejection that did not happen is reported', async () => {
+    api.reject.mockResolvedValueOnce(0)
+    const w = await mountWith([POSITION])
+    await button(w, 'Reject', 's1').trigger('click')
+    await flushPromises()
+    expect(toast.error).toHaveBeenCalledWith(
+      'Could not reject: you may not change this document, or the suggestion is closed',
+    )
+    expect(w.emitted('applied')).toBeUndefined()
   })
 })

@@ -19,6 +19,8 @@ const props = defineProps<{
   refreshKey?: string | number
   /** The document as the form holds it: "current" shows its live values. */
   document?: Record<string, unknown>
+  /** The form has unsaved edits: accepting saves the document, so not now. */
+  dirty?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -83,6 +85,10 @@ async function run(action: () => Promise<unknown>) {
 }
 
 function accept(names: string[]) {
+  if (props.dirty) {
+    toast.warning(t('Save or discard your changes in the form first'))
+    return
+  }
   return run(async () => {
     const result = await suggestionsApi.accept(names)
     for (const message of Object.values(result.errors)) toast.error(message)
@@ -91,7 +97,11 @@ function accept(names: string[]) {
 }
 
 function reject(names: string[]) {
-  return run(() => suggestionsApi.reject(names))
+  return run(async () => {
+    if (!(await suggestionsApi.reject(names))) {
+      throw new Error(t('Could not reject: you may not change this document, or the suggestion is closed'))
+    }
+  })
 }
 
 function fill(s: ChangeSuggestion) {

@@ -20,6 +20,12 @@ async function act(lv, what) {
                 errors.length ? 'warning' : 'success',
             )
             for (const message of errors.slice(0, 3)) grunt.show_alert(message, 'error')
+            if (result.stale?.length) {
+                grunt.show_alert(
+                    __('The document had changed since the suggestion was made') + ` (${result.stale.length})`,
+                    'warning',
+                )
+            }
         } else {
             grunt.show_alert(__('Rejected: {n}', { n: result }), 'success')
         }

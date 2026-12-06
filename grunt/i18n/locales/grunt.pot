@@ -3596,6 +3596,12 @@ msgstr ""
 msgid "Could not reassign the links: uniqueness conflict"
 msgstr ""
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid ""
+"Could not reject: you may not change this document, or the suggestion is "
+"closed"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Could not save"
@@ -12685,6 +12691,10 @@ msgid ""
 "rclone copy secret:backups/<site>/ ./ (or remote: without encryption)."
 msgstr ""
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Save or discard your changes in the form first"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Save the DocType to try it out."
 msgstr ""
@@ -14823,6 +14833,7 @@ msgstr ""
 msgid "The default language, time zone and date format for everyone."
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "The document had changed since the suggestion was made"
 msgstr ""
@@ -15555,6 +15566,10 @@ msgstr ""
 msgid ""
 "This document type is deprecated. It still works, but do not use it in new "
 "code."
+msgstr ""
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "This document was not created for the suggestion"
 msgstr ""
 
 #: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py

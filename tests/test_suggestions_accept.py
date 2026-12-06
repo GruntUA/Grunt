@@ -3,6 +3,7 @@ source on the version), reject; suggestions follow the document."""
 
 import pytest
 
+from grunt.document.api import documents
 from grunt.document.versioning import version_service
 from grunt.errors import APIError
 from grunt.integrations import field_sources as fs
@@ -164,8 +165,8 @@ async def test_mark_created_needs_the_create_right(ctx, card, reader):
 async def test_mark_created_accepts_a_create_suggestion(ctx, card, editor):
     name = await sg.suggest_create("SaCard", {"title": "B"}, source=SRC, source_key="b")
     assert name
-    created = (await ctx.new_doc("SaCard", {"title": "B"}))["name"]
     with acting_as(editor):
+        created = (await ctx.new_doc("SaCard", {"title": "B"}))["name"]
         await sg.mark_created(name, created)
     row = await ctx.db.get_doc("ChangeSuggestion", name)
     assert (row["status"], row["ref_name"]) == ("Accepted", created)
@@ -235,3 +236,53 @@ async def test_list_for_hides_fields_the_reader_may_not_see(ctx, card):
         rows = await sg.list_for("SaCard", card)
     assert [r["fields"] for r in rows] == [["status"]]
     assert all("position" not in (r["proposed_value"] or {}) for r in rows)
+
+
+async def test_mark_created_refuses_a_document_made_before_the_suggestion(ctx, card, editor):
+    name = await sg.suggest_create("SaCard", {"title": "B"}, source=SRC, source_key="b")
+    assert name
+    with acting_as(editor), pytest.raises(APIError):
+        await sg.mark_created(name, card)  # an older document, not made for it
+    assert await _status(ctx, name) == "Open"
+
+
+async def test_create_accepted_meanwhile_makes_no_second_document(ctx, card, editor, monkeypatch):
+    """Two people accept one create suggestion at once: one document."""
+    name = await sg.suggest_create("SaCard", {"title": "Twice"}, source=SRC, source_key="t")
+    assert name
+    may = sg._may
+
+    async def other_request_accepts_first(*a, **kw):
+        await sg._write(name, {"status": "Accepted"})  # its own transaction, committed
+        return await may(*a, **kw)
+
+    monkeypatch.setattr(sg, "_may", other_request_accepts_first)
+    with acting_as(editor):
+        result = await sg.accept([name])
+    assert list(result["errors"]) == [name]
+    titles = [d["title"] for d in await ctx.db.get_all("SaCard", fields=["title"], limit=None)]
+    assert "Twice" not in titles
+
+
+async def test_document_deleted_during_accept_does_not_stop_the_rest(
+    ctx, card, editor, monkeypatch
+):
+    other = (await ctx.new_doc("SaCard", {"title": "B", "position": "Clerk"}))["name"]
+    [gone] = await _open(ctx, card, {"position": "Head"})
+    await sg.sync_values("SaCard", other, {"position": "Head"}, source=SRC)
+    [kept] = [s["name"] for s in await sg.list_for("SaCard", other)]
+    may = sg._may
+    calls = []
+
+    async def deleted_after_the_check(*a, **kw):
+        ok = await may(*a, **kw)
+        if not calls:
+            calls.append(1)
+            await documents.delete_doc("SaCard", card, ignore_permissions=True)
+        return ok
+
+    monkeypatch.setattr(sg, "_may", deleted_after_the_check)
+    with acting_as(editor):
+        result = await sg.accept([gone, kept])
+    assert result["accepted"] == [kept]
+    assert list(result["errors"]) == [gone]

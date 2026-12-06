@@ -104,9 +104,11 @@ function workflowOf(item: TimelineItem, changes: DocVersionChange[]): TimelineIt
 }
 
 // Newest first; versions keep only real changes and drop out when none are left.
-// `folded` maps a workflow entry's id to its version (without the state flip).
+// `folded` maps a workflow entry's id to its version (without the state flip);
+// `sources` - to the integration the folded version names (the entry has none).
 const timelineView = computed(() => {
   const folded: Record<string, TimelineItem> = {}
+  const sources: Record<string, string> = {}
   const feed = [...timeline.value].reverse().flatMap((item) => {
     if (item.type !== 'version') return [item]
     const changes = (item.changes ?? []).filter(isRealChange)
@@ -114,14 +116,16 @@ const timelineView = computed(() => {
     if (workflow) {
       const rest = changes.filter((c) => c.field !== props.doctype.workflow_state_field)
       if (rest.length) folded[workflow.id] = { ...item, changes: rest }
+      if (item.source) sources[workflow.id] = item.source
       return []
     }
     return changes.length ? [{ ...item, changes }] : []
   })
-  return { feed, folded }
+  return { feed, folded, sources }
 })
 const reversedTimeline = computed(() => timelineView.value.feed)
 const foldedVersion = (item: TimelineItem) => timelineView.value.folded[item.id]
+const sourceOf = (item: TimelineItem) => item.source ?? timelineView.value.sources[item.id]
 
 type TimelineFilter = 'all' | 'comments' | 'changes'
 const filter = useLocalStorage<TimelineFilter>('grunt.timeline.filter', 'all')
@@ -664,7 +668,7 @@ onMounted(loadTimeline)
         <div class="flex min-w-0 flex-1 flex-col gap-2 pb-6">
           <div class="flex min-h-7 items-center gap-2">
             <p class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
-              <span class="shrink-0 font-medium">{{ actorLabel(item.user_name || userName(item.user), item.user, item.source) }}</span>
+              <span class="shrink-0 font-medium">{{ actorLabel(item.user_name || userName(item.user), item.user, sourceOf(item)) }}</span>
               <span class="truncate text-muted-foreground">{{ summary(item) }}</span>
             </p>
             <Tooltip>

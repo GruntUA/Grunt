@@ -72,10 +72,12 @@ def plain(value: Any) -> Any:
     return value
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 def _number(value: Any) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int | float):
+    if _is_number(value):
         return float(value)
     if isinstance(value, str):
         try:
@@ -96,12 +98,27 @@ def _moment(value: Any) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def _moment_of(value: Any) -> datetime:
+    """A stored timestamp (datetime or ISO text) as an aware datetime."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    moment = _moment(str(value))
+    if moment is None:
+        raise ValueError(f"not a timestamp: {value!r}")
+    return moment
+
+
 def _same(a: Any, b: Any) -> bool:
-    """Equal as a person reads them: "5" is 5, a date is its midnight, naive is UTC."""
+    """Equal as a person reads them: "5" is 5, a date is its midnight, naive is UTC.
+    Two texts compare as texts ("0012" is not "12")."""
     a, b = plain(a), plain(b)
     if a == b:
         return True
-    if (x := _number(a)) is not None and (y := _number(b)) is not None:
+    if (
+        (_is_number(a) or _is_number(b))
+        and (x := _number(a)) is not None
+        and (y := _number(b)) is not None
+    ):
         return x == y
     if (x := _moment(a)) is not None and (y := _moment(b)) is not None:
         return x == y
@@ -141,6 +158,14 @@ async def _set_status(name: str, status: str, by: str | None = None) -> None:
     await _write(name, {"status": status, "resolved_at": _now(), "resolved_by": by})
 
 
+async def _outdate(row: Any) -> None:
+    """The suggestion no longer applies; a rejection keeps who rejected it and when."""
+    if row.status == REJECTED:
+        await _write(str(row.name), {"status": OUTDATED})
+    else:
+        await _set_status(str(row.name), OUTDATED)
+
+
 async def _upsert(
     key: dict[str, Any],
     *,
@@ -149,17 +174,24 @@ async def _upsert(
     note: str | None,
     source_key: str | None,
 ) -> str | None:
-    """Open (or refresh) the suggestion with *key*; ``None`` - a rejected one
-    with the same values keeps it silent."""
-    rows = await _rows(**key, status__in=[OPEN, REJECTED])
-    for r in rows:
-        if (
-            r.status == REJECTED
-            and _same_map(r.current_value, current)
-            and _same_map(r.proposed_value, proposed)
-            and (r.note or None) == (note or None)
-        ):
-            return None
+    """Open (or refresh) the suggestion with *key*; ``None`` - the latest one is
+    a rejection of these very values, which keeps it silent.
+
+    A changed proposal (or note) is a new suggestion: the open one is outdated,
+    so a person never accepts a value they haven't seen."""
+    rows = await _rows(**key, status__in=[OPEN, REJECTED])  # newest first
+
+    def proposes(r: Any) -> bool:
+        return _same_map(r.proposed_value, proposed) and (r.note or None) == (note or None)
+
+    latest = rows[0] if rows else None
+    if (
+        latest is not None
+        and latest.status == REJECTED
+        and proposes(latest)
+        and _same_map(latest.current_value, current)
+    ):
+        return None
     values = {
         "current_value": current,
         "proposed_value": proposed,
@@ -167,14 +199,14 @@ async def _upsert(
         "source_key": source_key,
     }
     if opened := next((r for r in rows if r.status == OPEN), None):
-        if not (
-            _same_map(opened.current_value, current)
-            and _same_map(opened.proposed_value, proposed)
-            and (opened.note or None) == (note or None)
-            and (opened.source_key or None) == (source_key or None)
-        ):
-            await _write(str(opened.name), values)
-        return str(opened.name)
+        if proposes(opened):
+            if not (
+                _same_map(opened.current_value, current)
+                and (opened.source_key or None) == (source_key or None)
+            ):
+                await _write(str(opened.name), values)
+            return str(opened.name)
+        await _outdate(opened)
     return await _write(None, {**key, **values, "status": OPEN})
 
 
@@ -189,7 +221,7 @@ async def _close_other_groups(
     for r in rows:
         fields = set((r.fields or "").split(","))
         if fields != set(members) and fields & set(members):
-            await _set_status(r.name, OUTDATED)
+            await _outdate(r)
             closed += 1
     return closed
 
@@ -198,7 +230,7 @@ async def _close(key: dict[str, Any]) -> int:
     """Outdate the open and rejected suggestions with *key* (the difference is gone)."""
     rows = await _rows(**key, status__in=[OPEN, REJECTED])
     for r in rows:
-        await _set_status(r.name, OUTDATED)
+        await _outdate(r)
     return len(rows)
 
 
@@ -265,10 +297,10 @@ async def sync_values(
         proposed = {f: plain(suggest[f]) for f in members}
         # None - a value the source doesn't know: never a difference by itself.
         known = {f: v for f, v in proposed.items() if v is not None}
+        result.closed += await _close_other_groups(source, doctype, name, members)
         if all(_same(current[f], v) for f, v in known.items()):
             result.closed += await _close(key)
             continue
-        result.closed += await _close_other_groups(source, doctype, name, members)
         note = "\n".join(notes[f] for f in members if notes.get(f)) or None
         if await _upsert(key, current=current, proposed=proposed, note=note, source_key=source_key):
             result.suggested.extend(members)
@@ -288,7 +320,9 @@ async def sync_values(
         try:
             async with session.begin_nested():
                 with with_change_source(source):
-                    await documents.save_doc(doctype, name, writes)
+                    # Based on the copy read above: a person's save meanwhile wins.
+                    base = {"__base_modified_at": doc.get("modified_at")}
+                    await documents.save_doc(doctype, name, {**writes, **base})
         except Exception as e:  # noqa: BLE001 - one broken document must not stop the sync
             result.error = error_text(e)
             log.warning("suggestions.write_failed", doctype=doctype, name=name, error=result.error)
@@ -328,7 +362,16 @@ async def suggest_note(
     source_key: str,
     note: str,
 ) -> str | None:
-    """A note for a person on a document (or on *doctype* as a whole, *name* None)."""
+    """A note for a person on a document (or on *doctype* as a whole, *name* None).
+
+    A note on a document shows in its form, which offers suggestions only for a
+    DocType the app declares in ``field_sources`` (``{"Department": {}}`` is
+    enough) - a note on another DocType's document is refused."""
+    if name and not has_sources(doctype):
+        raise ValueError(
+            f"{source}: a note on a {doctype} document would never show - "
+            f"declare {doctype} in the app's field_sources"
+        )
     key = {"source": source, "ref_doctype": doctype, "kind": "Note", "source_key": source_key}
     if name:
         key["ref_name"] = name
@@ -344,7 +387,7 @@ async def sweep_suggestions(source: str, seen_keys: Collection[str]) -> int:
         key = r.source_key or r.ref_name
         if key and key.split(":error")[0] in seen:
             continue
-        await _set_status(r.name, OUTDATED)
+        await _outdate(r)
         closed += 1
     return closed
 
@@ -399,8 +442,9 @@ async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
 @whitelist()
 async def accept(names: list[str]) -> dict[str, Any]:
     """Apply update suggestions: one ordinary save per document, as the user,
-    with the source on the version. ``stale`` - accepted although the document
-    had changed since the suggestion was made."""
+    with the source on the version. ``stale`` - applied although the document
+    had changed since the suggestion was made (the form shows the live value
+    next to the proposal, so the person accepts knowing it; the list warns)."""
     accepted: list[str] = []
     stale: list[str] = []
     errors: dict[str, str] = {}
@@ -412,16 +456,7 @@ async def accept(names: list[str]) -> dict[str, Any]:
         elif row.get("kind") == "Create":
             if not await _may(row["ref_doctype"], "create"):
                 errors[name] = _("You may not create this document")
-            elif created := await _create(row, errors):
-                await _write(
-                    name,
-                    {
-                        "status": ACCEPTED,
-                        "ref_name": created,
-                        "resolved_at": _now(),
-                        "resolved_by": user_id(),
-                    },
-                )
+            elif await _create(row, errors):
                 accepted.append(name)
         elif row.get("kind") != "Update":
             errors[name] = _("A note is dismissed, not accepted")
@@ -433,7 +468,12 @@ async def accept(names: list[str]) -> dict[str, Any]:
 
     me = user_id()
     for (doctype, docname, source), rows in by_doc.items():
-        doc = await documents.get_doc(doctype, docname)
+        try:
+            doc = await documents.get_doc(doctype, docname)
+        except Exception as e:  # noqa: BLE001 - deleted meanwhile: reported per suggestion
+            for row in rows:
+                errors[row["name"]] = error_text(e)
+            continue
         values: dict[str, Any] = {}
         for row in rows:
             # None - a value the source doesn't know: the document keeps its own.
@@ -457,13 +497,20 @@ async def accept(names: list[str]) -> dict[str, Any]:
 
 
 async def _create(row: Any, errors: dict[str, str]) -> str | None:
-    """The document a create suggestion proposes, made as the user (``None`` -
-    refused; the reason is in *errors* - the person opens the form instead)."""
+    """The document a create suggestion proposes, made as the user, and the
+    suggestion accepted with it (``None`` - refused; the reason is in *errors* -
+    the person opens the form instead).
+
+    The suggestion is claimed first, based on the copy read: a request that
+    accepted it meanwhile wins, and no second document is made."""
     session = require_session()
     try:
         async with session.begin_nested():
+            claim = {"status": ACCEPTED, "resolved_at": _now(), "resolved_by": user_id()}
+            await _write(row["name"], {**claim, "__base_modified_at": row.get("modified_at")})
             with with_change_source(row["source"]):
                 doc = await documents.new_doc(row["ref_doctype"], row.get("proposed_value") or {})
+            await _write(row["name"], {"ref_name": str(doc["name"])})
     except Exception as e:  # noqa: BLE001 - reported per suggestion
         errors[row["name"]] = error_text(e)
         return None
@@ -496,6 +543,15 @@ async def mark_created(name: str, doc_name: str) -> None:
     if not await _may(row["ref_doctype"], "create"):
         raise forbidden(_("You may not create this document"))
     await doc_guard(row["ref_doctype"], doc_name, "read")
+    created = await _db.get_doc(row["ref_doctype"], doc_name)
+    if not (
+        created is not None
+        and created.get("created_at")
+        and row.get("created_at")
+        and created.get("owner") == user_id()
+        and _moment_of(created["created_at"]) >= _moment_of(row["created_at"])
+    ):
+        raise forbidden(_("This document was not created for the suggestion"))
     await _write(
         name,
         {"status": ACCEPTED, "ref_name": doc_name, "resolved_at": _now(), "resolved_by": user_id()},

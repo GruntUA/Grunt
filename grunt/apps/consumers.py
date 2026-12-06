@@ -58,6 +58,7 @@ class LoadContext:
     app_name: str
     app_dir: Path
     fastapi_app: FastAPI | None = None
+    module: str = ""  # the hooks module being applied (``idoc.hooks``)
 
 
 ConsumerFn = Callable[[Any, "LoadContext"], Awaitable[None] | None]
@@ -151,7 +152,7 @@ def _scheduler_events(value: dict, ctx: LoadContext) -> None:
 @consumer("field_sources")
 def _field_sources(value: dict, ctx: LoadContext) -> None:
     """``{"Employee": {"position": "suggest"}}`` - see grunt.integrations.field_sources."""
-    register_field_sources(ctx.app_name, value)
+    register_field_sources(ctx.app_name, value, part=ctx.module)
 
 
 @consumer("io_exporters")

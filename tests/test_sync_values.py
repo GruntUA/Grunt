@@ -173,11 +173,89 @@ async def test_matching_value_outdates_the_open_suggestion(ctx, card):
     assert s["status"] == "Outdated"
 
 
-async def test_changed_proposal_updates_the_open_suggestion(ctx, card):
+async def test_changed_proposal_replaces_the_open_suggestion(ctx, card):
+    """A person accepts what they saw: a new proposal is a new suggestion, the
+    one on their screen is no longer open."""
     await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
     await sync_values("SvCard", card, {"position": "Chief"}, source=SRC)
+    rows = [(s["status"], s["proposed_value"]) for s in await _suggestions(ctx)]
+    assert rows == [("Outdated", {"position": "Head"}), ("Open", {"position": "Chief"})]
+
+
+async def test_same_proposal_on_a_changed_document_keeps_the_suggestion(ctx, card):
+    first = await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
+    await ctx.save_doc("SvCard", card, {"position": "Driver"})
+    await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
     [s] = await _suggestions(ctx)
-    assert (s["status"], s["proposed_value"]) == ("Open", {"position": "Chief"})
+    assert first.suggested == ["position"]
+    assert (s["status"], s["current_value"]) == ("Open", {"position": "Driver"})
+
+
+async def test_rejection_holds_only_until_the_proposal_changes(ctx, card):
+    await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
+    [head] = await _suggestions(ctx)
+    await ctx.save_doc("ChangeSuggestion", head["name"], {"status": "Rejected"})
+    await sync_values("SvCard", card, {"position": "Chief"}, source=SRC)
+    # The source is back at the rejected value - a new discrepancy, shown again.
+    await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
+    rows = [(s["status"], s["proposed_value"]["position"]) for s in await _suggestions(ctx)]
+    assert rows == [("Rejected", "Head"), ("Outdated", "Chief"), ("Open", "Head")]
+
+
+async def test_text_that_reads_as_a_number_is_still_text(ctx, card):
+    await sync_values("SvCard", card, {"login": "0012"}, source=SRC)
+    result = await sync_values("SvCard", card, {"login": "12"}, source=SRC)
+    assert result.written == ["login"]
+    assert (await ctx.get_doc("SvCard", card))["login"] == "12"
+
+
+async def test_dropped_group_is_outdated_when_the_values_match_again(ctx, card):
+    await sync_values(
+        "SvCard",
+        card,
+        {"position": "Head", "status": "Dismissed"},
+        source=SRC,
+        groups=[("position", "status")],
+    )
+    await sync_values("SvCard", card, {"position": "Clerk", "status": "Active"}, source=SRC)
+    [s] = await _suggestions(ctx)
+    assert (s["fields"], s["status"]) == ("position,status", "Outdated")
+
+
+async def test_outdating_a_rejection_keeps_who_rejected_it(ctx, card):
+    await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
+    [s] = await _suggestions(ctx)
+    at = "2026-12-01T10:00:00+00:00"
+    rejected = {"status": "Rejected", "resolved_by": "u1", "resolved_at": at}
+    await ctx.save_doc("ChangeSuggestion", s["name"], rejected)
+    await sync_values("SvCard", card, {"position": "Clerk"}, source=SRC)
+    [s] = await _suggestions(ctx)
+    assert (s["status"], s["resolved_by"]) == ("Outdated", "u1")
+    assert str(s["resolved_at"]).startswith("2026-12-01")
+
+
+async def test_a_person_saving_during_the_sync_keeps_their_value(ctx, card, monkeypatch):
+    """The sync read the document, then a person saved it before the sync wrote:
+    the sync must not write over them (it reports and retries next time)."""
+    from grunt.integrations import suggestions as sg
+
+    upsert = sg._upsert
+
+    async def person_saves_meanwhile(*a, **kw):
+        await ctx.save_doc("SvCard", card, {"birth": "1990-05-05"})
+        return await upsert(*a, **kw)
+
+    monkeypatch.setattr(sg, "_upsert", person_saves_meanwhile)
+    result = await sync_values(
+        "SvCard", card, {"birth": "2000-01-01", "position": "Head"}, source=SRC
+    )
+    assert result.error
+    assert str((await ctx.get_doc("SvCard", card))["birth"]) == "1990-05-05"
+
+
+async def test_note_on_a_document_needs_a_declared_doctype(ctx, card):
+    with pytest.raises(ValueError, match="field_sources"):
+        await suggest_note("ToDo", "x", source=SRC, source_key="k", note="Check")
 
 
 async def test_group_is_one_suggestion(ctx, card):

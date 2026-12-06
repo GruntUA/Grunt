@@ -61,11 +61,41 @@ def test_owner_and_suggester_do_not_conflict():
     )
 
 
-def test_register_refuses_a_second_owner():
-    fs.register_field_sources("idoc", {"Employee": {"position": "own"}})
-    with pytest.raises(fs.FieldOwnerConflictError):
-        fs.register_field_sources("cf", {"Employee": {"position": "own"}})
+def test_owners_on_different_sites_both_register(monkeypatch):
+    """One process serves several sites: two apps may own a field on different
+    sites - each keeps its declaration, the owner is the one on this site."""
+    fs.register_field_sources("idoc", {"Employee": {"position": "own", "birth": "fill"}})
+    fs.register_field_sources("cf", {"Employee": {"position": "own"}})
+    monkeypatch.setattr(fs, "_bench_apps", lambda: {"idoc", "cf"})
+
+    monkeypatch.setattr(fs, "_site_apps", lambda: {"grunt", "idoc"})
+    assert fs.field_owner("Employee") == {"position": "idoc"}
+    assert fs.field_mode("Employee", "birth", "idoc") == "fill"
     assert fs.field_mode("Employee", "position", "cf") is None
+
+    monkeypatch.setattr(fs, "_site_apps", lambda: {"grunt", "cf"})
+    assert fs.field_owner("Employee") == {"position": "cf"}
+    assert not fs.has_sources("Asset")
+
+
+def test_app_missing_on_this_site_declares_nothing_here(monkeypatch):
+    fs.register_field_sources("idoc", {"Employee": {"position": "suggest"}})
+    monkeypatch.setattr(fs, "_bench_apps", lambda: {"idoc"})
+    monkeypatch.setattr(fs, "_site_apps", lambda: {"grunt"})
+    assert not fs.has_sources("Employee")
+    assert fs.field_mode("Employee", "position", "idoc") is None
+
+
+def test_hooks_modules_of_one_app_add_up():
+    fs.register_field_sources("idoc", {"Employee": {"login": "own"}}, part="idoc.hr.hooks")
+    fs.register_field_sources("idoc", {"Employee": {"position": "suggest"}}, part="idoc.x.hooks")
+    assert fs.field_mode("Employee", "login", "idoc") == "own"
+    assert fs.field_mode("Employee", "position", "idoc") == "suggest"
+
+    # A reload of one module replaces only that module's declaration.
+    fs.register_field_sources("idoc", {}, part="idoc.x.hooks")
+    assert fs.field_mode("Employee", "position", "idoc") is None
+    assert fs.field_mode("Employee", "login", "idoc") == "own"
 
 
 def test_install_check_refuses_two_owners(monkeypatch):
@@ -119,3 +149,36 @@ async def test_form_meta_without_sources_has_no_flag(ctx):
     from grunt.api.v1.meta import get_doctype
 
     assert not (await get_doctype("ToDo")).get("has_field_sources")
+
+
+def test_install_registers_field_sources_before_after_install(tmp_path, monkeypatch):
+    """``grunt app install`` runs no server lifespan: the app's after_install may
+    already sync, so its field_sources are registered with its record hooks."""
+    from grunt.apps.loader import register_record_hooks
+
+    app_dir = tmp_path / "fsapp"
+    pkg = app_dir / "fsapp"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    (pkg / "hooks.py").write_text('field_sources = {"Employee": {"login": "own"}}\n')
+    monkeypatch.syspath_prepend(str(app_dir))
+
+    register_record_hooks(app_dir)
+
+    assert fs.field_mode("Employee", "login", "fsapp") == "own"
+
+
+def test_site_without_a_config_sees_every_app(monkeypatch):
+    """A site that lists no installed apps (a test site) filters nothing out."""
+    from grunt.site.manager import current_site, site_manager
+
+    fs.register_field_sources("idoc", {"Employee": {"position": "suggest"}})
+    monkeypatch.setattr(fs, "_bench_apps", lambda: {"idoc"})
+    monkeypatch.setattr(site_manager, "get_site_config", lambda site: {})
+    fs._site_apps_cache.clear()
+    token = current_site.set("no-config.example")
+    try:
+        assert fs.field_mode("Employee", "position", "idoc") == "suggest"
+    finally:
+        current_site.reset(token)
+        fs._site_apps_cache.clear()
