@@ -18,12 +18,14 @@ A field nobody declares is left alone by every integration. Two apps owning
 """
 
 from collections.abc import Mapping
-from typing import Literal, get_args
+from typing import Literal, cast, get_args
 
 Mode = Literal["own", "fill", "suggest"]
 MODES: frozenset[str] = frozenset(get_args(Mode))
 
-FieldSources = Mapping[str, Mapping[str, Mode]]  # doctype -> field -> mode
+# doctype -> field -> mode, as an app declares it in hooks (plain strings,
+# checked by normalized_sources)
+FieldSources = Mapping[str, Mapping[str, str]]
 
 # app -> doctype -> field -> mode
 _REGISTRY: dict[str, dict[str, dict[str, Mode]]] = {}
@@ -48,7 +50,7 @@ def normalized_sources(mapping: FieldSources) -> dict[str, dict[str, Mode]]:
                     f"field_sources: {doctype}.{field} - unknown mode {mode!r} "
                     f"(one of {', '.join(sorted(MODES))})"
                 )
-            out.setdefault(doctype, {})[field] = mode
+            out.setdefault(doctype, {})[field] = cast(Mode, mode)
     return out
 
 

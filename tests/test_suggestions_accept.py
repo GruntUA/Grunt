@@ -154,6 +154,7 @@ async def test_deleting_the_document_outdates_open_and_keeps_history(ctx, card, 
 
 async def test_mark_created_needs_the_create_right(ctx, card, reader):
     name = await sg.suggest_create("SaCard", {"title": "B"}, source=SRC, source_key="b")
+    assert name
     created = (await ctx.new_doc("SaCard", {"title": "B"}))["name"]
     with acting_as(reader), pytest.raises(APIError):
         await sg.mark_created(name, created)
@@ -162,6 +163,7 @@ async def test_mark_created_needs_the_create_right(ctx, card, reader):
 
 async def test_mark_created_accepts_a_create_suggestion(ctx, card, editor):
     name = await sg.suggest_create("SaCard", {"title": "B"}, source=SRC, source_key="b")
+    assert name
     created = (await ctx.new_doc("SaCard", {"title": "B"}))["name"]
     with acting_as(editor):
         await sg.mark_created(name, created)
@@ -171,6 +173,7 @@ async def test_mark_created_accepts_a_create_suggestion(ctx, card, editor):
 
 async def test_accept_create_makes_the_document_as_the_user(ctx, card, editor):
     name = await sg.suggest_create("SaCard", {"title": "New"}, source=SRC, source_key="n")
+    assert name
     with acting_as(editor):
         result = await sg.accept([name])
     assert result["accepted"] == [name]
@@ -181,6 +184,7 @@ async def test_accept_create_makes_the_document_as_the_user(ctx, card, editor):
 
 async def test_create_without_create_right_is_refused(ctx, card, reader):
     name = await sg.suggest_create("SaCard", {"title": "New"}, source=SRC, source_key="n")
+    assert name
     with acting_as(reader):
         result = await sg.accept([name])
     assert list(result["errors"]) == [name]
