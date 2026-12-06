@@ -20,6 +20,8 @@ import dotenv
 
 from grunt.auth.current import user_context
 from grunt.cli.utils import AliasedGroup
+lazy from grunt.apps.conflicts import DoctypeConflictError
+lazy from grunt.apps.required import DependencyCycleError, MissingAppError
 lazy from grunt.auth.users import create_user, get_user_by_email
 lazy from grunt.metadata.compiler import SA_METADATA, sync_table
 lazy from grunt.metadata.extensions import extensions_for_site
@@ -284,7 +286,10 @@ def _run_migrate_for_site(site_name: str) -> None:
         finally:
             current_site.reset(token)
 
-    asyncio.run(_migrate())
+    try:
+        asyncio.run(_migrate())
+    except (MissingAppError, DependencyCycleError, DoctypeConflictError) as e:
+        raise click.ClickException(str(e)) from e
     click.echo("  ✓ Migration complete")
 
 

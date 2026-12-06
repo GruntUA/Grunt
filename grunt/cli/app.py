@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from grunt.db.api import GruntDB
 from grunt.local import system_context
 lazy from grunt.api import typegen
+lazy from grunt.apps.conflicts import DoctypeConflictError, doctype_conflicts, ensure_no_conflicts
 lazy from grunt.apps.deps import (
     install_app_packages,
     installed_versions,
@@ -26,6 +27,7 @@ lazy from grunt.apps.required import (
     MissingAppError,
     clone_missing,
     dependents,
+    with_dependencies,
 )
 lazy from grunt.db.dialects import dialect_for
 lazy from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL, zstd_options
@@ -212,8 +214,14 @@ async def _do_install(name: str, site: str | None = None) -> None:
 
     # Реєструємо в grunt.site
     site_file = site_manager.sites_dir / target_site / "grunt.site"
-    site_config = json.loads(site_file.read_text())
+    site_text = site_file.read_text()
+    site_config = json.loads(site_text)
     installed = site_config.get("installed_apps", [])
+    # Before the site file names the app: a DocType name taken by the core or
+    # another app of the site refuses the install.
+    apps_dir = site_manager.bench_dir / "apps"
+    together = with_dependencies(apps_dir, [*installed, name])
+    ensure_no_conflicts(doctype_conflicts(apps_dir, together))
     if name not in installed:
         installed.append(name)
         site_config["installed_apps"] = installed
@@ -239,6 +247,10 @@ async def _do_install(name: str, site: str | None = None) -> None:
             async with system_context(session, eng):
                 await sync_installed_apps(session, target_site)
             await session.commit()
+    except DoctypeConflictError:
+        # A DocType the site itself stores (nothing was committed).
+        site_file.write_text(site_text)
+        raise
     finally:
         current_site.reset(token)
 
@@ -295,7 +307,7 @@ def app_install(name: str, site: str | None):
         click.echo(f"  {line}")
     try:
         asyncio.run(_do_install(name, site))
-    except (MissingAppError, DependencyCycleError) as e:
+    except (MissingAppError, DependencyCycleError, DoctypeConflictError) as e:
         raise click.ClickException(str(e)) from e
 
 
