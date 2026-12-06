@@ -97,6 +97,8 @@ doc_events: dict[str, dict[str, list[str]]] = {
             "grunt.activity.milestones.on_document_saved",
             # Realtime: the open form and its timeline refresh themselves.
             "grunt.activity.live.announce_change",
+            # A suggested value set by hand: the suggestion is done.
+            "grunt.integrations.suggestions.outdate_on_save",
         ],
         "after_rename": ["grunt.standard_records.sync_files"],
         # Snapshot the doc first (restorable trash bin), then log the delete.
@@ -110,6 +112,7 @@ doc_events: dict[str, dict[str, list[str]]] = {
             "grunt.notification.sla.on_document_deleted",
             "grunt.activity.milestones.on_document_deleted",
             "grunt.activity.live.announce_change",
+            "grunt.integrations.suggestions.drop_on_delete",
         ],
         # Record per-user "seen" state / ViewLog for DocTypes that opt in via
         # track_seen / track_views (no-op for everything else).

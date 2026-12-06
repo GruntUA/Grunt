@@ -220,6 +220,7 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
                     "version": v["version"],
                     "changes": v["changes"],
                     "user": v["user"],
+                    "source": v.get("source"),
                     "created_at": v["created_at"],
                 }
             )

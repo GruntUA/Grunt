@@ -16,6 +16,7 @@ from grunt.document.registry import document_registry
 from grunt.document.serde import audit_fields
 from grunt.document.versioning import _SKIP_FIELDS, version_service
 from grunt.i18n import _
+from grunt.local import change_source
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.search.service import search_index_service
@@ -58,6 +59,7 @@ async def record_update_changes(
                 user=user,
                 skip=quiet,
                 keep=dt.max_versions,
+                source=change_source(),
             )
         except Exception:
             log.exception("version.create_error", doctype=doctype_name, doc_id=real_id)

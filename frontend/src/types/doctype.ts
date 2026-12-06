@@ -41,6 +41,8 @@ export interface DocType {
   /** Documents can carry qualified electronic signatures (an e-signature app adds the UI). */
   is_signable?: boolean
   beta?: boolean
+  /** An app declares fields of it (field_sources): the form shows change suggestions. */
+  has_field_sources?: boolean
   deprecated?: boolean
   table_name?: string | null
   fields: DocField[]
