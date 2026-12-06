@@ -27,6 +27,17 @@ While a DocType has an active workflow:
           self.approved_by = grunt.session_user()  # the session user's email
   ```
 
+- **Fields required in a final state.** A field with `required_on_final`
+  may stay empty while the document is worked on and saved in parts; the
+  transition into a state marked `is_final` — and a document created in one —
+  is refused (422, `fieldname: message` per field) until every such field is
+  filled, child-table rows included (a table field with the flag needs at
+  least one row, so does a MultiLink). In a final state an edit can't clear
+  such a field, and a row added there must be complete; a field (or row)
+  stored empty may stay empty, so documents closed before the flag was set
+  stay editable from the form. Everyone is checked, the system user too; only
+  `ignore_required` (imports) skips it. The form marks these fields with a
+  grey asterisk, and in a final state treats them as required.
 - After it: an `ActivityLog` entry (`action="Workflow"`), the comment (if any)
   on the document's comment thread, the `on_transition` Notification rules,
   the `on_transition` hook.
@@ -35,6 +46,7 @@ While a DocType has an active workflow:
 
 | Field | Effect |
 |---|---|
+| `is_final` | The end of the process (approved, closed, rejected). Fields with `required_on_final` must be filled to enter it. |
 | `edit_roles` | Only these roles may edit or delete the document in this state (transitions are not affected). Empty — anyone with write permission. |
 | `update_field` / `update_value` | On entering the state, the value is written into the field — e.g. `published = 1`. |
 | `message` | Shown as a banner over the form while the document is in this state, in the state's `color` — e.g. “Awaiting review, editing is locked”. |

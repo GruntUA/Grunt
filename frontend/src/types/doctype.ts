@@ -82,6 +82,8 @@ export interface DocType {
   status_field?: string | null
   status_indicators?: StatusIndicator[]
   workflow_state_field?: string | null
+  /** States of the active workflow marked final - `required_on_final` fields are required there. */
+  workflow_final_states?: string[]
   /** Workflow state -> its message (a banner over the form) and colour. */
   workflow_state_messages?: Record<string, { message: string; color: string }>
   permissions?: DocPermission[]

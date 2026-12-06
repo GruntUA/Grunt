@@ -364,6 +364,10 @@ class DocField(BaseModel):
 
     # Validation
     required: bool = False
+    # Required only once the document is in a final workflow state (WorkflowState
+    # ``is_final``): a long form is saved in parts, the transition into the final
+    # state - or an edit there - needs it filled (grunt/workflow/guard.py).
+    required_on_final: bool = False
     unique: bool = False
     index: bool = False
     # Changes of this field leave no version or activity entry - for values the

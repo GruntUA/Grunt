@@ -99,6 +99,8 @@ export interface DocField {
   // Conditional
   depends_on?: string
   mandatory_depends_on?: string
+  /** Required once the document is in a final workflow state (`workflow_final_states`). */
+  required_on_final?: boolean
   /** Read-only when this condition holds (evalCondition, the form only). */
   read_only_depends_on?: string
   formula?: string | null

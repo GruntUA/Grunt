@@ -55,6 +55,11 @@
       "fieldtype": "Check"
     },
     {
+      "fieldname": "required_on_final",
+      "label": "Required before the final state",
+      "fieldtype": "Check"
+    },
+    {
       "fieldname": "unique",
       "label": "Unique",
       "fieldtype": "Check"

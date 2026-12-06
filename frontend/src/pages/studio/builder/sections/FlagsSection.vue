@@ -13,6 +13,8 @@ const id = useId()
 
 const FLAGS: { key: keyof DocField; label: string }[] = [
   { key: 'required', label: 'Required' },
+  // Saved empty until the document reaches a final workflow state.
+  { key: 'required_on_final', label: 'Required before the final state' },
   { key: 'hidden', label: 'Hidden' },
   { key: 'read_only', label: 'Read Only' },
   { key: 'bold', label: 'Bold' },

@@ -1,4 +1,5 @@
 import { evalCondition, evalDependsOn } from '@/core/dependsOn'
+import { inFinalState } from '@/core/finalState'
 import { nextTick, ref, type Ref } from 'vue'
 
 import { getNonPhysicalTypeSet, hasTrait } from '@/core/fieldRegistry'
@@ -18,7 +19,13 @@ interface UseFormValidationParams {
   reqdOverrides: Record<string, boolean>
   toast: { error: (message: string) => void }
   activeTab?: Ref<string>
+  /** The stored document - in a final workflow state a `required_on_final`
+   *  field it holds may not be cleared; one stored empty may stay so. */
+  saved?: Ref<Record<string, unknown> | null | undefined>
 }
+
+const isEmpty = (value: unknown) =>
+  value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
 
 export function useFormValidation(params: UseFormValidationParams) {
   const validationErrors = ref<Record<string, string>>({})
@@ -84,6 +91,12 @@ export function useFormValidation(params: UseFormValidationParams) {
     }
 
     const nonPhysicalTypes = getNonPhysicalTypeSet()
+    // The state moves only by workflow actions, so a save stays in it: a flagged
+    // field is required once stored filled (the server checks the same way).
+    const finalState = inFinalState(params.dt.value, params.form.value)
+    const stored = params.saved?.value ?? {}
+    const requiredNow = (field: DocField) =>
+      !!field.required_on_final && finalState && !isEmpty(stored[field.fieldname])
     /** Wrong values: rule errors of fields and the first bad cell of each table. */
     const tableErrors: Record<string, string> = {}
     for (const field of params.dt.value.fields) {
@@ -91,6 +104,10 @@ export function useFormValidation(params: UseFormValidationParams) {
       if (hasTrait(field.fieldtype, 'table')) {
         const error = tableError(field, params.form.value[field.fieldname], nonPhysicalTypes)
         if (error) tableErrors[field.fieldname] = error
+      }
+      // A table / MultiLink without rows that must have them in a final state.
+      if (nonPhysicalTypes.has(field.fieldtype) && requiredNow(field) && isEmpty(params.form.value[field.fieldname])) {
+        validationErrors.value[field.fieldname] = t('Field "{label}" is required', { label: field.label })
       }
       if (nonPhysicalTypes.has(field.fieldtype)) continue
 
@@ -100,10 +117,11 @@ export function useFormValidation(params: UseFormValidationParams) {
         : cellError(params.form.value, field, { includeRequired: false })
       if (ruleError) tableErrors[field.fieldname] = ruleError
 
-      // `mandatory_depends_on` counts while the field is shown (depends_on).
+      // `mandatory_depends_on` counts while the field is shown (depends_on);
+      // `required_on_final` in a final workflow state.
       const isRequired = params.reqdOverrides[field.fieldname] !== undefined
         ? params.reqdOverrides[field.fieldname]
-        : field.required || (
+        : field.required || requiredNow(field) || (
           evalCondition(field.mandatory_depends_on, params.form.value)
           && evalDependsOn(field.depends_on, params.form.value)
         )

@@ -264,14 +264,42 @@ export function useFormController(
     try {
       await docsApi.applyTransition(doctype, id, action, values)
       pendingTransition.value = null
+      // Fields a refused attempt marked are filled now.
+      resetValidationErrors()
       await reload()
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      if (pendingTransition.value) transitionError.value = detail ?? t('Could not apply the transition')
-      else toast.error(detail ?? t('Could not apply the transition'))
+      const { message, fields } = transitionErrors(err)
+      // `required_on_final` fields left empty: shown on the form like a save's errors.
+      if (Object.keys(fields).length) {
+        validationErrors.value = fields
+        focusFirstError()
+      }
+      if (pendingTransition.value) transitionError.value = message ?? t('Could not apply the transition')
+      else toast.error(message ?? t('Could not apply the transition'))
     } finally {
       transitionBusy.value = false
     }
+  }
+
+  /** The refused transition's message, and the `fieldname: message` errors of
+   *  a 422 (fields required in the target state) by field. */
+  function transitionErrors(err: unknown): { message: string | null; fields: Record<string, string> } {
+    const data = (err as { response?: { data?: { detail?: unknown; error?: { message?: unknown; details?: unknown } } } })
+      ?.response?.data
+    const raw = Array.isArray(data?.error?.details) ? data.error.details : data?.detail
+    if (!Array.isArray(raw)) {
+      const text = typeof raw === 'string' ? raw : data?.error?.message
+      return { message: typeof text === 'string' && text.trim() ? text : null, fields: {} }
+    }
+    const fields: Record<string, string> = {}
+    const messages: string[] = []
+    for (const item of raw) {
+      if (typeof item !== 'string' || !item.trim()) continue
+      const match = item.match(/^([a-zA-Z0-9_]+):\s*(.+)$/)
+      if (match) fields[match[1]] ??= match[2]
+      messages.push(match ? match[2] : item)
+    }
+    return { message: messages.length ? messages.join('; ') : null, fields }
   }
 
   // The allowed transitions depend on the state - reload them with the document.
@@ -281,7 +309,7 @@ export function useFormController(
   )
 
   // Validation
-  const { validationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
+  const { validationErrors, resetValidationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
     doctype,
     dt,
     form,
@@ -289,6 +317,7 @@ export function useFormController(
     reqdOverrides,
     toast,
     activeTab,
+    saved: computed(() => document.value as Record<string, unknown> | null),
   })
 
   // Link creation (quick entry + full navigation)
