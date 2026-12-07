@@ -122,7 +122,7 @@ const timelineView = computed(() => {
       taken.add(workflow.id)
       const rest = changes.filter((c) => c.field !== props.doctype.workflow_state_field)
       if (rest.length) folded[workflow.id] = { ...item, changes: rest }
-      if (item.source) sources[workflow.id] = item.source
+      if (item.source) sources[workflow.id] = item.source_title || item.source
       return []
     }
     return changes.length ? [{ ...item, changes }] : []
@@ -131,7 +131,8 @@ const timelineView = computed(() => {
 })
 const reversedTimeline = computed(() => timelineView.value.feed)
 const foldedVersion = (item: TimelineItem) => timelineView.value.folded[item.id]
-const sourceOf = (item: TimelineItem) => item.source ?? timelineView.value.sources[item.id]
+const sourceOf = (item: TimelineItem) =>
+  (item.source && (item.source_title || item.source)) || timelineView.value.sources[item.id]
 
 type TimelineFilter = 'all' | 'comments' | 'changes'
 const filter = useLocalStorage<TimelineFilter>('grunt.timeline.filter', 'all')

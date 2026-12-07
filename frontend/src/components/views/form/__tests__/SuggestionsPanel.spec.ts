@@ -64,6 +64,12 @@ function button(w: VueWrapper, label: string, row?: string) {
 }
 
 describe('SuggestionsPanel', () => {
+  it('names the source by its app title', async () => {
+    await mountWith([{ ...POSITION, source_title: 'айДок' }])
+    expect(w!.text()).toContain('айДок')
+    expect(w!.text()).not.toContain('idoc')
+  })
+
   it('shows old → new for each field', async () => {
     const w = await mountWith([POSITION])
     expect(api.listFor).toHaveBeenCalledWith('Employee', 'e1')
