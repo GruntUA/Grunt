@@ -295,13 +295,17 @@ class DocumentAPI:
             order=order,
             method="get_list",
         )
+        # The read hooks get each row's identity (a masking hook looks the row
+        # up by it) - left out of the rows again when not asked for.
+        asked = list(fields or ())
+        bare = bool(asked) and "name" not in asked
         # The list's own rules - the controller's list_filter_extra, __child_of
         # subtrees - as get_list; the row-level gate (match rules, scopes,
         # shares) comes with reads.fetch.
         query = list_query(
             dt,
             or_filters=or_filters,
-            fields=fields,
+            fields=["name", *asked] if bare else fields,
             limit=limit,
             offset=offset,
             order_by=order_by,
@@ -317,6 +321,9 @@ class DocumentAPI:
                 await evaluate_read_formulas(dt.doc, row)
         apply_hidden_fields_to_rows(rows, hidden_fields)
         await fire("after_read", doctype=doctype, user=user, data=rows, method="get_list")
+        if bare:
+            for row in rows:
+                row.pop("name", None)
         docs = cls._from_rows(rows, doctype=doctype, partial=True, hidden=hidden_fields)
         if docs:
             session = require_session()

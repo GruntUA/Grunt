@@ -187,7 +187,8 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
 
 async def test_masked_fields_cannot_be_queried(suggestions, ctx, db_session, engine):
     """Which rows match would tell a masked value: no filter, sort, group,
-    aggregate or search by values and notes - but for System Manager."""
+    aggregate or search by values and notes - System Manager's included, whose
+    values a target may hide too."""
     mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
     await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
     await ctx.db._session().commit()
@@ -212,9 +213,14 @@ async def test_masked_fields_cannot_be_queried(suggestions, ctx, db_session, eng
         assert await grunt.get_list("ChangeSuggestion", search="900") == []
     admin = make_user("sm@example.com", roles=["System Manager"])
     async with grunt.context(db_session, engine, admin):
-        assert await grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"})
-        assert await grunt.aggregate("ChangeSuggestion", group_by="note")
-        assert await grunt.get_list("ChangeSuggestion", search="900")
+        for probe in (
+            grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"}),
+            grunt.aggregate("ChangeSuggestion", group_by="note"),
+        ):
+            with pytest.raises(HTTPException) as exc:
+                await probe
+            assert exc.value.status_code == 403
+        assert await grunt.get_list("ChangeSuggestion", search="900") == []
 
 
 async def test_note_on_the_suggestion_doctype_itself(suggestions, ctx, db_session, engine):
@@ -254,3 +260,43 @@ async def test_masking_fails_closed(suggestions, monkeypatch):
     with pytest.raises(RuntimeError):
         await sg.hide_target_fields(user="clerk@example.com", data=[row])
     assert row["proposed_value"] is None and row["note"] is None
+
+
+async def test_note_only_typed_read_is_masked_row_by_row(suggestions, ctx, db_session, engine):
+    """``Cls.get_list(fields=["note"])``: the hook still knows each row (by a
+    name the rows don't keep) - a note on a hidden field goes, the rest stay."""
+    from grunt.integrations.doctypes.ChangeSuggestion.change_suggestion import ChangeSuggestion
+
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
+    await ctx.db._session().commit()
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        rows = await ChangeSuggestion.get_list(fields=["note"], limit=100)
+    notes = [r.note for r in rows]
+    assert "Check" in notes  # the note on the DocType: readable
+    assert "900" not in notes and None in notes  # the one on salary: masked
+    assert all("name" not in r.__dict__ for r in rows)
+
+
+async def test_failing_mask_leaves_reader_nothing(
+    suggestions, ctx, db_session, engine, monkeypatch
+):
+    """Through the reader: the hook bus logs the error, the rows come back
+    without values and notes."""
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
+    await ctx.db._session().commit()
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("meta lookup failed")
+
+    monkeypatch.setattr(sg, "_hidden_on", broken)
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        rows = await grunt.get_list(
+            "ChangeSuggestion", fields=["name", "proposed_value", "note"], limit=100
+        )
+        doc = await grunt.get_doc("ChangeSuggestion", suggestions["mine"])
+    assert rows and all(r["proposed_value"] is None and r["note"] is None for r in rows)
+    assert doc.proposed_value is None and doc.note is None

@@ -148,14 +148,11 @@ class RoleAccess:
     @property
     def unqueryable_fields(self) -> frozenset[str]:
         """Field names the user may not filter, sort, group, aggregate or search
-        by: the hidden ones and - but to a role of ``access_from_roles`` - the
-        DocType's ``masked_fields`` (a hook masks their values on read)."""
+        by: the hidden ones and the DocType's ``masked_fields`` (a hook masks
+        their values row by row - for every role, so no role may probe them)."""
         doc = getattr(self.doctype, "doc", self.doctype)
         masked = getattr(doc, "masked_fields", None)
         if not masked or self.is_unrestricted:
-            return self.hidden_fields
-        own = getattr(doc, "access_from_roles", None) or ()
-        if self.user_roles & set(own):
             return self.hidden_fields
         return self.hidden_fields | frozenset(masked)
 
