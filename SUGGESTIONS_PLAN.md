@@ -506,7 +506,12 @@ K_GONE → Note на картці; K_DEPT → Note на `Department` без `ref
 
 ## Відкладене
 
-- Доступ до загального списку за правом читання DocType документа — Grunt#431, окремий PR до Crystal.
-- На dev2 після злиття: `grunt migrate --site dev2.itmlt.win`, видалити DocType `IdocStaffCheck` у Desk,
-  додати сайтове правило для «Кадровик» на `ChangeSuggestion`: `read`, `where` `source = idoc`
-  (тимчасово, до #431); на проді — те саме після випуску.
+- ~~Доступ до загального списку за правом читання DocType документа — Grunt#431~~ — 2026-12-07,
+  гілка `feat/suggestions-access`: `access_from` + «All: read»; рядок лише з DocType (Create,
+  пояснення до DocType) іде за доступом до DocType (`permissions/query.py::_followed`).
+  Обмеження рядків цільового документа враховуються. Сайтове правило «Кадровик» на dev2
+  після злиття прибрати (воно вже зайве).
+- Приховані поля (`hidden_fields`) цільового DocType у загальному списку не фільтруються —
+  окремий issue; форма (`list_for`) їх фільтрує. Зараз `hidden_fields` мають лише User/UserSession.
+- 2026-12-07: лічильник звіту — `SyncResult.new`, `Suggested(name, new)`; айДок пише «нових N,
+  відкритих M» (до того нічний прогін звітував «нових або оновлених 140» без жодної зміни).

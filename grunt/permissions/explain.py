@@ -171,10 +171,16 @@ async def _followed_docs(
     for dt_field, id_field in sources:
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else query.link_target(meta, id_field)
-        if not ref_id or not ref_doctype:
+        if not ref_doctype or not (ref_id or dt_field):
             continue
         target = await doctype_registry.get_meta(str(ref_doctype))
         if target is None:
+            continue
+        if not ref_id:  # the DocType itself, no document: DocType level
+            allowed = await permission_checker.check(target, "read", None, user=user)
+            out.append(
+                {"field": id_field, "doctype": target.name, "name": None, "allowed": allowed}
+            )
             continue
         lookup = target.name if target.is_singleton else str(ref_id)
         parent = await store_for(target).get(lookup, expand=[])

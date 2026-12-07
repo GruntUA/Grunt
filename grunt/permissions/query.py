@@ -30,7 +30,9 @@ source is readable when *one* of the documents it points at is - the role's
 ``match`` doesn't apply to it, though the role still needs a read rule at all.
 Rows that point at nothing keep plain role-based access, and so do rows whose
 DocType no longer exists; rows whose document was deleted are hidden (as they
-are from lists).
+are from lists). A row that names a DocType but no document (a suggestion to
+create one, a note on the DocType as a whole) follows that DocType's own
+access, DocType level: readable by whoever may read *some* of its documents.
 
 A source may also be a child table - ``[<Table field>, <doctype field>, <id
 field>]``: each of its rows points at one document (a contact or an address
@@ -448,19 +450,24 @@ async def reference_readable(user: str | None, doctype: Any, doc: dict[str, Any]
     """Whether *user* can read one of the documents *doc* points at.
 
     ``None`` when *doc* points at nothing (or only at a removed DocType): the
-    role's own rules decide then (see module doc).
+    role's own rules decide then (see module doc). A row naming a DocType but no
+    document is readable with the DocType.
     """
 
     bound = False
     for dt_field, id_field in access_sources(doctype):
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else link_target(doctype, id_field)
-        if not ref_id or not ref_doctype:
+        if not ref_doctype or not (ref_id or dt_field):
             continue
         parent_meta = await doctype_registry.get_meta(ref_doctype)
         if parent_meta is None:
             continue
         bound = True
+        if not ref_id:  # the DocType itself, no document: DocType level
+            if await allowed(parent_meta, "read", user=user):
+                return True
+            continue
         lookup = parent_meta.name if parent_meta.is_singleton else ref_id
         parent = await store_for(parent_meta).get(lookup, expand=[])
         if parent is not None and await allowed(parent_meta, "read", parent, user=user):
@@ -551,7 +558,8 @@ async def _followed(
     A Link source points into its field's DocType; a dynamic one into each of
     *targets* (the DocTypes its doctype column holds) - one that no longer
     exists counts as pointing at nothing (orphans of a removed DocType keep
-    the role's own access, as rows pointing at nothing do).
+    the role's own access, as rows pointing at nothing do). A dynamic row with
+    the DocType but no document follows that DocType, DocType level.
     """
     dt_field, id_field = source
     if dt_field is None:
@@ -561,7 +569,7 @@ async def _followed(
             return TRUE, FALSE  # the target DocType is gone: the role's own rules decide
         where = await _target_predicate(user, parent_meta, action)
         return Empty(id_field), _points_into(id_field, parent_meta, where)
-    empty: list[Expr] = [Empty(dt_field), Empty(id_field)]
+    empty: list[Expr] = [Empty(dt_field)]
     readable_any: list[Expr] = []
     for ref_doctype in targets:
         if not ref_doctype:
@@ -573,7 +581,9 @@ async def _followed(
         where = await _target_predicate(user, parent_meta, action)
         if where is not None:
             points_at = Cmp(dt_field, "eq", parent_meta.name)
-            readable_any.append(and_(points_at, _points_into(id_field, parent_meta, where)))
+            # No document named: the DocType itself, which the user may read.
+            document = or_(Empty(id_field), _points_into(id_field, parent_meta, where))
+            readable_any.append(and_(points_at, document))
     return or_(*empty), or_(*readable_any)
 
 

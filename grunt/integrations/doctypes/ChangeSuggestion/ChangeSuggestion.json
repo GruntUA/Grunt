@@ -3,7 +3,7 @@
   "label": "Change Suggestion",
   "module": "integrations",
   "icon": "git-pull-request-arrow",
-  "description": "A change an integration proposes for a document: a person accepts or rejects it in the document's form.",
+  "description": "A change an integration proposes for a document: a person accepts or rejects it in the document's form. Readable by whoever may read the document (or, for a create suggestion, its DocType).",
   "title_field": "note",
   "search_fields": ["ref_name", "source_key", "fields"],
   "sort_field": "modified_at",
@@ -20,6 +20,7 @@
     {"value": "Outdated", "color": "secondary", "label": "Outdated"}
   ],
   "indexes": [["source", "ref_doctype", "ref_name", "status"], ["ref_doctype", "ref_name", "status"]],
+  "access_from": [["ref_doctype", "ref_name"]],
   "fields": [
     {
       "fieldname": "ref_doctype",
@@ -112,6 +113,7 @@
     }
   ],
   "permissions": [
+    {"role": "All", "actions": ["read"]},
     {
       "role": "System Manager",
       "actions": ["read", "write", "create", "delete", "export", "report"]

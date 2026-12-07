@@ -54,9 +54,21 @@ _db = GruntDB()  # stateless: reads through the context's session
 @dataclass
 class SyncResult:
     written: list[str] = field(default_factory=list)
+    # Fields with an open suggestion after the call; ``new`` - those whose
+    # suggestion this call opened (first time, or the proposal changed).
     suggested: list[str] = field(default_factory=list)
+    new: list[str] = field(default_factory=list)
     closed: int = 0
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class Suggested:
+    """The open suggestion a call left: *new* - this call opened it (first time,
+    or the proposal changed); otherwise it was already open as it is."""
+
+    name: str
+    new: bool
 
 
 def plain(value: Any) -> Any:
@@ -173,7 +185,7 @@ async def _upsert(
     proposed: dict[str, Any] | None,
     note: str | None,
     source_key: str | None,
-) -> str | None:
+) -> Suggested | None:
     """Open (or refresh) the suggestion with *key*; ``None`` - the latest one is
     a rejection of these very values, which keeps it silent.
 
@@ -205,9 +217,9 @@ async def _upsert(
                 and (opened.source_key or None) == (source_key or None)
             ):
                 await _write(str(opened.name), values)
-            return str(opened.name)
+            return Suggested(str(opened.name), new=False)
         await _outdate(opened)
-    return await _write(None, {**key, **values, "status": OPEN})
+    return Suggested(await _write(None, {**key, **values, "status": OPEN}), new=True)
 
 
 async def _close_other_groups(
@@ -302,8 +314,13 @@ async def sync_values(
             result.closed += await _close(key)
             continue
         note = "\n".join(notes[f] for f in members if notes.get(f)) or None
-        if await _upsert(key, current=current, proposed=proposed, note=note, source_key=source_key):
+        opened = await _upsert(
+            key, current=current, proposed=proposed, note=note, source_key=source_key
+        )
+        if opened:
             result.suggested.extend(members)
+            if opened.new:
+                result.new.extend(members)
 
     error_key = {
         "source": source,
@@ -347,7 +364,7 @@ async def suggest_create(
     source: str,
     source_key: str,
     note: str | None = None,
-) -> str | None:
+) -> Suggested | None:
     """Suggest creating a *doctype* document with *values* (prefilled in its form)."""
     key = {"source": source, "ref_doctype": doctype, "kind": "Create", "source_key": source_key}
     proposed = {k: plain(v) for k, v in values.items()}
@@ -361,7 +378,7 @@ async def suggest_note(
     source: str,
     source_key: str,
     note: str,
-) -> str | None:
+) -> Suggested | None:
     """A note for a person on a document (or on *doctype* as a whole, *name* None).
 
     A note on a document shows in its form, which offers suggestions only for a
