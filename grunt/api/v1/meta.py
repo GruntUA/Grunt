@@ -23,6 +23,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.metadata.scaffold import export_to_app
 from grunt.permissions import audit
 from grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app import GruntInstalledApp
+lazy from grunt.integrations.suggestions import source_titles
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -60,11 +61,11 @@ async def get_doctype(name: str, raw: bool = False) -> dict[str, Any]:
         fresh = meta.doc
     data = await _dump_doctype(fresh, translate=not raw)
     if not raw:
-        _mark_owned_fields(data)
+        await _mark_owned_fields(data)
     return data
 
 
-def _mark_owned_fields(data: dict[str, Any]) -> None:
+async def _mark_owned_fields(data: dict[str, Any]) -> None:
     """Fields an integration owns (``field_sources`` ``own``) are read-only in the
     form, with the app that writes them."""
     name = data.get("name") or ""
@@ -72,11 +73,12 @@ def _mark_owned_fields(data: dict[str, Any]) -> None:
         data["has_field_sources"] = True  # the form asks for change suggestions
     if not (owners := field_owner(name)):
         return
+    titles = await source_titles(owners.values())
     for f in data.get("fields") or []:
         if app := owners.get(f.get("fieldname")):
             f["read_only"] = True
             f["owner_app"] = app
-            hint = _("Written by the “%(app)s” integration") % {"app": app}
+            hint = _("Written by the “%(app)s” integration") % {"app": titles.get(app) or app}
             f["description"] = f"{f['description']}\n{hint}" if f.get("description") else hint
 
 

@@ -26,7 +26,7 @@ not on ``ChangeSuggestion`` (its rows are written past its own permissions).
 """
 
 import json
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -506,6 +506,19 @@ async def _may(doctype: str, action: str, name: str | None = None) -> bool:
         return False
 
 
+async def source_titles(sources: Iterable[str | None]) -> dict[str, str]:
+    """``{source: title}`` - an integration is its app, shown by the app's title
+    (``[tool.grunt] title``), else by its name."""
+    names = sorted({s for s in sources if s})
+    if not names:
+        return {}
+    rows = await _db.get_all(
+        "GruntInstalledApp", filters={"name__in": names}, fields=["name", "title"], limit=None
+    )
+    titles = {r.name: r.title for r in rows if r.title}
+    return {s: titles.get(s) or s for s in names}
+
+
 async def _labels(doctype: str, fieldnames: Collection[str]) -> dict[str, str]:
     meta = await doctype_registry.get_meta(doctype)
     by_name = {f.fieldname: f.label for f in meta.doc.fields} if meta else {}
@@ -518,6 +531,7 @@ async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
     await doc_guard(doctype, name, "read")
     _dt, _user, hidden = await read_guard(doctype)
     rows = await _rows(ref_doctype=doctype, ref_name=name, status=OPEN)
+    titles = await source_titles([r.source for r in rows])
     out = []
     for r in rows:
         fields = (r.fields or "").split(",") if r.fields else []
@@ -533,6 +547,7 @@ async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
                 "proposed_value": r.proposed_value,
                 "note": r.note,
                 "source": r.source,
+                "source_title": titles.get(r.source) or r.source,
                 "created_at": r.created_at,
             }
         )

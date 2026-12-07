@@ -40,6 +40,8 @@ export interface TimelineItem {
   changes?: DocVersionChange[] | null
   /** version items only: the app the change was made on behalf of (an integration). */
   source?: string | null
+  /** The source's app title («айДок»), for showing; ``source`` is the app name. */
+  source_title?: string | null
   user: string
   /** Author's full name / avatar, resolved server-side. */
   user_name?: string | null

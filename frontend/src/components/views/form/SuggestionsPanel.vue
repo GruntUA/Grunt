@@ -60,7 +60,8 @@ function incomplete(s: ChangeSuggestion): boolean {
 }
 
 const complete = computed(() => rows.value.filter((s) => s.kind === 'Update' && !incomplete(s)))
-const sources = computed(() => [...new Set(rows.value.map((s) => s.source))].join(', '))
+const sourceTitle = (s: ChangeSuggestion) => s.source_title || s.source
+const sources = computed(() => [...new Set(rows.value.map(sourceTitle))].join(', '))
 
 function current(s: ChangeSuggestion, f: string): unknown {
   return props.document && f in props.document ? props.document[f] : s.current_value?.[f]
@@ -147,7 +148,7 @@ function fill(s: ChangeSuggestion) {
           </div>
           <span v-if="s.note" class="text-muted-foreground whitespace-pre-line">{{ s.note }}</span>
         </template>
-        <Badge v-if="sources.includes(',')" variant="secondary" class="w-fit">{{ s.source }}</Badge>
+        <Badge v-if="sources.includes(',')" variant="secondary" class="w-fit">{{ sourceTitle(s) }}</Badge>
       </div>
 
       <div class="flex items-center gap-1">

@@ -12,6 +12,8 @@ export interface ChangeSuggestion {
   proposed_value: Record<string, unknown> | null
   note: string | null
   source: string
+  /** The source's app title («айДок»), for showing. */
+  source_title?: string
   created_at: string
 }
 

@@ -273,6 +273,9 @@ develop.
   пропозиції, зокрема на DocType без його читання й осиротілі; `All` — лише через документ/DocType;
   `after_read` `hide_target_fields` прибирає значення прихованих полів цілі; пояснення без документа
   на DocType у циклі — на рівні DocType; інспектор показує `own_rule_roles`.
+- 2026-12-07 — джерело показується назвою застосунку (`[tool.grunt] title`, «айДок», «Crystal
+  Finance»): `source_titles`, `source_title` у `list_for` і хронології, підказка own-поля
+  (гілка `fix/source-app-title`). Crystal Finance на пропозиціях — `CARDS_PLAN.md` у crystal_finance.
 
 ## Global Constraints
 

@@ -132,11 +132,12 @@ async def test_form_meta_marks_owned_fields_read_only(ctx):
         }
     )
     fs.register_field_sources("idoc", {"FsCard": {"login": "own", "title": "suggest"}})
+    await ctx.new_doc("GruntInstalledApp", {"name": "idoc", "title": "айДок"})
 
     fields = {f["fieldname"]: f for f in (await get_doctype("FsCard"))["fields"]}
     assert fields["login"]["read_only"] is True
     assert fields["login"]["owner_app"] == "idoc"
-    assert "idoc" in fields["login"]["description"]
+    assert "айДок" in fields["login"]["description"]
     assert not fields["title"].get("read_only")
     assert not fields["title"].get("owner_app")
 
