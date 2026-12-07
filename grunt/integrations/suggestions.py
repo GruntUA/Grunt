@@ -45,7 +45,6 @@ lazy from grunt.document.collection import error_text
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.guards import doc_guard, read_guard
 lazy from grunt.permissions.rbac import permission_checker
-lazy from grunt.permissions.roles import has_roles
 
 DOCTYPE = "ChangeSuggestion"
 OPEN, ACCEPTED, REJECTED, OUTDATED = "Open", "Accepted", "Rejected", "Outdated"
@@ -437,6 +436,12 @@ async def _hidden_on(doctype: str | None, user: str, cache: dict[str, frozenset[
     return cache[doctype]
 
 
+def _blank(row: dict[str, Any]) -> None:
+    for k in (*_VALUES, "note"):
+        if k in row:
+            row[k] = None
+
+
 async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
     if not any(k in row for k in (*_VALUES, "note")):
         return
@@ -449,9 +454,7 @@ async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
             else None
         )
         if not stored:
-            for k in _VALUES:
-                if k in row:
-                    row[k] = None
+            _blank(row)
             return
         ref_doctype, fields = stored.get("ref_doctype"), stored.get("fields")
     hidden = await _hidden_on(ref_doctype, user, cache)
@@ -459,9 +462,7 @@ async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
         return
     if any(f in hidden for f in (fields or "").split(",") if f):
         # A change to a field the reader may not see: not even what it is.
-        for k in (*_VALUES, "note"):
-            if k in row:
-                row[k] = None
+        _blank(row)
         return
     for k in _VALUES:
         value = _as_map(row.get(k))
@@ -472,24 +473,28 @@ async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
 async def hide_target_fields(**kwargs: Any) -> None:
     """``after_read`` of ``ChangeSuggestion``: values of fields the reader may not
     see on the target DocType never leave the server - a change to such a field
-    is read without its values, a create suggestion without those fields."""
+    is read without its values, a create suggestion without those fields. (No
+    query can probe them either: they are the DocType's ``masked_fields``.)
+
+    Fails closed: should a lookup fail, the rows go without values and notes
+    (the error is still raised, for the hook bus to log)."""
+    if kwargs.get("method") == "aggregate":
+        return  # masked fields can't be grouped or aggregated by
     user = kwargs.get("user") or ""
     data = kwargs.get("data")
-    if kwargs.get("method") == "aggregate":
-        # Groups name no target to hide by, and an alias hides the column: an
-        # aggregate over values or notes comes back empty - but to the roles
-        # of ``access_from_roles``, who read every row.
-        if isinstance(data, list) and set(kwargs.get("fields") or ()) & {*_VALUES, "note"}:
-            meta = await doctype_registry.get_meta(DOCTYPE)
-            roles = (meta.doc.access_from_roles if meta else None) or []
-            if not (roles and await has_roles(roles, user=user or None)):
-                data.clear()
-        return
-    rows = [kwargs.get("doc"), *(data if isinstance(data, list) else [data])]
-    cache: dict[str, frozenset[str] | None] = {}
-    for row in rows:
-        if isinstance(row, dict):
+    rows = [
+        r
+        for r in (kwargs.get("doc"), *(data if isinstance(data, list) else [data]))
+        if isinstance(r, dict)
+    ]
+    try:
+        cache: dict[str, frozenset[str] | None] = {}
+        for row in rows:
             await _hide_in(row, user, cache)
+    except Exception:
+        for row in rows:
+            _blank(row)
+        raise
 
 
 # A person acts on suggestions ------------------------------------------------

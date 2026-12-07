@@ -97,6 +97,12 @@ Manager sees all of them). Every other role then reads a record only through
 what it points at; one pointing at nothing, or at a removed DocType, is not
 theirs.
 
+`"masked_fields": [...]` lists the fields an `after_read` hook masks row by
+row (a suggestion's values and note, by the fields its target hides from the
+reader). Only the roles of `access_from_roles` may filter, sort, group,
+aggregate or search by them - for everyone else that is a 403 (the search box
+skips them), since which rows match would tell a masked value.
+
 ## Rename, merge, delete
 
 - **Rename** of a linked document rewrites its links.

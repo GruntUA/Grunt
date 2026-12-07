@@ -333,6 +333,11 @@ class DocType(BaseModel):
     # role reads a row only through what it points at: rows pointing at nothing,
     # or at a removed DocType, are those roles' alone.
     access_from_roles: list[str] | None = None
+    # Fields an ``after_read`` hook masks row by row (a change suggestion's
+    # values and note, by the target's hidden fields): no role but those of
+    # ``access_from_roles`` may filter, sort, group, aggregate or search by
+    # them - each would tell a masked value by which rows match.
+    masked_fields: list[str] | None = None
     quick_entry: bool = False  # True -> "Create" opens a dialog instead of full form
     # False -> the form has no "Duplicate" (a document that must not be copied).
     allow_duplicate: bool = True

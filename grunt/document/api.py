@@ -751,15 +751,7 @@ class DocumentAPI:
             rows = await reads.aggregate(query, user=user)
         except ValueError as e:
             raise unprocessable(str(e)) from None
-        # ``fields`` - what the groups were built from (an alias hides it in the rows)
-        await fire(
-            "after_read",
-            doctype=doctype,
-            user=user,
-            data=rows,
-            fields=sorted(referenced),
-            method="aggregate",
-        )
+        await fire("after_read", doctype=doctype, user=user, data=rows, method="aggregate")
         return rows
 
     async def exists(

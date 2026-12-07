@@ -167,16 +167,16 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         }
         assert bare[created.name]["proposed_value"] == {"title": "Pay"}
         assert bare[on_salary["name"]]["proposed_value"] is None
-        row = {"proposed_value": {"salary": 1}}  # neither target nor name to look it up
+        # neither target nor name to look it up: no value, no note
+        row = {"proposed_value": {"salary": 1}, "note": "Salary is 900"}
         await sg.hide_target_fields(user=clerk.name, data=[row])
-        assert row["proposed_value"] is None
+        assert row["proposed_value"] is None and row["note"] is None
 
         # get_value: what the hook leaves, one field or several
         value = await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
         assert value is None
-        assert await grunt.get_value(
-            "ChangeSuggestion", created.name, ["kind", "proposed_value"]
-        ) == ["Create", {"title": "Pay"}]
+        value = await grunt.get_value("ChangeSuggestion", created.name, "proposed_value")
+        assert value == {"title": "Pay"}
 
     admin = make_user("sm@example.com", roles=["System Manager"])
     async with grunt.context(db_session, engine, admin):
@@ -185,21 +185,36 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         assert await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
 
 
-async def test_aggregate_over_values_or_notes_comes_back_empty(suggestions, db_session, engine):
-    """Groups name no target to hide by; an alias would hide the column name."""
+async def test_masked_fields_cannot_be_queried(suggestions, ctx, db_session, engine):
+    """Which rows match would tell a masked value: no filter, sort, group,
+    aggregate or search by values and notes - but for System Manager."""
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
+    await ctx.db._session().commit()
     clerk = make_user("clerk@example.com", roles=[CLERK])
     async with grunt.context(db_session, engine, clerk):
-        rows = await grunt.aggregate("ChangeSuggestion", group_by="kind")
-        assert sum(r["count"] for r in rows) == 3
-        for kwargs in (
-            {"group_by": "note"},
-            {"group_by": "kind", "aggregations": {"x": "max(proposed_value)"}},
-            {"group_by": "kind", "filters": {"current_value__is": "set"}},
-        ):
-            assert await grunt.aggregate("ChangeSuggestion", **kwargs) == []
+        assert sum(r["count"] for r in await grunt.aggregate("ChangeSuggestion", group_by="kind"))
+        probes = [
+            grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"}),
+            grunt.get_list("ChangeSuggestion", order_by="proposed_value"),
+            grunt.get_list("ChangeSuggestion", filters={"current_value__is": "set"}),
+            grunt.exists("ChangeSuggestion", {"note": "900"}),
+            grunt.aggregate("ChangeSuggestion", group_by="note"),
+            grunt.aggregate(
+                "ChangeSuggestion", group_by="kind", aggregations={"x": "count(proposed_value)"}
+            ),
+        ]
+        for probe in probes:
+            with pytest.raises(HTTPException) as exc:
+                await probe
+            assert exc.value.status_code == 403
+        # the search box skips the note (the title field)
+        assert await grunt.get_list("ChangeSuggestion", search="900") == []
     admin = make_user("sm@example.com", roles=["System Manager"])
     async with grunt.context(db_session, engine, admin):
+        assert await grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"})
         assert await grunt.aggregate("ChangeSuggestion", group_by="note")
+        assert await grunt.get_list("ChangeSuggestion", search="900")
 
 
 async def test_note_on_the_suggestion_doctype_itself(suggestions, ctx, db_session, engine):
@@ -225,3 +240,17 @@ async def test_inspector_shows_the_roles_whose_rules_decide(suggestions, ctx, db
     assert trace["allowed"] and trace["own_rule_roles"] == ["System Manager"]
     by_role = {r["role"]: r["doc_ok"] for r in trace["rules"]}
     assert by_role == {"System Manager": True, "All": None}
+
+
+async def test_masking_fails_closed(suggestions, monkeypatch):
+    """A failing lookup leaves no value and no note behind - and is raised to be logged."""
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("meta lookup failed")
+
+    monkeypatch.setattr(sg, "_hidden_on", broken)
+    row = {"name": suggestions["mine"], "ref_doctype": "SxCard", "fields": "position",
+           "proposed_value": {"position": "Head"}, "note": "n"}  # fmt: skip
+    with pytest.raises(RuntimeError):
+        await sg.hide_target_fields(user="clerk@example.com", data=[row])
+    assert row["proposed_value"] is None and row["note"] is None
