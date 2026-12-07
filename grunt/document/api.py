@@ -751,7 +751,15 @@ class DocumentAPI:
             rows = await reads.aggregate(query, user=user)
         except ValueError as e:
             raise unprocessable(str(e)) from None
-        await fire("after_read", doctype=doctype, user=user, data=rows, method="aggregate")
+        # ``fields`` - what the groups were built from (an alias hides it in the rows)
+        await fire(
+            "after_read",
+            doctype=doctype,
+            user=user,
+            data=rows,
+            fields=sorted(referenced),
+            method="aggregate",
+        )
         return rows
 
     async def exists(
@@ -816,14 +824,18 @@ class DocumentAPI:
             method="get_value",
         )
         value = await self.db.get_value(doctype, id_or_name, fieldname)
-        await fire(
-            "after_read",
-            doctype=doctype,
-            user=user,
-            data={"fieldname": fieldname, "value": value},
-            method="get_value",
-        )
-        return value
+        if value is None and not isinstance(fieldname, str):
+            return None
+        # The hooks see a row, as from a list - so the ones that mask a field
+        # (secrets, hidden values) mask it here too - and what they leave is
+        # what the caller gets.
+        names = [fieldname] if isinstance(fieldname, str) else list(fieldname)
+        values = [value] if isinstance(fieldname, str) else list(value)
+        row = {"name": id_or_name, **dict(zip(names, values, strict=True))}
+        await fire("after_read", doctype=doctype, user=user, data=row, method="get_value")
+        if isinstance(fieldname, str):
+            return row.get(fieldname)
+        return [row.get(f) for f in names]
 
     @_may_ignore_permissions
     async def set_value(

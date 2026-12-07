@@ -171,10 +171,35 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         await sg.hide_target_fields(user=clerk.name, data=[row])
         assert row["proposed_value"] is None
 
+        # get_value: what the hook leaves, one field or several
+        value = await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
+        assert value is None
+        assert await grunt.get_value(
+            "ChangeSuggestion", created.name, ["kind", "proposed_value"]
+        ) == ["Create", {"title": "Pay"}]
+
     admin = make_user("sm@example.com", roles=["System Manager"])
     async with grunt.context(db_session, engine, admin):
         doc = await grunt.get_doc("ChangeSuggestion", created.name)
         assert doc.proposed_value == {"title": "Pay", "salary": 700}
+        assert await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
+
+
+async def test_aggregate_over_values_or_notes_comes_back_empty(suggestions, db_session, engine):
+    """Groups name no target to hide by; an alias would hide the column name."""
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        rows = await grunt.aggregate("ChangeSuggestion", group_by="kind")
+        assert sum(r["count"] for r in rows) == 3
+        for kwargs in (
+            {"group_by": "note"},
+            {"group_by": "kind", "aggregations": {"x": "max(proposed_value)"}},
+            {"group_by": "kind", "filters": {"current_value__is": "set"}},
+        ):
+            assert await grunt.aggregate("ChangeSuggestion", **kwargs) == []
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        assert await grunt.aggregate("ChangeSuggestion", group_by="note")
 
 
 async def test_note_on_the_suggestion_doctype_itself(suggestions, ctx, db_session, engine):

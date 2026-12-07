@@ -45,6 +45,7 @@ lazy from grunt.document.collection import error_text
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.guards import doc_guard, read_guard
 lazy from grunt.permissions.rbac import permission_checker
+lazy from grunt.permissions.roles import has_roles
 
 DOCTYPE = "ChangeSuggestion"
 OPEN, ACCEPTED, REJECTED, OUTDATED = "Open", "Accepted", "Rejected", "Outdated"
@@ -472,10 +473,18 @@ async def hide_target_fields(**kwargs: Any) -> None:
     """``after_read`` of ``ChangeSuggestion``: values of fields the reader may not
     see on the target DocType never leave the server - a change to such a field
     is read without its values, a create suggestion without those fields."""
-    if kwargs.get("method") == "aggregate":
-        return
     user = kwargs.get("user") or ""
     data = kwargs.get("data")
+    if kwargs.get("method") == "aggregate":
+        # Groups name no target to hide by, and an alias hides the column: an
+        # aggregate over values or notes comes back empty - but to the roles
+        # of ``access_from_roles``, who read every row.
+        if isinstance(data, list) and set(kwargs.get("fields") or ()) & {*_VALUES, "note"}:
+            meta = await doctype_registry.get_meta(DOCTYPE)
+            roles = (meta.doc.access_from_roles if meta else None) or []
+            if not (roles and await has_roles(roles, user=user or None)):
+                data.clear()
+        return
     rows = [kwargs.get("doc"), *(data if isinstance(data, list) else [data])]
     cache: dict[str, frozenset[str] | None] = {}
     for row in rows:
