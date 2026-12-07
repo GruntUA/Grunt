@@ -269,6 +269,10 @@ develop.
 **Tech Stack:** Python 3.15 async, SQLAlchemy, pytest (`ctx` фікстура), Vue 3 + shadcn-vue, vitest.
 
 **Spec:** верхня частина цього файла (розділи «Навіщо»…«Пілот: айДок»).
+- 2026-12-07 — рев'ю CodeRabbit на #434: `access_from_roles` (DocType) — System Manager бачить усі
+  пропозиції, зокрема на DocType без його читання й осиротілі; `All` — лише через документ/DocType;
+  `after_read` `hide_target_fields` прибирає значення прихованих полів цілі; пояснення без документа
+  на DocType у циклі — на рівні DocType; інспектор показує `own_rule_roles`.
 
 ## Global Constraints
 

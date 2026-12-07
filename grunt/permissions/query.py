@@ -41,6 +41,11 @@ points at nothing when the table is empty. With ``access_from_write`` write
 and delete follow the same way - a user who may write one of the documents
 may change and delete the row (:func:`references_allowed` guards which documents a save
 may point it at).
+
+``access_from_roles`` names the roles whose own rules decide *every* row (an
+administrator over all change suggestions); every other role then reads a
+row only through what it points at - rows pointing at nothing, or at a
+removed DocType, are not theirs.
 """
 
 from collections.abc import Collection, Iterable, Mapping
@@ -262,10 +267,16 @@ async def _grants_predicate(
         own_cond = TRUE if own is None else or_(*own)
         if ref is None:
             conditions.append(own_cond)
-        else:
+        elif (roles := own_rule_roles(doctype)) is None:
             # Rows pointing at a document follow its access; the rest, the role's.
             unbound, readable = ref
             conditions.extend([and_(unbound, own_cond), readable])
+        else:
+            # The named roles' rules decide every row; others' only follow.
+            kept = await _own_predicates(columns, user, doctype, access, action, roles=roles)
+            if kept is None:
+                return TRUE
+            conditions.extend([*kept, ref[1]])
         if writable is not None:
             conditions.append(writable[1])
 
@@ -280,9 +291,16 @@ async def _own_predicates(
     doctype: DocType | Meta,
     access: RoleAccess,
     action: str,
+    *,
+    roles: Collection[str] | None = None,
 ) -> list[Expr] | None:
-    """The role rules granting *action*: ``None`` = unrestricted, ``[]`` = no rows."""
-    granting = [perm for perm in access.matching_permissions() if perm.grants(action)]
+    """The role rules granting *action* (only *roles*' when given): ``None`` =
+    unrestricted, ``[]`` = no rows."""
+    granting = [
+        perm
+        for perm in access.matching_permissions()
+        if perm.grants(action) and (roles is None or perm.role in roles)
+    ]
     conditions: list[Expr] = []
     for perm in granting:
         # The role's scope narrows this rule - and only this rule.
@@ -427,6 +445,13 @@ def table_sources(doctype: Any) -> list[TableSource]:
     return [
         (item[0], item[1], item[2]) for item in raw if not isinstance(item, str) and len(item) == 3
     ]
+
+
+def own_rule_roles(doctype: Any) -> frozenset[str] | None:
+    """``access_from_roles``: the roles whose own rules decide every row
+    (``None`` - all roles', for rows pointing at nothing)."""
+    roles = getattr(getattr(doctype, "doc", doctype), "access_from_roles", None)
+    return frozenset(roles) if roles else None
 
 
 def writes_follow(doctype: Any) -> bool:
@@ -579,12 +604,21 @@ async def _followed(
             empty.append(Cmp(dt_field, "eq", ref_doctype))
             continue
         where = await _target_predicate(user, parent_meta, action)
-        if where is not None:
+        # No document named: the DocType itself, DocType level - decided apart
+        # from the documents, so a cycle back into this DocType doesn't hide it.
+        whole = where is not None or (
+            parent_meta.name in _following.get()
+            and await allowed(parent_meta, _level_action(action), user=user)
+        )
+        if whole:
             points_at = Cmp(dt_field, "eq", parent_meta.name)
-            # No document named: the DocType itself, which the user may read.
             document = or_(Empty(id_field), _points_into(id_field, parent_meta, where))
             readable_any.append(and_(points_at, document))
     return or_(*empty), or_(*readable_any)
+
+
+def _level_action(action: str) -> PermissionAction:
+    return "read" if action in READ_ACTIONS else action  # type: ignore[return-value]
 
 
 def _points_into(id_field: str, parent_meta: Any, where: Expr | None) -> Expr:

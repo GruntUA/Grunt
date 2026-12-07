@@ -21,18 +21,34 @@ CARD = {
     "fields": [
         {"fieldname": "title", "label": "Title", "fieldtype": "Data"},
         {"fieldname": "position", "label": "Position", "fieldtype": "Data"},
+        {"fieldname": "salary", "label": "Salary", "fieldtype": "Int"},
     ],
     "permissions": [
         {"role": "System Manager", "actions": ["read", "write", "create", "delete"]},
-        {"role": CLERK, "actions": ["read"], "match": "owner == user"},
+        {"role": CLERK, "actions": ["read"], "match": "owner == user", "hidden_fields": ["salary"]},
     ],
+}
+# A DocType System Manager may not read (payroll-like).
+SECRET = {
+    "name": "SxSecret",
+    "label": "SX Secret",
+    "module": "core",
+    "fields": [{"fieldname": "position", "label": "Position", "fieldtype": "Data"}],
+    "permissions": [{"role": "Sx Payroll", "actions": ["read", "write"]}],
 }
 
 
 @pytest.fixture(autouse=True)
 def sources():
     saved = dict(fs._REGISTRY)
-    fs.register_field_sources(SRC, {"SxCard": {"position": "suggest"}})
+    fs.register_field_sources(
+        SRC,
+        {
+            "SxCard": {"position": "suggest", "salary": "suggest"},
+            "SxSecret": {"position": "suggest"},
+            "ChangeSuggestion": {},
+        },
+    )
     yield
     fs._REGISTRY.clear()
     fs._REGISTRY.update(saved)
@@ -96,3 +112,91 @@ async def test_suggestions_are_read_only_for_readers(suggestions, db_session, en
         with pytest.raises(HTTPException) as exc:
             await grunt.save_doc("ChangeSuggestion", suggestions["mine"], {"status": "Accepted"})
         assert exc.value.status_code == 403
+
+
+async def test_system_manager_sees_every_suggestion(suggestions, ctx, db_session, engine):
+    """Even on a DocType they may not read, and orphans of a removed DocType (#431)."""
+    from grunt.api.v1.meta import save_doctype
+
+    await save_doctype(doctype_data={**SECRET, "__is_new": True})
+    secret = (await ctx.new_doc("SxSecret", {"position": "Clerk"}))["name"]
+    await sg.sync_values("SxSecret", secret, {"position": "Head"}, source=SRC)
+    [on_secret] = await ctx.db.get_all(
+        "ChangeSuggestion", filters={"ref_name": secret}, fields=["name"], limit=1
+    )
+    await ctx.set_value("ChangeSuggestion", suggestions["create"], "ref_doctype", "SxGone")
+    await ctx.db._session().commit()
+
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    assert await _visible(db_session, engine, admin) == {*suggestions.values(), on_secret["name"]}
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    # the orphan create suggestion - not through the All rule
+    assert await _visible(db_session, engine, clerk) == {suggestions[k] for k in ("mine", "note")}
+
+
+async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_session, engine):
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC)
+    [on_salary] = await ctx.db.get_all(
+        "ChangeSuggestion", filters={"fields": "salary"}, fields=["name"], limit=1
+    )
+    created = await sg.suggest_create(
+        "SxCard", {"title": "Pay", "salary": 700}, source=SRC, source_key="pay"
+    )
+    assert created
+    await ctx.db._session().commit()
+
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        doc = await grunt.get_doc("ChangeSuggestion", created.name)
+        assert doc.proposed_value == {"title": "Pay"}
+        doc = await grunt.get_doc("ChangeSuggestion", on_salary["name"])
+        assert doc.proposed_value is None and doc.current_value is None
+        rows = {
+            r["name"]: r
+            for r in await grunt.get_list(
+                "ChangeSuggestion", fields=["name", "ref_doctype", "fields", "proposed_value"]
+            )
+        }
+        assert rows[created.name]["proposed_value"] == {"title": "Pay"}
+        assert rows[on_salary["name"]]["proposed_value"] is None
+        # the target not asked for: looked up by name
+        bare = {
+            r["name"]: r
+            for r in await grunt.get_list("ChangeSuggestion", fields=["name", "proposed_value"])
+        }
+        assert bare[created.name]["proposed_value"] == {"title": "Pay"}
+        assert bare[on_salary["name"]]["proposed_value"] is None
+        row = {"proposed_value": {"salary": 1}}  # neither target nor name to look it up
+        await sg.hide_target_fields(user=clerk.name, data=[row])
+        assert row["proposed_value"] is None
+
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        doc = await grunt.get_doc("ChangeSuggestion", created.name)
+        assert doc.proposed_value == {"title": "Pay", "salary": 700}
+
+
+async def test_note_on_the_suggestion_doctype_itself(suggestions, ctx, db_session, engine):
+    """No document named: DocType level, past the reference-cycle guard."""
+    note = await sg.suggest_note("ChangeSuggestion", None, source=SRC, source_key="cs", note="x")
+    assert note
+    await ctx.db._session().commit()
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    assert note.name in await _visible(db_session, engine, clerk)
+
+
+async def test_inspector_shows_the_roles_whose_rules_decide(suggestions, ctx, db_session, engine):
+    from grunt.document.meta import Meta
+    from grunt.metadata.registry import doctype_registry
+    from grunt.permissions.explain import explain
+
+    meta = await doctype_registry.get_meta("ChangeSuggestion")
+    assert isinstance(meta, Meta)
+    doc = await ctx.db.get_doc("ChangeSuggestion", suggestions["other"])
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        trace = await explain(admin.name, meta, "read", dict(doc))
+    assert trace["allowed"] and trace["own_rule_roles"] == ["System Manager"]
+    by_role = {r["role"]: r["doc_ok"] for r in trace["rules"]}
+    assert by_role == {"System Manager": True, "All": None}

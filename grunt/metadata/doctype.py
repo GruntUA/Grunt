@@ -328,6 +328,11 @@ class DocType(BaseModel):
     # of the documents a row points at may change it, and only such documents
     # can be added to (or dropped from) its references.
     access_from_write: bool = False
+    # Roles whose own rules decide every row of a DocType with ``access_from``
+    # (System Manager over all change suggestions). With it set, every other
+    # role reads a row only through what it points at: rows pointing at nothing,
+    # or at a removed DocType, are those roles' alone.
+    access_from_roles: list[str] | None = None
     quick_entry: bool = False  # True -> "Create" opens a dialog instead of full form
     # False -> the form has no "Duplicate" (a document that must not be copied).
     allow_duplicate: bool = True

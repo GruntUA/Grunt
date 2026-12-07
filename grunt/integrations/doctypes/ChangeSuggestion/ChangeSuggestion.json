@@ -21,6 +21,7 @@
   ],
   "indexes": [["source", "ref_doctype", "ref_name", "status"], ["ref_doctype", "ref_name", "status"]],
   "access_from": [["ref_doctype", "ref_name"]],
+  "access_from_roles": ["System Manager"],
   "fields": [
     {
       "fieldname": "ref_doctype",

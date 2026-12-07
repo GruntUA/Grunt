@@ -91,6 +91,12 @@ Table field and its doctype / id fields in `access_from`. A cycle (an address
 linked to a contact linked back to that address) grants nothing through
 itself. A site may still change these rules on the DocType form.
 
+`"access_from_roles": ["System Manager"]` names the roles whose own rules
+decide *every* record - followed or not (change suggestions use it: System
+Manager sees all of them). Every other role then reads a record only through
+what it points at; one pointing at nothing, or at a removed DocType, is not
+theirs.
+
 ## Rename, merge, delete
 
 - **Rename** of a linked document rewrites its links.

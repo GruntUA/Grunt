@@ -25,6 +25,7 @@ suggestions through the whitelisted :func:`list_for`, :func:`accept`,
 not on ``ChangeSuggestion`` (its rows are written past its own permissions).
 """
 
+import json
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -407,6 +408,79 @@ async def sweep_suggestions(source: str, seen_keys: Collection[str]) -> int:
         await _outdate(r)
         closed += 1
     return closed
+
+
+# Reading: the target's hidden fields ----------------------------------------
+
+_VALUES = ("current_value", "proposed_value")
+
+
+def _as_map(value: Any) -> Any:
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+async def _hidden_on(doctype: str | None, user: str, cache: dict[str, frozenset[str] | None]):
+    """Fields of *doctype* hidden from *user* (``None`` - the DocType is gone)."""
+    if not doctype:
+        return None
+    if doctype not in cache:
+        meta = await doctype_registry.get_meta(doctype)
+        cache[doctype] = (
+            None if meta is None else await permission_checker.hidden_fields(meta, user=user)
+        )
+    return cache[doctype]
+
+
+async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
+    if not any(k in row for k in (*_VALUES, "note")):
+        return
+    ref_doctype, fields = row.get("ref_doctype"), row.get("fields")
+    if "ref_doctype" not in row or "fields" not in row:
+        # A list asked for values but not for what they are about: look it up.
+        stored = (
+            await _db.get_value(DOCTYPE, row["name"], ["ref_doctype", "fields"], as_dict=True)
+            if row.get("name")
+            else None
+        )
+        if not stored:
+            for k in _VALUES:
+                if k in row:
+                    row[k] = None
+            return
+        ref_doctype, fields = stored.get("ref_doctype"), stored.get("fields")
+    hidden = await _hidden_on(ref_doctype, user, cache)
+    if not hidden:
+        return
+    if any(f in hidden for f in (fields or "").split(",") if f):
+        # A change to a field the reader may not see: not even what it is.
+        for k in (*_VALUES, "note"):
+            if k in row:
+                row[k] = None
+        return
+    for k in _VALUES:
+        value = _as_map(row.get(k))
+        if isinstance(value, dict):
+            row[k] = {f: v for f, v in value.items() if f not in hidden}
+
+
+async def hide_target_fields(**kwargs: Any) -> None:
+    """``after_read`` of ``ChangeSuggestion``: values of fields the reader may not
+    see on the target DocType never leave the server - a change to such a field
+    is read without its values, a create suggestion without those fields."""
+    if kwargs.get("method") == "aggregate":
+        return
+    user = kwargs.get("user") or ""
+    data = kwargs.get("data")
+    rows = [kwargs.get("doc"), *(data if isinstance(data, list) else [data])]
+    cache: dict[str, frozenset[str] | None] = {}
+    for row in rows:
+        if isinstance(row, dict):
+            await _hide_in(row, user, cache)
 
 
 # A person acts on suggestions ------------------------------------------------

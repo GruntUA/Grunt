@@ -60,6 +60,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "standard_records",
         "access_from",
         "access_from_write",
+        "access_from_roles",
         "quick_entry",
         "show_preview_popup",
         "has_web_view",

@@ -171,7 +171,7 @@ function shareVia(s: { via: string; role: string | null; user_group: string | nu
                 <TableRow>
                   <TableHead>{{ t('Role') }}</TableHead>
                   <TableHead>{{ t('Condition') }}</TableHead>
-                  <TableHead class="w-24 text-right">{{ trace.doc && trace.rules_decide ? t('This document') : '' }}</TableHead>
+                  <TableHead class="w-24 text-right">{{ trace.doc && (trace.rules_decide || trace.own_rule_roles) ? t('This document') : '' }}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
