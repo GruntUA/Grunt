@@ -12,7 +12,7 @@ dependencies = [
     # Web framework
     "fastapi>=0.165.2",
     "packaging>=26.4",         # versions and required_grunt specifiers
-    "uvicorn[standard]>=0.55.0",
+    "uvicorn[standard]>=0.56.0",
     "click>=8.5.1",
     # Database (core — SQLAlchemy multi-DB)
     "sqlalchemy[asyncio]>=2.1.10",
@@ -34,7 +34,7 @@ dependencies = [
     # Logging output
     "rich>=15.0.0",
     # HTTP client (outgoing requests; starlette's TestClient and authlib use it too)
-    "httpx2>=2.18.0",
+    "httpx2>=2.18.1",
     # Export (xlsx)
     "openpyxl>=3.1.5",
     # Background Jobs
