@@ -277,6 +277,10 @@ develop.
   вони лишили (маскування секретів і значень пропозицій працює й тут); `masked_fields` (DocType) —
   поля, які маскує хук: ніхто, крім `access_from_roles`, не фільтрує/сортує/групує/агрегує/шукає за
   ними (403); `hide_target_fields` fails closed. Хуки ядра best-effort — Grunt#437.
+- 2026-12-07 — четверте рев'ю #434: доступ «DocType без документа» — лише з `access_from_doctype`
+  (DocType; у `ChangeSuggestion` увімкнено), інакше файл, завантажений із нової форми, ставав
+  видимим читачам DocType; пояснення пропозиції створення чиститься, коли ключі `proposed_value`
+  приховані; `Cls.get_list(fields=["*"])` знову повертає весь рядок.
 - 2026-12-07 — джерело показується назвою застосунку (`[tool.grunt] title`, «айДок», «Crystal
   Finance»): `source_titles`, `source_title` у `list_for` і хронології, підказка own-поля
   (гілка `fix/source-app-title`). Crystal Finance на пропозиціях — `CARDS_PLAN.md` у crystal_finance.

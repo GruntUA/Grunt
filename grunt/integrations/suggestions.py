@@ -445,25 +445,34 @@ def _blank(row: dict[str, Any]) -> None:
 async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
     if not any(k in row for k in (*_VALUES, "note")):
         return
-    ref_doctype, fields = row.get("ref_doctype"), row.get("fields")
-    if "ref_doctype" not in row or "fields" not in row:
+    known = {k: row.get(k) for k in ("ref_doctype", "fields", "proposed_value") if k in row}
+    # A create suggestion's fields are its proposed keys - a note there needs them.
+    needed = ["ref_doctype", "fields", *(["proposed_value"] if "note" in row else [])]
+    missing = [k for k in needed if k not in known]
+    if missing:
         # A list asked for values but not for what they are about: look it up.
         stored = (
-            await _db.get_value(DOCTYPE, row["name"], ["ref_doctype", "fields"], as_dict=True)
+            await _db.get_value(DOCTYPE, row["name"], missing, as_dict=True)
             if row.get("name")
             else None
         )
         if not stored:
             _blank(row)
             return
-        ref_doctype, fields = stored.get("ref_doctype"), stored.get("fields")
-    hidden = await _hidden_on(ref_doctype, user, cache)
+        known.update({k: stored.get(k) for k in missing})
+    hidden = await _hidden_on(known.get("ref_doctype"), user, cache)
     if not hidden:
         return
-    if any(f in hidden for f in (fields or "").split(",") if f):
+    fields = [f for f in (known.get("fields") or "").split(",") if f]
+    if any(f in hidden for f in fields):
         # A change to a field the reader may not see: not even what it is.
         _blank(row)
         return
+    if not fields and "note" in row:
+        # A create suggestion: its note may tell a hidden proposed value.
+        proposed = _as_map(known.get("proposed_value"))
+        if isinstance(proposed, dict) and any(f in hidden for f in proposed):
+            row["note"] = None
     for k in _VALUES:
         value = _as_map(row.get(k))
         if isinstance(value, dict):

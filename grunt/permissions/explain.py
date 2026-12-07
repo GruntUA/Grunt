@@ -182,7 +182,7 @@ async def _followed_docs(
     for dt_field, id_field in sources:
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else query.link_target(meta, id_field)
-        if not ref_doctype or not (ref_id or dt_field):
+        if not ref_doctype or not (ref_id or (dt_field and query.doctype_level(meta))):
             continue
         target = await doctype_registry.get_meta(str(ref_doctype))
         if target is None:

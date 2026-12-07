@@ -298,7 +298,7 @@ class DocumentAPI:
         # The read hooks get each row's identity (a masking hook looks the row
         # up by it) - left out of the rows again when not asked for.
         asked = list(fields or ())
-        bare = bool(asked) and "name" not in asked
+        bare = bool(asked) and "name" not in asked and "*" not in asked
         # The list's own rules - the controller's list_filter_extra, __child_of
         # subtrees - as get_list; the row-level gate (match rules, scopes,
         # shares) comes with reads.fetch.

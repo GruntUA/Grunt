@@ -333,6 +333,11 @@ class DocType(BaseModel):
     # role reads a row only through what it points at: rows pointing at nothing,
     # or at a removed DocType, are those roles' alone.
     access_from_roles: list[str] | None = None
+    # True -> a row naming a DocType in a [<doctype field>, <id field>] source
+    # but no document (a suggestion to create one, a note on the DocType as a
+    # whole) follows that DocType, DocType level. Off, such a row points at
+    # nothing (a file uploaded from a new form stays its owner's).
+    access_from_doctype: bool = False
     # Fields an ``after_read`` hook masks row by row (a change suggestion's
     # values and note, by the target's hidden fields - System Manager's too): no
     # role may filter, sort, group, aggregate or search by them - each would

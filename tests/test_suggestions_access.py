@@ -143,11 +143,17 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
     created = await sg.suggest_create(
         "SxCard", {"title": "Pay", "salary": 700}, source=SRC, source_key="pay"
     )
-    assert created
+    noted = await sg.suggest_create(
+        "SxCard", {"title": "Raise", "salary": 800}, source=SRC, source_key="raise",
+        note="Salary is 800",
+    )  # fmt: skip
+    assert created and noted
     await ctx.db._session().commit()
 
     clerk = make_user("clerk@example.com", roles=[CLERK])
     async with grunt.context(db_session, engine, clerk):
+        doc = await grunt.get_doc("ChangeSuggestion", noted.name)
+        assert doc.note is None and doc.proposed_value == {"title": "Raise"}
         doc = await grunt.get_doc("ChangeSuggestion", created.name)
         assert doc.proposed_value == {"title": "Pay"}
         doc = await grunt.get_doc("ChangeSuggestion", on_salary["name"])
@@ -171,6 +177,14 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         row = {"proposed_value": {"salary": 1}, "note": "Salary is 900"}
         await sg.hide_target_fields(user=clerk.name, data=[row])
         assert row["proposed_value"] is None and row["note"] is None
+
+        # a create suggestion's note may tell its hidden proposed value
+        row = {"name": noted.name, "note": "Salary is 800"}
+        await sg.hide_target_fields(user=clerk.name, data=[row])
+        assert row["note"] is None
+        row = {"name": suggestions["create"], "note": "Visible"}
+        await sg.hide_target_fields(user=clerk.name, data=[row])
+        assert row["note"] == "Visible"
 
         # get_value: what the hook leaves, one field or several
         value = await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
@@ -300,3 +314,14 @@ async def test_failing_mask_leaves_reader_nothing(
         doc = await grunt.get_doc("ChangeSuggestion", suggestions["mine"])
     assert rows and all(r["proposed_value"] is None and r["note"] is None for r in rows)
     assert doc.proposed_value is None and doc.note is None
+
+
+async def test_wildcard_typed_read_keeps_whole_rows(suggestions, ctx, db_session, engine):
+    """``Cls.get_list(fields=["*"])``: the whole row, its name included."""
+    from grunt.integrations.doctypes.ChangeSuggestion.change_suggestion import ChangeSuggestion
+
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        rows = await ChangeSuggestion.get_list(fields=["*"], limit=100)
+    assert {r.name for r in rows} == set(suggestions.values())
+    assert all(r.kind and r.ref_doctype for r in rows)
