@@ -24,6 +24,7 @@ lazy from grunt.auth.addresses import users_for_addresses
 lazy from grunt.auth.user_display import resolve_users
 lazy from grunt.document.api import documents
 lazy from grunt.email.inbound import sender_address
+lazy from grunt.integrations.suggestions import source_titles
 
 
 @whitelist()
@@ -251,6 +252,11 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
         person = people.get(i.get("user") or "")
         i["user_name"] = person.name if person else None
         i["user_avatar"] = person.avatar if person else None
+    # An integration that wrote or suggested a change, by its app's title.
+    titles = await source_titles(i.get("source") for i in items)
+    for i in items:
+        if i.get("source"):
+            i["source_title"] = titles.get(i["source"]) or i["source"]
 
     items.sort(key=lambda x: x["created_at"] or "")
     return items

@@ -48,10 +48,11 @@ describe('SidebarTimeline - change source', () => {
         user_name: 'Ivan',
         created_at: AT,
         source: 'idoc',
+        source_title: 'айДок',
         changes: [{ field: 'state', old: 'Draft', new: 'Approved' }],
       },
     ])
-    expect(w.text()).toContain('Ivan, via idoc')
+    expect(w.text()).toContain('Ivan, via айДок')
   })
 
   it('a second state change in the same moments does not take the first step\'s source', async () => {

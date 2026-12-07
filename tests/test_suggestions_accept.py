@@ -78,6 +78,31 @@ async def test_list_for_returns_open_suggestions_with_labels(ctx, card, reader):
     assert s["proposed_value"] == {"position": "Head"}
 
 
+async def test_list_for_names_the_source_by_its_app_title(ctx, card):
+    await ctx.new_doc("GruntInstalledApp", {"name": SRC, "title": "Test Source"})
+    await sg.sync_values("SaCard", card, {"position": "Head"}, source=SRC)
+    [s] = await sg.list_for("SaCard", card)
+    assert s["source"] == SRC
+    assert s["source_title"] == "Test Source"
+
+
+async def test_source_title_falls_back_to_the_app_name(ctx):
+    assert await sg.source_titles(["nope", "", None]) == {"nope": "nope"}
+
+
+async def test_timeline_names_the_source_by_its_app_title(ctx, card, editor):
+    from grunt.api.v1.document.history import get_timeline
+
+    await ctx.new_doc("GruntInstalledApp", {"name": SRC, "title": "Test Source"})
+    await sg.sync_values("SaCard", card, {"position": "Head"}, source=SRC)
+    with acting_as(editor):
+        [s] = await sg.list_for("SaCard", card)
+        await sg.accept([s["name"]])
+    items = await get_timeline("SaCard", card)
+    [v] = [i for i in items if i["type"] == "version" and i.get("source")]
+    assert (v["source"], v["source_title"]) == (SRC, "Test Source")
+
+
 async def test_list_for_needs_read(ctx, card):
     stranger = make_user("x@example.com", roles=[])
     with acting_as(stranger), pytest.raises(APIError) as e:

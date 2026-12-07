@@ -269,6 +269,9 @@ develop.
 **Tech Stack:** Python 3.15 async, SQLAlchemy, pytest (`ctx` фікстура), Vue 3 + shadcn-vue, vitest.
 
 **Spec:** верхня частина цього файла (розділи «Навіщо»…«Пілот: айДок»).
+- 2026-12-07 — джерело показується назвою застосунку (`[tool.grunt] title`, «айДок», «Crystal
+  Finance»): `source_titles`, `source_title` у `list_for` і хронології, підказка own-поля
+  (гілка `fix/source-app-title`). Crystal Finance на пропозиціях — `CARDS_PLAN.md` у crystal_finance.
 
 ## Global Constraints
 
