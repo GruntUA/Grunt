@@ -1,4 +1,5 @@
 import time
+from contextlib import nullcontext
 
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -9,6 +10,7 @@ from grunt.log import log
 from grunt.metadata.compiler import clear_table_cache
 from grunt.metadata.registry import get_registry
 from grunt.scripting.file_scripts import FILE_CLIENT_SCRIPT_REGISTRY, _client_script_scanned
+from grunt.site import maintenance
 from grunt.site.manager import current_site, site_manager
 from grunt.website.host import current_web_app
 lazy from grunt.website.domains import canonical_path, domain_path
@@ -102,15 +104,22 @@ class SiteContextMiddleware(BaseHTTPMiddleware):
         token = current_site.set(site) if site else None
         app_token = current_web_app.set(web_app)
         # SQLite: writing requests take the write lock at BEGIN (grunt/db/write_intent.py).
-        set_write_intent(request.method not in READ_ONLY_METHODS)
+        # In maintenance mode only the allowed few write (sign-in, sign-out); the
+        # rest open read transactions - not to queue behind a migration's lock.
+        writes = request.method not in READ_ONLY_METHODS
+        allowed = False
+        if site and maintenance.is_active(site):
+            allowed = maintenance.path_allows_writes(request.url.path)
+            writes = allowed  # the OAuth callback signs in on a GET
+        set_write_intent(writes)
 
         try:
             # 5. Hot reload: check for .reload_meta trigger (written by `grunt migrate`)
             if site:
                 await _apply_hot_reload_if_triggered(site)
 
-            response = await call_next(request)
-            return response
+            with maintenance.allow_writes() if allowed else nullcontext():
+                return await call_next(request)
         finally:
             current_web_app.reset(app_token)
             if token:
