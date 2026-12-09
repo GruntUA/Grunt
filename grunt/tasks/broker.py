@@ -12,6 +12,7 @@ from grunt.config import settings
 from grunt.log import log
 from grunt.tasks.middleware import (
     BackgroundTaskLoggingMiddleware,
+    MaintenancePauseMiddleware,
     ScheduledJobLogMiddleware,
     TaskPerfMiddleware,
     TaskProgressMiddleware,
@@ -47,6 +48,7 @@ if settings.redis_url:
     broker = RedisStreamBroker(
         settings.redis_url, consumer_name=_consumer_name(), **connection_options()
     ).with_middlewares(
+        MaintenancePauseMiddleware(),  # first: nothing of a task runs while it waits
         BackgroundTaskLoggingMiddleware(),
         ScheduledJobLogMiddleware(),
         TaskPerfMiddleware(),
@@ -57,6 +59,7 @@ if settings.redis_url:
 else:
     # Fallback to In-Memory broker for local dev without Redis
     broker = InMemoryBroker().with_middlewares(
+        MaintenancePauseMiddleware(),  # first: nothing of a task runs while it waits
         BackgroundTaskLoggingMiddleware(),
         ScheduledJobLogMiddleware(),
         TaskPerfMiddleware(),

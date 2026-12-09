@@ -33,6 +33,7 @@ from grunt.db.commit import on_commit
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.compiler import OUTBOX_TABLE
+from grunt.site import maintenance
 from grunt.site.manager import site_manager
 from grunt.tasks.broker import task
 
@@ -206,6 +207,8 @@ async def deliver() -> int:
     """Deliver the site's due outbox messages - after a commit that wrote some,
     and every minute (retries, rows a crashed run left behind)."""
     site = site_manager.get_active_site()
+    if maintenance.is_active(site):  # read-only site: the scheduler's tick after it delivers
+        return 0
     maker = site_manager.get_session_maker(site)
     async with maker() as session, system_context(session, site_manager.get_engine(site)):
         return await deliver_due(session)

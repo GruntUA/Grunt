@@ -7,6 +7,7 @@ from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
 from grunt.local import system_context
 from grunt.log import log
 from grunt.tasks import job_log
+lazy from grunt.site import maintenance
 
 # grunt.monitoring.perf and grunt.progress are imported in the methods: both
 # import grunt, which reaches (through the outbox) grunt.tasks.broker - and the
@@ -27,6 +28,19 @@ def _retry_info(message: TaskiqMessage) -> tuple[bool, int, int, float]:
 
     will_retry = bool(retry_on_error) and attempt < max_retries
     return will_retry, attempt, max_retries, delay
+
+
+class MaintenancePauseMiddleware(TaskiqMiddleware):
+    """A task of a site in maintenance mode waits until the mode ends - it stays
+    taken, not failed or re-queued (the works are short). Comes first, so
+    nothing of the task runs before."""
+
+    async def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
+        site = maintenance.context_site()
+        if site and maintenance.is_active(site):
+            log.info("tasks.paused_maintenance", task=message.task_name, site=site)
+            await maintenance.wait_until_off(site)
+        return message
 
 
 class BackgroundTaskLoggingMiddleware(TaskiqMiddleware):
