@@ -91,3 +91,36 @@ async def test_search_backfill_pauses_in_maintenance(active, monkeypatch, engine
     maintenance.disable(active)
     await asyncio.wait_for(task, 1)
     assert filled == [active]
+
+
+async def test_search_backfill_other_sites_go_first_and_refused_fill_is_retried(
+    active, monkeypatch, engine, tmp_path
+):
+    from grunt.search.service import search_index_service
+    from grunt.startup import lifespan
+
+    (tmp_path / "b.site").mkdir()
+    (tmp_path / "b.site" / "grunt.site").write_text("{}")
+    filled = []
+    refused = []
+
+    async def backfill(_engine):
+        site = current_site.get()
+        if site == "b.site" and not refused:  # the mode starts in the middle of b's fill
+            refused.append(site)
+            raise maintenance.MaintenanceModeError()
+        filled.append(site)
+
+    monkeypatch.setattr(search_index_service, "backfill", backfill)
+    monkeypatch.setattr(site_manager, "get_engine", lambda _site: engine)
+    monkeypatch.setattr(maintenance, "POLL_INTERVAL", 0.01)
+    monkeypatch.setattr(maintenance, "STAT_INTERVAL", 0.0)
+
+    task = asyncio.create_task(lifespan.backfill_search_indexes())
+    await asyncio.sleep(0.05)
+    assert refused == ["b.site"]
+    assert filled == ["b.site"]  # retried; the read-only site still waits
+
+    maintenance.disable(active)
+    await asyncio.wait_for(task, 1)
+    assert sorted(filled) == sorted(["b.site", active])

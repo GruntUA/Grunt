@@ -64,10 +64,14 @@ def _iso(value: Any) -> str | None:
     return aware.isoformat() if aware else None
 
 
-async def active_announcements(now: datetime) -> list[dict[str, Any]]:
+async def active_announcements(now: datetime, *, upcoming: bool = False) -> list[dict[str, Any]]:
     """The enabled announcements whose period holds *now* - Critical first,
     the most recently changed first within a level. Read without permission
-    checks: every Desk user sees them."""
+    checks: every Desk user sees them.
+
+    *upcoming* - also those that start later: an open Desk page shows them on
+    time by itself (it checks the period against its own clock).
+    """
     rows = await _db.get_all(
         "SystemAnnouncement",
         filters={"enabled": 1},
@@ -88,7 +92,7 @@ async def active_announcements(now: datetime) -> list[dict[str, Any]]:
     active = []
     for row in rows:
         start, end = _aware(row["show_from"]), _aware(row["show_until"])
-        if (start and start > now) or (end and end < now):
+        if (start and start > now and not upcoming) or (end and end < now):
             continue
         active.append(
             {

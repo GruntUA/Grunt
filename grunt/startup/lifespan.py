@@ -100,15 +100,26 @@ async def backfill_search_indexes() -> None:
     """
     from grunt.search.service import search_index_service
 
-    for site in site_manager.get_sites():
-        await maintenance.wait_until_off(site)  # the fill writes
-        token = current_site.set(site)
-        try:
-            await search_index_service.backfill(site_manager.get_engine(site))
-        except Exception as e:  # noqa: BLE001 - retried at the next start
-            log.warning("search_index.backfill_failed", site=site, error=str(e))
-        finally:
-            current_site.reset(token)
+    pending = site_manager.get_sites()
+    while pending:
+        waiting = []
+        for site in pending:
+            # A read-only site waits (the fill writes); the others go on meanwhile.
+            if maintenance.is_active(site):
+                waiting.append(site)
+                continue
+            token = current_site.set(site)
+            try:
+                await search_index_service.backfill(site_manager.get_engine(site))
+            except maintenance.MaintenanceModeError:
+                waiting.append(site)  # the mode began during the fill: go on after it
+            except Exception as e:  # noqa: BLE001 - retried at the next start
+                log.warning("search_index.backfill_failed", site=site, error=str(e))
+            finally:
+                current_site.reset(token)
+        pending = waiting
+        if pending:
+            await asyncio.sleep(maintenance.POLL_INTERVAL)
 
 
 async def _seed_supported_languages() -> None:

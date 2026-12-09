@@ -43,7 +43,11 @@ function icon(level: string) {
 </script>
 
 <template>
-  <div v-if="store.active || store.visibleAnnouncements.length" class="flex flex-col gap-2 p-2">
+  <!-- Bounded: long or many banners scroll here instead of pushing the page out of view -->
+  <div
+    v-if="store.active || store.visibleAnnouncements.length"
+    class="flex max-h-[40dvh] shrink-0 flex-col gap-2 overflow-y-auto p-2"
+  >
     <Alert v-if="store.active" variant="destructive" data-testid="maintenance-banner">
       <Wrench />
       <AlertTitle>{{ t('Maintenance mode: view only') }}</AlertTitle>

@@ -152,3 +152,32 @@ def test_is_write_is_linear_on_comment_runs():
     assert maintenance_guard.is_write("/*" + "*//*" * 20_000) is False
     assert maintenance_guard.is_write("/**/" * 20_000 + "INSERT") is True
     assert time.perf_counter() - start < 1.0
+
+
+@pytest.mark.parametrize(
+    ("statement", "expected"),
+    [
+        ("WITH x AS (SELECT 1) UPDATE t SET a = 1", True),
+        ("with moved as (delete from t returning *) insert into u select * from moved", True),
+        ("WITH x AS (SELECT 1) SELECT * FROM x", False),
+    ],
+)
+def test_is_write_sees_writes_after_a_cte(statement, expected):
+    assert maintenance_guard.is_write(statement) is expected
+
+
+async def test_guard_checks_the_engines_own_site(engine, maint, monkeypatch, tmp_path):
+    """A task bound to site B's engine (no current_site) is refused when B is read-only,
+    whatever site the process falls back to."""
+    (tmp_path / "b.site").mkdir()
+    maintenance.enable("b.site", "x")
+    monkeypatch.setattr(site_manager, "engines", {"b.site": engine})
+    maintenance_guard.reset_engine_sites()
+    token = current_site.set("")
+    try:
+        async with engine.connect() as conn:
+            with pytest.raises(maintenance.MaintenanceModeError):
+                await conn.execute(text("update mm_nothing set x = 1"))
+    finally:
+        current_site.reset(token)
+        maintenance_guard.reset_engine_sites()

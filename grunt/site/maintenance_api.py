@@ -32,7 +32,8 @@ async def get_status() -> dict[str, Any]:
         "message": state.message if state else "",
         "enabled_at": state.enabled_at or None if state else None,
         "source": state.source if state else None,
-        "announcements": await active_announcements(datetime.now(UTC)),
+        # With the upcoming ones: Desk shows each on time by itself.
+        "announcements": await active_announcements(datetime.now(UTC), upcoming=True),
     }
 
 

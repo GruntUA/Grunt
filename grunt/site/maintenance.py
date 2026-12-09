@@ -12,6 +12,7 @@ off) runs inside :func:`allow_writes`.
 """
 
 import asyncio
+import fcntl
 import json
 import os
 import re
@@ -73,6 +74,9 @@ def reset_cache() -> None:
     _fallback_site = None
 
 
+_UNREADABLE = MaintenanceState(enabled_at="", message="", source="manual", by="")
+
+
 def _read(file: Path) -> MaintenanceState:
     try:
         data = json.loads(file.read_text())
@@ -81,7 +85,7 @@ def _read(file: Path) -> MaintenanceState:
     except (OSError, ValueError) as exc:
         # A flag that cannot be read still means "maintenance": the careful side.
         log.warning("maintenance.flag_unreadable", path=str(file), error=str(exc))
-        return MaintenanceState(enabled_at="", message="", source="manual", by="")
+        return _UNREADABLE
     source = data.get("source")
     return MaintenanceState(
         enabled_at=str(data.get("enabled_at") or ""),
@@ -100,8 +104,14 @@ def get(site: str) -> MaintenanceState | None:
     file = path(site)
     try:
         mtime: int | None = file.stat().st_mtime_ns
-    except OSError:
+    except FileNotFoundError:
         mtime = None
+    except OSError as exc:
+        # Not "no file": the flag can't be looked at - the careful side again.
+        log.warning("maintenance.flag_unreadable", path=str(file), error=str(exc))
+        state = _UNREADABLE
+        _cache[site] = (now, -1, state)
+        return state
     if cached is not None and cached[1] == mtime:
         state = cached[2]
     else:
@@ -146,30 +156,56 @@ async def wait_until_off(site: str) -> None:
         await asyncio.sleep(POLL_INTERVAL)
 
 
+@contextmanager
+def _locked(site: str) -> Iterator[Path]:
+    """Hold the site's flag lock (between processes: the CLI, ``grunt update``,
+    Desk) - a change that depends on the current source reads it under it."""
+    file = path(site)
+    with open(file.with_name(f".{FILE_NAME}.lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield file
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            _cache.pop(site, None)
+
+
+def _current(file: Path) -> MaintenanceState | None:
+    return _read(file) if file.exists() else None
+
+
 def enable(site: str, message: str, source: str = "manual", by: str = "cli") -> MaintenanceState:
-    """Turn the mode on for *site* (atomic write of the flag file)."""
+    """Turn the mode on for *site* (atomic write of the flag file).
+
+    ``source="update"`` (``grunt update``) leaves a mode turned on by hand as
+    it is - and returns that one: the update must not take it over and then
+    turn it off.
+    """
     state = MaintenanceState(
         enabled_at=datetime.now().astimezone().isoformat(timespec="seconds"),
         message=message,
         source="update" if source == "update" else "manual",
         by=by,
     )
-    file = path(site)
-    tmp = file.with_name(f".{FILE_NAME}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(asdict(state), ensure_ascii=False))
-    os.replace(tmp, file)
-    _cache.pop(site, None)
+    with _locked(site) as file:
+        current = _current(file)
+        if state.source == "update" and current is not None and current.source == "manual":
+            return current
+        tmp = file.with_name(f".{FILE_NAME}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(asdict(state), ensure_ascii=False))
+        os.replace(tmp, file)
     log.info("maintenance.enabled", site=site, source=state.source, by=by)
     return state
 
 
-def disable(site: str) -> bool:
-    """Turn the mode off for *site*; ``True`` when it was on."""
-    _cache.pop(site, None)
-    try:
-        path(site).unlink()
-    except FileNotFoundError:
-        return False
+def disable(site: str, source: str | None = None) -> bool:
+    """Turn the mode off for *site*; ``True`` when it was on (and, with
+    *source*, turned on by that source - anything else stays)."""
+    with _locked(site) as file:
+        current = _current(file)
+        if current is None or (source is not None and current.source != source):
+            return False
+        file.unlink(missing_ok=True)
     log.info("maintenance.disabled", site=site)
     return True
 

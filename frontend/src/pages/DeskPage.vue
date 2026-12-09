@@ -7,6 +7,7 @@ import { useAppStore } from '@/stores/app'
 import { useUIStore } from '@/stores/ui'
 import { workspaceApi } from '@/core/api/workspace'
 import AppCard from '@/components/desk/AppCard.vue'
+import SystemBanners from '@/components/app/SystemBanners.vue'
 import OnboardingChecklists from '@/components/desk/OnboardingChecklists.vue'
 import ActivityStream from '@/components/dashboard/ActivityStream.vue'
 import MyWorkPanel from '@/components/dashboard/MyWorkPanel.vue'
@@ -134,6 +135,7 @@ function docInitials(doc: RecentDoc): string {
 
 <template>
   <div class="h-dvh overflow-y-auto bg-background">
+    <SystemBanners />
     <main class="mx-auto max-w-6xl px-6 py-10 md:py-14">
 
       <!-- TOP BAR: theme toggle -->

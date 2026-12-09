@@ -32,12 +32,11 @@ def maintenance_group() -> None:
 def maintenance_on(message: str, site: str | None, source: str) -> None:
     """Turn maintenance mode on; MESSAGE is shown to users (default: a generic text)."""
     site = resolve_site(site)
-    current = maintenance.get(site)
-    if source == "update" and current is not None and current.source == "manual":
+    state = maintenance.enable(site, message.strip(), source=source, by="cli")
+    if state.source != source:
         # Turned on by hand: stays so - `off --source update` must not end it.
-        click.echo(f"Maintenance mode for {site} is already on (manual) - left as is.")
+        click.echo(f"Maintenance mode for {site} is already on ({state.source}) - left as is.")
         return
-    maintenance.enable(site, message.strip(), source=source, by="cli")
     click.echo(f"Maintenance mode on for {site} ({source}).")
 
 
@@ -62,7 +61,9 @@ def maintenance_off(site: str | None, source: str | None) -> None:
             f"(turn it off with: grunt maintenance off --site {site})."
         )
         return
-    maintenance.disable(site)
+    if not maintenance.disable(site, source=source):  # changed meanwhile
+        click.echo(f"Maintenance mode for {site} changed meanwhile - left as is.")
+        return
     click.echo(f"Maintenance mode off for {site}.")
 
 

@@ -103,6 +103,33 @@ describe('maintenance store', () => {
     expect(store.message).toBe('Оновлення')
   })
 
+  it('an older status answer that arrives last is ignored', async () => {
+    let resolveOld!: (v: unknown) => void
+    mockCall
+      .mockReturnValueOnce(new Promise((r) => { resolveOld = r }))
+      .mockResolvedValueOnce(status([], { active: true, message: 'new' }))
+    const store = useMaintenanceStore()
+    const older = store.refresh()
+    await store.refresh()
+    resolveOld(status([]))
+    await older
+
+    expect(store.active).toBe(true)
+    expect(store.message).toBe('new')
+  })
+
+  it('a refusal (503) during a pending refresh is not undone by its answer', async () => {
+    let resolveOld!: (v: unknown) => void
+    mockCall.mockReturnValueOnce(new Promise((r) => { resolveOld = r }))
+    const store = useMaintenanceStore()
+    const pending = store.refresh()
+    store.markActive('')
+    resolveOld(status([]))
+    await pending
+
+    expect(store.active).toBe(true)
+  })
+
   it('503 MAINTENANCE marks active and does not open ServerErrorModal', () => {
     const store = useMaintenanceStore()
     const error = {

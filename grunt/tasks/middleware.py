@@ -36,7 +36,9 @@ class MaintenancePauseMiddleware(TaskiqMiddleware):
     nothing of the task runs before."""
 
     async def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
-        site = maintenance.context_site()
+        # A task for a given site (``site=`` argument) waits for that one.
+        target = message.kwargs.get("site")
+        site = target if isinstance(target, str) and target else maintenance.context_site()
         if site and maintenance.is_active(site):
             log.info("tasks.paused_maintenance", task=message.task_name, site=site)
             await maintenance.wait_until_off(site)

@@ -62,6 +62,9 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
   const dismissed = ref<string[]>(readDismissed())
   const now = ref(Date.now())
   let timer: ReturnType<typeof setInterval> | null = null
+  // Refreshes may overlap (mount, events, reconnect): only the latest answer
+  // counts, and none started before a refused write (markActive).
+  let generation = 0
 
   function startClock() {
     if (timer === null) timer = setInterval(() => { now.value = Date.now() }, TICK_MS)
@@ -76,7 +79,9 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
   )
 
   async function refresh(): Promise<void> {
+    const mine = ++generation
     const status = await call<MaintenanceStatus>('grunt.site.maintenance_api.get_status')
+    if (mine !== generation) return
     active.value = Boolean(status?.active)
     message.value = status?.message ?? ''
     announcements.value = status?.announcements ?? []
@@ -92,6 +97,7 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
   }
 
   function markActive(text: string) {
+    generation++
     active.value = true
     if (text) message.value = text
   }

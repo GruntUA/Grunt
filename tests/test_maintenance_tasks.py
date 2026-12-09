@@ -84,3 +84,52 @@ async def test_outbox_tick_skipped_when_active(active, monkeypatch):
     monkeypatch.setattr(outbox, "deliver_due", deliver_due)
     assert await outbox.deliver.original_func() == 0
     assert delivered == []
+
+
+async def test_task_with_a_site_argument_waits_for_that_site(active, monkeypatch, tmp_path):
+    """A writable target site runs at once even when the process's site is read-only."""
+    from grunt.tasks.middleware import MaintenancePauseMiddleware
+
+    (tmp_path / "b.site").mkdir()
+    message = TaskiqMessage(
+        task_id="t", task_name="x", labels={}, args=[], kwargs={"site": "b.site"}
+    )
+    assert await asyncio.wait_for(MaintenancePauseMiddleware().pre_execute(message), 1) is message
+
+    maintenance.disable(active)
+    maintenance.enable("b.site", "x")
+    monkeypatch.setattr(maintenance, "POLL_INTERVAL", 0.01)
+    monkeypatch.setattr(maintenance, "STAT_INTERVAL", 0.0)
+    pending = asyncio.create_task(MaintenancePauseMiddleware().pre_execute(message))
+    await asyncio.sleep(0.05)
+    assert not pending.done()
+    maintenance.disable("b.site")
+    await asyncio.wait_for(pending, 1)
+
+
+async def test_worker_takes_no_new_message_while_active(active, monkeypatch):
+    """Nothing is fetched (and leased in the Redis stream) while the site is read-only."""
+    from grunt.tasks.broker import take_while_writable
+
+    monkeypatch.setattr(maintenance, "POLL_INTERVAL", 0.01)
+    monkeypatch.setattr(maintenance, "STAT_INTERVAL", 0.0)
+    pulled = []
+
+    async def source():
+        for n in range(3):
+            pulled.append(n)
+            yield n
+
+    got = []
+
+    async def consume():
+        async for item in take_while_writable(source()):
+            got.append(item)
+
+    task = asyncio.create_task(consume())
+    await asyncio.sleep(0.05)
+    assert pulled == [] and got == []
+
+    maintenance.disable(active)
+    await asyncio.wait_for(task, 1)
+    assert got == [0, 1, 2]

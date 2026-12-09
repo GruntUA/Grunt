@@ -15444,8 +15444,8 @@ msgstr ""
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "The site becomes read-only: users can sign in and look at their data, "
-"nothing is saved; every Desk user sees a banner. grunt update turns it on by"
-" itself for the update."
+"nothing is saved; every Desk user sees a banner. A grunt-cli with "
+"maintenance support turns it on by itself during grunt update."
 msgstr ""
 
 #: grunt/grunt/storage/remote.py

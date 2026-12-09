@@ -132,7 +132,7 @@
       "fieldtype": "Button",
       "options": "outline",
       "icon": "wrench",
-      "description": "The site becomes read-only: users can sign in and look at their data, nothing is saved; every Desk user sees a banner. grunt update turns it on by itself for the update."
+      "description": "The site becomes read-only: users can sign in and look at their data, nothing is saved; every Desk user sees a banner. A grunt-cli with maintenance support turns it on by itself during grunt update."
     },
     {
       "fieldname": "log_retention_days",

@@ -97,3 +97,37 @@ def test_maintenance_error_status_503():
     err = maintenance.MaintenanceModeError("x")
     assert err.code == "MAINTENANCE"
     assert err.status_code == 503
+
+
+def test_unreadable_flag_dir_counts_as_active(sites, monkeypatch):
+    """A stat that fails for another reason than "no file" is not "writable"."""
+    from pathlib import Path
+
+    real_stat = Path.stat
+
+    def stat(self, *args, **kwargs):
+        if self.name == "maintenance.json":
+            raise PermissionError("denied")
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", stat)
+    assert maintenance.is_active(SITE)
+
+
+def test_update_enable_keeps_manual(sites):
+    maintenance.enable(SITE, "ручний", source="manual")
+
+    state = maintenance.enable(SITE, "Оновлення", source="update")
+
+    assert state.source == "manual" and state.message == "ручний"
+    assert maintenance.get(SITE) == state
+
+
+def test_disable_by_source_rereads_the_file(sites):
+    maintenance.enable(SITE, "x", source="update")
+    assert maintenance.get(SITE) is not None  # cached as "update"
+    maintenance.enable(SITE, "ручний", source="manual")  # replaced meanwhile
+
+    assert maintenance.disable(SITE, source="update") is False
+    assert maintenance.is_active(SITE)
+    assert maintenance.disable(SITE, source="manual") is True

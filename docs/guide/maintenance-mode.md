@@ -74,9 +74,18 @@ for code that must write while the mode is on.
 
 ## `grunt update`
 
-`grunt update` turns the mode on (`source: update`) when it is about to migrate
-- before the backup - and off once the services are restarted. If the backup,
-the migration or the restart fails, or the update is interrupted, the mode
-**stays on**: check the site, then `grunt maintenance off`. The next successful
-`grunt update` clears such a leftover. A mode turned on by hand
-(`source: manual`) is never turned off by `grunt update`.
+`grunt-cli` with maintenance support (GruntUA/grunt-cli#12) turns the mode on
+(`source: update`) when it is about to migrate - before the backup - and off
+once the services are restarted. If the backup, the migration or the restart
+fails, or the update is interrupted, the mode **stays on**: check the site,
+then `grunt maintenance off`. The next successful `grunt update` clears such a
+leftover. A mode turned on by hand (`source: manual`) is never turned off by
+`grunt update`.
+
+With an older `grunt-cli` nothing happens by itself - wrap the update by hand:
+
+```bash
+grunt maintenance on "Оновлення системи"
+grunt update
+grunt maintenance off
+```

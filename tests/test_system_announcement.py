@@ -78,3 +78,13 @@ async def test_save_and_delete_broadcast(ctx, broadcasts):
 
     await ctx.delete_doc("SystemAnnouncement", doc["name"])
     assert [b["event"] for b in broadcasts] == ["system_announcements"] * 2
+
+
+async def test_upcoming_included_on_request(ctx, broadcasts):
+    """Open Desk pages get a future announcement in advance; the browser shows it on time."""
+    await _new(ctx, "future", show_from=NOW + HOUR)
+    await _new(ctx, "past", show_until=NOW - HOUR)
+
+    assert await sa.active_announcements(NOW) == []
+    upcoming = await sa.active_announcements(NOW, upcoming=True)
+    assert [a["message"] for a in upcoming] == ["future"]
