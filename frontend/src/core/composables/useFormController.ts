@@ -14,6 +14,7 @@ import { useDocTypeStore } from '@/stores/doctype'
 import { useAuthStore } from '@/stores/auth'
 import { useDocument } from '@/core/composables/useDocument'
 import { useFormDraft } from '@/core/composables/useFormDraft'
+import { onceLoaded } from '@/core/composables/onceLoaded'
 import { useToast } from '@/core/composables/useToast'
 import { useDialog } from '@/core/composables/useDialog'
 import { useWebSocket } from '@/core/composables/useWebSocket'
@@ -467,14 +468,14 @@ export function useFormController(
   // An existing document runs on_load once, when its data is there: before
   // the fetch frm.doc is empty, and a second run (cached doc, then a refetch)
   // let the first run's async dashboard calls land after the reset - twice.
+  // A document already in the query cache counts as there: otherwise the form
+  // mounted again offers no draft (and no `loaded`) until the data changes.
+  // `loaded` also waits for the DocType: the title comes from its title_field.
   if (id) {
-    const unwatchDoc = watch(document, async (doc) => {
-      if (doc) {
-        unwatchDoc()
-        emits.onLoaded?.({ doctype, id, title: docTitle.value })
-        checkForDraft()
-        await runDocOnLoad()
-      }
+    onceLoaded(document, () => checkForDraft())
+    onceLoaded(computed(() => (dt.value ? document.value : null)), async () => {
+      emits.onLoaded?.({ doctype, id, title: docTitle.value })
+      await runDocOnLoad()
     })
 
     const unwatchErr = watch(isError, (failed) => {
