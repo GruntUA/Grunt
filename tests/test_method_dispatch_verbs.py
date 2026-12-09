@@ -36,6 +36,11 @@ async def guarded_post() -> bool:
 
 
 @whitelist(method="GET", allow_guest=True)
+async def raw_filters(filters: str | None = None) -> dict[str, Any]:
+    return {"type": type(filters).__name__, "filters": filters}
+
+
+@whitelist(method="GET", allow_guest=True)
 async def text_get() -> PlainTextResponse:
     return PlainTextResponse("hello")
 
@@ -147,3 +152,10 @@ async def test_method_with_two_verbs_answers_both(client):
     r = await client.delete(f"{_BASE}.both")
     assert r.status_code == 405
     assert r.headers["allow"] == "GET, POST"
+
+
+async def test_optional_str_param_keeps_raw_json_text(client):
+    # A method that decodes its own JSON (filters: str | None) gets the text, not a dict.
+    r = await client.get(f"{_BASE}.raw_filters", params={"filters": '{"status": "Open"}'})
+    assert r.status_code == 200
+    assert r.json()["data"] == {"type": "str", "filters": '{"status": "Open"}'}

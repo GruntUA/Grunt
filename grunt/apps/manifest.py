@@ -39,6 +39,17 @@ def _pyproject(app_dir: Path) -> dict[str, Any]:
         return {}
 
 
+def python_package(app_dir: Path) -> str:
+    """The app's Python package: ``[tool.grunt].modules``, else ``[project].name``;
+    the directory name only without either (a worktree's directory is named
+    otherwise, so tooling reads the package from the file)."""
+    data = _pyproject(app_dir)
+    modules = data.get("tool", {}).get("grunt", {}).get("modules")
+    if modules:
+        return modules[0]
+    return (data.get("project", {}).get("name") or app_dir.name).replace("-", "_")
+
+
 def is_app(app_dir: Path) -> bool:
     """Whether ``app_dir`` holds a Grunt app (its pyproject.toml has ``[tool.grunt]``)."""
     return "grunt" in _pyproject(app_dir).get("tool", {})

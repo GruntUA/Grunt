@@ -112,3 +112,25 @@ async def test_public_link_needs_share_and_write(
                 {"doctype_name": "ShareTestSecret", "doc_id": secret_id, "is_active": True},
             )
     assert exc_info.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_head_request_does_not_count_a_view(ctx, setup_secret_doctype, db_session, engine):
+    from types import SimpleNamespace
+
+    import grunt
+    from grunt.api.v1.share import get_shared_document
+
+    secret_id = (await ctx.new_doc("ShareTestSecret", {"title": "counted"}))["name"]
+    await ctx.set_value("ShareTestSecret", secret_id, "owner", "owner@example.com")
+    await ctx.db._session().commit()
+    async with grunt.context(db_session, engine, make_user("owner@example.com", roles=["Owner"])):
+        share = await grunt.new_doc(
+            "DocumentShare",
+            {"doctype_name": "ShareTestSecret", "doc_id": secret_id, "is_active": True},
+        )
+
+    await get_shared_document(share.token, request=SimpleNamespace(method="HEAD"))  # type: ignore[arg-type]
+    assert (await ctx.db.get_value("DocumentShare", share.name, "view_count") or 0) == 0
+    await get_shared_document(share.token, request=SimpleNamespace(method="GET"))  # type: ignore[arg-type]
+    assert await ctx.db.get_value("DocumentShare", share.name, "view_count") == 1

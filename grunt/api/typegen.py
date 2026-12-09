@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from grunt.apps import deps
+from grunt.apps.manifest import python_package
 from grunt.log import log
 lazy from grunt.document.base import Document
 
@@ -443,10 +443,7 @@ def render_registry(methods: list[Method]) -> str:
     return json.dumps(registry, indent=2) + "\n"
 
 
-def package_name(app_dir: Path) -> str:
-    """The app's Python package - from its ``pyproject.toml`` (a worktree's
-    directory is named otherwise)."""
-    return (deps.package_name(app_dir) or app_dir.name).replace("-", "_")
+package_name = python_package
 
 
 def output_path(app_dir: Path) -> Path:

@@ -267,3 +267,13 @@ def test_package_read_from_pyproject(tmp_path):
     app.mkdir()
     (app / "pyproject.toml").write_text('[project]\nname = "tg_pkg"\n')
     assert typegen.package_name(app) == "tg_pkg"
+
+
+def test_package_prefers_the_configured_module(tmp_path):
+    app = tmp_path / "demo"
+    app.mkdir()
+    (app / "pyproject.toml").write_text(
+        '[project]\nname = "demo-tools"\n\n[tool.grunt]\nmodules = ["demo"]\n'
+    )
+    assert typegen.package_name(app) == "demo"
+    assert typegen.output_path(app) == app / "demo" / "methods.generated.d.ts"

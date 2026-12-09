@@ -17,7 +17,7 @@ import ast
 import re
 from pathlib import Path
 
-from grunt.apps import deps
+from grunt.apps.manifest import python_package
 
 _SKIP_DIRS = {"node_modules", ".venv", "dist", "uploads", "__pycache__", "migrations", "tests"}
 
@@ -76,20 +76,17 @@ def rewrite_python(source: str) -> str:
             end_line, end_col = _end(dec)
             edits.append((end_line, end_col, 0, b'(method="POST")'))
             continue
-        if dec.args:  # whitelist(allow_guest) - its only positional
-            arg = dec.args[0]
-            edits.append(
-                (arg.lineno - 1, arg.col_offset, 0, _default_method(dec) + b", allow_guest=")
-            )
-            continue
         line, col = _end(dec.func)
         # the "(" right after the callee
         while lines[line][col : col + 1] != b"(":
             col += 1
             if col >= len(lines[line]):
                 line, col = line + 1, 0
-        sep = b", " if dec.keywords else b""
-        edits.append((line, col + 1, 0, _default_method(dec) + sep))
+        if dec.args:  # whitelist(allow_guest) - its only positional, maybe parenthesized
+            new = _default_method(dec) + b", allow_guest="
+        else:
+            new = _default_method(dec) + (b", " if dec.keywords else b"")
+        edits.append((line, col + 1, 0, new))
     for line, col, length, new in sorted(edits, reverse=True):
         lines[line] = lines[line][:col] + new + lines[line][col + length :]
     return b"".join(lines).decode()
@@ -165,8 +162,11 @@ def rewrite_js(source: str) -> str:
             close += 1
         if close >= len(source) or source[close] != ")":
             continue
+        body = source[brace + 1 : end]
+        if "//" in body or "/*" in body:  # a comment could swallow the ")" - left by hand
+            continue
         props: dict[str, str] = {}
-        for part in _split_top(source[brace + 1 : end]):
+        for part in _split_top(body):
             if part in ("method", "args"):  # shorthand `{ method, args }`
                 props[part] = part
                 continue
@@ -185,10 +185,7 @@ def rewrite_js(source: str) -> str:
     return "".join(out)
 
 
-def package_name(app_dir: Path) -> str:
-    """The app's Python package - from its ``pyproject.toml`` (a worktree's
-    directory is named otherwise)."""
-    return (deps.package_name(app_dir) or app_dir.name).replace("-", "_")
+package_name = python_package
 
 
 def _modules(app_dir: Path) -> list[tuple[str, Path]]:

@@ -1,5 +1,6 @@
 """``grunt codemod http-methods`` - declare ``method=`` on every whitelisted method."""
 
+import ast
 from pathlib import Path
 
 from grunt.utils.http_methods_codemod import candidates, rewrite_js, rewrite_python
@@ -103,3 +104,14 @@ def test_candidates_skip_methods_that_save(tmp_path: Path):
         "    return []\n"
     )
     assert candidates(tmp_path / "app") == ["app.api.get_items"]
+
+
+def test_parenthesized_positional_stays_valid_python():
+    out = rewrite_python("@whitelist((True))\nasync def f(): ...\n")
+    ast.parse(out)
+    assert 'method="POST", allow_guest=(True)' in out
+
+
+def test_js_call_with_a_comment_is_left_alone():
+    src = "grunt.call({ method: 'a', args: {} // note\n})"
+    assert rewrite_js(src) == src

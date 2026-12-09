@@ -2,6 +2,7 @@ import functools
 import importlib
 import inspect
 import json
+import types
 import typing
 from inspect import iscoroutinefunction
 from typing import Any
@@ -26,20 +27,35 @@ lazy from grunt.storage.signing import sign_authorized_file_urls
 router = APIRouter()
 
 
-def _string_params(method: Any) -> set[str]:
-    """Names of the method's parameters explicitly annotated as ``str``.
+_STRING_ANNOTATIONS = {"str", "str | None", "None | str", "Optional[str]"}
 
-    Query params are strings; the coercion below turns ``"123"`` into an int,
-    which breaks a method that asked for a string (e.g. a Link search for a
-    numeric term). Such params keep their raw value.
+
+def _is_string(annotation: Any) -> bool:
+    """``str`` or ``str | None`` - live or, under ``from __future__ import
+    annotations``, as text."""
+    if annotation is str:
+        return True
+    if isinstance(annotation, str):
+        return annotation.replace("typing.", "") in _STRING_ANNOTATIONS
+    args = typing.get_args(annotation)
+    return typing.get_origin(annotation) in (typing.Union, types.UnionType) and (
+        str in args and all(a in (str, type(None)) for a in args)
+    )
+
+
+def _string_params(method: Any) -> set[str]:
+    """Names of the method's parameters annotated as ``str`` (or ``str | None``).
+
+    Query params are strings; the coercion below turns ``"123"`` into an int
+    and ``'{"a": 1}'`` into a dict, which breaks a method that asked for a
+    string (a Link search for a numeric term, filters it decodes itself). Such
+    params keep their raw value.
     """
     try:
         params = inspect.signature(method).parameters.values()
     except TypeError, ValueError:
         return set()
-    # ``from __future__ import annotations`` leaves the annotation as the string
-    # "str"; a live import gives the ``str`` type. Accept both.
-    return {p.name for p in params if p.annotation in (str, "str")}
+    return {p.name for p in params if _is_string(p.annotation)}
 
 
 def _process_params(params: dict[str, str], method: Any = None) -> dict[str, Any]:
