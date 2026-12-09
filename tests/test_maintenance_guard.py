@@ -122,3 +122,33 @@ async def test_allow_writes_lets_raw_write_through(engine, maint):
         with maintenance.allow_writes():
             await conn.execute(text("CREATE TABLE mm_probe (x INTEGER)"))
             await conn.execute(text("DROP TABLE mm_probe"))
+
+
+@pytest.mark.parametrize(
+    ("statement", "expected"),
+    [
+        ("INSERT INTO t VALUES (1)", True),
+        ("  -- note\n  update t set x = 1", True),
+        ("/* a */ /* b */\n\tDELETE FROM t", True),
+        ("/* multi\nline */ create table t (x int)", True),
+        ("SELECT 'INSERT'", False),
+        ("-- INSERT\nSELECT 1", False),
+        ("/* DELETE */ select 1", False),
+        ("WITH x AS (SELECT 1) SELECT * FROM x", False),
+        ("/* unterminated", False),
+        ("-- only a comment", False),
+        ("", False),
+    ],
+)
+def test_is_write(statement, expected):
+    assert maintenance_guard.is_write(statement) is expected
+
+
+def test_is_write_is_linear_on_comment_runs():
+    """A crafted run of comments must not backtrack exponentially (CodeQL py/redos)."""
+    import time
+
+    start = time.perf_counter()
+    assert maintenance_guard.is_write("/*" + "*//*" * 20_000) is False
+    assert maintenance_guard.is_write("/**/" * 20_000 + "INSERT") is True
+    assert time.perf_counter() - start < 1.0

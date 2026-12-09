@@ -11,16 +11,12 @@ Refused statements raise :class:`~grunt.site.maintenance.MaintenanceModeError`
 logout) runs inside :func:`grunt.site.maintenance.allow_writes`.
 """
 
-import re
-
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from grunt.site import maintenance
 from grunt.site.manager import site_manager
 
-# The first keyword of a statement, after leading blanks and comments.
-_LEADING = re.compile(r"\s*(?:(?:--[^\n]*\n|/\*.*?\*/)\s*)*([A-Za-z]+)", re.DOTALL)
 WRITE_KEYWORDS = frozenset(
     {
         "INSERT",
@@ -52,9 +48,36 @@ def guard_enabled() -> bool:
     return _process_enabled
 
 
+def _first_word(statement: str) -> str:
+    """The first word of *statement*, after leading blanks and SQL comments.
+
+    A plain scan, not a regular expression: a crafted run of comments must not
+    make the check backtrack (it runs on every statement).
+    """
+    i, n = 0, len(statement)
+    while i < n:
+        if statement[i].isspace():
+            i += 1
+        elif statement.startswith("--", i):
+            end = statement.find("\n", i)
+            if end == -1:
+                return ""
+            i = end + 1
+        elif statement.startswith("/*", i):
+            end = statement.find("*/", i + 2)
+            if end == -1:
+                return ""
+            i = end + 2
+        else:
+            break
+    start = i
+    while i < n and statement[i].isalpha():
+        i += 1
+    return statement[start:i]
+
+
 def is_write(statement: str) -> bool:
-    match = _LEADING.match(statement)
-    return bool(match) and match.group(1).upper() in WRITE_KEYWORDS
+    return _first_word(statement).upper() in WRITE_KEYWORDS
 
 
 def _before_cursor_execute(conn, cursor, statement, parameters, context, executemany) -> None:
