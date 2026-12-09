@@ -26,6 +26,7 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.auth.doctypes.UserSession.user_session import client_ip
 lazy from grunt.config import settings
+lazy from grunt.site import maintenance
 lazy from grunt.site.manager import current_site, site_manager
 lazy from grunt.utils.redis import connect
 
@@ -72,6 +73,8 @@ async def record(doctype: str, name: str, ip: str, user_agent: str) -> bool:
     """Count a view of *name*; ``False`` - not counted (a bot, a repeat, junk,
     or a DocType without ``view_count``). The caller holds a grunt context."""
 
+    if maintenance.is_active():  # read-only site: the view goes uncounted
+        return False
     if not _NAME_RE.match(name or "") or not await counted(doctype):
         return False
     if not user_agent or _BOT_RE.search(user_agent):

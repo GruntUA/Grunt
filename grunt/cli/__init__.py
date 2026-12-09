@@ -12,6 +12,7 @@ from grunt.cli.files import files_group
 from grunt.cli.fixtures import fixtures_group
 from grunt.cli.i18n import i18n_group
 from grunt.cli.lint import lint
+from grunt.cli.maintenance import maintenance_group
 from grunt.cli.release import release, version
 from grunt.cli.server import worker
 from grunt.cli.shell import shell
@@ -69,6 +70,7 @@ cli.add_command(files_group)
 cli.add_command(fixtures_group)
 cli.add_command(i18n_group)
 cli.add_command(site_group)
+cli.add_command(maintenance_group)
 cli.add_command(db_migrate, name="migrate")
 cli.add_command(lint)
 cli.add_command(release)

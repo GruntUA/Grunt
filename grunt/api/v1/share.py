@@ -11,6 +11,7 @@ from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+from grunt.site import maintenance
 lazy from grunt.document.api import documents
 lazy from grunt.storage.signing import sign_all_file_urls
 
@@ -58,7 +59,8 @@ async def get_shared_document(token: str, request: Request | None = None) -> dic
         throw(_("Document not found"), "NOT_FOUND")
 
     # Increment view count (best-effort); a HEAD request shows nothing - no view.
-    if request is None or request.method != "HEAD":
+    # Nor while the site is read-only (maintenance mode).
+    if (request is None or request.method != "HEAD") and not maintenance.is_active():
         try:
             current = int(share.get("view_count") or 0)
             # A counter the viewer bumps, not an edit of the share by them.

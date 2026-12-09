@@ -21,6 +21,7 @@ from pathlib import Path
 from taskiq import TaskiqEvents, TaskiqState
 
 from grunt.cache import bus
+from grunt.db.maintenance_guard import enable_guard_for_process
 from grunt.db.write_intent import set_process_default
 from grunt.log import log
 from grunt.monitoring import perf
@@ -89,6 +90,7 @@ set_process_default(True)
 @broker.on_event(TaskiqEvents.WORKER_STARTUP)
 async def _boot_worker(state: TaskiqState) -> None:
     await boot()
+    enable_guard_for_process()  # maintenance mode: after boot, which writes (see lifespan)
     bus.start()
     try:
         if removed := await prune_dead_consumers():

@@ -286,6 +286,12 @@ msgid ""
 "A Link field to Currency in this document, or a fixed ISO currency code"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A banner every Desk user sees at the top of the page - planned works, news. "
+"Shown while enabled and within its period."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "A browser keeps one session record; its latest sign-ins are listed inside "
@@ -295,7 +301,8 @@ msgstr ""
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 msgid ""
 "A change an integration proposes for a document: a person accepts or rejects"
-" it in the document's form."
+" it in the document's form. Readable by whoever may read the document (or, "
+"for a create suggestion, its DocType)."
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/address.py
@@ -591,6 +598,11 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A user can close the banner; it shows again when the announcement changes."
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
@@ -2293,6 +2305,10 @@ msgstr ""
 msgid "Call a webhook"
 msgstr ""
 
+#: grunt/grunt/api/v1/method.py
+msgid "Call this method with %(method)s"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 msgid "Calls"
@@ -2314,6 +2330,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Can be cancelled"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Can be dismissed"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
@@ -2483,6 +2503,12 @@ msgstr ""
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Changes"
+msgstr ""
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Changes cannot be saved while maintenance is in progress"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
@@ -2905,6 +2931,7 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
+#: grunt/frontend/src/components/app/SystemBanners.vue
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 #: grunt/frontend/src/components/views/form/FormTour.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -5283,6 +5310,10 @@ msgstr ""
 msgid "Empty - any"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - right away."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr ""
@@ -5293,6 +5324,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the whole checklist (hidden)"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - until disabled."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
@@ -5378,6 +5413,7 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -5505,6 +5541,7 @@ msgstr ""
 #: grunt/grunt/publish.py grunt/grunt/startup/errors.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
@@ -6653,6 +6690,10 @@ msgstr ""
 msgid "Function or module name to run"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "GET - the script changes nothing; POST/PUT/DELETE - it does"
+msgstr ""
+
 #: grunt/frontend/src/components/views/gallery/index.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
@@ -6879,6 +6920,7 @@ msgid "HTTP header expected to carry the signature (e.g. X-Hub-Signature-256)"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "HTTP method"
 msgstr ""
 
@@ -8230,6 +8272,10 @@ msgstr ""
 msgid "Letter Head"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Level"
+msgstr ""
+
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Light"
@@ -8575,6 +8621,29 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
+#: grunt/grunt/site/maintenance.py
+msgid ""
+"Maintenance in progress, changes cannot be saved. Please try again in a few "
+"minutes."
+msgstr ""
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Maintenance mode"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is off"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is on: the site is read-only"
+msgstr ""
+
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Maintenance mode: view only"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Make backups automatically"
 msgstr ""
@@ -8765,12 +8834,17 @@ msgstr ""
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Message"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Message for users (optional)"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -13536,6 +13610,10 @@ msgstr ""
 msgid "Show first rows of the file ({n})"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show from"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "Show less"
@@ -13569,6 +13647,14 @@ msgstr ""
 msgid "Show the «Connections» panel in this tab"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show until"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/system_announcement.py
+msgid "Show until must be later than show from"
+msgstr ""
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Show {n} errors"
 msgstr ""
@@ -13591,6 +13677,12 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Shown above the form while the document is in this state"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"Shown as is in the banner, e.g. \"Today at 18:00 - a system update, changes "
+"cannot be saved for 10-15 minutes\"."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/FormTour/FormTour.json
@@ -14329,6 +14421,10 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "System Health"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "System announcement"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
@@ -15345,6 +15441,13 @@ msgid ""
 "Client ID empty."
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"The site becomes read-only: users can sign in and look at their data, "
+"nothing is saved; every Desk user sees a banner. A grunt-cli with "
+"maintenance support turns it on by itself during grunt update."
+msgstr ""
+
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
 msgstr ""
@@ -15954,6 +16057,23 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/ui/BlockHandle.vue
 msgid "Turn into"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off? Users will be able to save changes again."
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Turn maintenance mode on"
+msgstr ""
+
+#: grunt/grunt/permissions/perms.py
+msgid "Turn maintenance mode on and off"
 msgstr ""
 
 #: grunt/grunt/notification/delivery.py

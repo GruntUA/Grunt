@@ -25,18 +25,21 @@ from grunt.auth.current import user_context
 from grunt.cache import bus
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.db.maintenance_guard import enable_guard_for_process
 from grunt.geo.doctypes.Language.language import Language
 from grunt.i18n import translation_service
 from grunt.log import log
 from grunt.logging_config import configure_logging
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring import perf
+from grunt.site import maintenance
 from grunt.site.manager import current_site, site_manager
 from grunt.startup.validators import load_validators
 from grunt.tasks.broker import broker
 from grunt.tasks.scheduler import start_scheduler, stop_scheduler
 from grunt.utils.aio import cancel_and_wait
 from grunt.utils.redis import shared
+lazy from grunt.site.maintenance_api import watch_maintenance
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -97,14 +100,26 @@ async def backfill_search_indexes() -> None:
     """
     from grunt.search.service import search_index_service
 
-    for site in site_manager.get_sites():
-        token = current_site.set(site)
-        try:
-            await search_index_service.backfill(site_manager.get_engine(site))
-        except Exception as e:  # noqa: BLE001 - retried at the next start
-            log.warning("search_index.backfill_failed", site=site, error=str(e))
-        finally:
-            current_site.reset(token)
+    pending = site_manager.get_sites()
+    while pending:
+        waiting = []
+        for site in pending:
+            # A read-only site waits (the fill writes); the others go on meanwhile.
+            if maintenance.is_active(site):
+                waiting.append(site)
+                continue
+            token = current_site.set(site)
+            try:
+                await search_index_service.backfill(site_manager.get_engine(site))
+            except maintenance.MaintenanceModeError:
+                waiting.append(site)  # the mode began during the fill: go on after it
+            except Exception as e:  # noqa: BLE001 - retried at the next start
+                log.warning("search_index.backfill_failed", site=site, error=str(e))
+            finally:
+                current_site.reset(token)
+        pending = waiting
+        if pending:
+            await asyncio.sleep(maintenance.POLL_INTERVAL)
 
 
 async def _seed_supported_languages() -> None:
@@ -166,15 +181,20 @@ async def boot(app: FastAPI | None = None) -> None:
 async def lifespan(app: FastAPI):
     # Startup
     await boot(app)
+    # Maintenance mode: no writes from this process from now on. After boot -
+    # `grunt update` restarts the server with the mode still on, and boot writes.
+    enable_guard_for_process()
     bus.start()
     await broker.startup()
     await start_scheduler()
     perf_flush = asyncio.create_task(perf.run_flush_loop())
     search_backfill = asyncio.create_task(backfill_search_indexes())
+    maintenance_watch = asyncio.create_task(watch_maintenance())
 
     yield
 
     # Shutdown
+    await cancel_and_wait(maintenance_watch)
     await cancel_and_wait(search_backfill)
     await cancel_and_wait(perf_flush)
     await stop_scheduler()

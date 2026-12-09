@@ -420,6 +420,10 @@ interface GruntMethods {
   "grunt.reports.doctypes.Report.report.preview": { http: "POST"; args: { doctype: string; columns?: Record<string, any>[] | null; filters?: Record<string, any> | null; conditions?: Record<string, any>[] | null; sort_by?: string | null; sort_order?: string | null; row_limit?: number | null }; result: Record<string, any> }
   /** Execute a report and return results. */
   "grunt.reports.doctypes.Report.report.run": { http: "GET"; args: { name: string; filters?: Record<string, any> | null }; result: Record<string, any> }
+  /** Maintenance mode of this site and the announcements shown now. */
+  "grunt.site.maintenance_api.get_status": { http: "GET"; args: {}; result: Record<string, any> }
+  /** Turn maintenance mode on (with *message*) or off - writes the flag file. Permission: grunt.manage_maintenance. */
+  "grunt.site.maintenance_api.set_mode": { http: "POST"; args: { active: boolean; message?: string }; result: Record<string, any> }
   /** Note that the user has taken *tour* (finished or closed it). */
   "grunt.site.onboarding.complete_form_tour": { http: "POST"; args: { tour: string }; result: null }
   /** Tours of *doctype*'s form (or list, ``view="List"``) the user sees, and whether they have taken each. */
