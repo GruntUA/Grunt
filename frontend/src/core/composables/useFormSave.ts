@@ -3,6 +3,7 @@ import type { Router } from 'vue-router'
 
 import { clearScriptCache } from '@/core/scripting/executor'
 import { useAppStore } from '@/stores/app'
+import { useMaintenanceStore } from '@/stores/maintenance'
 import type { DocType } from '@/types'
 import type { QueryClient } from '@tanstack/vue-query'
 import { docUrl } from '@/core/workspaceUrl'
@@ -98,6 +99,20 @@ export function useFormSave(params: UseFormSaveParams) {
 
     await params.runScriptEvent('before_save')
 
+    // Maintenance mode: nothing can be saved - the edits stay in the form (and
+    // its draft). Ask the server first: the mode may have just ended.
+    const maintenance = useMaintenanceStore()
+    if (maintenance.active) {
+      await maintenance.refresh().catch(() => {})
+      if (maintenance.active) {
+        params.toast.warning(
+          t('Changes cannot be saved while maintenance is in progress'),
+          t('Maintenance mode'),
+        )
+        return
+      }
+    }
+
     try {
       const saved = await params.save()
       params.toast.success(t('Saved'))
@@ -147,6 +162,8 @@ export function useFormSave(params: UseFormSaveParams) {
         }
       }
       const status = err?.response?.status
+      // Refused in maintenance mode: the client interceptor already said so.
+      if (status === 503 && err?.response?.data?.error?.code === 'MAINTENANCE') return
       const apiMessage = err?.response?.data?.error?.message
       const detailMsg = err?.response?.data?.detail
 
