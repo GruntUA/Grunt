@@ -809,11 +809,12 @@ def app_list(site: str | None):
 @click.argument("names", nargs=-1)
 @click.option("--check", is_flag=True, help="Write nothing; exit 1 when a file is out of date.")
 def app_types(names: tuple[str, ...], check: bool):
-    """Regenerate the typed `grunt.call` registry (methods.generated.d.ts).
+    """Regenerate the `call` registry (methods.generated.d.ts and .json).
 
-    Reads every @grunt.whitelist method of the app - path, parameters, return
-    annotation - so client scripts get the method names autocompleted, the
-    arguments checked and the result typed. Without NAMES, all apps.
+    Reads every @grunt.whitelist method of the app - path, verb, parameters,
+    return annotation - so `call` sends each method with its verb and client
+    code gets the names autocompleted, the arguments checked and the result
+    typed. Without NAMES, all apps.
     """
     apps_dir = _apps_dir()
     targets = list(names) or sorted(

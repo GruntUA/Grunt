@@ -39,7 +39,7 @@ async def _counts(doctype: str, ref_doctype: str, ids: list[str], **filters: Any
     return {str(ref): int(n) for ref, n in rows}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_list_badges(doctype: str, ids: list[str]) -> dict[str, dict[str, Any]]:
     """``{id: {"comments": n, "likes": n, "liked": bool}}`` for one page of a list."""
     ids = [str(i) for i in ids[:_MAX_IDS]]
@@ -69,7 +69,7 @@ async def get_list_badges(doctype: str, ids: list[str]) -> dict[str, dict[str, A
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def toggle_like(doctype: str, doc_id: str) -> dict[str, Any]:
     """Like the document, or take the like back. Returns ``{"liked", "likes"}``."""
     await doc_guard(doctype, doc_id)

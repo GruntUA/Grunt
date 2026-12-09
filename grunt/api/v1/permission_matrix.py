@@ -50,7 +50,7 @@ async def _role_rules(role: str, name: str) -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def get_role_matrix(role: str, doctypes: list[str]) -> list[dict[str, Any]]:
     """*role*'s rules on each of *doctypes*: ``{doctype, is_child, rules}``, a
     rule being ``{index, actions, match, hidden_fields, readonly_fields}``."""
@@ -58,7 +58,7 @@ async def get_role_matrix(role: str, doctypes: list[str]) -> list[dict[str, Any]
     return [await _role_rules(role, name) for name in dict.fromkeys(doctypes[:MAX_DOCTYPES])]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def save_role_matrix(role: str, changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Apply *changes* - ``{doctype, rules: [{index, match, original, actions}]}``
     - to *role*'s rules, one ``save_doc`` per DocType; returns them as

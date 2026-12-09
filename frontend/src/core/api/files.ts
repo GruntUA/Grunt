@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 
 export interface FileItem {
@@ -83,15 +84,11 @@ export const filesApi = {
             limit: p.limit ?? 50,
         }
         if (p.search?.trim()) params.search = p.search.trim()
-        if (Object.keys(filters).length) params.filters = JSON.stringify(filters)
+        if (Object.keys(filters).length) params.filters = filters
         if (p.orderBy) params.order_by = p.orderBy
         if (p.order) params.order = p.order
 
-        const res = await client.get(
-            '/api/v1/method/grunt.storage.doctypes.File.file.get_list',
-            { params },
-        )
-        return res.data.data
+        return call('grunt.storage.doctypes.File.file.get_list', params)
     },
 
     upload: async (
@@ -129,74 +126,59 @@ export const filesApi = {
 
     /** The current user's home folder («My files»), created on first use. */
     homeFolder: async (): Promise<{ name: string; folder_name: string }> => {
-        const res = await client.get('/api/v1/method/grunt.storage.doctypes.FileFolder.file_folder.get_home_folder')
-        return res.data.data
+        const res = await call('grunt.storage.doctypes.FileFolder.file_folder.get_home_folder')
+        return res
     },
 
     /** Bytes used in a personal space and its quota (`null` - unlimited). */
     storageUsage: async (user?: string): Promise<{ used: number; quota: number | null }> => {
-        const res = await client.get(
-            '/api/v1/method/grunt.storage.doctypes.FileFolder.file_folder.get_storage_usage',
-            { params: user ? { user } : {} },
-        )
-        return res.data.data
+        const res = await call('grunt.storage.doctypes.FileFolder.file_folder.get_storage_usage', user ? { user } : {})
+        return res
     },
 
     /** Download a file from the internet into a folder (server-side, public links only). */
     uploadFromUrl: async (url: string, folder?: string, opts?: UploadTarget): Promise<FileItem> => {
-        const res = await client.post(
-            '/api/v1/method/grunt.storage.doctypes.File.file.upload_from_url',
-            {
+        const res = await call('grunt.storage.doctypes.File.file.upload_from_url', {
                 url,
                 folder,
                 attached_to_doctype: opts?.attachedToDoctype,
                 attached_to_id: opts?.attachedToId,
                 auto_folder: opts?.autoFolder || undefined,
-            },
-        )
-        return res.data.data
+            })
+        return res
     },
 
     /** The files attached to a document (the form's «Files» dialog). */
     documentFiles: async (doctype: string, docId: string): Promise<DocumentFiles> => {
-        const res = await client.get(
-            '/api/v1/method/grunt.storage.doctypes.File.file.get_document_files',
-            { params: { doctype, doc_id: docId } },
-        )
-        return res.data.data
+        const res = await call('grunt.storage.doctypes.File.file.get_document_files', { doctype, doc_id: docId })
+        return res
     },
 
     /** Attach one of the user's own library files to a document. */
     attach: async (fileId: string, doctype: string, docId: string): Promise<void> => {
-        await client.post('/api/v1/method/grunt.storage.doctypes.File.file.attach', {
+        await call('grunt.storage.doctypes.File.file.attach', {
             file_id: fileId, doctype, doc_id: docId,
         })
     },
 
     /** The file stops being its document's; it stays in its folder. */
     detach: async (fileId: string): Promise<void> => {
-        await client.post('/api/v1/method/grunt.storage.doctypes.File.file.detach', { file_id: fileId })
+        await call('grunt.storage.doctypes.File.file.detach', { file_id: fileId })
     },
 
     /** Copy files and folders (with their contents) into a folder - no new disk space. */
     copyItems: async (target: string, items: { files: string[]; folders: string[] }): Promise<number> => {
-        const res = await client.post(
-            '/api/v1/method/grunt.storage.doctypes.FileFolder.file_folder.copy_items',
-            { target, ...items },
-        )
-        return res.data.data.copied
+        const res = await call('grunt.storage.doctypes.FileFolder.file_folder.copy_items', { target, ...items })
+        return res.copied
     },
 
     /** Delete files and folders - a folder together with everything in it (to the trash). */
     deleteItems: async (items: { files: string[]; folders: string[] }): Promise<number> => {
-        const res = await client.post(
-            '/api/v1/method/grunt.storage.doctypes.FileFolder.file_folder.delete_items',
-            items,
-        )
-        return res.data.data.deleted
+        const res = await call('grunt.storage.doctypes.FileFolder.file_folder.delete_items', items)
+        return res.deleted
     },
 
     delete: async (id: string): Promise<void> => {
-        await client.post('/api/v1/method/grunt.storage.doctypes.File.file.remove', { file_id: id })
+        await call('grunt.storage.doctypes.File.file.remove', { file_id: id })
     },
 }

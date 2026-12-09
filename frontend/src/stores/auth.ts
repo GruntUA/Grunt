@@ -1,7 +1,7 @@
+import { call } from '@/core/api/call'
 import { defineStore } from 'pinia'
 import { clearViewSettingsCache } from '@/core/composables/useViewSetting'
 import { ref, computed } from 'vue'
-import client from '@/core/api/client'
 import { accessToken } from '@/core/accessToken'
 import { isJwtExpired } from '@/core/jwt'
 import { useColorMode, type Theme } from '@/core/composables/useColorMode'
@@ -209,20 +209,17 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(email: string, password: string): Promise<LoginStep> {
-    const { data: body } = await client.post('/api/v1/method/grunt.auth.user_api.login_api', {
+    const body = await call('grunt.auth.user_api.login_api', {
       email,
       password,
     })
-    return _loginStep(body.data)
+    return _loginStep(body)
   }
 
   /** An expired password: set the new one and go on with the sign-in (MFA next, if any). */
   async function changeExpiredPassword(token: string, newPassword: string): Promise<LoginStep> {
-    const { data: body } = await client.post(
-      '/api/v1/method/grunt.auth.user_api.change_expired_password_api',
-      { password_change_token: token, new_password: newPassword },
-    )
-    return _loginStep(body.data)
+    const body = await call('grunt.auth.user_api.change_expired_password_api', { password_change_token: token, new_password: newPassword })
+    return _loginStep(body)
   }
 
   function _jwtExpMs(jwt: string): number | null {
@@ -364,8 +361,8 @@ export const useAuthStore = defineStore('auth', () => {
   async function _refreshOnce(staleAccess: string | null): Promise<RefreshOutcome> {
     if (token.value && token.value !== staleAccess && !isJwtExpired(token.value)) return 'ok'
     try {
-      const { data: body } = await client.post('/api/v1/method/grunt.auth.user_api.refresh_api')
-      _adopt(body.data)
+      const body = await call('grunt.auth.user_api.refresh_api')
+      _adopt(body)
       return 'ok'
     } catch (err: unknown) {
       const status = _httpStatus(err)
@@ -385,9 +382,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     if (!_fetchMePromise) {
-      _fetchMePromise = client.get('/api/v1/method/grunt.auth.user_api.whoami')
-        .then(({ data }) => {
-          const u = data.data ?? data
+      _fetchMePromise = call('grunt.auth.user_api.whoami')
+        .then((u) => {
           user.value = u
           applyUserPreferences(u)
         })
@@ -408,13 +404,13 @@ export const useAuthStore = defineStore('auth', () => {
   async function setTheme(theme: Theme) {
     useColorMode().setTheme(theme)
     if (user.value) user.value.theme = theme
-    await client.post('/api/v1/method/grunt.auth.user_api.update_me_api', { theme })
+    await call('grunt.auth.user_api.update_me_api', { theme })
   }
 
   async function setLanguage(language: SupportedLocale) {
     setLocale(language)
     if (user.value) user.value.language = language
-    await client.post('/api/v1/method/grunt.auth.user_api.update_me_api', { language })
+    await call('grunt.auth.user_api.update_me_api', { language })
   }
 
   function _logout() {
@@ -434,7 +430,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     try {
       // Ends the session the cookie names and clears the cookie.
-      await client.post('/api/v1/method/grunt.auth.user_api.logout_api')
+      await call('grunt.auth.user_api.logout_api')
     } catch {
       // best-effort
     }

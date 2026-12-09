@@ -18,7 +18,7 @@ _KEYS = {
 
 @pytest.mark.asyncio
 async def test_public_config_is_guest_accessible_and_complete(client):
-    resp = await client.post(_METHOD, json={})
+    resp = await client.get(_METHOD)
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert set(data) == _KEYS
@@ -45,7 +45,7 @@ async def test_public_config_reflects_system_settings(ctx, client):
         )
         await ctx.db._session().commit()
 
-    data = (await client.post(_METHOD, json={})).json()["data"]
+    data = (await client.get(_METHOD)).json()["data"]
     assert data["app_name"] == "Реєстр громади"
     assert data["date_format"] == "yyyy-mm-dd"
     assert data["timezone"] == "UTC"

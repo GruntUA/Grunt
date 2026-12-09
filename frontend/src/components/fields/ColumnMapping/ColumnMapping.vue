@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { call } from '@/core/api/call'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Loader2, AlertCircle, CheckCircle2 } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
-import api from '@/core/api/client'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -61,14 +61,12 @@ async function fetchPreview() {
   loading.value = true
   fetchError.value = ''
   try {
-    const res = await api.get('/api/v1/method/grunt.api.v1.data_import.get_import_preview', {
-      params: { data_import_id: docId },
-    })
-    preview.value = res.data.data
+    const res = await call('grunt.api.v1.data_import.get_import_preview', { data_import_id: String(docId) })
+    preview.value = res
     // Pre-fill: 1) saved mapping, 2) API suggestion, 3) nothing
     if (!props.modelValue || Object.keys(mapping.value).length === 0) {
       const saved = loadFromStorage(doctype)
-      emit('update:modelValue', saved ?? res.data.data.suggested_mapping)
+      emit('update:modelValue', saved ?? res.suggested_mapping)
     }
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: { message?: string } } } }

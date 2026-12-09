@@ -24,8 +24,10 @@ watchEffect(() => {
 
 export function useColorMode() {
   function setTheme(theme: Theme) {
-    _theme.value = theme
-    localStorage.setItem('grunt_theme', theme)
+    // Only one of the three known values is kept - whatever reached us.
+    const known: Theme = theme === 'dark' ? 'dark' : theme === 'light' ? 'light' : 'system'
+    _theme.value = known
+    localStorage.setItem('grunt_theme', known)
   }
 
   return { isDark, currentTheme: _theme, setTheme }

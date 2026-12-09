@@ -7,7 +7,7 @@ const scripts = [
 ]
 
 vi.mock('@/core/api/client', () => ({
-  default: { get: async () => ({ data: { data: scripts } }) },
+  default: { request: async () => ({ data: { data: scripts } }) },
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'a@x', email: 'a@x' } }) }))
 

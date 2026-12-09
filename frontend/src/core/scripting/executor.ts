@@ -10,6 +10,7 @@
  */
 
 import client from '@/core/api/client'
+import { call } from '@/core/api/call'
 import { useAuthStore } from '@/stores/auth'
 import { useAccessInspector } from '@/core/composables/useAccessInspector'
 import { grunt as appGrunt } from '@/core/grunt'
@@ -68,11 +69,8 @@ const scriptCache = new Map<string, Promise<ClientScriptEntry[]>>()
 export function loadClientScripts(doctype: string): Promise<ClientScriptEntry[]> {
   let scripts = scriptCache.get(doctype)
   if (!scripts) {
-    scripts = client
-      .get<{ data: ClientScriptEntry[] }>(
-        `/api/v1/method/grunt.api.v1.scripting.get_client_scripts?doctype=${encodeURIComponent(doctype)}`
-      )
-      .then(({ data }) => data?.data ?? [])
+    scripts = call('grunt.api.v1.scripting.get_client_scripts', { doctype })
+      .then((data) => (data ?? []) as ClientScriptEntry[])
       .catch(() => {
         scriptCache.delete(doctype) // don't pin a failed fetch - retry next time
         return []
@@ -386,22 +384,7 @@ export function createGruntProxy(
       window.location.reload()
     },
 
-    async call(methodOrOpts: string | { method: string; args?: Record<string, unknown> }, argsArg?: Record<string, unknown>) {
-      const method = typeof methodOrOpts === 'string' ? methodOrOpts : methodOrOpts.method
-      const args = typeof methodOrOpts === 'string' ? (argsArg ?? {}) : (methodOrOpts.args ?? {})
-      try {
-        const { data } = await client.post(`/api/v1/method/${method}`, args)
-        return data?.data
-      } catch (err: unknown) {
-        const body = (err as { response?: { data?: Record<string, unknown> } })?.response?.data
-        const errBody = body?.error as { message?: string } | string | undefined
-        const message =
-          (typeof errBody === 'object' ? errBody?.message : errBody) ??
-          (body?.detail as string | undefined) ??
-          (body?.message as string | undefined)
-        throw new Error(typeof message === 'string' ? message : 'Server error', { cause: err })
-      }
-    },
+    call,
 
     api: {
       async get(url: string, params?: Record<string, unknown>) {

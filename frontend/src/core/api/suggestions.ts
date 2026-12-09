@@ -1,6 +1,5 @@
-import client from './client'
+import { call } from '@/core/api/call'
 
-const BASE = '/api/v1/method/grunt.integrations.suggestions'
 
 /** An open ChangeSuggestion of a document (grunt.integrations.suggestions.list_for). */
 export interface ChangeSuggestion {
@@ -25,9 +24,9 @@ export interface AcceptResult {
 
 export const suggestionsApi = {
   listFor: (doctype: string, name: string): Promise<ChangeSuggestion[]> =>
-    client.get(`${BASE}.list_for`, { params: { doctype, name } }).then(r => r.data.data),
+    call('grunt.integrations.suggestions.list_for', { doctype, name }),
   accept: (names: string[]): Promise<AcceptResult> =>
-    client.post(`${BASE}.accept`, { names }).then(r => r.data.data),
+    call('grunt.integrations.suggestions.accept', { names }),
   reject: (names: string[]): Promise<number> =>
-    client.post(`${BASE}.reject`, { names }).then(r => r.data.data),
+    call('grunt.integrations.suggestions.reject', { names }),
 }

@@ -1,4 +1,4 @@
-import client from './client'
+import { call } from '@/core/api/call'
 import type { ActiveFilter } from '@/types'
 
 export type FilterSharing = 'Nobody' | 'Roles' | 'Everyone'
@@ -17,12 +17,11 @@ export interface SavedFilter {
   app?: string | null
 }
 
-const M = '/api/v1/method/grunt.api.v1.saved_filters'
 
 export const savedFiltersApi = {
   /** The user's own filters on `doctype` and those shared with them. */
   list: async (doctype: string): Promise<SavedFilter[]> =>
-    (await client.get(`${M}.list_saved_filters`, { params: { doctype } })).data.data ?? [],
+    (await call('grunt.api.v1.saved_filters.list_saved_filters', { doctype })) ?? [],
 
   /** Create, or replace the user's filter of the same title. */
   save: async (
@@ -32,10 +31,9 @@ export const savedFiltersApi = {
     sharedWith: FilterSharing = 'Nobody',
     roles: string[] = [],
   ): Promise<SavedFilter> =>
-    (await client.post(`${M}.save_saved_filter`, { doctype, title, filters, shared_with: sharedWith, roles }))
-      .data.data,
+    (await call('grunt.api.v1.saved_filters.save_saved_filter', { doctype, title, filters, shared_with: sharedWith, roles })),
 
   remove: async (name: string): Promise<void> => {
-    await client.post(`${M}.delete_saved_filter`, { name })
+    await call('grunt.api.v1.saved_filters.delete_saved_filter', { name })
   },
 }

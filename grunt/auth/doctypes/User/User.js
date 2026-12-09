@@ -55,10 +55,7 @@ export function on_load(frm) {
       }
 
       try {
-        await grunt.call({
-          method: "grunt.auth.user_api.set_user_password_api",
-          args: { user_id, new_password: values.new_password, current_password: values.current_password },
-        });
+        await grunt.call("grunt.auth.user_api.set_user_password_api", { user_id, new_password: values.new_password, current_password: values.current_password });
         grunt.msgprint({ message: __('Password changed'), indicator: "green" });
       } catch (error) {
         grunt.msgprint({ message: error?.message || __('Could not set the password'), indicator: "red" });
@@ -103,10 +100,7 @@ export function on_load(frm) {
       });
       if (!values) return; // cancelled
       try {
-        const r = await grunt.call({
-          method: "grunt.auth.user_api.request_email_change_api",
-          args: { user_id, new_email: values.new_email, current_password: values.current_password },
-        });
+        const r = await grunt.call("grunt.auth.user_api.request_email_change_api", { user_id, new_email: values.new_email, current_password: values.current_password });
         grunt.msgprint({
           message: __("Confirmation link sent to {email}").replace("{email}", r?.pending_email || values.new_email),
           indicator: "green",
@@ -124,10 +118,7 @@ export function on_load(frm) {
     icon: "x",
     visible: (f) => saved(f) && pendingEmail(f),
     action: async () => {
-      await grunt.call({
-        method: "grunt.auth.user_api.cancel_email_change_api",
-        args: { user_id: frm.doc.name },
-      });
+      await grunt.call("grunt.auth.user_api.cancel_email_change_api", { user_id: frm.doc.name });
       await frm.reload();
     },
   });
@@ -167,10 +158,7 @@ export function on_load(frm) {
     variant: "success",
     visible: pending,
     action: async () => {
-      await grunt.call({
-        method: "grunt.auth.user_api.approve_user_api",
-        args: { user_id: frm.doc.name },
-      });
+      await grunt.call("grunt.auth.user_api.approve_user_api", { user_id: frm.doc.name });
       grunt.msgprint({ message: __('Registration approved — the user can sign in'), indicator: "green" });
       await frm.reload();
     },
@@ -182,10 +170,7 @@ export function on_load(frm) {
     confirm: __('Reject the registration of this user?'),
     visible: pending,
     action: async () => {
-      await grunt.call({
-        method: "grunt.auth.user_api.reject_user_api",
-        args: { user_id: frm.doc.name },
-      });
+      await grunt.call("grunt.auth.user_api.reject_user_api", { user_id: frm.doc.name });
       grunt.msgprint({ message: __('Registration rejected'), indicator: "orange" });
       await frm.reload();
     },
@@ -213,7 +198,7 @@ export async function on_change(frm, fieldname) {
 
   async function manage_passkeys() {
     const PK = "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential";
-    const load = async () => (await grunt.call({ method: `${PK}.list_my_passkeys` })) || [];
+    const load = async () => (await grunt.call(`${PK}.list_my_passkeys`)) || [];
     const fmtDate = (d) => (d
       ? new Date(d).toLocaleDateString("uk-UA", { day: "2-digit", month: "short", year: "numeric" })
       : "—");
@@ -264,7 +249,7 @@ export async function on_change(frm, fieldname) {
               danger: true,
               onClick: async (row, { confirm, setRows }) => {
                 if (!(await confirm(__("Delete key «{name}»? You will no longer be able to sign in with it.").replace("{name}", row.label)))) return;
-                await grunt.call({ method: `${PK}.delete_passkey`, args: { name: row.name } });
+                await grunt.call(`${PK}.delete_passkey`, { name: row.name });
                 grunt.show_alert(__('Key deleted'), "success");
                 setRows(await load());
               },
@@ -282,11 +267,11 @@ export async function on_change(frm, fieldname) {
   if (fieldname === "mfa_setup_button") {
     if (frm.doc.mfa_enabled) {
       if (!confirm(__('Are you sure you want to disable two-factor authentication?'))) return;
-      await grunt.call({ method: "grunt.auth.user_api.disable_mfa" });
+      await grunt.call("grunt.auth.user_api.disable_mfa");
       await frm.reload();
       grunt.msgprint(__('MFA disabled'));
     } else {
-      const info = await grunt.call({ method: "grunt.auth.user_api.setup_mfa" });
+      const info = await grunt.call("grunt.auth.user_api.setup_mfa");
       if (info.qr_svg) {
         const values = await grunt.form({
           title: __('MFA setup'),
@@ -311,10 +296,7 @@ export async function on_change(frm, fieldname) {
         if (!values || !values.code) return;
 
         try {
-          const res = await grunt.call({
-            method: "grunt.auth.user_api.confirm_mfa",
-            args: { code: values.code }
-          });
+          const res = await grunt.call("grunt.auth.user_api.confirm_mfa", { code: values.code });
           await frm.reload();
 
           // Show backup codes

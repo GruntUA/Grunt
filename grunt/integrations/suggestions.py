@@ -539,7 +539,7 @@ async def _labels(doctype: str, fieldnames: Collection[str]) -> dict[str, str]:
     return {f: by_name.get(f) or f for f in fieldnames}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
     """The open suggestions for a document (the reader may read it)."""
     await doc_guard(doctype, name, "read")
@@ -568,7 +568,7 @@ async def list_for(doctype: str, name: str) -> list[dict[str, Any]]:
     return out
 
 
-@whitelist()
+@whitelist(method="POST")
 async def accept(names: list[str]) -> dict[str, Any]:
     """Apply update suggestions: one ordinary save per document, as the user,
     with the source on the version. ``stale`` - applied although the document
@@ -646,7 +646,7 @@ async def _create(row: Any, errors: dict[str, str]) -> str | None:
     return str(doc["name"])
 
 
-@whitelist()
+@whitelist(method="POST")
 async def reject(names: list[str]) -> int:
     """Reject suggestions (dismiss notes) the user may act on; returns how many."""
     me = user_id()
@@ -663,7 +663,7 @@ async def reject(names: list[str]) -> int:
     return done
 
 
-@whitelist()
+@whitelist(method="POST")
 async def mark_created(name: str, doc_name: str) -> None:
     """A create suggestion was carried out: *doc_name* is the new document."""
     row = await _db.get_doc(DOCTYPE, name)

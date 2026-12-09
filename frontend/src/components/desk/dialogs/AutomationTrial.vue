@@ -8,11 +8,11 @@
  * Opened from the Automation form: grunt.open_dialog('grunt/AutomationTrial',
  * { props: { automation, doctype } }) - no doctype for a scheduled one.
  */
+import { call } from '@/core/api/call'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FlaskConical } from '@lucide/vue'
 import type { DocField } from '@/types'
-import api from '@/core/api/client'
 import { getAsyncFieldComponent } from '@/core/fieldRegistry'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -91,11 +91,11 @@ async function run() {
   failure.value = null
   report.value = null
   try {
-    const { data } = await api.post('/api/v1/method/grunt.automation.api.trial_run', {
+    const data = await call('grunt.automation.api.trial_run', {
       automation: props.automation,
       doc_name: props.doctype ? docName.value : null,
     })
-    if (ticket === asked) report.value = data.data
+    if (ticket === asked) report.value = data
   } catch (e: unknown) {
     const err = e as { message?: string; response?: { data?: { error?: { message?: string }; detail?: string } } }
     if (ticket === asked)

@@ -1,4 +1,4 @@
-import client from './client'
+import { call } from '@/core/api/call'
 import type { PermissionAction } from '@/types'
 
 /** A scope of the user's role that limits a list (grunt.permissions.scopes). */
@@ -74,13 +74,12 @@ export interface MatrixEdit {
   actions: PermissionAction[]
 }
 
-const MATRIX = '/api/v1/method/grunt.api.v1.permission_matrix'
 
 export const permissionsApi = {
   /** `role`'s rules on each of `doctypes`. */
   getRoleMatrix: async (role: string, doctypes: string[]): Promise<MatrixRow[]> => {
-    const r = await client.post(`${MATRIX}.get_role_matrix`, { role, doctypes })
-    return r.data.data ?? []
+    const r = await call('grunt.api.v1.permission_matrix.get_role_matrix', { role, doctypes })
+    return r ?? []
   },
 
   /** Save `role`'s changed rules, one DocType at a time; returns them re-read. */
@@ -88,31 +87,25 @@ export const permissionsApi = {
     role: string,
     changes: { doctype: string; rules: MatrixEdit[] }[],
   ): Promise<MatrixRow[]> => {
-    const r = await client.post(`${MATRIX}.save_role_matrix`, { role, changes })
-    return r.data.data ?? []
+    const r = await call('grunt.api.v1.permission_matrix.save_role_matrix', { role, changes })
+    return r ?? []
   },
 
   /** Why `user` may (or may not) perform `action` on `doctype` (or its document `name`). */
   explainAccess: async (user: string, doctype: string, action: string, name?: string | null): Promise<AccessTrace> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.permission_inspector.explain_access', {
-      params: { user, doctype, action, ...(name ? { name } : {}) },
-    })
-    return r.data.data
+    const r = await call('grunt.api.v1.permission_inspector.explain_access', { user, doctype, action, ...(name ? { name } : {}) })
+    return r
   },
 
   /** Scopes of the current user's roles that limit a `doctype` list. */
   getRestrictions: async (doctype: string): Promise<ActiveRestriction[]> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.role_scopes.get_active_scopes', {
-      params: { doctype },
-    })
-    return r.data.data ?? []
+    const r = await call('grunt.api.v1.role_scopes.get_active_scopes', { doctype })
+    return r ?? []
   },
 
   /** `{fieldname: value}` to pre-fill on a new `doctype` form: the one scope record the user creates within. */
   getScopeDefaults: async (doctype: string): Promise<Record<string, string>> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.role_scopes.get_scope_defaults', {
-      params: { doctype },
-    })
-    return r.data.data ?? {}
+    const r = await call('grunt.api.v1.role_scopes.get_scope_defaults', { doctype })
+    return r ?? {}
   },
 }

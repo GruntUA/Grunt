@@ -41,7 +41,7 @@ def download_url(site: str, name: str, now: float | None = None) -> str:
     return f"{_DOWNLOAD}?{query}"
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def download(file: str, exp: int, sig: str) -> FileResponse:
     """A backup file, for a valid unexpired signature (see :func:`download_url`)."""
     site = _site()
@@ -53,7 +53,7 @@ async def download(file: str, exp: int, sig: str) -> FileResponse:
     return FileResponse(path, filename=file, media_type="application/octet-stream")
 
 
-@whitelist(perm="grunt.manage_backups")
+@whitelist(method="POST", perm="grunt.manage_backups")
 async def backup_now(
     with_database: bool = True, with_files: bool = True, with_config: bool = True
 ) -> Queued:

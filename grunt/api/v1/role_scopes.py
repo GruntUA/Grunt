@@ -14,7 +14,7 @@ from grunt.permissions.roles import role_access
 from grunt.permissions.scopes import scoped_values
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_active_scopes(doctype: str) -> list[dict[str, Any]]:
     """What the current user's role scopes limit a *doctype* list to - for the
     list's "Restrictions" popup: ``[{field, fieldname, allow, value, title}]``."""
@@ -45,7 +45,7 @@ async def get_active_scopes(doctype: str) -> list[dict[str, Any]]:
     return out
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_scope_defaults(doctype: str) -> dict[str, str]:
     """``{fieldname: value}`` to pre-fill on a new *doctype* form: a user who may
     create it only within one record of a scope DocType gets that record in

@@ -15,471 +15,477 @@ declare namespace GruntApi.grunt {
 
 interface GruntMethods {
   /** Відновити один видалений документ зі знімка ``name``. */
-  "grunt.actions.builtin.restore": { args: { name: string; allow_rename?: boolean }; result: Record<string, any> }
+  "grunt.actions.builtin.restore": { http: "POST"; args: { name: string; allow_rename?: boolean }; result: Record<string, any> }
   /** Return registered actions, optionally filtered to those bound-able on *doctype*. */
-  "grunt.actions.list_doc_actions": { args: { doctype?: string | null }; result: Record<string, any>[] }
+  "grunt.actions.list_doc_actions": { http: "GET"; args: { doctype?: string | null }; result: Record<string, any>[] }
   /** Execute a document action. */
-  "grunt.actions.run": { args: { doctype: string; action: string; doc_id: string; args?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.actions.run": { http: "POST"; args: { doctype: string; action: string; doc_id: string; args?: Record<string, any> | null }; result: Record<string, any> }
   /** Return a filtered, paginated activity feed. */
-  "grunt.activity.doctypes.ActivityLog.activity_log.list_activity": { args: { page?: number; per_page?: number; sort_by?: string; sort_order?: string; doctype?: string | null; doc_id?: string | null; user?: string | null; action?: string | null; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
+  "grunt.activity.doctypes.ActivityLog.activity_log.list_activity": { http: "GET"; args: { page?: number; per_page?: number; sort_by?: string; sort_order?: string; doctype?: string | null; doc_id?: string | null; user?: string | null; action?: string | null; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
   /** Відновити кілька знімків. Повертає ``{restored: [...], failed: [{name, error}]}``. */
-  "grunt.activity.doctypes.DeletedDocument.deleted_document.bulk_restore": { args: { names: string[]; allow_rename?: boolean }; result: Record<string, any> }
+  "grunt.activity.doctypes.DeletedDocument.deleted_document.bulk_restore": { http: "POST"; args: { names: string[]; allow_rename?: boolean }; result: Record<string, any> }
   /** Відновити один видалений документ зі знімка ``name``. */
-  "grunt.activity.doctypes.DeletedDocument.deleted_document.restore": { args: { name: string; allow_rename?: boolean }; result: Record<string, any> }
+  "grunt.activity.doctypes.DeletedDocument.deleted_document.restore": { http: "POST"; args: { name: string; allow_rename?: boolean }; result: Record<string, any> }
   /** Return ``{"seen": [...emails], "views": <int>, "viewers": <int>}`` for a document. */
-  "grunt.activity.get_view_info": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.activity.get_view_info": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** ``{id: {"comments": n, "likes": n, "liked": bool}}`` for one page of a list. */
-  "grunt.activity.likes.get_list_badges": { args: { doctype: string; ids: string[] }; result: Record<string, Record<string, any>> }
+  "grunt.activity.likes.get_list_badges": { http: "GET"; args: { doctype: string; ids: string[] }; result: Record<string, Record<string, any>> }
   /** Like the document, or take the like back. Returns ``{"liked", "likes"}``. */
-  "grunt.activity.likes.toggle_like": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
-  "grunt.activity.reactions.get_reaction_choices": { args: {}; result: string[] }
+  "grunt.activity.likes.toggle_like": { http: "POST"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.activity.reactions.get_reaction_choices": { http: "GET"; args: {}; result: string[] }
   /** Add the reaction, or take it back. Returns the comment's reactions afterwards. */
-  "grunt.activity.reactions.toggle_reaction": { args: { comment: string; emoji: string }; result: Record<string, any>[] }
+  "grunt.activity.reactions.toggle_reaction": { http: "POST"; args: { comment: string; emoji: string }; result: Record<string, any>[] }
   /** Return computed data for all widgets of a Page document. */
-  "grunt.api.v1.dashboard.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.dashboard.get_page_data": { http: "GET"; args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
   /** Return computed data for all widgets of a Page document. */
-  "grunt.api.v1.dashboard_data.get_page_data": { args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.dashboard_data.get_page_data": { http: "GET"; args: { name: string; date_from?: string | null; date_to?: string | null }; result: Record<string, any> }
   /** Cells the import can't convert (for the value mapping) and mapping warnings. */
-  "grunt.api.v1.data_import.check_values": { args: { data_import_id: string; mapping?: string | Record<string, any> | null }; result: Record<string, any> }
+  "grunt.api.v1.data_import.check_values": { http: "POST"; args: { data_import_id: string; mapping?: string | Record<string, any> | null }; result: Record<string, any> }
   /** The rows the import skipped as XLSX (base64): the file's columns + the error. */
-  "grunt.api.v1.data_import.download_failed_rows": { args: { data_import_id: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.download_failed_rows": { http: "GET"; args: { data_import_id: string }; result: Record<string, any> }
   /** Return template data (base64) and filename. */
-  "grunt.api.v1.data_import.download_template": { args: { doctype: string; fmt?: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.download_template": { http: "GET"; args: { doctype: string; fmt?: string }; result: Record<string, any> }
   /** Quick one-shot export returning base64 content. */
-  "grunt.api.v1.data_import.export_quick": { args: { doctype: string; fmt?: string; fields?: string | null; filters?: string | null; limit?: number }; result: Record<string, any> }
+  "grunt.api.v1.data_import.export_quick": { http: "GET"; args: { doctype: string; fmt?: string; fields?: string | null; filters?: string | null; limit?: number }; result: Record<string, any> }
   /** Return column headers, preview rows, and auto-suggested field mapping. */
-  "grunt.api.v1.data_import.get_import_preview": { args: { data_import_id: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.get_import_preview": { http: "GET"; args: { data_import_id: string }; result: Record<string, any> }
   /** Return the current status and progress of a DataImport record. */
-  "grunt.api.v1.data_import.get_import_status": { args: { data_import_id: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.get_import_status": { http: "GET"; args: { data_import_id: string }; result: Record<string, any> }
   /** Download the import's Google Sheet again into a new file. */
-  "grunt.api.v1.data_import.refresh_google_sheet": { args: { data_import_id: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.refresh_google_sheet": { http: "POST"; args: { data_import_id: string }; result: Record<string, any> }
   /** Start an import job via the background task queue. */
-  "grunt.api.v1.data_import.run_import_job": { args: { data_import_id: string }; result: Record<string, any> }
+  "grunt.api.v1.data_import.run_import_job": { http: "POST"; args: { data_import_id: string }; result: Record<string, any> }
   /** Clear both ring buffers. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.clear_profiler": { args: {}; result: boolean }
+  "grunt.api.v1.dev.clear_profiler": { http: "POST"; args: {}; result: boolean }
   /** Clear in-memory query cache (dev helper). Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.clear_query_cache": { args: {}; result: boolean }
+  "grunt.api.v1.dev.clear_query_cache": { http: "POST"; args: {}; result: boolean }
   /** Recent requests with per-request query breakdown. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.get_profiler_requests": { args: { limit?: number }; result: Record<string, any>[] }
+  "grunt.api.v1.dev.get_profiler_requests": { http: "GET"; args: { limit?: number }; result: Record<string, any>[] }
   /** Return current profiler runtime settings. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.get_profiler_settings": { args: {}; result: GruntApi.grunt.ProfilerSettings }
+  "grunt.api.v1.dev.get_profiler_settings": { http: "GET"; args: {}; result: GruntApi.grunt.ProfilerSettings }
   /** Aggregate stats: request count, slow query count, avg/p95 duration. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.get_profiler_stats": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.dev.get_profiler_stats": { http: "GET"; args: {}; result: Record<string, any> }
   /** Return query cache runtime stats and config. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.get_query_cache_stats": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.dev.get_query_cache_stats": { http: "GET"; args: {}; result: Record<string, any> }
   /** All slow queries from the global ring buffer. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.get_slow_queries": { args: { limit?: number }; result: Record<string, any>[] }
+  "grunt.api.v1.dev.get_slow_queries": { http: "GET"; args: { limit?: number }; result: Record<string, any>[] }
   /** Update profiler thresholds at runtime. Permission: grunt.system_monitor. */
-  "grunt.api.v1.dev.update_profiler_settings": { args: { enabled?: boolean | null; threshold_ms?: number | null; slow_request_db_ms?: number | null; slow_request_ms?: number | null; n1_threshold?: number | null }; result: GruntApi.grunt.ProfilerSettings }
+  "grunt.api.v1.dev.update_profiler_settings": { http: "POST"; args: { enabled?: boolean | null; threshold_ms?: number | null; slow_request_db_ms?: number | null; slow_request_ms?: number | null; n1_threshold?: number | null }; result: GruntApi.grunt.ProfilerSettings }
   /** Delete multiple documents by IDs, or all documents matching filters. */
-  "grunt.api.v1.docs.crud.bulk_delete": { args: { doctype: string; ids?: string[] | null; delete_all?: boolean; filters?: Record<string, any> | null; search?: string | null; fast?: boolean; replace_with?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.docs.crud.bulk_delete": { http: "POST"; args: { doctype: string; ids?: string[] | null; delete_all?: boolean; filters?: Record<string, any> | null; search?: string | null; fast?: boolean; replace_with?: string | null }; result: Record<string, any> }
   /** Update a single field on multiple documents. */
-  "grunt.api.v1.docs.crud.bulk_update": { args: { doctype: string; ids: string[]; field: string; value?: any }; result: Record<string, any> }
+  "grunt.api.v1.docs.crud.bulk_update": { http: "POST"; args: { doctype: string; ids: string[]; field: string; value?: any }; result: Record<string, any> }
   /** Rename a document (change its id). RPC: grunt.api.v1.docs.crud.rename */
-  "grunt.api.v1.docs.crud.rename": { args: { doctype: string; doc_id: string; new_name: string }; result: Record<string, any> }
+  "grunt.api.v1.docs.crud.rename": { http: "POST"; args: { doctype: string; doc_id: string; new_name: string }; result: Record<string, any> }
   /** Bookmark a document. */
-  "grunt.api.v1.document.collaboration.add_bookmark": { args: { doctype: string; doc_id: string; title?: string }; result: Record<string, any> }
+  "grunt.api.v1.document.collaboration.add_bookmark": { http: "POST"; args: { doctype: string; doc_id: string; title?: string }; result: Record<string, any> }
   /** Add a comment to a document. Parses @email mentions and ``@[Group name]`` - every active member of the user group. */
-  "grunt.api.v1.document.collaboration.add_comment": { args: { doctype: string; doc_id: string; content: string; comment_type?: string; parent_comment?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.document.collaboration.add_comment": { http: "POST"; args: { doctype: string; doc_id: string; content: string; comment_type?: string; parent_comment?: string | null }; result: Record<string, any> }
   /** Remind the current user about this document at *remind_at*. */
-  "grunt.api.v1.document.collaboration.add_reminder": { args: { doctype: string; doc_id: string; remind_at: string; description?: string }; result: Record<string, any> }
+  "grunt.api.v1.document.collaboration.add_reminder": { http: "POST"; args: { doctype: string; doc_id: string; remind_at: string; description?: string }; result: Record<string, any> }
   /** Assign the document to every active member of *group* - a ToDo each, as if assigned one by one (needs creating ToDos); members it is already openly assigned to are skipped. Returns ``{"assigned": [User ids]}``. */
-  "grunt.api.v1.document.collaboration.assign_to_group": { args: { doctype: string; doc_id: string; group: string; description?: string }; result: Record<string, any> }
+  "grunt.api.v1.document.collaboration.assign_to_group": { http: "POST"; args: { doctype: string; doc_id: string; group: string; description?: string }; result: Record<string, any> }
   /** Delete a comment. */
-  "grunt.api.v1.document.collaboration.delete_comment": { args: { doctype: string; doc_id: string; comment_id: string }; result: null }
+  "grunt.api.v1.document.collaboration.delete_comment": { http: "DELETE"; args: { doctype: string; doc_id: string; comment_id: string }; result: null }
   /** Return the current user's bookmark. */
-  "grunt.api.v1.document.collaboration.get_bookmark": { args: { doctype: string; doc_id: string }; result: Record<string, any> | null }
+  "grunt.api.v1.document.collaboration.get_bookmark": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> | null }
   /** Return all comments for a document. */
-  "grunt.api.v1.document.collaboration.get_comments": { args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
+  "grunt.api.v1.document.collaboration.get_comments": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Remove a bookmark. */
-  "grunt.api.v1.document.collaboration.remove_bookmark": { args: { doctype: string; doc_id: string }; result: null }
+  "grunt.api.v1.document.collaboration.remove_bookmark": { http: "DELETE"; args: { doctype: string; doc_id: string }; result: null }
   /** Export documents as CSV. */
-  "grunt.api.v1.document.export.export_csv": { args: { doctype: string; sort_by?: string; sort_order?: string; filters?: Record<string, any> | null; search?: string | null; fields?: string | null }; result: unknown }
+  "grunt.api.v1.document.export.export_csv": { http: "GET"; args: { doctype: string; sort_by?: string; sort_order?: string; filters?: Record<string, any> | null; search?: string | null; fields?: string | null }; result: unknown }
   /** Bulk-export all documents (up to 10 000) for a DocType via the io registry. */
-  "grunt.api.v1.document.export.export_file": { args: { doctype: string; fmt?: string; filters?: Record<string, any> | null; fields?: string; search?: string; sort_by?: string; sort_order?: string; group_by?: string; filter_summary?: string; token?: string | null }; result: unknown }
+  "grunt.api.v1.document.export.export_file": { http: "GET"; args: { doctype: string; fmt?: string; filters?: Record<string, any> | null; fields?: string; search?: string; sort_by?: string; sort_order?: string; group_by?: string; filter_summary?: string; token?: string | null }; result: unknown }
   /** Render an arbitrary Jinja2 HTML template against a document (or sample). */
-  "grunt.api.v1.document.export.preview": { args: { doctype: string; template: string; doc_id?: string | null; letter_head?: string | null; no_letter_head?: boolean }; result: unknown }
+  "grunt.api.v1.document.export.preview": { http: "POST"; args: { doctype: string; template: string; doc_id?: string | null; letter_head?: string | null; no_letter_head?: boolean }; result: unknown }
   /** Generate document in requested format: html, pdf or xlsx. */
-  "grunt.api.v1.document.export.print": { args: { doctype: string; doc_id: string; fmt?: string; print_format?: string | null; autoprint?: boolean; token?: string | null }; result: unknown }
+  "grunt.api.v1.document.export.print": { http: "GET"; args: { doctype: string; doc_id: string; fmt?: string; print_format?: string | null; autoprint?: boolean; token?: string | null }; result: unknown }
   /** Return the activity log for a document. */
-  "grunt.api.v1.document.history.get_activity_log": { args: { doctype: string; doc_id: string; per_page?: number }; result: Record<string, any>[] }
+  "grunt.api.v1.document.history.get_activity_log": { http: "GET"; args: { doctype: string; doc_id: string; per_page?: number }; result: Record<string, any>[] }
   /** Return a merged timeline of activity, field-value versions, comments and letters. */
-  "grunt.api.v1.document.history.get_timeline": { args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
+  "grunt.api.v1.document.history.get_timeline": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Return version history for a document. */
-  "grunt.api.v1.document.history.get_versions": { args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
+  "grunt.api.v1.document.history.get_versions": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Restore a document to a previous version. */
-  "grunt.api.v1.document.history.restore_version": { args: { doctype: string; doc_id: string; version_id: string }; result: Record<string, any> }
+  "grunt.api.v1.document.history.restore_version": { http: "POST"; args: { doctype: string; doc_id: string; version_id: string }; result: Record<string, any> }
   /** Search documents for a Link field dropdown. */
-  "grunt.api.v1.document.links.link_search": { args: { doctype: string; search?: string; per_page?: number; filters?: Record<string, any> | null }; result: Record<string, any>[] }
+  "grunt.api.v1.document.links.link_search": { http: "GET"; args: { doctype: string; search?: string; per_page?: number; filters?: Record<string, any> | null }; result: Record<string, any>[] }
   /** Return all documents that link to this document (backlinks). */
-  "grunt.api.v1.document.meta.get_backlinks": { args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
+  "grunt.api.v1.document.meta.get_backlinks": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** The values a duplicate of the document starts with (the form's "Duplicate"): ``grunt.copy_data`` - no standard columns, ``no_copy`` fields or workflow state. Reading the document is checked; creating the copy is checked when it's saved. */
-  "grunt.api.v1.document.meta.get_copy": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.api.v1.document.meta.get_copy": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** Summarise what references the given document(s) - see LinkService. */
-  "grunt.api.v1.document.meta.get_delete_impact": { args: { doctype: string; doc_id?: string | null; doc_ids?: string[] | null }; result: Record<string, any> }
+  "grunt.api.v1.document.meta.get_delete_impact": { http: "POST"; args: { doctype: string; doc_id?: string | null; doc_ids?: string[] | null }; result: Record<string, any> }
   /** Years present in a Date/Datetime field, newest first (year quick filter). */
-  "grunt.api.v1.document.meta.get_field_years": { args: { doctype: string; fieldname: string }; result: number[] }
+  "grunt.api.v1.document.meta.get_field_years": { http: "GET"; args: { doctype: string; fieldname: string }; result: number[] }
   /** Link hover card: title, image and the ``in_preview`` fields of a document. */
-  "grunt.api.v1.document.meta.get_preview": { args: { doctype: string; doc_id: string }; result: Record<string, any> | null }
+  "grunt.api.v1.document.meta.get_preview": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> | null }
   /** Return the whole document-sidebar payload in one round-trip. */
-  "grunt.api.v1.document.meta.get_sidebar": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.api.v1.document.meta.get_sidebar": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** Return the full tree (or subtree from *root_id*) as nested dicts with ``children``. */
-  "grunt.api.v1.document.tree.get_tree": { args: { doctype: string; root_id?: string | null; max_depth?: number; fields?: string[] | null; as_of?: string | null; sort_by?: string | null; sort_order?: string; filters?: Record<string, any> | null; search?: string | null }; result: Record<string, any>[] }
+  "grunt.api.v1.document.tree.get_tree": { http: "GET"; args: { doctype: string; root_id?: string | null; max_depth?: number; fields?: string[] | null; as_of?: string | null; sort_by?: string | null; sort_order?: string; filters?: Record<string, any> | null; search?: string | null }; result: Record<string, any>[] }
   /** Return the breadcrumb path from the root down to *node_id*'s parent. */
-  "grunt.api.v1.document.tree.get_tree_ancestors": { args: { doctype: string; node_id: string; fields?: string[] | null }; result: Record<string, any>[] }
+  "grunt.api.v1.document.tree.get_tree_ancestors": { http: "GET"; args: { doctype: string; node_id: string; fields?: string[] | null }; result: Record<string, any>[] }
   /** Return direct children of *node_id* (omit for root nodes), one level at a time. */
-  "grunt.api.v1.document.tree.get_tree_children": { args: { doctype: string; node_id?: string | null; fields?: string[] | null; per_page?: number; sort_by?: string | null; sort_order?: string; filters?: Record<string, any> | null }; result: Record<string, any>[] }
+  "grunt.api.v1.document.tree.get_tree_children": { http: "GET"; args: { doctype: string; node_id?: string | null; fields?: string[] | null; per_page?: number; sort_by?: string | null; sort_order?: string; filters?: Record<string, any> | null }; result: Record<string, any>[] }
   /** Re-parent *node_id* to *new_parent_id* (or make it a root node if ``None``). */
-  "grunt.api.v1.document.tree.move_tree_node": { args: { doctype: string; node_id: string; new_parent_id?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.document.tree.move_tree_node": { http: "POST"; args: { doctype: string; node_id: string; new_parent_id?: string | null }; result: Record<string, any> }
   /** Apply a workflow transition to a document. */
-  "grunt.api.v1.document.workflow.apply_workflow_transition": { args: { doctype: string; doc_id: string; action: string; values?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.api.v1.document.workflow.apply_workflow_transition": { http: "POST"; args: { doctype: string; doc_id: string; action: string; values?: Record<string, any> | null }; result: Record<string, any> }
   /** Return available workflow transitions for a document. */
-  "grunt.api.v1.document.workflow.get_workflow_transitions": { args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
+  "grunt.api.v1.document.workflow.get_workflow_transitions": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Delete a document. */
-  "grunt.api.v1.documents.delete_doc": { args: { doctype: string; name: string; replace_with?: string | null }; result: boolean }
+  "grunt.api.v1.documents.delete_doc": { http: "DELETE"; args: { doctype: string; name: string; replace_with?: string | null }; result: boolean }
   /** Get a single document. */
-  "grunt.api.v1.documents.get_doc": { args: { doctype: string; name: string; expand?: string[] | null }; result: Record<string, any> }
+  "grunt.api.v1.documents.get_doc": { http: "GET"; args: { doctype: string; name: string; expand?: string[] | null }; result: Record<string, any> }
   /** Get a list of documents with metadata. */
-  "grunt.api.v1.documents.get_list": { args: { doctype: string; filters?: Record<string, any> | null; fields?: string[] | null; limit?: number; page?: number; order_by?: string | null; order?: string | null; search?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.documents.get_list": { http: "GET"; args: { doctype: string; filters?: Record<string, any> | null; fields?: string[] | null; limit?: number; page?: number; order_by?: string | null; order?: string | null; search?: string | null }; result: Record<string, any> }
   /** Create a new document. */
-  "grunt.api.v1.documents.new_doc": { args: { doctype: string; data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.documents.new_doc": { http: "POST"; args: { doctype: string; data: Record<string, any> }; result: Record<string, any> }
   /** Rename a document. */
-  "grunt.api.v1.documents.rename_doc": { args: { doctype: string; name: string; new_name: string }; result: Record<string, any> }
+  "grunt.api.v1.documents.rename_doc": { http: "POST"; args: { doctype: string; name: string; new_name: string }; result: Record<string, any> }
   /** Update an existing document. */
-  "grunt.api.v1.documents.save_doc": { args: { doctype: string; name: string; data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.documents.save_doc": { http: "PUT"; args: { doctype: string; name: string; data: Record<string, any> }; result: Record<string, any> }
   /** What the "Write an email" dialog starts with: the mailboxes, the one to send from, the addressee and subject (a reply - to the answered letter's correspondent), the signature, the document's files and the templates. */
-  "grunt.api.v1.email.compose_context": { args: { doctype: string; doc_id: string; reply_to?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.email.compose_context": { http: "GET"; args: { doctype: string; doc_id: string; reply_to?: string | null }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
-  "grunt.api.v1.email.get_account": { args: { account_id: string }; result: Record<string, any> }
+  "grunt.api.v1.email.get_account": { http: "GET"; args: { account_id: string }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
-  "grunt.api.v1.email.list_accounts": { args: {}; result: Record<string, any>[] }
+  "grunt.api.v1.email.list_accounts": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Permission: grunt.manage_email. */
-  "grunt.api.v1.email.list_queue": { args: { status?: string | null; page?: number; per_page?: number }; result: Record<string, any> }
+  "grunt.api.v1.email.list_queue": { http: "GET"; args: { status?: string | null; page?: number; per_page?: number }; result: Record<string, any> }
   /** An EmailTemplate filled with the document's values (``{field}``) - one bound to another DocType is not offered here, so it is not found. */
-  "grunt.api.v1.email.render_email_template": { args: { doctype: string; doc_id: string; template: string }; result: Record<string, any> }
+  "grunt.api.v1.email.render_email_template": { http: "GET"; args: { doctype: string; doc_id: string; template: string }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
-  "grunt.api.v1.email.retry_item": { args: { queue_id: string }; result: boolean }
+  "grunt.api.v1.email.retry_item": { http: "POST"; args: { queue_id: string }; result: boolean }
   /** Send a letter from the document (on its timeline at once, ``Queued``). */
-  "grunt.api.v1.email.send_email": { args: { doctype: string; doc_id: string; to: string; subject: string; content: string; cc?: string | null; bcc?: string | null; email_account?: string | null; reply_to?: string | null; attach_print?: boolean; files?: string[] | null; send_after?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.email.send_email": { http: "POST"; args: { doctype: string; doc_id: string; to: string; subject: string; content: string; cc?: string | null; bcc?: string | null; email_account?: string | null; reply_to?: string | null; attach_print?: boolean; files?: string[] | null; send_after?: string | null }; result: Record<string, any> }
   /** Send a short test message through a saved EmailAccount. Permission: grunt.manage_email. */
-  "grunt.api.v1.email.send_test_email": { args: { account_id: string; recipient: string }; result: GruntApi.grunt.Outcome }
+  "grunt.api.v1.email.send_test_email": { http: "POST"; args: { account_id: string; recipient: string }; result: GruntApi.grunt.Outcome }
   /** Attempt SMTP connect+login without sending a message. Permission: grunt.manage_email. */
-  "grunt.api.v1.email.test_smtp_connection": { args: { smtp_server: string; smtp_port?: number; use_tls?: boolean; smtp_user?: string | null; smtp_password?: string | null; account_id?: string | null }; result: GruntApi.grunt.Outcome }
+  "grunt.api.v1.email.test_smtp_connection": { http: "POST"; args: { smtp_server: string; smtp_port?: number; use_tls?: boolean; smtp_user?: string | null; smtp_password?: string | null; account_id?: string | null }; result: GruntApi.grunt.Outcome }
   /** Compact a DocType's backing table and report how much space was freed. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.compact_table": { args: { name: string }; result: Record<string, any> }
+  "grunt.api.v1.meta.compact_table": { http: "POST"; args: { name: string }; result: Record<string, any> }
   /** Delete a DocType definition. Admin only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.delete_doctype": { args: { name: string }; result: boolean }
+  "grunt.api.v1.meta.delete_doctype": { http: "DELETE"; args: { name: string }; result: boolean }
   /** Get a single DocType definition, always re-reading from DB. */
-  "grunt.api.v1.meta.get_doctype": { args: { name: string; raw?: boolean }; result: Record<string, any> }
+  "grunt.api.v1.meta.get_doctype": { http: "GET"; args: { name: string; raw?: boolean }; result: Record<string, any> }
   /** List all registered DocTypes. */
-  "grunt.api.v1.meta.list_doctypes": { args: { module?: string | null }; result: Record<string, any>[] }
+  "grunt.api.v1.meta.list_doctypes": { http: "GET"; args: { module?: string | null }; result: Record<string, any>[] }
   /** Return all registered field validators for the Studio UI. */
-  "grunt.api.v1.meta.list_validators": { args: {}; result: Record<string, any>[] }
+  "grunt.api.v1.meta.list_validators": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Create or update a DocType. Admin only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.save_doctype": { args: { doctype_data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.meta.save_doctype": { http: "POST"; args: { doctype_data: Record<string, any> }; result: Record<string, any> }
   /** Force sync a DocType's physical table. Admin only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.sync_doctype": { args: { name: string }; result: Record<string, any> }
+  "grunt.api.v1.meta.sync_doctype": { http: "POST"; args: { name: string }; result: Record<string, any> }
   /** Return physical storage info for a DocType's backing table. Admin only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.table_info": { args: { name: string }; result: Record<string, any> }
+  "grunt.api.v1.meta.table_info": { http: "GET"; args: { name: string }; result: Record<string, any> }
   /** The DocType playground: create *doc* and run the list *query* after it, as the REST API would - then everything is rolled back. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.meta.try_doctype": { args: { doctype: string; doc?: Record<string, any> | null; query?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.api.v1.meta.try_doctype": { http: "POST"; args: { doctype: string; doc?: Record<string, any> | null; query?: Record<string, any> | null }; result: Record<string, any> }
   /** The last number given out under *prefix* (0 - none yet). Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.naming.counter": { args: { prefix: string }; result: number }
+  "grunt.api.v1.naming.counter": { http: "GET"; args: { prefix: string }; result: number }
   /** ``{pattern, prefix, current, next, fields}`` for *pattern* (the DocType's ``autoname`` when omitted) - nothing is counted. *doc* - field values for ``{field}`` tokens and ``naming_date_field``; the fields still missing are listed in ``fields``. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.naming.preview": { args: { doctype: string; pattern?: string | null; doc?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.api.v1.naming.preview": { http: "POST"; args: { doctype: string; pattern?: string | null; doc?: Record<string, any> | null }; result: Record<string, any> }
   /** Set the last number given out under *prefix*; the next document gets +1. A number already taken is skipped when it comes up. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.naming.set_counter": { args: { prefix: string; current: number }; result: number }
+  "grunt.api.v1.naming.set_counter": { http: "POST"; args: { prefix: string; current: number }; result: number }
   /** The current user's notification settings: the channels, the rules they could get (with each rule's channels) and what they turned off. */
-  "grunt.api.v1.notifications.get_preferences": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.notifications.get_preferences": { http: "GET"; args: {}; result: Record<string, any> }
   /** Get the count of unread notifications for the current user. */
-  "grunt.api.v1.notifications.get_unread_count": { args: {}; result: number }
+  "grunt.api.v1.notifications.get_unread_count": { http: "GET"; args: {}; result: number }
   /** Return the VAPID public key needed to subscribe to Web Push. */
-  "grunt.api.v1.notifications.get_vapid_public_key": { args: {}; result: string | null }
+  "grunt.api.v1.notifications.get_vapid_public_key": { http: "GET"; args: {}; result: string | null }
   /** Get notifications for the current user. */
-  "grunt.api.v1.notifications.list_notifications": { args: { unread_only?: boolean; page?: number; per_page?: number }; result: Record<string, any> }
+  "grunt.api.v1.notifications.list_notifications": { http: "GET"; args: { unread_only?: boolean; page?: number; per_page?: number }; result: Record<string, any> }
   /** Mark all notifications as read for the current user. */
-  "grunt.api.v1.notifications.mark_all_as_read": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.notifications.mark_all_as_read": { http: "POST"; args: {}; result: Record<string, any> }
   /** Mark a notification as read - only if it belongs to the current user. */
-  "grunt.api.v1.notifications.mark_as_read": { args: { notification_id: string }; result: boolean }
+  "grunt.api.v1.notifications.mark_as_read": { http: "POST"; args: { notification_id: string }; result: boolean }
   /** The bell's "Don't send these": turn off, in every channel, the rule that sent the current user's *notification_id*. Returns the rule's name. */
-  "grunt.api.v1.notifications.mute_like": { args: { notification_id: string }; result: string }
+  "grunt.api.v1.notifications.mute_like": { http: "POST"; args: { notification_id: string }; result: string }
   /** Turn *notification* (empty - all notifications) on or off in *channel* for the current user; returns the settings as :func:`get_preferences`. */
-  "grunt.api.v1.notifications.set_preference": { args: { channel: string; enabled: boolean; notification?: string }; result: Record<string, any> }
+  "grunt.api.v1.notifications.set_preference": { http: "POST"; args: { channel: string; enabled: boolean; notification?: string }; result: Record<string, any> }
   /** Save a browser push subscription for the current user. */
-  "grunt.api.v1.notifications.subscribe_push": { args: { endpoint: string; p256dh: string; auth: string; user_agent?: string }; result: boolean }
+  "grunt.api.v1.notifications.subscribe_push": { http: "POST"; args: { endpoint: string; p256dh: string; auth: string; user_agent?: string }; result: boolean }
   /** Remove a browser push subscription for the current user. */
-  "grunt.api.v1.notifications.unsubscribe_push": { args: { endpoint: string }; result: boolean }
+  "grunt.api.v1.notifications.unsubscribe_push": { http: "POST"; args: { endpoint: string }; result: boolean }
   /** Remove a custom page registration. Admin only. Permission: grunt.manage_desk. */
-  "grunt.api.v1.pages.delete_page": { args: { route: string }; result: boolean }
+  "grunt.api.v1.pages.delete_page": { http: "DELETE"; args: { route: string }; result: boolean }
   /** List all registered custom pages. */
-  "grunt.api.v1.pages.list_pages": { args: {}; result: any[] }
+  "grunt.api.v1.pages.list_pages": { http: "GET"; args: {}; result: any[] }
   /** Register or update a custom page from an app. Admin only. Permission: grunt.manage_desk. */
-  "grunt.api.v1.pages.register_page": { args: { page_data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.pages.register_page": { http: "POST"; args: { page_data: Record<string, any> }; result: Record<string, any> }
   /** Whether *user* (an email or a User id) may perform *action* on *doctype* - or on its document *name* - and the rules, shares and followed documents behind the answer. Permission: grunt.manage_permissions. */
-  "grunt.api.v1.permission_inspector.explain_access": { args: { user: string; doctype: string; action?: string; name?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.permission_inspector.explain_access": { http: "GET"; args: { user: string; doctype: string; action?: string; name?: string | null }; result: Record<string, any> }
   /** How *doctype*'s rules on this site differ from its app's: ``{customized, outdated, changes, summary}`` - ``added`` are the site's own rules, ``removed`` the app's that the site doesn't have. Permission: grunt.manage_permissions. */
-  "grunt.api.v1.permission_layers.app_rules_diff": { args: { doctype: string }; result: Record<string, any> }
+  "grunt.api.v1.permission_layers.app_rules_diff": { http: "GET"; args: { doctype: string }; result: Record<string, any> }
   /** Put the app's rules back on *doctype* - saved like any edit of the DocType (its write permission, the Permission Log). Permission: grunt.manage_permissions. */
-  "grunt.api.v1.permission_layers.restore_app_rules": { args: { doctype: string }; result: Record<string, any> }
+  "grunt.api.v1.permission_layers.restore_app_rules": { http: "POST"; args: { doctype: string }; result: Record<string, any> }
   /** *role*'s rules on each of *doctypes*: ``{doctype, is_child, rules}``, a rule being ``{index, actions, match, hidden_fields, readonly_fields}``. */
-  "grunt.api.v1.permission_matrix.get_role_matrix": { args: { role: string; doctypes: string[] }; result: Record<string, any>[] }
+  "grunt.api.v1.permission_matrix.get_role_matrix": { http: "POST"; args: { role: string; doctypes: string[] }; result: Record<string, any>[] }
   /** Apply *changes* - ``{doctype, rules: [{index, match, original, actions}]}`` - to *role*'s rules, one ``save_doc`` per DocType; returns them as :func:`get_role_matrix` does. */
-  "grunt.api.v1.permission_matrix.save_role_matrix": { args: { role: string; changes: Record<string, any>[] }; result: Record<string, any>[] }
+  "grunt.api.v1.permission_matrix.save_role_matrix": { http: "POST"; args: { role: string; changes: Record<string, any>[] }; result: Record<string, any>[] }
   /** ``[{code, message}]`` for *doctype*'s rules and fields. Permission: grunt.manage_permissions. */
-  "grunt.api.v1.permission_warnings.for_doctype": { args: { doctype: string }; result: Record<string, any>[] }
+  "grunt.api.v1.permission_warnings.for_doctype": { http: "GET"; args: { doctype: string }; result: Record<string, any>[] }
   /** ``[{code, message}]`` for *role*: nobody holds it, it grants nothing. Permission: grunt.manage_permissions. */
-  "grunt.api.v1.permission_warnings.for_role": { args: { role: string }; result: Record<string, any>[] }
+  "grunt.api.v1.permission_warnings.for_role": { http: "GET"; args: { role: string }; result: Record<string, any>[] }
   /** What the current user's role scopes limit a *doctype* list to - for the list's "Restrictions" popup: ``[{field, fieldname, allow, value, title}]``. */
-  "grunt.api.v1.role_scopes.get_active_scopes": { args: { doctype: string }; result: Record<string, any>[] }
+  "grunt.api.v1.role_scopes.get_active_scopes": { http: "GET"; args: { doctype: string }; result: Record<string, any>[] }
   /** ``{fieldname: value}`` to pre-fill on a new *doctype* form: a user who may create it only within one record of a scope DocType gets that record in its Link fields. */
-  "grunt.api.v1.role_scopes.get_scope_defaults": { args: { doctype: string }; result: Record<string, string> }
+  "grunt.api.v1.role_scopes.get_scope_defaults": { http: "GET"; args: { doctype: string }; result: Record<string, string> }
   /** Delete the current user's filter (someone else's is refused). */
-  "grunt.api.v1.saved_filters.delete_saved_filter": { args: { name: string }; result: null }
+  "grunt.api.v1.saved_filters.delete_saved_filter": { http: "DELETE"; args: { name: string }; result: null }
   /** The filters the current user can apply on *doctype*: their own and the ones shared with everyone or with one of their roles. Needs read access to the DocType. */
-  "grunt.api.v1.saved_filters.list_saved_filters": { args: { doctype: string }; result: Record<string, any>[] }
+  "grunt.api.v1.saved_filters.list_saved_filters": { http: "GET"; args: { doctype: string }; result: Record<string, any>[] }
   /** Create the current user's filter, or update theirs (*name*). A title they already use on this DocType is replaced. */
-  "grunt.api.v1.saved_filters.save_saved_filter": { args: { doctype: string; title: string; filters: Record<string, any>[]; shared_with?: string; roles?: string[] | null; name?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.saved_filters.save_saved_filter": { http: "POST"; args: { doctype: string; title: string; filters: Record<string, any>[]; shared_with?: string; roles?: string[] | null; name?: string | null }; result: Record<string, any> }
   /** Return all enabled client scripts for a DocType. */
-  "grunt.api.v1.scripting.get_client_scripts": { args: { doctype: string }; result: Record<string, any>[] }
-  /** Execute a Server Script of type 'API'. */
-  "grunt.api.v1.scripting.run_server_script": { args: { method: string; params?: Record<string, any> | null }; result: Record<string, any> }
-  "grunt.api.v1.search.global_search": { args: { q: string; doctype?: string | null; limit?: number }; result: Record<string, any>[] }
+  "grunt.api.v1.scripting.get_client_scripts": { http: "GET"; args: { doctype: string }; result: Record<string, any>[] }
+  "grunt.api.v1.search.global_search": { http: "GET"; args: { q: string; doctype?: string | null; limit?: number }; result: Record<string, any>[] }
   /** Rebuild the entire search index from scratch. System Manager only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.search.rebuild_index": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.search.rebuild_index": { http: "POST"; args: {}; result: Record<string, any> }
   /** Whether the search index is being filled (after the server found it out of step at start) and how far it got - searches meanwhile find only the documents indexed so far. */
-  "grunt.api.v1.search.search_index_status": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.search.search_index_status": { http: "GET"; args: {}; result: Record<string, any> }
   /** Create a new document share link. Authenticated users only. */
-  "grunt.api.v1.share.create_share": { args: { doctype_name: string; doc_id: string; expires_at?: string | null; note?: string }; result: Record<string, any> }
+  "grunt.api.v1.share.create_share": { http: "POST"; args: { doctype_name: string; doc_id: string; expires_at?: string | null; note?: string }; result: Record<string, any> }
   /** Return a publicly shared document by token. No authentication required. Allowed for guests. */
-  "grunt.api.v1.share.get_shared_document": { args: { token: string }; result: Record<string, any> }
+  "grunt.api.v1.share.get_shared_document": { http: "GET"; args: { token: string }; result: Record<string, any> }
   /** Return the non-sensitive SystemSettings values consumed by the frontend. Allowed for guests. */
-  "grunt.api.v1.site_config.get_public_config": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.site_config.get_public_config": { http: "GET"; args: {}; result: Record<string, any> }
   /** Return the translation bundle for a locale. Allowed for guests. */
-  "grunt.api.v1.translations.get_translations": { args: { locale: string }; result: Record<string, any> }
+  "grunt.api.v1.translations.get_translations": { http: "GET"; args: { locale: string }; result: Record<string, any> }
   /** Get a single DocType definition, always re-reading from DB. */
-  "grunt.api.v1.view_settings.get_doctype": { args: { name: string; raw?: boolean }; result: Record<string, any> }
+  "grunt.api.v1.view_settings.get_doctype": { http: "GET"; args: { name: string; raw?: boolean }; result: Record<string, any> }
   /** The current user's settings for *doctype*, ``{view: settings}``. */
-  "grunt.api.v1.view_settings.get_view_settings": { args: { doctype: string }; result: Record<string, any> }
+  "grunt.api.v1.view_settings.get_view_settings": { http: "GET"; args: { doctype: string }; result: Record<string, any> }
   /** Create or update a DocType. Admin only. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.view_settings.save_doctype": { args: { doctype_data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.view_settings.save_doctype": { http: "POST"; args: { doctype_data: Record<string, any> }; result: Record<string, any> }
   /** "Save as default for all": the current list settings become the DocType's own - ``list_columns``, ``sort_field`` / ``sort_order``, ``default_view`` and the fields' ``in_quick_filter``. Stored like any DocType change (exported to the app's file in developer mode). A user's own settings still win; their "Reset" goes back to these. Only the arguments given change. Permission: grunt.manage_doctypes. */
-  "grunt.api.v1.view_settings.save_list_defaults": { args: { doctype: string; columns?: string[] | null; sort_field?: string | null; sort_order?: string | null; default_view?: string | null; quick_filters?: string[] | null }; result: Record<string, any> }
+  "grunt.api.v1.view_settings.save_list_defaults": { http: "POST"; args: { doctype: string; columns?: string[] | null; sort_field?: string | null; sort_order?: string | null; default_view?: string | null; quick_filters?: string[] | null }; result: Record<string, any> }
   /** Store the current user's *settings* of *view* for *doctype*; ``None`` - back to the defaults (the row is removed). */
-  "grunt.api.v1.view_settings.save_view_settings": { args: { doctype: string; view: string; settings?: any }; result: null }
+  "grunt.api.v1.view_settings.save_view_settings": { http: "POST"; args: { doctype: string; view: string; settings?: any }; result: null }
   /** List recent delivery logs for an incoming webhook. Permission: grunt.manage_integrations. */
-  "grunt.api.v1.webhooks.list_incoming_logs": { args: { webhook_id: string; page?: number; per_page?: number }; result: Record<string, any> }
+  "grunt.api.v1.webhooks.list_incoming_logs": { http: "GET"; args: { webhook_id: string; page?: number; per_page?: number }; result: Record<string, any> }
   /** Send a test payload for an outgoing webhook. Permission: grunt.manage_integrations. */
-  "grunt.api.v1.webhooks.test_outgoing_webhook": { args: { webhook_id: string }; result: Record<string, any> }
+  "grunt.api.v1.webhooks.test_outgoing_webhook": { http: "POST"; args: { webhook_id: string }; result: Record<string, any> }
   /** Delete a workspace. Admin only. Permission: grunt.manage_desk. */
-  "grunt.api.v1.workspace.delete_workspace": { args: { name: string }; result: boolean }
+  "grunt.api.v1.workspace.delete_workspace": { http: "DELETE"; args: { name: string }; result: boolean }
   /** Get document counts for workspace links. */
-  "grunt.api.v1.workspace.get_counts": { args: { name: string }; result: Record<string, number> }
+  "grunt.api.v1.workspace.get_counts": { http: "GET"; args: { name: string }; result: Record<string, number> }
   /** Return an honest, deduplicated document total for the home page. */
-  "grunt.api.v1.workspace.get_document_stats": { args: {}; result: Record<string, number> }
+  "grunt.api.v1.workspace.get_document_stats": { http: "GET"; args: {}; result: Record<string, number> }
   /** Return the current user's personal work items for the home page: */
-  "grunt.api.v1.workspace.get_my_work": { args: {}; result: Record<string, any> }
+  "grunt.api.v1.workspace.get_my_work": { http: "GET"; args: {}; result: Record<string, any> }
   /** Get a single workspace with filtered items - ``403`` for an app the user may not open (see :func:`list_workspaces`). */
-  "grunt.api.v1.workspace.get_workspace": { args: { name: string }; result: Record<string, any> }
+  "grunt.api.v1.workspace.get_workspace": { http: "GET"; args: { name: string }; result: Record<string, any> }
   /** List workspaces visible to the current user. */
-  "grunt.api.v1.workspace.list_workspaces": { args: {}; result: Record<string, any>[] }
+  "grunt.api.v1.workspace.list_workspaces": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Create or update a workspace. Admin only. Permission: grunt.manage_desk. */
-  "grunt.api.v1.workspace.save_workspace": { args: { workspace_data: Record<string, any> }; result: Record<string, any> }
+  "grunt.api.v1.workspace.save_workspace": { http: "POST"; args: { workspace_data: Record<string, any> }; result: Record<string, any> }
   /** List assignment logs with filters. */
-  "grunt.assignment.doctypes.AssignmentLog.assignment_log.list_logs": { args: { doctype?: string | null; document_id?: string | null; assigned_to?: string | null; status?: string | null; limit?: number }; result: Record<string, any> }
+  "grunt.assignment.doctypes.AssignmentLog.assignment_log.list_logs": { http: "GET"; args: { doctype?: string | null; document_id?: string | null; assigned_to?: string | null; status?: string | null; limit?: number }; result: Record<string, any> }
   /** Test an assignment rule against a sample document - for who may edit the rule: the answer names the users it would assign. */
-  "grunt.assignment.doctypes.AssignmentRule.assignment_rule.test_rule": { args: { rule_id: string; test_doc: Record<string, any> }; result: Record<string, any> }
+  "grunt.assignment.doctypes.AssignmentRule.assignment_rule.test_rule": { http: "POST"; args: { rule_id: string; test_doc: Record<string, any> }; result: Record<string, any> }
   /** Create a new API key for the current user. */
-  "grunt.auth.doctypes.ApiKey.api_key.create_api_key": { args: { label: string; expires_at?: string | null; allowed_ips?: string | null; read_only?: boolean; roles?: string[] | null }; result: Record<string, any> }
+  "grunt.auth.doctypes.ApiKey.api_key.create_api_key": { http: "POST"; args: { label: string; expires_at?: string | null; allowed_ips?: string | null; read_only?: boolean; roles?: string[] | null }; result: Record<string, any> }
   /** List API keys (secrets are never returned). */
-  "grunt.auth.doctypes.ApiKey.api_key.list_api_keys": { args: {}; result: any[] }
+  "grunt.auth.doctypes.ApiKey.api_key.list_api_keys": { http: "GET"; args: {}; result: any[] }
   /** Permanently revoke (delete) an API key. */
-  "grunt.auth.doctypes.ApiKey.api_key.revoke_api_key": { args: { key_id: string }; result: boolean }
+  "grunt.auth.doctypes.ApiKey.api_key.revoke_api_key": { http: "DELETE"; args: { key_id: string }; result: boolean }
   /** Update label, active state, allowed IPs, or expiry of a key. */
-  "grunt.auth.doctypes.ApiKey.api_key.update_api_key": { args: { key_id: string; label?: string | null; is_active?: boolean | null; expires_at?: string | null; allowed_ips?: string | null }; result: Record<string, any> }
+  "grunt.auth.doctypes.ApiKey.api_key.update_api_key": { http: "POST"; args: { key_id: string; label?: string | null; is_active?: boolean | null; expires_at?: string | null; allowed_ips?: string | null }; result: Record<string, any> }
   /** Active sessions of the current user; ``current`` marks this device. */
-  "grunt.auth.doctypes.UserSession.user_session.list_my_sessions": { args: {}; result: Record<string, any>[] }
+  "grunt.auth.doctypes.UserSession.user_session.list_my_sessions": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Sign out one of the current user's devices. */
-  "grunt.auth.doctypes.UserSession.user_session.revoke_my_session": { args: { session_id: string }; result: boolean }
+  "grunt.auth.doctypes.UserSession.user_session.revoke_my_session": { http: "DELETE"; args: { session_id: string }; result: boolean }
   /** Sign out every device of the current user except this one. */
-  "grunt.auth.doctypes.UserSession.user_session.revoke_other_sessions": { args: {}; result: number }
+  "grunt.auth.doctypes.UserSession.user_session.revoke_other_sessions": { http: "POST"; args: {}; result: number }
   /** Remove one of the current user's passkeys. */
-  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.delete_passkey": { args: { name: string }; result: boolean }
+  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.delete_passkey": { http: "DELETE"; args: { name: string }; result: boolean }
   /** Passkeys registered by the current user. */
-  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.list_my_passkeys": { args: {}; result: Record<string, any>[] }
+  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.list_my_passkeys": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Rename one of the current user's passkeys. */
-  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.rename_passkey": { args: { name: string; label: string }; result: boolean }
+  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.rename_passkey": { http: "POST"; args: { name: string; label: string }; result: boolean }
   /** Update ``last_used_at`` (used by the frontend after a successful ceremony). */
-  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.touch_passkey": { args: { name: string }; result: boolean }
+  "grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.touch_passkey": { http: "POST"; args: { name: string }; result: boolean }
   /** Expose :func:`get_password_policy` to the frontend (live strength hints). Allowed for guests. */
-  "grunt.auth.password_policy.password_policy_api": { args: {}; result: Record<string, number | boolean> }
+  "grunt.auth.password_policy.password_policy_api": { http: "GET"; args: {}; result: Record<string, number | boolean> }
   /** Approve a pending registration - the user can now sign in. System Manager only. Permission: grunt.manage_users. */
-  "grunt.auth.user_api.approve_user_api": { args: { user_id: string }; result: boolean }
+  "grunt.auth.user_api.approve_user_api": { http: "POST"; args: { user_id: string }; result: boolean }
   /** Forget a requested email change - its link stops working. */
-  "grunt.auth.user_api.cancel_email_change_api": { args: { user_id?: string | null }; result: boolean }
+  "grunt.auth.user_api.cancel_email_change_api": { http: "POST"; args: { user_id?: string | null }; result: boolean }
   /** Set a new password after a sign-in found the old one expired (``password_change_required``), then go on with that sign-in - MFA next, if the user has it. The new password must differ from the old one. Allowed for guests. */
-  "grunt.auth.user_api.change_expired_password_api": { args: { password_change_token: string; new_password: string }; result: Record<string, any> }
+  "grunt.auth.user_api.change_expired_password_api": { http: "POST"; args: { password_change_token: string; new_password: string }; result: Record<string, any> }
   /** Follow the link from the letter: the account's email becomes the new address. Needs no sign-in - the link may be opened on another device. Allowed for guests. */
-  "grunt.auth.user_api.confirm_email_change_api": { args: { token: string }; result: Record<string, any> }
+  "grunt.auth.user_api.confirm_email_change_api": { http: "POST"; args: { token: string }; result: Record<string, any> }
   /** Confirm MFA setup for the current user. */
-  "grunt.auth.user_api.confirm_mfa": { args: { code: string }; result: GruntApi.grunt.MfaConfirmed }
+  "grunt.auth.user_api.confirm_mfa": { http: "POST"; args: { code: string }; result: GruntApi.grunt.MfaConfirmed }
   /** Disable MFA for the current user. */
-  "grunt.auth.user_api.disable_mfa": { args: {}; result: boolean }
+  "grunt.auth.user_api.disable_mfa": { http: "POST"; args: {}; result: boolean }
   /** Queue a password reset email if the user exists (always returns success). Allowed for guests. */
-  "grunt.auth.user_api.forgot_password_api": { args: { email: string }; result: boolean }
+  "grunt.auth.user_api.forgot_password_api": { http: "POST"; args: { email: string }; result: boolean }
   /** The people directory for any signed-in user: active accounts with just what a picker shows (sharing, assigning) - no roles, no account state. */
-  "grunt.auth.user_api.list_colleagues_api": { args: {}; result: Record<string, any>[] }
+  "grunt.auth.user_api.list_colleagues_api": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Self-registered users awaiting approval. System Manager only. Permission: grunt.manage_users. */
-  "grunt.auth.user_api.list_pending_users_api": { args: {}; result: any[] }
+  "grunt.auth.user_api.list_pending_users_api": { http: "GET"; args: {}; result: any[] }
   /** List all users with fields needed by the admin REST endpoint. Permission: grunt.manage_users. */
-  "grunt.auth.user_api.list_users_detailed_api": { args: {}; result: Record<string, any>[] }
+  "grunt.auth.user_api.list_users_detailed_api": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Authenticate a user and issue auth tokens or MFA challenge token. Allowed for guests. */
-  "grunt.auth.user_api.login_api": { args: { email: string; password: string }; result: Record<string, any> }
+  "grunt.auth.user_api.login_api": { http: "POST"; args: { email: string; password: string }; result: Record<string, any> }
   /** End this browser's session (other devices stay signed in) and drop its cookie. Allowed for guests. */
-  "grunt.auth.user_api.logout_api": { args: {}; result: boolean }
+  "grunt.auth.user_api.logout_api": { http: "POST"; args: {}; result: boolean }
   /** Login-time MFA enrollment, step 1: a fresh TOTP secret + QR code. Allowed for guests. */
-  "grunt.auth.user_api.mfa_enroll_begin": { args: { mfa_token: string }; result: GruntApi.grunt.MfaSetup }
+  "grunt.auth.user_api.mfa_enroll_begin": { http: "POST"; args: { mfa_token: string }; result: GruntApi.grunt.MfaSetup }
   /** Login-time MFA enrollment, step 2: confirm the code, then sign in. Allowed for guests. */
-  "grunt.auth.user_api.mfa_enroll_complete": { args: { mfa_token: string; code: string }; result: Record<string, any> }
+  "grunt.auth.user_api.mfa_enroll_complete": { http: "POST"; args: { mfa_token: string; code: string }; result: Record<string, any> }
   /** Verify MFA challenge token+code and issue full auth tokens. Allowed for guests. */
-  "grunt.auth.user_api.mfa_login_api": { args: { mfa_token: string; code: string }; result: Record<string, any> }
+  "grunt.auth.user_api.mfa_login_api": { http: "POST"; args: { mfa_token: string; code: string }; result: Record<string, any> }
   /** A new access token for the browser's session (the session cookie), which is rotated on the way. Allowed for guests. */
-  "grunt.auth.user_api.refresh_api": { args: {}; result: Record<string, any> }
+  "grunt.auth.user_api.refresh_api": { http: "POST"; args: {}; result: Record<string, any> }
   /** Register a new user. Allowed for guests. */
-  "grunt.auth.user_api.register": { args: { email: string; password: string; first_name?: string | null; last_name?: string | null; middle_name?: string | null }; result: Record<string, any> }
+  "grunt.auth.user_api.register": { http: "POST"; args: { email: string; password: string; first_name?: string | null; last_name?: string | null; middle_name?: string | null }; result: Record<string, any> }
   /** Register a new user using a single full_name string. Allowed for guests. */
-  "grunt.auth.user_api.register_full_name_api": { args: { email: string; password: string; full_name: string }; result: Record<string, any> }
+  "grunt.auth.user_api.register_full_name_api": { http: "POST"; args: { email: string; password: string; full_name: string }; result: Record<string, any> }
   /** Reject a pending registration. System Manager only. Permission: grunt.manage_users. */
-  "grunt.auth.user_api.reject_user_api": { args: { user_id: string }; result: boolean }
+  "grunt.auth.user_api.reject_user_api": { http: "POST"; args: { user_id: string }; result: boolean }
   /** Start changing an email: the link goes to *new_email*, the address changes once it is followed. ``user_id`` - someone else's (user managers). */
-  "grunt.auth.user_api.request_email_change_api": { args: { new_email: string; user_id?: string | null; current_password?: string | null }; result: Record<string, any> }
+  "grunt.auth.user_api.request_email_change_api": { http: "POST"; args: { new_email: string; user_id?: string | null; current_password?: string | null }; result: Record<string, any> }
   /** Reset password using a valid reset token. Allowed for guests. */
-  "grunt.auth.user_api.reset_password_api": { args: { token: string; new_password: string }; result: boolean }
+  "grunt.auth.user_api.reset_password_api": { http: "POST"; args: { token: string; new_password: string }; result: boolean }
   /** Set a new password for a user. */
-  "grunt.auth.user_api.set_user_password_api": { args: { user_id: string; new_password: string; current_password?: string | null }; result: boolean }
+  "grunt.auth.user_api.set_user_password_api": { http: "POST"; args: { user_id: string; new_password: string; current_password?: string | null }; result: boolean }
   /** Start MFA setup for the current user. */
-  "grunt.auth.user_api.setup_mfa": { args: {}; result: GruntApi.grunt.MfaSetup }
+  "grunt.auth.user_api.setup_mfa": { http: "POST"; args: {}; result: GruntApi.grunt.MfaSetup }
   /** Open a short-lived session as another user. System Manager only. Permission: grunt.impersonate. */
-  "grunt.auth.user_api.start_impersonation_api": { args: { user_id: string }; result: Record<string, any> }
+  "grunt.auth.user_api.start_impersonation_api": { http: "POST"; args: { user_id: string }; result: Record<string, any> }
   /** Log the end of an impersonation session. */
-  "grunt.auth.user_api.stop_impersonation_api": { args: {}; result: boolean }
+  "grunt.auth.user_api.stop_impersonation_api": { http: "POST"; args: {}; result: boolean }
   /** Update current user preferences and return updated profile. */
-  "grunt.auth.user_api.update_me_api": { args: { theme?: string | null; language?: string | null; timezone?: string | null }; result: Record<string, any> }
+  "grunt.auth.user_api.update_me_api": { http: "POST"; args: { theme?: string | null; language?: string | null; timezone?: string | null }; result: Record<string, any> }
   /** ``id -> {id, name, email, avatar}`` for user references a page shows (``owner``, Link->User...) - the same directory data as :func:`list_colleagues_api`, but for any account, inactive ones included, since old records still name them. */
-  "grunt.auth.user_api.users_display_api": { args: { ids: string[] }; result: Record<string, Record<string, any>> }
+  "grunt.auth.user_api.users_display_api": { http: "GET"; args: { ids: string[] }; result: Record<string, Record<string, any>> }
   /** Verify a TOTP or backup code for the current user. */
-  "grunt.auth.user_api.verify_mfa": { args: { code: string }; result: boolean }
+  "grunt.auth.user_api.verify_mfa": { http: "POST"; args: { code: string }; result: boolean }
   /** Return the currently authenticated user. */
-  "grunt.auth.user_api.whoami": { args: {}; result: Record<string, any> }
+  "grunt.auth.user_api.whoami": { http: "GET"; args: {}; result: Record<string, any> }
   /** Simple ping-pong whitelisted method. */
-  "grunt.auth.user_utils.ping": { args: { message?: string }; result: any }
+  "grunt.auth.user_utils.ping": { http: "GET"; args: { message?: string }; result: any }
   /** The step types usable on *doctype* (none - a scheduled automation) with their parameters, and the document actions a "Run a document action" step may run on it. Roles: System Manager. */
-  "grunt.automation.api.step_types": { args: { doctype?: string | null }; result: Record<string, any> }
+  "grunt.automation.api.step_types": { http: "GET"; args: { doctype?: string | null }; result: Record<string, any> }
   /** Try the automation on a document: each step's result, the fields it changed and what it would send - then everything is rolled back. Roles: System Manager. */
-  "grunt.automation.api.trial_run": { args: { automation: string; doc_name?: string | null }; result: Record<string, any> }
+  "grunt.automation.api.trial_run": { http: "POST"; args: { automation: string; doc_name?: string | null }; result: Record<string, any> }
   /** Queue a backup of the chosen parts (the worker makes it; it shows up in the list). Permission: grunt.manage_backups. */
-  "grunt.backups.api.backup_now": { args: { with_database?: boolean; with_files?: boolean; with_config?: boolean }; result: GruntApi.grunt.Queued }
+  "grunt.backups.api.backup_now": { http: "POST"; args: { with_database?: boolean; with_files?: boolean; with_config?: boolean }; result: GruntApi.grunt.Queued }
   /** A backup file, for a valid unexpired signature (see :func:`download_url`). Allowed for guests. */
-  "grunt.backups.api.download": { args: { file: string; exp: number; sig: string }; result: unknown }
+  "grunt.backups.api.download": { http: "GET"; args: { file: string; exp: number; sig: string }; result: unknown }
   /** Return grouped connection stats for one document. */
-  "grunt.document.connections.get_connections": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.document.connections.get_connections": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** The link in a notification letter: GET asks, POST unsubscribes (the page's buttons and a mail client's one-click ``List-Unsubscribe-Post``). Allowed for guests. */
-  "grunt.email.unsubscribe.unsubscribe": { args: { email?: string; token?: string; notification?: string }; result: unknown }
+  "grunt.email.unsubscribe.unsubscribe": { http: "GET"; args: { email?: string; token?: string; notification?: string }; result: unknown }
   /** The provider's consent page that connects *doctype* / *name* through *connected_app*. */
-  "grunt.integrations.oauth.authorize": { args: { connected_app: string; doctype: string; name: string }; result: GruntApi.grunt.AuthorizeLink }
+  "grunt.integrations.oauth.authorize": { http: "GET"; args: { connected_app: string; doctype: string; name: string }; result: GruntApi.grunt.AuthorizeLink }
   /** The provider sends the browser back here with a code (or an error). Allowed for guests. */
-  "grunt.integrations.oauth.callback": { args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
+  "grunt.integrations.oauth.callback": { http: "GET"; args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
   /** Forget the token of *doctype* / *name*. */
-  "grunt.integrations.oauth.disconnect": { args: { doctype: string; name: string }; result: boolean }
+  "grunt.integrations.oauth.disconnect": { http: "DELETE"; args: { doctype: string; name: string }; result: boolean }
   /** Whether *doctype* / *name* holds a token - for the form, no secrets. */
-  "grunt.integrations.oauth.status": { args: { doctype: string; name: string }; result: GruntApi.grunt.ConnectionStatus }
+  "grunt.integrations.oauth.status": { http: "GET"; args: { doctype: string; name: string }; result: GruntApi.grunt.ConnectionStatus }
+  /** Apply update suggestions: one ordinary save per document, as the user, with the source on the version. ``stale`` - applied although the document had changed since the suggestion was made (the form shows the live value next to the proposal, so the person accepts knowing it; the list warns). */
+  "grunt.integrations.suggestions.accept": { http: "POST"; args: { names: string[] }; result: Record<string, any> }
+  /** The open suggestions for a document (the reader may read it). */
+  "grunt.integrations.suggestions.list_for": { http: "GET"; args: { doctype: string; name: string }; result: Record<string, any>[] }
+  /** A create suggestion was carried out: *doc_name* is the new document. */
+  "grunt.integrations.suggestions.mark_created": { http: "POST"; args: { name: string; doc_name: string }; result: null }
+  /** Reject suggestions (dismiss notes) the user may act on; returns how many. */
+  "grunt.integrations.suggestions.reject": { http: "POST"; args: { names: string[] }; result: number }
   /** Markup for the browser's own checks (frontend/src/core/browserHealth.ts) - the same table as the server sections. Permission: grunt.system_monitor. */
-  "grunt.monitoring.health.render_checks": { args: { rows: Record<string, any>[] }; result: string }
+  "grunt.monitoring.health.render_checks": { http: "POST"; args: { rows: Record<string, any>[] }; result: string }
   /** One section of the report: its rows and their markup. Permission: grunt.system_monitor. */
-  "grunt.monitoring.health.run_section": { args: { key: string }; result: Record<string, any> }
+  "grunt.monitoring.health.run_section": { http: "GET"; args: { key: string }; result: Record<string, any> }
   /** Push a test event to the caller's own user channel - the browser half of the report checks it arrives exactly once (grunt/api/v1/ws.py). Permission: grunt.system_monitor. */
-  "grunt.monitoring.health.ws_echo": { args: { nonce: string }; result: Record<string, any> }
+  "grunt.monitoring.health.ws_echo": { http: "POST"; args: { nonce: string }; result: Record<string, any> }
   /** The current user's running tasks - the task panel restores itself from this. */
-  "grunt.progress.active_tasks": { args: {}; result: Record<string, any>[] }
+  "grunt.progress.active_tasks": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Ask the background task *job_id* (any user's, or a scheduled one) to stop. Permission: grunt.system_monitor. */
-  "grunt.progress.cancel_job": { args: { job_id: string }; result: boolean }
+  "grunt.progress.cancel_job": { http: "POST"; args: { job_id: string }; result: boolean }
   /** Ask the current user's running *task_id* to stop; False if there is no such task. */
-  "grunt.progress.cancel_task": { args: { task_id: string }; result: boolean }
+  "grunt.progress.cancel_task": { http: "POST"; args: { task_id: string }; result: boolean }
   /** Run a report and return the result as an xlsx file download - a prepared report's latest result for these filters. */
-  "grunt.reports.doctypes.Report.report.export_xlsx": { args: { name: string; filters?: Record<string, any> | null; token?: string | null }; result: unknown }
+  "grunt.reports.doctypes.Report.report.export_xlsx": { http: "GET"; args: { name: string; filters?: Record<string, any> | null; token?: string | null }; result: unknown }
   /** The fields the report builder may offer for *doctype* - those a report can read for the current user (:func:`grunt.reports.joins.report_fields`). */
-  "grunt.reports.doctypes.Report.report.fields": { args: { doctype: string }; result: Record<string, any>[] }
+  "grunt.reports.doctypes.Report.report.fields": { http: "GET"; args: { doctype: string }; result: Record<string, any>[] }
   /** Queue a background calculation of the prepared report *name* for these *filters*; the user gets a ``prepared_report`` realtime event when it is done. */
-  "grunt.reports.doctypes.Report.report.prepare": { args: { name: string; filters?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.reports.doctypes.Report.report.prepare": { http: "POST"; args: { name: string; filters?: Record<string, any> | null }; result: Record<string, any> }
   /** Execute an ad-hoc List report configuration (the builder's preview). */
-  "grunt.reports.doctypes.Report.report.preview": { args: { doctype: string; columns?: Record<string, any>[] | null; filters?: Record<string, any> | null; conditions?: Record<string, any>[] | null; sort_by?: string | null; sort_order?: string | null; row_limit?: number | null }; result: Record<string, any> }
+  "grunt.reports.doctypes.Report.report.preview": { http: "POST"; args: { doctype: string; columns?: Record<string, any>[] | null; filters?: Record<string, any> | null; conditions?: Record<string, any>[] | null; sort_by?: string | null; sort_order?: string | null; row_limit?: number | null }; result: Record<string, any> }
   /** Execute a report and return results. */
-  "grunt.reports.doctypes.Report.report.run": { args: { name: string; filters?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.reports.doctypes.Report.report.run": { http: "GET"; args: { name: string; filters?: Record<string, any> | null }; result: Record<string, any> }
   /** Note that the user has taken *tour* (finished or closed it). */
-  "grunt.site.onboarding.complete_form_tour": { args: { tour: string }; result: null }
+  "grunt.site.onboarding.complete_form_tour": { http: "POST"; args: { tour: string }; result: null }
   /** Tours of *doctype*'s form (or list, ``view="List"``) the user sees, and whether they have taken each. */
-  "grunt.site.onboarding.get_form_tours": { args: { doctype: string; view?: string }; result: Record<string, any>[] }
+  "grunt.site.onboarding.get_form_tours": { http: "GET"; args: { doctype: string; view?: string }; result: Record<string, any>[] }
   /** Checklists the user sees (all, or *app*'s), with each step's status. */
-  "grunt.site.onboarding.get_onboardings": { args: { app?: string | null }; result: Record<string, any>[] }
+  "grunt.site.onboarding.get_onboardings": { http: "GET"; args: { app?: string | null }; result: Record<string, any>[] }
   /** Hide the checklist for the current user. */
-  "grunt.site.onboarding.hide_onboarding": { args: { onboarding: string }; result: null }
+  "grunt.site.onboarding.hide_onboarding": { http: "POST"; args: { onboarding: string }; result: null }
   /** Mark a step Completed or Skipped, or ``Pending`` to take the mark back. */
-  "grunt.site.onboarding.mark_step": { args: { onboarding: string; step_id: string; status?: string }; result: Record<string, any> }
+  "grunt.site.onboarding.mark_step": { http: "POST"; args: { onboarding: string; step_id: string; status?: string }; result: Record<string, any> }
   /** Add a module to an installed app. */
-  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.add_module": { args: { name: string; module: string }; result: Record<string, any> }
+  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.add_module": { http: "POST"; args: { name: string; module: string }; result: Record<string, any> }
   /** Uninstall an app. Needs ``grunt.manage_apps``. */
-  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.delete_app": { args: { name: string }; result: boolean }
+  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.delete_app": { http: "DELETE"; args: { name: string }; result: boolean }
   /** List all installed apps. */
-  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.list_apps": { args: {}; result: Record<string, any>[] }
+  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.list_apps": { http: "GET"; args: {}; result: Record<string, any>[] }
   /** Register a new installed app. Needs ``grunt.manage_apps``. */
-  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.register_app": { args: { name: string; title?: string | null; version?: string; modules?: string[] | null }; result: Record<string, any> }
+  "grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app.register_app": { http: "POST"; args: { name: string; title?: string | null; version?: string; modules?: string[] | null }; result: Record<string, any> }
   /** The provider's sign-in URL for *name* (needs its own client id/secret). Permission: grunt.manage_storage. */
-  "grunt.storage.cloud.oauth.authorize": { args: { name: string }; result: GruntApi.grunt.AuthorizeLink2 }
+  "grunt.storage.cloud.oauth.authorize": { http: "GET"; args: { name: string }; result: GruntApi.grunt.AuthorizeLink2 }
   /** The provider sends the browser back here with a code (or an error). Allowed for guests. */
-  "grunt.storage.cloud.oauth.callback": { args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
+  "grunt.storage.cloud.oauth.callback": { http: "GET"; args: { state?: string; code?: string; error?: string; error_description?: string }; result: unknown }
   /** Store a token pasted from ``rclone authorize``. Permission: grunt.manage_storage. */
-  "grunt.storage.cloud.oauth.set_token": { args: { name: string; token: string }; result: GruntApi.grunt.TokenSaved }
+  "grunt.storage.cloud.oauth.set_token": { http: "POST"; args: { name: string; token: string }; result: GruntApi.grunt.TokenSaved }
   /** Whitelisted method: attach one of the user's own library files - one attached to no document - to a document they may write («From my files» in the form's «Files» dialog). It stays in its folder. */
-  "grunt.storage.doctypes.File.file.attach": { args: { file_id: string; doctype: string; doc_id: string }; result: boolean }
+  "grunt.storage.doctypes.File.file.attach": { http: "POST"; args: { file_id: string; doctype: string; doc_id: string }; result: boolean }
   /** Whitelisted method: the file stops being its document's - for whoever may write the document (not only who uploaded it). */
-  "grunt.storage.doctypes.File.file.detach": { args: { file_id: string }; result: boolean }
+  "grunt.storage.doctypes.File.file.detach": { http: "POST"; args: { file_id: string }; result: boolean }
   /** Whitelisted method: Stream file content from storage (``thumb`` - its preview, ``w`` - a preview that wide, one of ``WEB_WIDTHS``, for ``srcset`` on pages, ``inline`` - open in the browser instead of downloading, for ``INLINE_TYPES``). Allowed for guests. */
-  "grunt.storage.doctypes.File.file.get_content": { args: { file_id: string; exp?: number | null; sig?: string | null; thumb?: boolean; w?: number | null; inline?: boolean }; result: unknown }
+  "grunt.storage.doctypes.File.file.get_content": { http: "GET"; args: { file_id: string; exp?: number | null; sig?: string | null; thumb?: boolean; w?: number | null; inline?: boolean }; result: unknown }
   /** Whitelisted method: the files attached to a document (the form's «Files» dialog) - for whoever may read it. */
-  "grunt.storage.doctypes.File.file.get_document_files": { args: { doctype: string; doc_id: string }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.get_document_files": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** Whitelisted method: List files. */
-  "grunt.storage.doctypes.File.file.get_list": { args: { filters?: Record<string, any> | null; search?: string; limit?: number; page?: number; order_by?: string; order?: string }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.get_list": { http: "GET"; args: { filters?: Record<string, any> | null; search?: string; limit?: number; page?: number; order_by?: string; order?: string }; result: Record<string, any> }
   /** Whitelisted method: Delete a file (permission-checked by delete_doc). */
-  "grunt.storage.doctypes.File.file.remove": { args: { file_id: string }; result: boolean }
+  "grunt.storage.doctypes.File.file.remove": { http: "DELETE"; args: { file_id: string }; result: boolean }
   /** Whitelisted method: Upload a file and create a File document. */
-  "grunt.storage.doctypes.File.file.upload": { args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null; auto_folder?: boolean }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.upload": { http: "POST"; args: { file: any; attached_to_doctype?: string | null; attached_to_id?: string | null; is_public?: boolean | null; folder?: string | null; auto_folder?: boolean }; result: Record<string, any> }
   /** Whitelisted method: download a file from the internet into *folder* (see :mod:`grunt.storage.remote` for what links are allowed) - or, as :func:`upload`, attach it to a document (``auto_folder`` - a quick upload). */
-  "grunt.storage.doctypes.File.file.upload_from_url": { args: { url: string; folder?: string | null; attached_to_doctype?: string | null; attached_to_id?: string | null; auto_folder?: boolean }; result: Record<string, any> }
+  "grunt.storage.doctypes.File.file.upload_from_url": { http: "POST"; args: { url: string; folder?: string | null; attached_to_doctype?: string | null; attached_to_id?: string | null; auto_folder?: boolean }; result: Record<string, any> }
   /** Whitelisted method: copy files and folders (with all they hold) into *target*. */
-  "grunt.storage.doctypes.FileFolder.file_folder.copy_items": { args: { target: string; files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
+  "grunt.storage.doctypes.FileFolder.file_folder.copy_items": { http: "POST"; args: { target: string; files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
   /** Whitelisted method: delete files and folders - a folder with everything in it. */
-  "grunt.storage.doctypes.FileFolder.file_folder.delete_items": { args: { files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
+  "grunt.storage.doctypes.FileFolder.file_folder.delete_items": { http: "POST"; args: { files?: string[] | null; folders?: string[] | null }; result: Record<string, number> }
   /** Whitelisted method: the current user's home folder, created on first use. */
-  "grunt.storage.doctypes.FileFolder.file_folder.get_home_folder": { args: {}; result: Record<string, any> }
+  "grunt.storage.doctypes.FileFolder.file_folder.get_home_folder": { http: "GET"; args: {}; result: Record<string, any> }
   /** Whitelisted method: ``{used, quota}`` in bytes for a space (``quota`` is ``None`` when unlimited). Another user's space - ``grunt.manage_storage``. */
-  "grunt.storage.doctypes.FileFolder.file_folder.get_storage_usage": { args: { user?: string | null }; result: Record<string, any> }
+  "grunt.storage.doctypes.FileFolder.file_folder.get_storage_usage": { http: "GET"; args: { user?: string | null }; result: Record<string, any> }
   /** Permission: grunt.manage_backups. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.fetch_backup": { args: { name: string; backup_id: string }; result: Record<string, boolean> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.fetch_backup": { http: "POST"; args: { name: string; backup_id: string }; result: Record<string, boolean> }
   /** Backup sets kept in the remote (newest first). Permission: grunt.manage_backups. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.list_backups": { args: { name: string }; result: Record<string, any>[] }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.list_backups": { http: "GET"; args: { name: string }; result: Record<string, any>[] }
   /** The ``rclone authorize`` command for this remote's provider. Permission: grunt.manage_storage. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.oauth_help": { args: { name: string }; result: Record<string, string> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.oauth_help": { http: "GET"; args: { name: string }; result: Record<string, string> }
   /** Permission: grunt.manage_storage. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.offload_now": { args: { name: string }; result: Record<string, boolean> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.offload_now": { http: "POST"; args: { name: string }; result: Record<string, boolean> }
   /** Permission: grunt.manage_storage. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.recall_files": { args: { name: string }; result: Record<string, boolean> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.recall_files": { http: "POST"; args: { name: string }; result: Record<string, boolean> }
   /** The remote as rclone.conf text (secrets obscured the rclone way). Permission: grunt.manage_storage. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.show_config": { args: { name: string }; result: Record<string, string> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.show_config": { http: "GET"; args: { name: string }; result: Record<string, string> }
   /** Create the root folder, write + delete a probe file, read the quota. Permission: grunt.manage_storage. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.test_connection": { args: { name: string }; result: Record<string, any> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.test_connection": { http: "POST"; args: { name: string }; result: Record<string, any> }
   /** Permission: grunt.manage_backups. */
-  "grunt.storage.doctypes.StorageRemote.storage_remote.upload_latest": { args: { name: string }; result: Record<string, boolean> }
+  "grunt.storage.doctypes.StorageRemote.storage_remote.upload_latest": { http: "POST"; args: { name: string }; result: Record<string, boolean> }
   /** Queue :func:`compress_existing` for the whole site (System Settings → Files); whoever started it follows it in the task panel. Permission: grunt.manage_storage. */
-  "grunt.storage.images.start_compression": { args: {}; result: GruntApi.grunt.Queued }
+  "grunt.storage.images.start_compression": { http: "POST"; args: {}; result: GruntApi.grunt.Queued }
   /** A page view - the beacon a public page sends after it loads. Allowed for guests. */
-  "grunt.website.views.record_view": { args: { doctype: string; name: string }; result: null }
+  "grunt.website.views.record_view": { http: "POST"; args: { doctype: string; name: string }; result: null }
 }

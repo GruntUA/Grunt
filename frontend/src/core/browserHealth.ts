@@ -7,6 +7,7 @@
  * Rows use the same shape as the server checks (grunt/monitoring/health.py),
  * so both render in the same table (grunt/monitoring/templates/system_health.html).
  */
+import { call } from '@/core/api/call'
 import client from '@/core/api/client'
 import { queue, refreshQueue } from '@/core/composables/useOfflineQueue'
 import { isOnline, serverReachable } from '@/core/composables/useNetworkStatus'
@@ -244,7 +245,7 @@ async function realtimeChecks(): Promise<HealthRow[]> {
 
     const nonce = Math.random().toString(36).slice(2)
     const echoes = waitFor(ws, (m) => m.event === ECHO_EVENT && m.data?.nonce === nonce, ECHO_WAIT_MS)
-    await client.post('/api/v1/method/grunt.monitoring.health.ws_echo', { nonce })
+    await call('grunt.monitoring.health.ws_echo', { nonce })
     const copies = await echoes
     rows.push(copies === 1
       ? row(REALTIME, N_('Server delivery'), 'OK', N_('exactly one copy'))

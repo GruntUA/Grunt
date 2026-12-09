@@ -52,7 +52,7 @@ def test_add_api(app_dir):
     result = _add("api")
     assert result.exit_code == 0, result.output
     api = (app_dir / "demo" / "api.py").read_text()
-    assert "@whitelist()" in api and "/api/v1/method/demo.api." in api
+    assert '@whitelist(method="GET")' in api and "/api/v1/method/demo.api." in api
     compile(api, "api.py", "exec")
     result = _add("api")
     assert result.exit_code != 0 and "--force" in result.output

@@ -7,10 +7,10 @@
  * the REST calls they stand for. Nothing is kept: the server rolls it all back
  * (grunt.api.v1.meta.try_doctype). It works with the saved DocType.
  */
+import { call } from '@/core/api/call'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FlaskConical, ListFilter, RotateCcw } from '@lucide/vue'
-import api from '@/core/api/client'
 import { useDocTypeStore } from '@/stores/doctype'
 import type { DocType } from '@/types'
 import FormRenderer from '@/core/renderer/FormRenderer.vue'
@@ -114,12 +114,12 @@ async function run(create: boolean, list: boolean) {
   if (create) sent.push(createCall(name.value, doc.value))
   if (list) sent.push(listCall(name.value, query.value))
   try {
-    const { data } = await api.post('/api/v1/method/grunt.api.v1.meta.try_doctype', {
+    const data = await call('grunt.api.v1.meta.try_doctype', {
       doctype: name.value,
       doc: create ? doc.value : null,
       query: list ? query.value : null,
     })
-    report.value = data.data
+    report.value = data
     calls.value = sent
   } catch (e: unknown) {
     const err = e as { message?: string; response?: { data?: { error?: { message?: string }; detail?: string } } }

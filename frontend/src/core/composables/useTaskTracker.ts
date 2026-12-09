@@ -16,8 +16,8 @@
  * run - closes the ones whose `task_done` was missed (WebSocket reconnect).
  */
 
+import { call } from '@/core/api/call'
 import { computed, ref } from 'vue'
-import client from '@/core/api/client'
 import i18n from '@/plugins/i18n'
 
 const t = (key: string, params: Record<string, unknown> = {}): string => i18n.global.t(key, params)
@@ -178,7 +178,7 @@ async function cancel(id: string) {
   if (!task || task.status !== 'active') return
   _tasks.value.set(id, { ...task, cancelling: true, description: t('Cancelling…') })
   try {
-    await client.post('/api/v1/method/grunt.progress.cancel_task', { task_id: id })
+    await call('grunt.progress.cancel_task', { task_id: id })
   } catch {
     _tasks.value.set(id, { ...task, cancelling: false })
   }
@@ -209,8 +209,7 @@ function _scheduleRemoval(id: string, delayMs: number) {
 async function restore() {
   let running: Parameters<typeof update>[0][]
   try {
-    const { data } = await client.post('/api/v1/method/grunt.progress.active_tasks', {})
-    running = data?.data ?? []
+    running = (await call('grunt.progress.active_tasks')) ?? []
   } catch {
     return // not signed in / no Redis - nothing to restore
   }

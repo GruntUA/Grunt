@@ -121,13 +121,13 @@ async def delete_document(
     await documents.delete_doc(doctype, doc_id, replace_with)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def rename(doctype: str, doc_id: str, new_name: str) -> dict[str, Any]:
     """Rename a document (change its id). RPC: grunt.api.v1.docs.crud.rename"""
     return await documents.rename_doc(doctype, doc_id, new_name)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def bulk_delete(
     doctype: str,
     ids: list[str] | None = None,
@@ -205,7 +205,7 @@ async def bulk_delete(
     return {"started": True, "total": total}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def bulk_update(
     doctype: str, ids: list[str], field: str, value: Any = None
 ) -> dict[str, Any]:

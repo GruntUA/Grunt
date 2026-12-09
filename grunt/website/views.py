@@ -91,7 +91,7 @@ async def record(doctype: str, name: str, ip: str, user_agent: str) -> bool:
     return True
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def record_view(doctype: str, name: str, request: Request | None = None) -> None:
     """A page view - the beacon a public page sends after it loads."""
 

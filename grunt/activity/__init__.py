@@ -291,7 +291,7 @@ async def record_view(
             log.warning("view.log_failed", error=str(e), doctype=doctype, doc_id=doc_id)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_view_info(doctype: str, doc_id: str) -> dict[str, Any]:
     """Return ``{"seen": [...emails], "views": <int>, "viewers": <int>}`` for a document.
 

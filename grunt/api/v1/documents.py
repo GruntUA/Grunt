@@ -7,7 +7,7 @@ from grunt.api.v1.docs.utils import default_sort
 lazy from grunt.document.api import documents
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_doc(
     doctype: str,
     name: str,
@@ -17,7 +17,7 @@ async def get_doc(
     return await documents.get_doc(doctype, name, expand=expand)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_list(
     doctype: str,
     filters: dict[str, Any] | None = None,
@@ -43,19 +43,19 @@ async def get_list(
     return res.to_dict()
 
 
-@whitelist()
+@whitelist(method="PUT")
 async def save_doc(doctype: str, name: str, data: dict[str, Any]) -> dict[str, Any]:
     """Update an existing document."""
     return await documents.save_doc(doctype, name, data)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def new_doc(doctype: str, data: dict[str, Any]) -> dict[str, Any]:
     """Create a new document."""
     return await documents.new_doc(doctype, data)
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def delete_doc(doctype: str, name: str, replace_with: str | None = None) -> bool:
     """Delete a document.
 
@@ -66,7 +66,7 @@ async def delete_doc(doctype: str, name: str, replace_with: str | None = None) -
     return True
 
 
-@whitelist()
+@whitelist(method="POST")
 async def rename_doc(doctype: str, name: str, new_name: str) -> dict[str, Any]:
     """Rename a document."""
     return await documents.rename_doc(doctype, name, new_name)

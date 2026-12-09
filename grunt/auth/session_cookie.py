@@ -8,7 +8,7 @@ page can tell who is reading it.
 The API itself authenticates by the ``Authorization`` header only; the cookie
 is accepted by the session endpoints alone (refresh, logout), and those check
 ``Origin`` on top of ``SameSite=Lax`` against cross-site requests - and by
-read-only GET methods that opt in (``@grunt.whitelist(session_cookie=True)``).
+read-only GET methods that opt in (``@grunt.whitelist(method="GET", session_cookie=True)``).
 
 Next to it goes ``grunt_signed_in=1``, readable by script and holding no
 secret: a cached public page decides between «Sign in» and «Go to the app»

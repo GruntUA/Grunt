@@ -4,7 +4,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChevronRight, Plus } from '@lucide/vue'
 
-import client from '@/core/api/client'
+import { call } from '@/core/api/call'
 import { Badge } from '@/components/ui/badge'
 import {
   Collapsible,
@@ -64,11 +64,11 @@ async function load() {
   result.value = null
   loading.value = true
   try {
-    const { data } = await client.get(
-      '/api/v1/method/grunt.document.connections.get_connections',
-      { params: { doctype: props.dt.name, doc_id: props.document?.name ?? id } },
-    )
-    if (seq === requestSeq) result.value = data?.data ?? null
+    const data = await call('grunt.document.connections.get_connections', {
+      doctype: props.dt.name,
+      doc_id: String(props.document?.name ?? id),
+    })
+    if (seq === requestSeq) result.value = (data as DocConnectionsResult | null) ?? null
   } catch {
     if (seq === requestSeq) result.value = null
   } finally {

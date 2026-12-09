@@ -12,12 +12,12 @@ EMAIL = "cookie@grunt.example.com"
 PASSWORD = "Str0ngPass"
 
 
-@grunt.whitelist(session_cookie=True)
+@grunt.whitelist(method="GET", session_cookie=True)
 async def cookie_whoami() -> str:
     return grunt.get_user().email
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="GET")
 async def bearer_whoami() -> str:
     return grunt.get_user().email
 
@@ -44,7 +44,8 @@ async def test_get_signs_in_by_cookie(client: AsyncClient, session):
 
 @pytest.mark.asyncio
 async def test_post_ignores_cookie(client: AsyncClient, session):
-    assert (await client.post(f"{_HERE}.cookie_whoami")).status_code == 401
+    # A cookie method is GET-only: a POST is refused before anyone is signed in.
+    assert (await client.post(f"{_HERE}.cookie_whoami")).status_code == 405
 
 
 @pytest.mark.asyncio

@@ -246,7 +246,7 @@ export function useFormController(
   async function loadTransitions() {
     if (!id || !dt.value?.workflow_state_field) return
     try {
-      transitions.value = (await docsApi.getTransitions(doctype, id)).data ?? []
+      transitions.value = (await docsApi.getTransitions(doctype, id)) ?? []
     } catch {
       transitions.value = []
     }

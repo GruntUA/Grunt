@@ -324,7 +324,7 @@ class ConnectionStatus(TypedDict):
     error: str
 
 
-@whitelist()
+@whitelist(method="GET")
 async def authorize(
     connected_app: str, doctype: str, name: str, request: Request | None = None
 ) -> AuthorizeLink:
@@ -368,7 +368,7 @@ async def _back_to_form(
     return RedirectResponse(f"{path}?{query}", status_code=303)
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def callback(
     state: str = "",
     code: str = "",
@@ -409,7 +409,7 @@ async def callback(
     return await _back_to_form(doctype, name, "ok")
 
 
-@whitelist()
+@whitelist(method="GET")
 async def status(doctype: str, name: str) -> ConnectionStatus:
     """Whether *doctype* / *name* holds a token - for the form, no secrets."""
     await doc_guard(doctype, name, "read")
@@ -432,7 +432,7 @@ async def status(doctype: str, name: str) -> ConnectionStatus:
     }
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def disconnect(doctype: str, name: str) -> bool:
     """Forget the token of *doctype* / *name*."""
     await doc_guard(doctype, name, "write")

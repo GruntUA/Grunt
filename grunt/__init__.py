@@ -4,14 +4,14 @@ One namespace for app code::
 
     import grunt
 
-    @grunt.whitelist()
+    @grunt.whitelist(method="POST")
     async def close(name: str) -> None:
         if not await grunt.db.exists("Invoice", name):
             grunt.throw("Invoice not found", code="NOT_FOUND")
         await grunt.save_doc("Invoice", name, {"status": "Closed"})
 
 The request-scoped helpers are imported first: modules loaded while
-``grunt.app`` initialises (document mixins and their ``@grunt.whitelist()``
+``grunt.app`` initialises (document mixins and their ``@grunt.whitelist(...)``
 decorators) see this package half-built, with those names already bound.
 The document API is bound from the :class:`~grunt.app.GruntApp` singleton last.
 """
