@@ -306,6 +306,14 @@ msgid ""
 msgstr ""
 "Поле-посилання на Currency у цьому документі або фіксований ISO-код валюти"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A banner every Desk user sees at the top of the page - planned works, news. "
+"Shown while enabled and within its period."
+msgstr ""
+"Банер угорі сторінки для всіх користувачів Desk - планові роботи, новини. "
+"Показується, поки увімкнене і в межах свого періоду."
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "A browser keeps one session record; its latest sign-ins are listed inside "
@@ -317,10 +325,12 @@ msgstr ""
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 msgid ""
 "A change an integration proposes for a document: a person accepts or rejects"
-" it in the document's form."
+" it in the document's form. Readable by whoever may read the document (or, "
+"for a create suggestion, its DocType)."
 msgstr ""
-"Зміна, яку інтеграція пропонує для документа: людина приймає або відхиляє її"
-" у формі документа."
+"Зміна документа, яку пропонує інтеграція: людина приймає чи відхиляє її у "
+"формі документа. Бачить той, хто може читати документ (а для пропозиції "
+"створити - його тип документа)."
 
 #: grunt/grunt/geo/doctypes/Address/address.py
 msgid "A city is required: pick one from the list or type it in"
@@ -662,6 +672,13 @@ msgstr "Потрібні назва й хоча б один фільтр"
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A user can close the banner; it shows again when the announcement changes."
+msgstr ""
+"Користувач може закрити банер; він з’явиться знову, коли оголошення "
+"зміниться."
 
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
 msgid ""
@@ -2433,6 +2450,10 @@ msgstr "Джерело календаря"
 msgid "Call a webhook"
 msgstr "Викликати вебхук"
 
+#: grunt/grunt/api/v1/method.py
+msgid "Call this method with %(method)s"
+msgstr "Викликайте цей метод через %(method)s"
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 msgid "Calls"
@@ -2456,6 +2477,10 @@ msgstr "Камера недоступна."
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Can be cancelled"
 msgstr "Можна скасувати"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Can be dismissed"
+msgstr "Можна закрити"
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
@@ -2626,6 +2651,12 @@ msgstr "Змінено: %(fields)s"
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Changes"
 msgstr "Зміни"
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Changes cannot be saved while maintenance is in progress"
+msgstr "Під час технічних робіт зміни не зберігаються"
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid ""
@@ -3053,6 +3084,7 @@ msgstr "Буфер обміну недоступний:"
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
+#: grunt/frontend/src/components/app/SystemBanners.vue
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 #: grunt/frontend/src/components/views/form/FormTour.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -5497,6 +5529,10 @@ msgstr ""
 msgid "Empty - any"
 msgstr "Порожньо — будь-яке"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - right away."
+msgstr "Порожньо - одразу."
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr "Порожньо - прогрес сайту"
@@ -5508,6 +5544,10 @@ msgstr "Порожнє — системне значення (Налаштува
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the whole checklist (hidden)"
 msgstr "Порожньо - увесь чеклист (схований)"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - until disabled."
+msgstr "Порожньо - доки не вимкнуть."
 
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
 msgid "Empty = derived from the workspace name"
@@ -5594,6 +5634,7 @@ msgstr "Увімкнути push-сповіщення"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -5723,6 +5764,7 @@ msgstr "Дорівнює"
 #: grunt/grunt/publish.py grunt/grunt/startup/errors.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
@@ -6920,6 +6962,10 @@ msgstr "Функція"
 msgid "Function or module name to run"
 msgstr "Ім'я функції або модуля для виконання"
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "GET - the script changes nothing; POST/PUT/DELETE - it does"
+msgstr "GET - скрипт нічого не змінює; POST/PUT/DELETE - змінює"
+
 #: grunt/frontend/src/components/views/gallery/index.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
@@ -7158,6 +7204,7 @@ msgstr ""
 "HTTP-заголовок, в якому очікується підпис (наприклад X-Hub-Signature-256)"
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "HTTP method"
 msgstr "HTTP-метод"
 
@@ -8576,6 +8623,10 @@ msgstr "Дозволяє користувачам підписуватися н�
 msgid "Letter Head"
 msgstr "Бланк"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Level"
+msgstr "Рівень"
+
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Light"
@@ -8935,6 +8986,30 @@ msgstr "Поштова служба"
 msgid "Main"
 msgstr "Основне"
 
+#: grunt/grunt/site/maintenance.py
+msgid ""
+"Maintenance in progress, changes cannot be saved. Please try again in a few "
+"minutes."
+msgstr ""
+"Тривають технічні роботи, зміни не зберігаються. Спробуйте за кілька хвилин."
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Maintenance mode"
+msgstr "Режим обслуговування"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is off"
+msgstr "Режим обслуговування вимкнено"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is on: the site is read-only"
+msgstr "Режим обслуговування увімкнено: сайт лише для перегляду"
+
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Maintenance mode: view only"
+msgstr "Режим обслуговування: лише перегляд"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Make backups automatically"
 msgstr "Створювати копії автоматично"
@@ -9127,6 +9202,7 @@ msgstr "Об'єднати клітинки"
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -9134,6 +9210,10 @@ msgstr "Об'єднати клітинки"
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Message"
 msgstr "Повідомлення"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Message for users (optional)"
+msgstr "Повідомлення для користувачів (необов’язково)"
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -14121,6 +14201,10 @@ msgstr "Показати лічильник"
 msgid "Show first rows of the file ({n})"
 msgstr "Показати перші рядки файлу ({n})"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show from"
+msgstr "Показувати з"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "Show less"
@@ -14154,6 +14238,14 @@ msgstr "Показати перші"
 msgid "Show the «Connections» panel in this tab"
 msgstr "Показувати панель «Зв'язки» в цій вкладці"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show until"
+msgstr "Показувати до"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/system_announcement.py
+msgid "Show until must be later than show from"
+msgstr "«Показувати до» має бути пізніше за «Показувати з»"
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Show {n} errors"
 msgstr "Показати {n} помилок"
@@ -14177,6 +14269,14 @@ msgstr "Показані"
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Shown above the form while the document is in this state"
 msgstr "Показується над формою, поки документ у цьому стані"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"Shown as is in the banner, e.g. \"Today at 18:00 - a system update, changes "
+"cannot be saved for 10-15 minutes\"."
+msgstr ""
+"Показується в банері як є, наприклад: «Сьогодні о 18:00 - оновлення системи,"
+" 10-15 хвилин зміни не зберігатимуться»."
 
 #: grunt/grunt/site/doctypes/FormTour/FormTour.json
 msgid "Shown in"
@@ -14939,6 +15039,10 @@ msgstr "Системна"
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "System Health"
 msgstr "Стан системи"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "System announcement"
+msgstr "Оголошення"
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "System field"
@@ -16026,6 +16130,16 @@ msgstr ""
 "authorize \"drive\"), увійдіть, потім вставте сюди виведений токен. Client "
 "ID залиште порожнім."
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"The site becomes read-only: users can sign in and look at their data, "
+"nothing is saved; every Desk user sees a banner. grunt update turns it on by"
+" itself for the update."
+msgstr ""
+"Сайт стає лише для перегляду: користувачі можуть увійти й переглядати дані, "
+"але нічого не зберігається; усі користувачі Desk бачать банер. grunt update "
+"вмикає режим сам на час оновлення."
+
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
 msgstr "Сайт «%(host)s» не знайдено"
@@ -16667,6 +16781,24 @@ msgstr "Вівторок"
 #: grunt/frontend/src/components/fields/RichText/ui/BlockHandle.vue
 msgid "Turn into"
 msgstr "Перетворити на"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off"
+msgstr "Вимкнути режим обслуговування"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off? Users will be able to save changes again."
+msgstr ""
+"Вимкнути режим обслуговування? Користувачі знову зможуть зберігати зміни."
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Turn maintenance mode on"
+msgstr "Увімкнути режим обслуговування"
+
+#: grunt/grunt/permissions/perms.py
+msgid "Turn maintenance mode on and off"
+msgstr "Вмикати й вимикати режим обслуговування"
 
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
@@ -20092,6 +20224,11 @@ msgctxt "status"
 msgid "Open"
 msgstr "Відкрито"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgctxt "status:ChangeSuggestion"
+msgid "Open"
+msgstr "Відкрита"
+
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 msgctxt "status:ServiceLevelStatus"
 msgid "Breached"
@@ -20122,9 +20259,12 @@ msgctxt "user"
 msgid "System"
 msgstr "Система"
 
-msgctxt "status:ChangeSuggestion"
-msgid "Open"
-msgstr "Відкрита"
+#~ msgid ""
+#~ "A change an integration proposes for a document: a person accepts or rejects"
+#~ " it in the document's form."
+#~ msgstr ""
+#~ "Зміна, яку інтеграція пропонує для документа: людина приймає або відхиляє її"
+#~ " у формі документа."
 
 #~ msgid ""
 #~ "A walk through a DocType's form: each step points at a field or an element "
