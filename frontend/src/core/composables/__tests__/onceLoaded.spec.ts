@@ -21,9 +21,12 @@ describe('onceLoaded', () => {
   })
 
   it('runs once - a refetched copy does not run it again', async () => {
-    const source = ref<{ id: string } | null>({ id: 'C-1' })
+    const source = ref<{ id: string } | null>(null)
     const cb = vi.fn()
     onceLoaded(source, cb)
+    source.value = { id: 'C-1' }
+    await nextTick()
+    expect(cb).toHaveBeenCalledOnce()
     source.value = { id: 'C-1' }
     await nextTick()
     source.value = null
