@@ -203,6 +203,8 @@
   "grunt.reports.doctypes.Report.report.prepare": "POST",
   "grunt.reports.doctypes.Report.report.preview": "POST",
   "grunt.reports.doctypes.Report.report.run": "GET",
+  "grunt.site.maintenance_api.get_status": "GET",
+  "grunt.site.maintenance_api.set_mode": "POST",
   "grunt.site.onboarding.complete_form_tour": "POST",
   "grunt.site.onboarding.get_form_tours": "GET",
   "grunt.site.onboarding.get_onboardings": "GET",
