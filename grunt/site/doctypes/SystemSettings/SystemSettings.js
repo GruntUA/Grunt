@@ -13,7 +13,7 @@ export async function on_change(frm, fieldname) {
     );
     if (!ok) return
     try {
-        await grunt.call({ method: 'grunt.storage.images.start_compression' })
+        await grunt.call('grunt.storage.images.start_compression')
         grunt.show_alert(__('Image compression started - follow it in the task panel.'), 'success')
     } catch (e) {
         console.error('[SystemSettings] start_compression failed', e)

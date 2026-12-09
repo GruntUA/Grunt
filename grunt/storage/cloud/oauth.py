@@ -171,7 +171,7 @@ class AuthorizeLink(TypedDict):
     redirect_uri: str
 
 
-@whitelist(perm="grunt.manage_storage")
+@whitelist(method="POST", perm="grunt.manage_storage")
 async def set_token(name: str, token: str) -> TokenSaved:
     """Store a token pasted from ``rclone authorize``."""
     remote = await load_remote(name)
@@ -183,7 +183,7 @@ async def set_token(name: str, token: str) -> TokenSaved:
     return {"account": account}
 
 
-@whitelist(perm="grunt.manage_storage")
+@whitelist(method="GET", perm="grunt.manage_storage")
 async def authorize(name: str, request: Request | None = None) -> AuthorizeLink:
     """The provider's sign-in URL for *name* (needs its own client id/secret)."""
     remote = await load_remote(name)
@@ -212,7 +212,7 @@ def _back_to_form(name: str, outcome: str, message: str = "") -> RedirectRespons
     return RedirectResponse(f"/app/grunt/StorageRemote/{name}?{query}", status_code=303)
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def callback(
     state: str = "",
     code: str = "",

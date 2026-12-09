@@ -48,7 +48,7 @@ async def test_every_section_runs(client, auth_headers):
     """What the page does after opening: one request per section."""
     headers = {**auth_headers, "X-Grunt-Lang": "en"}
     for key in health._CHECKS:
-        r = await client.post(f"{METHOD}.run_section", json={"key": key}, headers=headers)
+        r = await client.get(f"{METHOD}.run_section", params={"key": key}, headers=headers)
         assert r.status_code == 200, (key, r.text)
         data = r.json()["data"]
         assert data["rows"] and all(c["status"] in STATUSES for c in data["rows"])
@@ -56,11 +56,11 @@ async def test_every_section_runs(client, auth_headers):
         assert not crashed, crashed
         assert data["html"].startswith(f'<tbody data-health="{key}">')
 
-    r = await client.post(f"{METHOD}.run_section", json={"key": "largest_tables"}, headers=headers)
+    r = await client.get(f"{METHOD}.run_section", params={"key": "largest_tables"}, headers=headers)
     rows = r.json()["data"]["rows"]
     assert rows and rows[0]["count"] >= 0
 
-    r = await client.post(f"{METHOD}.run_section", json={"key": "nope"}, headers=headers)
+    r = await client.get(f"{METHOD}.run_section", params={"key": "nope"}, headers=headers)
     assert r.status_code == 404, r.text
 
 

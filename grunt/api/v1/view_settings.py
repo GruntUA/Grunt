@@ -49,14 +49,14 @@ async def _rows(doctype: str, view: str | None = None) -> list[dict[str, Any]]:
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_view_settings(doctype: str) -> dict[str, Any]:
     """The current user's settings for *doctype*, ``{view: settings}``."""
     await _check_doctype(doctype)
     return {row["view"]: row.get("settings") for row in await _rows(doctype)}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def save_view_settings(doctype: str, view: str, settings: Any = None) -> None:
     """Store the current user's *settings* of *view* for *doctype*; ``None`` -
     back to the defaults (the row is removed)."""
@@ -80,7 +80,7 @@ async def save_view_settings(doctype: str, view: str, settings: Any = None) -> N
         )
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def save_list_defaults(
     doctype: str,
     columns: list[str] | None = None,

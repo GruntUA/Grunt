@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from grunt.apps import deps
 from grunt.log import log
 lazy from grunt.document.base import Document
 
@@ -422,7 +423,8 @@ def render(app: str, methods: list[Method]) -> str:
     for m in methods:
         args, result = emit.args(m.fn), emit.result(m.fn)
         entries.append(
-            f"{_jsdoc(m.fn)}  {json.dumps(m.path)}: {{ args: {args}; result: {result} }}\n"
+            f"{_jsdoc(m.fn)}  {json.dumps(m.path)}: "
+            f"{{ http: {json.dumps(m.fn._http_method)}; args: {args}; result: {result} }}\n"
         )
     out = [_HEADER, "\n"]
     if emit.bodies:
@@ -435,11 +437,29 @@ def render(app: str, methods: list[Method]) -> str:
     return "".join(out)
 
 
+def render_registry(methods: list[Method]) -> str:
+    """``{path: HTTP method}`` - what the client's ``call`` sends each method with."""
+    registry = {m.path: m.fn._http_method for m in sorted(methods, key=lambda m: m.path)}
+    return json.dumps(registry, indent=2) + "\n"
+
+
+def package_name(app_dir: Path) -> str:
+    """The app's Python package - from its ``pyproject.toml`` (a worktree's
+    directory is named otherwise)."""
+    return (deps.package_name(app_dir) or app_dir.name).replace("-", "_")
+
+
 def output_path(app_dir: Path) -> Path:
     """The core's file sits next to types.ts (referenced from it); an app's in its package."""
-    if app_dir.name == "grunt":
+    package = package_name(app_dir)
+    if package == "grunt":
         return app_dir / "frontend" / "src" / "core" / "scripting" / "methods.generated.d.ts"
-    return app_dir / app_dir.name / "methods.generated.d.ts"
+    return app_dir / package / "methods.generated.d.ts"
+
+
+def registry_path(app_dir: Path) -> Path:
+    """``methods.generated.json`` next to the ``.d.ts`` - bundled by the desk (``call``)."""
+    return output_path(app_dir).with_name("methods.generated.json")
 
 
 @dataclass
@@ -451,18 +471,20 @@ class Result:
 
 
 def generate(app_dir: Path, *, write: bool = True) -> Result:
-    """Regenerate *app_dir*'s ``methods.generated.d.ts``; with ``write=False`` only compare."""
-    app = app_dir.name
+    """Regenerate *app_dir*'s ``methods.generated.d.ts`` and ``methods.generated.json``;
+    with ``write=False`` only compare."""
+    app = package_name(app_dir)
     methods = collect_methods(app_dir / app, app)
     path = output_path(app_dir)
-    text = render(app, methods)
-    old = path.read_text(encoding="utf-8") if path.exists() else None
-    changed = old != text
-    if changed and write:
-        if methods or old is not None:
-            path.write_text(text, encoding="utf-8")
-        else:
-            changed = False  # an app without methods needs no file
-    elif changed and not methods and old is None:
-        changed = False
+    changed = False
+    for target, text in (
+        (path, render(app, methods)),
+        (registry_path(app_dir), render_registry(methods)),
+    ):
+        old = target.read_text(encoding="utf-8") if target.exists() else None
+        if old == text or (not methods and old is None):
+            continue  # up to date - or an app without methods, which needs no file
+        changed = True
+        if write:
+            target.write_text(text, encoding="utf-8")
     return Result(app, path, len(methods), changed)

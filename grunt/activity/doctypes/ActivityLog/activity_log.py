@@ -66,7 +66,7 @@ class ActivityLog(Document):
         )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_activity(
     page: int = 1,
     per_page: int = 20,

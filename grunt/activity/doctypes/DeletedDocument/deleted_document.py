@@ -64,7 +64,7 @@ def _snapshot_payload(snap: DeletedDocument) -> dict[str, Any]:
     return {k: v for k, v in raw.items() if k not in _STRIP_ON_RESTORE}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
     """Відновити один видалений документ зі знімка ``name``.
 
@@ -121,7 +121,7 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
     return created
 
 
-@whitelist()
+@whitelist(method="POST")
 async def bulk_restore(names: list[str], allow_rename: bool = False) -> dict[str, Any]:
     """Відновити кілька знімків. Повертає ``{restored: [...], failed: [{name, error}]}``."""
     await _require_restore_perm()

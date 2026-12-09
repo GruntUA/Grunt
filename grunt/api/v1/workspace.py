@@ -286,7 +286,7 @@ async def _get_ws_controller(name: str) -> AppMenu:
     return await AppMenu.get_doc(name)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_workspaces() -> list[dict[str, Any]]:
     """List workspaces visible to the current user."""
     # Sidebar items across all workspaces touch most of the app's DocTypes.
@@ -324,7 +324,7 @@ def _has_content(menu: dict[str, Any]) -> bool:
     return bool(menu["dashboards"]) or any(i["type"] != "Divider" for i in menu["items"])
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_workspace(name: str) -> dict[str, Any]:
     """Get a single workspace with filtered items - ``403`` for an app the
     user may not open (see :func:`list_workspaces`)."""
@@ -336,7 +336,7 @@ async def get_workspace(name: str) -> dict[str, Any]:
     return menu
 
 
-@whitelist(perm="grunt.manage_desk")
+@whitelist(method="POST", perm="grunt.manage_desk")
 async def save_workspace(workspace_data: dict[str, Any]) -> dict[str, Any]:
     """Create or update a workspace. Admin only."""
     data = workspace_data.copy()
@@ -352,14 +352,14 @@ async def save_workspace(workspace_data: dict[str, Any]) -> dict[str, Any]:
     return await _workspace_to_dict(ws_data, await _visible([ws_data]))
 
 
-@whitelist(perm="grunt.manage_desk")
+@whitelist(method="DELETE", perm="grunt.manage_desk")
 async def delete_workspace(name: str) -> bool:
     """Delete a workspace. Admin only."""
     await documents.delete_doc("AppMenu", name)
     return True
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_counts(name: str) -> dict[str, int]:
     """Get document counts for workspace links."""
     ws = await _get_ws_controller(name)
@@ -369,7 +369,7 @@ async def get_counts(name: str) -> dict[str, int]:
     return await ws.get_counts(visible=visible.item)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_document_stats() -> dict[str, int]:
     """Return an honest, deduplicated document total for the home page.
 
@@ -399,7 +399,7 @@ async def get_document_stats() -> dict[str, int]:
     return {"total": total, "doctypes": counted}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_my_work() -> dict[str, Any]:
     """Return the current user's personal work items for the home page:
 

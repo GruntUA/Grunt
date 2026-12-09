@@ -121,7 +121,7 @@ async def _export_via_registry(
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def export_csv(
     doctype: str,
     sort_by: str = "modified_at",
@@ -166,7 +166,7 @@ async def export_csv(
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def print(
     doctype: str,
     doc_id: str,
@@ -226,7 +226,7 @@ def _template_error_html(message: str) -> str:
     return f"<pre style='color:red;padding:1rem'>{title}\n{html_escape(message)}</pre>"
 
 
-@whitelist()
+@whitelist(method="POST")
 async def preview(
     doctype: str,
     template: str,
@@ -286,7 +286,7 @@ async def preview(
     return Response(content=signed, media_type="text/html")
 
 
-@whitelist()
+@whitelist(method="GET")
 async def export_file(
     doctype: str,
     fmt: str = "xlsx",

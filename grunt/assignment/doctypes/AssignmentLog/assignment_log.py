@@ -75,7 +75,7 @@ class AssignmentLog(Document):
 # Whitelisted API
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_logs(
     doctype: str | None = None,
     document_id: str | None = None,

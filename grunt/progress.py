@@ -238,7 +238,7 @@ async def track_progress(
             )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def active_tasks() -> list[dict[str, Any]]:
     """The current user's running tasks - the task panel restores itself from this."""
     redis = await _redis()
@@ -255,7 +255,7 @@ async def active_tasks() -> list[dict[str, Any]]:
     return sorted(tasks, key=lambda t: t.get("started_at", 0))
 
 
-@whitelist()
+@whitelist(method="POST")
 async def cancel_task(task_id: str) -> bool:
     """Ask the current user's running *task_id* to stop; False if there is no such task."""
     redis = await _redis()
@@ -293,7 +293,7 @@ async def job_progress(job_ids: list[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
-@whitelist(perm="grunt.system_monitor")
+@whitelist(method="POST", perm="grunt.system_monitor")
 async def cancel_job(job_id: str) -> bool:
     """Ask the background task *job_id* (any user's, or a scheduled one) to stop."""
     redis = await _redis()

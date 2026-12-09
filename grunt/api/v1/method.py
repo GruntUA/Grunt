@@ -17,9 +17,10 @@ from grunt.db.session import get_engine as get_engine_dep
 from grunt.db.session import get_session
 from grunt.i18n import _
 from grunt.log import log
+lazy from grunt.api.v1.scripting import load_api_script, run_server_script
 lazy from grunt.auth.session_cookie import cookie_user
 lazy from grunt.document.base import Document
-lazy from grunt.errors import forbidden
+lazy from grunt.errors import APIError, forbidden, not_found
 lazy from grunt.storage.signing import sign_authorized_file_urls
 
 router = APIRouter()
@@ -113,7 +114,19 @@ def server_only_params(method: Any) -> frozenset[str]:
 
 
 def get_whitelisted_method(method_path: str) -> Any:
-    """Dynamically import a method and check if it is whitelisted.
+    """The whitelisted method at *method_path*; 404 if there is none."""
+    method = find_whitelisted_method(method_path)
+    if method is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=_("Method %(method_path)s not found") % {"method_path": method_path},
+        )
+    return method
+
+
+def find_whitelisted_method(method_path: str) -> Any:
+    """Dynamically import a method and check if it is whitelisted (None if
+    nothing is at *method_path*; 403 if what is there is not whitelisted).
 
     Supports:
     - module.function
@@ -140,10 +153,7 @@ def get_whitelisted_method(method_path: str) -> Any:
             continue
 
     if not method:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=_("Method %(method_path)s not found") % {"method_path": method_path},
-        )
+        return None
 
     # Check if method is whitelisted
     is_whitelisted = getattr(method, "_whitelisted", False)
@@ -219,7 +229,9 @@ async def _invoke_with_context(
         missing = [
             p.name
             for p in sig.parameters.values()
-            if p.default is inspect.Parameter.empty and p.name not in args
+            if p.default is inspect.Parameter.empty
+            and p.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
+            and p.name not in args
         ]
         if missing:
             raise HTTPException(
@@ -244,43 +256,24 @@ async def _invoke_with_context(
         return await sign_authorized_file_urls(result, user.name if user is not None else None)
 
 
-@router.get("/{path:path}")
-async def run_method_get(
-    path: str,
-    request: Request,
-    response: Response,
-    session: AsyncSession = Depends(get_session),
-    engine: AsyncEngine = Depends(get_engine_dep),
-    token: str | None = Depends(_oauth2_scheme_optional),
-):
-    """Run a whitelisted method via GET."""
-    method = get_whitelisted_method(path)
+def _check_verb(verb: str, declared: tuple[str, ...]) -> None:
+    """405 unless the method declares *verb* - before auth and before it runs."""
+    if verb not in declared:
+        allow = ", ".join(declared)
+        raise APIError(
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+            "METHOD_NOT_ALLOWED",
+            _("Call this method with %(method)s") % {"method": allow},
+            headers={"Allow": allow},
+        )
 
-    # Process query params: parse JSON strings and convert numeric types
+
+async def _request_args(request: Request, verb: str, method: Any) -> dict[str, Any]:
+    """The call's arguments: the query string (complex values as JSON) and, for
+    POST/PUT, the JSON or form body on top."""
     args = _process_params(dict(request.query_params), method)
-
-    result = await _invoke_with_context(method, args, request, response, session, engine, token)
-    if isinstance(result, Response):
-        return result
-
-    return {"success": True, "data": result}
-
-
-@router.post("/{path:path}")
-async def run_method_post(
-    path: str,
-    request: Request,
-    response: Response,
-    session: AsyncSession = Depends(get_session),
-    engine: AsyncEngine = Depends(get_engine_dep),
-    token: str | None = Depends(_oauth2_scheme_optional),
-):
-    """Run a whitelisted method via POST."""
-    method = get_whitelisted_method(path)
-
-    # Merge query params and body / form data
-    args = _process_params(dict(request.query_params), method)
-
+    if verb not in ("POST", "PUT"):
+        return args
     try:
         body = await request.json()
         if isinstance(body, dict):
@@ -290,10 +283,43 @@ async def run_method_post(
             form_data = await request.form()
             args.update(dict(form_data))
         except Exception:
-            # No JSON body and no form body - routine for GET-like whitelisted
-            # calls made via POST with no payload, not an error: debug, not exception.
-            log.debug("method.no_body_or_form", path=path)
+            # No JSON body and no form body - a call without arguments.
+            log.debug("method.no_body_or_form", path=request.url.path)
+    return args
 
+
+def _script_method(path: str, script: dict[str, Any]) -> Any:
+    """A Server Script of type API as a callable the dispatcher runs like a method."""
+
+    async def run(**params: Any) -> dict[str, Any]:
+        return await run_server_script(path, params, script=script)
+
+    return run
+
+
+@router.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "DELETE"])
+async def run_method(
+    path: str,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    engine: AsyncEngine = Depends(get_engine_dep),
+    token: str | None = Depends(_oauth2_scheme_optional),
+):
+    """Run a whitelisted method - or a Server Script of type API - with the
+    HTTP method it declares (``@whitelist(method=...)``, ``http_method``)."""
+    verb = "GET" if request.method == "HEAD" else request.method
+    method = find_whitelisted_method(path)
+    if method is None:
+        script = await load_api_script(session, path)
+        if script is None:
+            raise not_found(_("Method %(method_path)s not found") % {"method_path": path})
+        _check_verb(verb, (script.get("http_method") or "POST",))
+        method = _script_method(path, script)
+    else:
+        _check_verb(verb, method._http_methods)
+
+    args = await _request_args(request, verb, method)
     result = await _invoke_with_context(method, args, request, response, session, engine, token)
     if isinstance(result, Response):
         return result

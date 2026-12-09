@@ -45,7 +45,7 @@ async def _get_app_name_for_module(module: str) -> str | None:
     return None
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_doctype(name: str, raw: bool = False) -> dict[str, Any]:
     """Get a single DocType definition, always re-reading from DB.
 
@@ -82,7 +82,7 @@ async def _mark_owned_fields(data: dict[str, Any]) -> None:
             f["description"] = f"{f['description']}\n{hint}" if f.get("description") else hint
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_doctypes(module: str | None = None) -> list[dict[str, Any]]:
     """List all registered DocTypes."""
     all_dt = await doctype_registry.list_all()
@@ -101,7 +101,7 @@ async def list_doctypes(module: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
     """Create or update a DocType. Admin only."""
 
@@ -130,7 +130,7 @@ async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
     return await _dump_doctype(dt)
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="DELETE", perm="grunt.manage_doctypes")
 async def delete_doctype(name: str) -> bool:
     """Delete a DocType definition. Admin only."""
 
@@ -147,7 +147,7 @@ def _rules(dt: DocType) -> dict[str, Any]:
     return {"permissions": [p.model_dump(mode="json") for p in dt.permissions]}
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def sync_doctype(name: str) -> dict[str, Any]:
     """Force sync a DocType's physical table. Admin only."""
     meta = await doctype_registry.get_meta(name)
@@ -164,7 +164,7 @@ async def sync_doctype(name: str) -> dict[str, Any]:
     return {"name": dt.name, "table_name": get_table_name(dt.module, dt.name)}
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def compact_table(name: str) -> dict[str, Any]:
     """Compact a DocType's backing table and report how much space was freed.
 
@@ -233,7 +233,7 @@ async def compact_table(name: str) -> dict[str, Any]:
     return result
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="GET", perm="grunt.manage_doctypes")
 async def table_info(name: str) -> dict[str, Any]:
     """Return physical storage info for a DocType's backing table. Admin only.
 
@@ -285,13 +285,13 @@ async def table_info(name: str) -> dict[str, Any]:
     return info
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_validators() -> list[dict[str, object]]:
     """Return all registered field validators for the Studio UI."""
     return _list()
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def try_doctype(
     doctype: str,
     doc: dict[str, Any] | None = None,

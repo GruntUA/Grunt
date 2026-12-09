@@ -11,7 +11,7 @@ const API = 'grunt.integrations.suggestions'
  */
 async function act(lv, what) {
     try {
-        const result = await grunt.call({ method: `${API}.${what}`, args: { names: lv.selected } })
+        const result = await grunt.call(`${API}.${what}`, { names: lv.selected })
         if (what === 'accept') {
             const errors = Object.values(result.errors || {})
             grunt.show_alert(

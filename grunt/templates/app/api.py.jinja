@@ -14,6 +14,6 @@ from typing import Any
 from grunt.api.context import whitelist
 
 
-@whitelist()
+@whitelist(method="GET")
 async def ping() -> dict[str, Any]:
     return {"app": "{{ app_name }}"}

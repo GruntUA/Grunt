@@ -129,7 +129,7 @@ def enrich_doctype_actions(data: dict) -> None:
         row["_fields"] = spec.fields
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_doc_actions(doctype: str | None = None) -> list[dict]:
     """Return registered actions, optionally filtered to those bound-able on *doctype*."""
     specs = actions_for_doctype(doctype) if doctype else list(_all_specs())
@@ -174,7 +174,7 @@ async def authorize(spec: DocAction, dt: Any, doc_id: str) -> dict:
     return doc
 
 
-@whitelist()
+@whitelist(method="POST")
 async def run(doctype: str, action: str, doc_id: str, args: dict | None = None) -> dict:
     """Execute a document action.
 

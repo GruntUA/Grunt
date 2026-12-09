@@ -132,7 +132,7 @@ async def _direct_link_stats(link: DocTypeLink, doc_name: str) -> tuple[int, lis
     return int(total), preview
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_connections(doctype: str, doc_id: str) -> dict[str, Any]:
     """Return grouped connection stats for one document.
 
