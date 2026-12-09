@@ -328,6 +328,21 @@ class DocType(BaseModel):
     # of the documents a row points at may change it, and only such documents
     # can be added to (or dropped from) its references.
     access_from_write: bool = False
+    # Roles whose own rules decide every row of a DocType with ``access_from``
+    # (System Manager over all change suggestions). With it set, every other
+    # role reads a row only through what it points at: rows pointing at nothing,
+    # or at a removed DocType, are those roles' alone.
+    access_from_roles: list[str] | None = None
+    # True -> a row naming a DocType in a [<doctype field>, <id field>] source
+    # but no document (a suggestion to create one, a note on the DocType as a
+    # whole) follows that DocType, DocType level. Off, such a row points at
+    # nothing (a file uploaded from a new form stays its owner's).
+    access_from_doctype: bool = False
+    # Fields an ``after_read`` hook masks row by row (a change suggestion's
+    # values and note, by the target's hidden fields - System Manager's too): no
+    # role may filter, sort, group, aggregate or search by them - each would
+    # tell a masked value by which rows match.
+    masked_fields: list[str] | None = None
     quick_entry: bool = False  # True -> "Create" opens a dialog instead of full form
     # False -> the form has no "Duplicate" (a document that must not be copied).
     allow_duplicate: bool = True

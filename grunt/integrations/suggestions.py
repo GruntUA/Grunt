@@ -25,6 +25,7 @@ suggestions through the whitelisted :func:`list_for`, :func:`accept`,
 not on ``ChangeSuggestion`` (its rows are written past its own permissions).
 """
 
+import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -54,9 +55,21 @@ _db = GruntDB()  # stateless: reads through the context's session
 @dataclass
 class SyncResult:
     written: list[str] = field(default_factory=list)
+    # Fields with an open suggestion after the call; ``new`` - those whose
+    # suggestion this call opened (first time, or the proposal changed).
     suggested: list[str] = field(default_factory=list)
+    new: list[str] = field(default_factory=list)
     closed: int = 0
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class Suggested:
+    """The open suggestion a call left: *new* - this call opened it (first time,
+    or the proposal changed); otherwise it was already open as it is."""
+
+    name: str
+    new: bool
 
 
 def plain(value: Any) -> Any:
@@ -173,7 +186,7 @@ async def _upsert(
     proposed: dict[str, Any] | None,
     note: str | None,
     source_key: str | None,
-) -> str | None:
+) -> Suggested | None:
     """Open (or refresh) the suggestion with *key*; ``None`` - the latest one is
     a rejection of these very values, which keeps it silent.
 
@@ -205,9 +218,9 @@ async def _upsert(
                 and (opened.source_key or None) == (source_key or None)
             ):
                 await _write(str(opened.name), values)
-            return str(opened.name)
+            return Suggested(str(opened.name), new=False)
         await _outdate(opened)
-    return await _write(None, {**key, **values, "status": OPEN})
+    return Suggested(await _write(None, {**key, **values, "status": OPEN}), new=True)
 
 
 async def _close_other_groups(
@@ -302,8 +315,13 @@ async def sync_values(
             result.closed += await _close(key)
             continue
         note = "\n".join(notes[f] for f in members if notes.get(f)) or None
-        if await _upsert(key, current=current, proposed=proposed, note=note, source_key=source_key):
+        opened = await _upsert(
+            key, current=current, proposed=proposed, note=note, source_key=source_key
+        )
+        if opened:
             result.suggested.extend(members)
+            if opened.new:
+                result.new.extend(members)
 
     error_key = {
         "source": source,
@@ -347,7 +365,7 @@ async def suggest_create(
     source: str,
     source_key: str,
     note: str | None = None,
-) -> str | None:
+) -> Suggested | None:
     """Suggest creating a *doctype* document with *values* (prefilled in its form)."""
     key = {"source": source, "ref_doctype": doctype, "kind": "Create", "source_key": source_key}
     proposed = {k: plain(v) for k, v in values.items()}
@@ -361,7 +379,7 @@ async def suggest_note(
     source: str,
     source_key: str,
     note: str,
-) -> str | None:
+) -> Suggested | None:
     """A note for a person on a document (or on *doctype* as a whole, *name* None).
 
     A note on a document shows in its form, which offers suggestions only for a
@@ -390,6 +408,102 @@ async def sweep_suggestions(source: str, seen_keys: Collection[str]) -> int:
         await _outdate(r)
         closed += 1
     return closed
+
+
+# Reading: the target's hidden fields ----------------------------------------
+
+_VALUES = ("current_value", "proposed_value")
+
+
+def _as_map(value: Any) -> Any:
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+async def _hidden_on(doctype: str | None, user: str, cache: dict[str, frozenset[str] | None]):
+    """Fields of *doctype* hidden from *user* (``None`` - the DocType is gone)."""
+    if not doctype:
+        return None
+    if doctype not in cache:
+        meta = await doctype_registry.get_meta(doctype)
+        cache[doctype] = (
+            None if meta is None else await permission_checker.hidden_fields(meta, user=user)
+        )
+    return cache[doctype]
+
+
+def _blank(row: dict[str, Any]) -> None:
+    for k in (*_VALUES, "note"):
+        if k in row:
+            row[k] = None
+
+
+async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
+    if not any(k in row for k in (*_VALUES, "note")):
+        return
+    known = {k: row.get(k) for k in ("ref_doctype", "fields", "proposed_value") if k in row}
+    # A create suggestion's fields are its proposed keys - a note there needs them.
+    needed = ["ref_doctype", "fields", *(["proposed_value"] if "note" in row else [])]
+    missing = [k for k in needed if k not in known]
+    if missing:
+        # A list asked for values but not for what they are about: look it up.
+        stored = (
+            await _db.get_value(DOCTYPE, row["name"], missing, as_dict=True)
+            if row.get("name")
+            else None
+        )
+        if not stored:
+            _blank(row)
+            return
+        known.update({k: stored.get(k) for k in missing})
+    hidden = await _hidden_on(known.get("ref_doctype"), user, cache)
+    if not hidden:
+        return
+    fields = [f for f in (known.get("fields") or "").split(",") if f]
+    if any(f in hidden for f in fields):
+        # A change to a field the reader may not see: not even what it is.
+        _blank(row)
+        return
+    if not fields and "note" in row:
+        # A create suggestion: its note may tell a hidden proposed value.
+        proposed = _as_map(known.get("proposed_value"))
+        if isinstance(proposed, dict) and any(f in hidden for f in proposed):
+            row["note"] = None
+    for k in _VALUES:
+        value = _as_map(row.get(k))
+        if isinstance(value, dict):
+            row[k] = {f: v for f, v in value.items() if f not in hidden}
+
+
+async def hide_target_fields(**kwargs: Any) -> None:
+    """``after_read`` of ``ChangeSuggestion``: values of fields the reader may not
+    see on the target DocType never leave the server - a change to such a field
+    is read without its values, a create suggestion without those fields. (No
+    query can probe them either: they are the DocType's ``masked_fields``.)
+
+    Fails closed: should a lookup fail, the rows go without values and notes
+    (the error is still raised, for the hook bus to log)."""
+    if kwargs.get("method") == "aggregate":
+        return  # masked fields can't be grouped or aggregated by
+    user = kwargs.get("user") or ""
+    data = kwargs.get("data")
+    rows = [
+        r
+        for r in (kwargs.get("doc"), *(data if isinstance(data, list) else [data]))
+        if isinstance(r, dict)
+    ]
+    try:
+        cache: dict[str, frozenset[str] | None] = {}
+        for row in rows:
+            await _hide_in(row, user, cache)
+    except Exception:
+        for row in rows:
+            _blank(row)
+        raise
 
 
 # A person acts on suggestions ------------------------------------------------

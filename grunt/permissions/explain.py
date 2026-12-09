@@ -80,8 +80,19 @@ async def explain(
         # Besides the rules: a document the user may write gives the record too.
         trace["followed"] = await _table_followed_docs(user, meta, doc, "write")
     decide = doc is not None and trace["rules_decide"]
+    # ``access_from_roles``: those roles' rules decide every row, the rest's none
+    # that points at something - nor one pointing at nothing (see query).
+    own_roles = query.own_rule_roles(meta) if action in query.READ_ACTIONS else None
+    if own_roles is not None:
+        trace["own_rule_roles"] = sorted(own_roles)
+
+    def _decides(perm: DocPermission) -> bool:
+        if doc is None:
+            return False
+        return perm.role in own_roles if own_roles is not None else decide
+
     trace["rules"] = [
-        await _rule(access, meta, perm, index, action, doc if decide else None)
+        await _rule(access, meta, perm, index, action, doc if _decides(perm) else None)
         for index, perm in enumerate(meta.permissions)
     ]
     if doc is not None:
@@ -171,10 +182,16 @@ async def _followed_docs(
     for dt_field, id_field in sources:
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else query.link_target(meta, id_field)
-        if not ref_id or not ref_doctype:
+        if not ref_doctype or not (ref_id or (dt_field and query.doctype_level(meta))):
             continue
         target = await doctype_registry.get_meta(str(ref_doctype))
         if target is None:
+            continue
+        if not ref_id:  # the DocType itself, no document: DocType level
+            allowed = await permission_checker.check(target, "read", None, user=user)
+            out.append(
+                {"field": id_field, "doctype": target.name, "name": None, "allowed": allowed}
+            )
             continue
         lookup = target.name if target.is_singleton else str(ref_id)
         parent = await store_for(target).get(lookup, expand=[])

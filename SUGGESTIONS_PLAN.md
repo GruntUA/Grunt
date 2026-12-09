@@ -269,6 +269,18 @@ develop.
 **Tech Stack:** Python 3.15 async, SQLAlchemy, pytest (`ctx` фікстура), Vue 3 + shadcn-vue, vitest.
 
 **Spec:** верхня частина цього файла (розділи «Навіщо»…«Пілот: айДок»).
+- 2026-12-07 — рев'ю CodeRabbit на #434: `access_from_roles` (DocType) — System Manager бачить усі
+  пропозиції, зокрема на DocType без його читання й осиротілі; `All` — лише через документ/DocType;
+  `after_read` `hide_target_fields` прибирає значення прихованих полів цілі; пояснення без документа
+  на DocType у циклі — на рівні DocType; інспектор показує `own_rule_roles`.
+- 2026-12-07 — друге рев'ю #434: `grunt.get_value` віддає хукам `after_read` рядок і повертає те, що
+  вони лишили (маскування секретів і значень пропозицій працює й тут); `masked_fields` (DocType) —
+  поля, які маскує хук: ніхто, крім `access_from_roles`, не фільтрує/сортує/групує/агрегує/шукає за
+  ними (403); `hide_target_fields` fails closed. Хуки ядра best-effort — Grunt#437.
+- 2026-12-07 — четверте рев'ю #434: доступ «DocType без документа» — лише з `access_from_doctype`
+  (DocType; у `ChangeSuggestion` увімкнено), інакше файл, завантажений із нової форми, ставав
+  видимим читачам DocType; пояснення пропозиції створення чиститься, коли ключі `proposed_value`
+  приховані; `Cls.get_list(fields=["*"])` знову повертає весь рядок.
 - 2026-12-07 — джерело показується назвою застосунку (`[tool.grunt] title`, «айДок», «Crystal
   Finance»): `source_titles`, `source_title` у `list_for` і хронології, підказка own-поля
   (гілка `fix/source-app-title`). Crystal Finance на пропозиціях — `CARDS_PLAN.md` у crystal_finance.
@@ -509,7 +521,12 @@ K_GONE → Note на картці; K_DEPT → Note на `Department` без `ref
 
 ## Відкладене
 
-- Доступ до загального списку за правом читання DocType документа — Grunt#431, окремий PR до Crystal.
-- На dev2 після злиття: `grunt migrate --site dev2.itmlt.win`, видалити DocType `IdocStaffCheck` у Desk,
-  додати сайтове правило для «Кадровик» на `ChangeSuggestion`: `read`, `where` `source = idoc`
-  (тимчасово, до #431); на проді — те саме після випуску.
+- ~~Доступ до загального списку за правом читання DocType документа — Grunt#431~~ — 2026-12-07,
+  гілка `feat/suggestions-access`: `access_from` + «All: read»; рядок лише з DocType (Create,
+  пояснення до DocType) іде за доступом до DocType (`permissions/query.py::_followed`).
+  Обмеження рядків цільового документа враховуються. Сайтове правило «Кадровик» на dev2
+  після злиття прибрати (воно вже зайве).
+- Приховані поля (`hidden_fields`) цільового DocType у загальному списку не фільтруються —
+  окремий issue; форма (`list_for`) їх фільтрує. Зараз `hidden_fields` мають лише User/UserSession.
+- 2026-12-07: лічильник звіту — `SyncResult.new`, `Suggested(name, new)`; айДок пише «нових N,
+  відкритих M» (до того нічний прогін звітував «нових або оновлених 140» без жодної зміни).

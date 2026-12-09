@@ -30,7 +30,10 @@ source is readable when *one* of the documents it points at is - the role's
 ``match`` doesn't apply to it, though the role still needs a read rule at all.
 Rows that point at nothing keep plain role-based access, and so do rows whose
 DocType no longer exists; rows whose document was deleted are hidden (as they
-are from lists).
+are from lists). With ``access_from_doctype`` a row that names a DocType but
+no document (a suggestion to create one, a note on the DocType as a whole)
+follows that DocType's own access, DocType level: readable by whoever may read
+*some* of its documents; without it such a row points at nothing.
 
 A source may also be a child table - ``[<Table field>, <doctype field>, <id
 field>]``: each of its rows points at one document (a contact or an address
@@ -39,6 +42,11 @@ points at nothing when the table is empty. With ``access_from_write`` write
 and delete follow the same way - a user who may write one of the documents
 may change and delete the row (:func:`references_allowed` guards which documents a save
 may point it at).
+
+``access_from_roles`` names the roles whose own rules decide *every* row (an
+administrator over all change suggestions); every other role then reads a
+row only through what it points at - rows pointing at nothing, or at a
+removed DocType, are not theirs.
 """
 
 from collections.abc import Collection, Iterable, Mapping
@@ -260,10 +268,16 @@ async def _grants_predicate(
         own_cond = TRUE if own is None else or_(*own)
         if ref is None:
             conditions.append(own_cond)
-        else:
+        elif (roles := own_rule_roles(doctype)) is None:
             # Rows pointing at a document follow its access; the rest, the role's.
             unbound, readable = ref
             conditions.extend([and_(unbound, own_cond), readable])
+        else:
+            # The named roles' rules decide every row; others' only follow.
+            kept = await _own_predicates(columns, user, doctype, access, action, roles=roles)
+            if kept is None:
+                return TRUE
+            conditions.extend([*kept, ref[1]])
         if writable is not None:
             conditions.append(writable[1])
 
@@ -278,9 +292,16 @@ async def _own_predicates(
     doctype: DocType | Meta,
     access: RoleAccess,
     action: str,
+    *,
+    roles: Collection[str] | None = None,
 ) -> list[Expr] | None:
-    """The role rules granting *action*: ``None`` = unrestricted, ``[]`` = no rows."""
-    granting = [perm for perm in access.matching_permissions() if perm.grants(action)]
+    """The role rules granting *action* (only *roles*' when given): ``None`` =
+    unrestricted, ``[]`` = no rows."""
+    granting = [
+        perm
+        for perm in access.matching_permissions()
+        if perm.grants(action) and (roles is None or perm.role in roles)
+    ]
     conditions: list[Expr] = []
     for perm in granting:
         # The role's scope narrows this rule - and only this rule.
@@ -427,6 +448,19 @@ def table_sources(doctype: Any) -> list[TableSource]:
     ]
 
 
+def own_rule_roles(doctype: Any) -> frozenset[str] | None:
+    """``access_from_roles``: the roles whose own rules decide every row
+    (``None`` - all roles', for rows pointing at nothing)."""
+    roles = getattr(getattr(doctype, "doc", doctype), "access_from_roles", None)
+    return frozenset(roles) if roles else None
+
+
+def doctype_level(doctype: Any) -> bool:
+    """``access_from_doctype``: a row naming a DocType but no document follows
+    that DocType (else it points at nothing)."""
+    return bool(getattr(getattr(doctype, "doc", doctype), "access_from_doctype", False))
+
+
 def writes_follow(doctype: Any) -> bool:
     """``access_from_write``: write and delete follow the documents too."""
     return bool(getattr(getattr(doctype, "doc", doctype), "access_from_write", False))
@@ -448,19 +482,25 @@ async def reference_readable(user: str | None, doctype: Any, doc: dict[str, Any]
     """Whether *user* can read one of the documents *doc* points at.
 
     ``None`` when *doc* points at nothing (or only at a removed DocType): the
-    role's own rules decide then (see module doc).
+    role's own rules decide then (see module doc). With ``access_from_doctype`` a
+    row naming a DocType but no document is readable with the DocType.
     """
 
     bound = False
+    whole = doctype_level(doctype)
     for dt_field, id_field in access_sources(doctype):
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else link_target(doctype, id_field)
-        if not ref_id or not ref_doctype:
+        if not ref_doctype or not (ref_id or (dt_field and whole)):
             continue
         parent_meta = await doctype_registry.get_meta(ref_doctype)
         if parent_meta is None:
             continue
         bound = True
+        if not ref_id:  # the DocType itself, no document: DocType level
+            if await allowed(parent_meta, "read", user=user):
+                return True
+            continue
         lookup = parent_meta.name if parent_meta.is_singleton else ref_id
         parent = await store_for(parent_meta).get(lookup, expand=[])
         if parent is not None and await allowed(parent_meta, "read", parent, user=user):
@@ -551,7 +591,9 @@ async def _followed(
     A Link source points into its field's DocType; a dynamic one into each of
     *targets* (the DocTypes its doctype column holds) - one that no longer
     exists counts as pointing at nothing (orphans of a removed DocType keep
-    the role's own access, as rows pointing at nothing do).
+    the role's own access, as rows pointing at nothing do). A dynamic row with
+    the DocType but no document follows that DocType, DocType level, with
+    ``access_from_doctype`` - else it points at nothing.
     """
     dt_field, id_field = source
     if dt_field is None:
@@ -561,7 +603,8 @@ async def _followed(
             return TRUE, FALSE  # the target DocType is gone: the role's own rules decide
         where = await _target_predicate(user, parent_meta, action)
         return Empty(id_field), _points_into(id_field, parent_meta, where)
-    empty: list[Expr] = [Empty(dt_field), Empty(id_field)]
+    level = doctype_level(doctype)
+    empty: list[Expr] = [Empty(dt_field)] if level else [Empty(dt_field), Empty(id_field)]
     readable_any: list[Expr] = []
     for ref_doctype in targets:
         if not ref_doctype:
@@ -571,10 +614,24 @@ async def _followed(
             empty.append(Cmp(dt_field, "eq", ref_doctype))
             continue
         where = await _target_predicate(user, parent_meta, action)
-        if where is not None:
+        # No document named: the DocType itself, DocType level - decided apart
+        # from the documents, so a cycle back into this DocType doesn't hide it.
+        whole = where is not None or (
+            level
+            and parent_meta.name in _following.get()
+            and await allowed(parent_meta, _level_action(action), user=user)
+        )
+        if whole:
             points_at = Cmp(dt_field, "eq", parent_meta.name)
-            readable_any.append(and_(points_at, _points_into(id_field, parent_meta, where)))
+            document = _points_into(id_field, parent_meta, where)
+            if level:
+                document = or_(Empty(id_field), document)
+            readable_any.append(and_(points_at, document))
     return or_(*empty), or_(*readable_any)
+
+
+def _level_action(action: str) -> PermissionAction:
+    return "read" if action in READ_ACTIONS else action  # type: ignore[return-value]
 
 
 def _points_into(id_field: str, parent_meta: Any, where: Expr | None) -> Expr:

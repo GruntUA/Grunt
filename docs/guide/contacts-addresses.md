@@ -91,6 +91,24 @@ Table field and its doctype / id fields in `access_from`. A cycle (an address
 linked to a contact linked back to that address) grants nothing through
 itself. A site may still change these rules on the DocType form.
 
+`"access_from_roles": ["System Manager"]` names the roles whose own rules
+decide *every* record - followed or not (change suggestions use it: System
+Manager sees all of them). Every other role then reads a record only through
+what it points at; one pointing at nothing, or at a removed DocType, is not
+theirs.
+
+`"access_from_doctype": true` lets a record that names a DocType but no
+document (a suggestion to create one, a note on the DocType as a whole)
+follow that DocType: whoever may read some of its documents reads it.
+Without it such a record points at nothing - a file uploaded from a new,
+unsaved form stays its owner's.
+
+`"masked_fields": [...]` lists the fields an `after_read` hook masks row by
+row (a suggestion's values and note, by the fields its target hides from the
+reader - System Manager included). No role may filter, sort, group,
+aggregate or search by them - that is a 403 (the search box skips them),
+since which rows match would tell a masked value.
+
 ## Rename, merge, delete
 
 - **Rename** of a linked document rewrites its links.

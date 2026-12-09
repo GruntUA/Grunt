@@ -185,9 +185,11 @@ async def test_changed_proposal_replaces_the_open_suggestion(ctx, card):
 async def test_same_proposal_on_a_changed_document_keeps_the_suggestion(ctx, card):
     first = await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
     await ctx.save_doc("SvCard", card, {"position": "Driver"})
-    await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
+    again = await sync_values("SvCard", card, {"position": "Head"}, source=SRC)
     [s] = await _suggestions(ctx)
-    assert first.suggested == ["position"]
+    assert (first.suggested, first.new) == (["position"], ["position"])
+    # Still open, the same proposal: not counted as new by a sync's report.
+    assert (again.suggested, again.new) == (["position"], [])
     assert (s["status"], s["current_value"]) == ("Open", {"position": "Driver"})
 
 
@@ -368,14 +370,17 @@ async def test_changed_groups_outdate_the_old_suggestion(ctx, card):
 async def test_create_suggestion_is_upserted_by_key(ctx, card):
     first = await suggest_create("SvCard", {"code": "9"}, source=SRC, source_key="new-9")
     again = await suggest_create("SvCard", {"code": "9"}, source=SRC, source_key="new-9")
-    assert first == again
+    assert first and again
+    assert first.name == again.name
+    assert (first.new, again.new) == (True, False)  # a sync counts only the new one
     [s] = await _suggestions(ctx, kind="Create")
     assert (s["ref_name"], s["proposed_value"]) == (None, {"code": "9"})
 
 
 async def test_dismissed_note_returns_only_with_new_text(ctx, card):
-    name = await suggest_note("SvCard", card, source=SRC, source_key="gone", note="Login gone")
-    await ctx.save_doc("ChangeSuggestion", name, {"status": "Rejected"})
+    opened = await suggest_note("SvCard", card, source=SRC, source_key="gone", note="Login gone")
+    assert opened
+    await ctx.save_doc("ChangeSuggestion", opened.name, {"status": "Rejected"})
 
     await suggest_note("SvCard", card, source=SRC, source_key="gone", note="Login gone")
     assert [x["status"] for x in await _suggestions(ctx, kind="Note")] == ["Rejected"]
@@ -387,7 +392,8 @@ async def test_dismissed_note_returns_only_with_new_text(ctx, card):
 async def test_sweep_outdates_unseen_keys(ctx, card):
     await sync_values("SvCard", card, {"position": "Head"}, source=SRC, source_key="ivan")
     gone = await suggest_note("SvCard", None, source=SRC, source_key="x", note="Ambiguous")
-    await ctx.save_doc("ChangeSuggestion", gone, {"status": "Rejected"})
+    assert gone
+    await ctx.save_doc("ChangeSuggestion", gone.name, {"status": "Rejected"})
 
     closed = await sweep_suggestions(SRC, {"ivan"})
 

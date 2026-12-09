@@ -8,7 +8,8 @@ with ``ignore_permissions=True`` - spelled out at the call, never an omission.
 
 A field hidden from the user can't be filtered, sorted, grouped or aggregated
 by (403) - each would reveal its values row by row - and the search box doesn't
-look in it. Rows come back without it.
+look in it. Rows come back without it. A DocType's ``masked_fields`` (masked
+by a hook, row by row) are as unqueryable, but come back - for the hook.
 """
 
 from dataclasses import replace
@@ -33,14 +34,15 @@ async def _secured(query: Query, user: str) -> tuple[Query, frozenset[str]]:
     dt = await doctype_registry.get_meta(query.doctype)
     if dt is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": query.doctype})
-    hidden = (await role_access(dt, user)).hidden_fields
-    used = await _hidden_used(query, dt, user, hidden)
+    access = await role_access(dt, user)
+    hidden, unqueryable = access.hidden_fields, access.unqueryable_fields
+    used = await _hidden_used(query, dt, user, unqueryable)
     if used:
         raise forbidden(
             _("Not permitted to use fields: %(fields)s") % {"fields": ", ".join(sorted(used))}
         )
     if query.search:
-        excluded = hidden | await _hidden_behind_links(dt, user)
+        excluded = unqueryable | await _hidden_behind_links(dt, user)
         if excluded:
             query = replace(query, search_exclude=query.search_exclude | excluded)
     return query.narrowed(await read_predicate(user, dt, within=query.where)), hidden
@@ -76,7 +78,7 @@ async def _hidden_in(expr: Expr, dt: Any, user: str, hidden: frozenset[str]) -> 
     if isinstance(expr, Linked):
         target = await doctype_registry.get_meta(expr.doctype)
         if target is not None:
-            target_hidden = (await role_access(target, user)).hidden_fields
+            target_hidden = (await role_access(target, user)).unqueryable_fields
             inner = await _hidden_in(expr.where, target, user, target_hidden)
             out |= {f"{expr.field}.{f}" for f in inner}
     return out
@@ -93,7 +95,7 @@ async def _hidden_behind_links(dt: Any, user: str) -> frozenset[str]:
             continue
         target = await doctype_registry.get_meta(field.options)
         if target is not None:
-            out |= {f"{fname}.{f}" for f in (await role_access(target, user)).hidden_fields}
+            out |= {f"{fname}.{f}" for f in (await role_access(target, user)).unqueryable_fields}
     return frozenset(out)
 
 

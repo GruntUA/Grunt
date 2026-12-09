@@ -22,6 +22,10 @@ doc_events: dict[str, dict[str, list[str]]] = {
     "OAuthToken": {
         "after_read": ["grunt.integrations.oauth.mask_secrets"],
     },
+    # Change suggestions show no value of a field hidden on their target.
+    "ChangeSuggestion": {
+        "after_read": ["grunt.integrations.suggestions.hide_target_fields"],
+    },
     # Keep the notification-rule index (grunt.events "notification_rules"
     # stage) fresh.
     "Notification": {
