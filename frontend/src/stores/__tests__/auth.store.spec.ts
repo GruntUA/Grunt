@@ -16,6 +16,12 @@ vi.mock('@/core/api/client', () => ({
     post: mockPost,
     get: mockGet,
     patch: mockPatch,
+    // call() sends everything through request(): route it to the verb mocks
+    request: ({ url, method, params, data }: { url: string; method: string; params?: object; data?: object }) => {
+      const extra = method === 'GET' ? params : data
+      const rest = extra && Object.keys(extra).length ? [method === 'GET' ? { params } : extra] : []
+      return (method === 'GET' ? mockGet : mockPost)(url, ...rest)
+    },
     interceptors: {
       request: { use: vi.fn() },
       response: { use: vi.fn() },
@@ -318,7 +324,7 @@ describe('useAuthStore', () => {
   describe('fetchMe', () => {
     it('populates user on success', async () => {
       accessToken.value = 'valid-token'
-      mockGet.mockResolvedValueOnce({ data: fakeUser })
+      mockGet.mockResolvedValueOnce({ data: envelope(fakeUser) })
       const auth = useAuthStore()
       await auth.fetchMe()
       expect(auth.user?.email).toBe('admin@grunt.local')

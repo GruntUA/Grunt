@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 import type { ActiveFilter, GruntDocument, StandardListResponse } from '@/types'
 import { filterKey } from '@/core/filterOps'
@@ -306,10 +307,8 @@ export const docsApi = {
     filters: Record<string, string | string[]> = {},
     perPage = 10,
   ): Promise<LinkSearchItem[]> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.document.links.link_search', {
-      params: { doctype, search, filters: JSON.stringify(filters), per_page: perPage },
-    })
-    return r.data.data ?? []
+    const r = await call('grunt.api.v1.document.links.link_search', { doctype, search, filters, per_page: perPage })
+    return r ?? []
   },
 
   list: async (doctype: string, params: ListParams = {}): Promise<StandardListResponse<GruntDocument>> => {
@@ -380,52 +379,37 @@ export const docsApi = {
     const body = options?.deleteAll
       ? { doctype, delete_all: true, filters: options.rawFilters ?? {}, search: options.search ?? null, fast: options.fast ?? false }
       : { doctype, ids, replace_with: options?.replaceWith ?? null }
-    return client.post('/api/v1/method/grunt.api.v1.docs.crud.bulk_delete', body)
-      .then(r => r.data.data)
+    return call('grunt.api.v1.docs.crud.bulk_delete', body)
   },
 
   /** What still references these documents - the impact of deleting them. */
   getDeleteImpact: (doctype: string, ids: string[]): Promise<DeleteImpact> =>
-    client.post('/api/v1/method/grunt.api.v1.document.meta.get_delete_impact', {
+    call('grunt.api.v1.document.meta.get_delete_impact', {
       doctype, doc_ids: ids,
-    }).then(r => r.data.data),
+    }),
 
   /** The values a duplicate starts with - standard, `no_copy` and workflow fields left out. */
   getCopy: (doctype: string, id: string): Promise<Record<string, unknown>> =>
-    client.get('/api/v1/method/grunt.api.v1.document.meta.get_copy', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data),
+    call('grunt.api.v1.document.meta.get_copy', { doctype, doc_id: id }),
 
-  getTransitions: (doctype: string, id: string): Promise<{ data: WorkflowTransitionItem[] }> =>
-    client.get('/api/v1/method/grunt.api.v1.document.workflow.get_workflow_transitions', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data),
+  getTransitions: (doctype: string, id: string): Promise<WorkflowTransitionItem[]> =>
+    call('grunt.api.v1.document.workflow.get_workflow_transitions', { doctype, doc_id: id }),
 
-  applyTransition: (doctype: string, id: string, action: string, values?: Record<string, unknown>): Promise<{ success: boolean; data: GruntDocument }> =>
-    client.post('/api/v1/method/grunt.api.v1.document.workflow.apply_workflow_transition', {
-      doctype, doc_id: id, action, values,
-    }).then(r => r.data),
+  applyTransition: (doctype: string, id: string, action: string, values?: Record<string, unknown>): Promise<GruntDocument> =>
+    call('grunt.api.v1.document.workflow.apply_workflow_transition', { doctype, doc_id: id, action, values }),
 
   /** Years present in a Date/Datetime field, newest first - options of a year quick filter. */
   getFieldYears: (doctype: string, fieldname: string): Promise<number[]> =>
-    client.get('/api/v1/method/grunt.api.v1.document.meta.get_field_years', {
-      params: { doctype, fieldname },
-    }).then(r => r.data.data ?? []),
+    call('grunt.api.v1.document.meta.get_field_years', { doctype, fieldname }).then(r => r ?? []),
 
   getLinks: (doctype: string, id: string): Promise<BacklinkItem[]> =>
-    client.get('/api/v1/method/grunt.api.v1.document.meta.get_backlinks', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data ?? []),
+    call('grunt.api.v1.document.meta.get_backlinks', { doctype, doc_id: id }).then(r => r ?? []),
 
   getPreview: (doctype: string, id: string): Promise<DocPreview | null> =>
-    client.get('/api/v1/method/grunt.api.v1.document.meta.get_preview', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data ?? null),
+    call('grunt.api.v1.document.meta.get_preview', { doctype, doc_id: id }).then(r => r ?? null),
 
   getSidebar: (doctype: string, id: string): Promise<SidebarBundle> =>
-    client.get('/api/v1/method/grunt.api.v1.document.meta.get_sidebar', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data),
+    call('grunt.api.v1.document.meta.get_sidebar', { doctype, doc_id: id }),
 
   getTree: async (
     doctype: string,
@@ -444,17 +428,15 @@ export const docsApi = {
     for (const f of params?.filters ?? []) {
       merged[filterKey(f.fieldname, f.op)] = f.value
     }
-    const queryParams: Record<string, string> = { doctype }
-    if (params?.as_of) queryParams.as_of = params.as_of
-    if (params?.search?.trim()) queryParams.search = params.search.trim()
-    if (params?.sort_by) queryParams.sort_by = params.sort_by
-    if (params?.sort_order) queryParams.sort_order = params.sort_order
-    if (Object.keys(merged).length) queryParams.filters = JSON.stringify(merged)
-
-    const r = await client.get('/api/v1/method/grunt.api.v1.document.tree.get_tree', {
-      params: queryParams,
+    const r = await call('grunt.api.v1.document.tree.get_tree', {
+      doctype,
+      as_of: params?.as_of || undefined,
+      search: params?.search?.trim() || undefined,
+      sort_by: params?.sort_by || undefined,
+      sort_order: params?.sort_order || undefined,
+      filters: Object.keys(merged).length ? merged : undefined,
     })
-    return r.data.data ?? []
+    return r ?? []
   },
 
   /** Direct children of a tree node (roots when `nodeId` is omitted), with `has_children`. */
@@ -463,23 +445,19 @@ export const docsApi = {
     nodeId?: string | null,
     params?: { sort_by?: string; sort_order?: 'asc' | 'desc' },
   ): Promise<TreeNode[]> =>
-    client.get('/api/v1/method/grunt.api.v1.document.tree.get_tree_children', {
-      params: { doctype, ...(nodeId ? { node_id: nodeId } : {}), ...params },
-    }).then(r => r.data.data ?? []),
+    call('grunt.api.v1.document.tree.get_tree_children', { doctype, ...(nodeId ? { node_id: nodeId } : {}), ...params }).then(r => r ?? []),
 
   /** Path from the root down to the node's parent (closest ancestor last). */
   getTreeAncestors: (doctype: string, nodeId: string): Promise<TreeNode[]> =>
-    client.get('/api/v1/method/grunt.api.v1.document.tree.get_tree_ancestors', {
-      params: { doctype, node_id: nodeId },
-    }).then(r => r.data.data ?? []),
+    call('grunt.api.v1.document.tree.get_tree_ancestors', { doctype, node_id: nodeId }).then(r => r ?? []),
 
   /** Re-parent a tree node (`null` -> root). 409 when it would create a cycle. */
   moveTreeNode: (doctype: string, nodeId: string, newParentId: string | null): Promise<GruntDocument> =>
-    client.post('/api/v1/method/grunt.api.v1.document.tree.move_tree_node', {
+    call('grunt.api.v1.document.tree.move_tree_node', {
       doctype,
       node_id: nodeId,
       new_parent_id: newParentId,
-    }).then(r => r.data.data),
+    }),
 
   assign: (doctype: string, id: string, user: string, description?: string): Promise<GruntDocument> =>
     client.post(`/api/v1/docs/ToDo`, {
@@ -492,12 +470,12 @@ export const docsApi = {
 
   /** A ToDo for every active member of *group* not openly assigned yet. */
   assignToGroup: (doctype: string, id: string, group: string, description?: string): Promise<{ assigned: string[] }> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.assign_to_group', {
+    call('grunt.api.v1.document.collaboration.assign_to_group', {
       doctype,
       doc_id: id,
       group,
       description: description?.trim() ?? '',
-    }).then(r => r.data.data),
+    }),
 
   share: (doctype: string, id: string, target: ShareTarget): Promise<GruntDocument> =>
     client.post(`/api/v1/docs/SharedWith`, {
@@ -525,97 +503,90 @@ export const docsApi = {
   // Comments
 
   addComment: (doctype: string, id: string, content: string, parentComment?: string): Promise<CommentItem> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.add_comment', {
+    call('grunt.api.v1.document.collaboration.add_comment', {
       doctype, doc_id: id, content, parent_comment: parentComment ?? null,
-    }).then(r => r.data.data),
+    }),
 
   deleteComment: (doctype: string, id: string, commentId: string): Promise<void> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.delete_comment', {
+    call('grunt.api.v1.document.collaboration.delete_comment', {
       doctype, doc_id: id, comment_id: commentId,
     }).then(() => undefined),
 
   // Reminders
 
   addReminder: (doctype: string, id: string, remindAt: string, description = ''): Promise<SidebarReminder> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.add_reminder', {
+    call('grunt.api.v1.document.collaboration.add_reminder', {
       doctype, doc_id: id, remind_at: remindAt, description,
-    }).then(r => r.data.data),
+    }),
 
   // Bookmarks
 
   addBookmark: (doctype: string, id: string, title?: string): Promise<GruntDocument> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.add_bookmark', {
+    call('grunt.api.v1.document.collaboration.add_bookmark', {
       doctype, doc_id: id, title: title ?? '',
-    }).then(r => r.data.data),
+    }),
 
   removeBookmark: (doctype: string, id: string): Promise<void> =>
-    client.post('/api/v1/method/grunt.api.v1.document.collaboration.remove_bookmark', {
+    call('grunt.api.v1.document.collaboration.remove_bookmark', {
       doctype, doc_id: id,
     }).then(() => undefined),
 
   // Timeline
 
   getTimeline: (doctype: string, id: string): Promise<TimelineItem[]> =>
-    client.get('/api/v1/method/grunt.api.v1.document.history.get_timeline', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data ?? []),
+    call('grunt.api.v1.document.history.get_timeline', { doctype, doc_id: id }).then(r => r ?? []),
 
   // Letters on a document
 
   emailComposeContext: (doctype: string, id: string, replyTo?: string | null): Promise<EmailComposeContext> =>
-    client.get('/api/v1/method/grunt.api.v1.email.compose_context', {
-      params: { doctype, doc_id: id, ...(replyTo ? { reply_to: replyTo } : {}) },
-    }).then(r => r.data.data),
+    call('grunt.api.v1.email.compose_context', { doctype, doc_id: id, ...(replyTo ? { reply_to: replyTo } : {}) }),
 
   renderEmailTemplate: (doctype: string, id: string, template: string): Promise<{ subject: string; body: string }> =>
-    client.post('/api/v1/method/grunt.api.v1.email.render_email_template', {
+    call('grunt.api.v1.email.render_email_template', {
       doctype, doc_id: id, template,
-    }).then(r => r.data.data),
+    }),
 
   sendEmail: (doctype: string, id: string, params: SendEmailParams): Promise<{ message: string | null }> =>
-    client.post('/api/v1/method/grunt.api.v1.email.send_email', {
+    call('grunt.api.v1.email.send_email', {
       doctype, doc_id: id, ...params,
-    }).then(r => r.data.data),
+    }),
 
   restoreVersion: (doctype: string, id: string, versionId: string): Promise<{ document: GruntDocument; restored_to_version: number }> =>
-    client.post('/api/v1/method/grunt.api.v1.document.history.restore_version', {
+    call('grunt.api.v1.document.history.restore_version', {
       doctype, doc_id: id, version_id: versionId,
-    }).then(r => r.data.data),
+    }),
 
   // Seen / views (track_seen / track_views)
 
   getViewInfo: (doctype: string, id: string): Promise<{ seen: string[]; views: number; viewers: number }> =>
-    client.get('/api/v1/method/grunt.activity.get_view_info', {
-      params: { doctype, doc_id: id },
-    }).then(r => r.data.data ?? { seen: [], views: 0, viewers: 0 }),
+    call('grunt.activity.get_view_info', { doctype, doc_id: id }).then(r => r ?? { seen: [], views: 0, viewers: 0 }),
 
   // List row badges (comments / likes) and likes
 
   getListBadges: (doctype: string, ids: string[]): Promise<Record<string, ListBadge>> =>
-    client.post('/api/v1/method/grunt.activity.likes.get_list_badges', { doctype, ids })
-      .then(r => r.data.data ?? {}),
+    call('grunt.activity.likes.get_list_badges', { doctype, ids })
+      .then(r => r ?? {}),
 
   getReactionChoices: (): Promise<string[]> =>
-    client.get('/api/v1/method/grunt.activity.reactions.get_reaction_choices')
-      .then(r => r.data.data ?? []),
+    call('grunt.activity.reactions.get_reaction_choices')
+      .then(r => r ?? []),
 
   toggleReaction: (comment: string, emoji: string): Promise<CommentReaction[]> =>
-    client.post('/api/v1/method/grunt.activity.reactions.toggle_reaction', { comment, emoji })
-      .then(r => r.data.data ?? []),
+    call('grunt.activity.reactions.toggle_reaction', { comment, emoji })
+      .then(r => r ?? []),
 
   toggleLike: (doctype: string, id: string): Promise<{ liked: boolean; likes: number }> =>
-    client.post('/api/v1/method/grunt.activity.likes.toggle_like', { doctype, doc_id: id })
-      .then(r => r.data.data),
+    call('grunt.activity.likes.toggle_like', { doctype, doc_id: id }),
 
   // Bulk update
 
   rename: <T extends GruntDocument = GruntDocument>(doctype: string, id: string, newId: string): Promise<T> =>
-    client.post('/api/v1/method/grunt.api.v1.docs.crud.rename', {
+    call('grunt.api.v1.docs.crud.rename', {
       doctype, doc_id: id, new_name: newId,
-    }).then(r => r.data.data as T),
+    }).then(r => r as T),
 
   bulkUpdate: (doctype: string, ids: string[], field: string, value: unknown): Promise<{ updated: number; errors: string[] }> =>
-    client.post('/api/v1/method/grunt.api.v1.docs.crud.bulk_update', {
+    call('grunt.api.v1.docs.crud.bulk_update', {
       doctype, ids, field, value,
-    }).then(r => r.data.data),
+    }),
 }

@@ -4,9 +4,10 @@ import { defineComponent, h } from 'vue'
 
 const state = vi.hoisted(() => ({ result: null as unknown }))
 
-vi.mock('@/core/api/client', () => ({
-  default: { get: vi.fn(async () => ({ data: { data: state.result } })) },
-}))
+vi.mock('@/core/api/client', () => {
+  const get = vi.fn(async (_url: string) => ({ data: { data: state.result } }))
+  return { default: { get, request: (cfg: { url: string }) => get(cfg.url) } }
+})
 
 vi.mock('vue-router', () => ({
   RouterLink: defineComponent({

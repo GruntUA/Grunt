@@ -4,9 +4,10 @@ import { defineComponent, h } from 'vue'
 
 const state = vi.hoisted(() => ({ report: null as unknown }))
 
-vi.mock('@/core/api/client', () => ({
-  default: { post: vi.fn(async () => ({ data: { data: state.report } })) },
-}))
+vi.mock('@/core/api/client', () => {
+  const post = vi.fn(async (_url: string, _body?: unknown) => ({ data: { data: state.report } }))
+  return { default: { post, request: (cfg: { url: string; data?: unknown }) => post(cfg.url, cfg.data) } }
+})
 
 const TARGET = vi.hoisted(() => ({
   name: 'PlayItem',

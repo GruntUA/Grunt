@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDocTypeStore } from '@/stores/doctype'
 import { useAppStore } from '@/stores/app'
 import { useUIStore } from '@/stores/ui'
-import api from '@/core/api/client'
+import { call } from '@/core/api/call'
 import {
     Search,
     FileText,
@@ -180,8 +180,8 @@ watch(search, async (val) => {
         })
 
         if (q.length >= 2) {
-            const res = await api.get(`/api/v1/method/grunt.api.v1.search.global_search?q=${encodeURIComponent(q)}`)
-            ;(res.data?.data || []).forEach((d: any) => {
+            const found = await call('grunt.api.v1.search.global_search', { q })
+            ;(found || []).forEach((d: any) => {
                 const docId = d.id || d.name
                 matched.push({
                     id: `doc-${d.doctype}-${docId}`,
