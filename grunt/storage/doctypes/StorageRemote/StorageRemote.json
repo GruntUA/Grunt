@@ -9,6 +9,7 @@
   "sort_field": "title",
   "sort_order": "asc",
   "description": "Connections to external storage (Google Drive, Dropbox, OneDrive, MEGA, S3, WebDAV/Nextcloud, SFTP, SMB) through rclone: backup copies and moving old files off the server disk.",
+  "masked_fields": ["client_secret", "oauth_token", "secret_access_key", "password"],
   "fields": [
     {
       "fieldname": "tab_connection",
