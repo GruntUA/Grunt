@@ -293,11 +293,9 @@ async def test_note_only_typed_read_is_masked_row_by_row(suggestions, ctx, db_se
     assert all("name" not in r.__dict__ for r in rows)
 
 
-async def test_failing_mask_leaves_reader_nothing(
-    suggestions, ctx, db_session, engine, monkeypatch
-):
-    """Through the reader: the hook bus logs the error, the rows come back
-    without values and notes."""
+async def test_failing_mask_fails_the_read(suggestions, ctx, db_session, engine, monkeypatch):
+    """Through the reader: a failing mask fails the read (#437) - neither the
+    list nor the document goes out."""
     mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
     await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
     await ctx.db._session().commit()
@@ -308,12 +306,12 @@ async def test_failing_mask_leaves_reader_nothing(
     monkeypatch.setattr(sg, "_hidden_on", broken)
     clerk = make_user("clerk@example.com", roles=[CLERK])
     async with grunt.context(db_session, engine, clerk):
-        rows = await grunt.get_list(
-            "ChangeSuggestion", fields=["name", "proposed_value", "note"], limit=100
-        )
-        doc = await grunt.get_doc("ChangeSuggestion", suggestions["mine"])
-    assert rows and all(r["proposed_value"] is None and r["note"] is None for r in rows)
-    assert doc.proposed_value is None and doc.note is None
+        with pytest.raises(RuntimeError):
+            await grunt.get_list(
+                "ChangeSuggestion", fields=["name", "proposed_value", "note"], limit=100
+            )
+        with pytest.raises(RuntimeError):
+            await grunt.get_doc("ChangeSuggestion", suggestions["mine"])
 
 
 async def test_wildcard_typed_read_keeps_whole_rows(suggestions, ctx, db_session, engine):

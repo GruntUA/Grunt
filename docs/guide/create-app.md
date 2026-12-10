@@ -324,6 +324,22 @@ async def on_customer_insert(doc, user, **kwargs):
     )
 ```
 
+Hooks are best-effort: an error is logged and the remaining hooks still run -
+except for the read hooks, which fail closed. A `before_read` / `after_read`
+hook that raises fails the read, so an `after_read` hook may mask a secret and
+a `before_read` hook may refuse a read (raise `APIError` or `grunt.throw(...,
+code="PERMISSION_DENIED")` - the client gets that status). Any other error is a
+500, never the data unmasked.
+
+```python title="my_crm/hooks.py"
+@on_doc("ApiProvider", "after_read")
+async def mask_key(doc=None, data=None, **kwargs):
+    rows = [doc] if doc else data if isinstance(data, list) else [data]
+    for row in rows:
+        if row and row.get("api_key"):
+            row["api_key"] = "********"
+```
+
 ## Custom document actions
 
 Register a named action in code, then bind it to a DocType from the **Actions**

@@ -485,8 +485,8 @@ async def hide_target_fields(**kwargs: Any) -> None:
     is read without its values, a create suggestion without those fields. (No
     query can probe them either: they are the DocType's ``masked_fields``.)
 
-    Fails closed: should a lookup fail, the rows go without values and notes
-    (the error is still raised, for the hook bus to log)."""
+    Fails closed: should a lookup fail, the rows are blanked (values and notes)
+    and the error is raised - a read hook's error fails the read."""
     if kwargs.get("method") == "aggregate":
         return  # masked fields can't be grouped or aggregated by
     user = kwargs.get("user") or ""

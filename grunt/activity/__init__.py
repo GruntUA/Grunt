@@ -228,7 +228,19 @@ async def record_view(
     Acts only for DocTypes that opt in via ``track_seen`` / ``track_views``, and
     only for single-document reads - the ``after_read`` fired by list, get_value
     and get_all passes ``method=`` and/or no ``doc`` dict, so those are skipped.
+
+    An observer, not a mask: read hooks fail closed (an error fails the read),
+    so this one logs its own errors - recording a view never stops one.
     """
+    try:
+        await _record_view(doctype, doc, user, method)
+    except Exception:  # noqa: BLE001 - see the docstring
+        log.exception("view.record_failed", doctype=doctype)
+
+
+async def _record_view(
+    doctype: str | None, doc: dict[str, Any] | None, user: Any, method: str | None
+) -> None:
     if method or not doctype or not isinstance(doc, dict):
         return
     doc_id = doc.get("name")
