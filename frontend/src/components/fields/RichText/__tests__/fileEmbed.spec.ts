@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { FileList } from '../extensions/fileBlocks'
@@ -7,8 +7,15 @@ import { FileEmbed, OFFICE_VIEWER, canEmbed, embedSrc } from '../extensions/file
 const URL = '/api/v1/method/grunt.storage.doctypes.File.file.get_content?file_id='
 const ORIGIN = window.location.origin
 
+// An editor left alive flushes its DOM observer on a timer - after jsdom is
+// gone, as an unhandled "document is not defined".
+const editors: Editor[] = []
+afterEach(() => editors.splice(0).forEach(e => e.destroy()))
+
 function roundTrip(html: string): Editor {
-  return new Editor({ extensions: [StarterKit, FileList, FileEmbed], content: html })
+  const editor = new Editor({ extensions: [StarterKit, FileList, FileEmbed], content: html })
+  editors.push(editor)
+  return editor
 }
 
 describe('RichText file embed', () => {
