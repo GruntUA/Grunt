@@ -1,4 +1,4 @@
-import client from './client'
+import { call } from '@/core/api/call'
 
 export interface NotificationItem {
   id: string
@@ -32,39 +32,39 @@ export const notificationsApi = {
       queryParams.unread_only = params.unread_only
     }
 
-    const res = await client.get('/api/v1/method/grunt.api.v1.notifications.list_notifications', { params: queryParams })
-    return res.data.data.items
+    const res = await call('grunt.api.v1.notifications.list_notifications', queryParams)
+    return res.items
   },
 
   unreadCount: async (): Promise<number> => {
-    const res = await client.get('/api/v1/method/grunt.api.v1.notifications.get_unread_count')
-    return res.data.data
+    const res = await call('grunt.api.v1.notifications.get_unread_count')
+    return res
   },
 
   markRead: async (id: string): Promise<void> => {
-    await client.post('/api/v1/method/grunt.api.v1.notifications.mark_as_read', { notification_id: id })
+    await call('grunt.api.v1.notifications.mark_as_read', { notification_id: id })
   },
 
   markAllRead: async (): Promise<number> => {
-    const res = await client.post('/api/v1/method/grunt.api.v1.notifications.mark_all_as_read')
-    return res.data.data.count
+    const res = await call('grunt.api.v1.notifications.mark_all_as_read')
+    return res.count
   },
 
   preferences: async (): Promise<NotificationPreferences> => {
-    const res = await client.get('/api/v1/method/grunt.api.v1.notifications.get_preferences')
-    return res.data.data
+    const res = await call('grunt.api.v1.notifications.get_preferences')
+    return res
   },
 
   setPreference: async (channel: string, enabled: boolean, notification?: string | null): Promise<NotificationPreferences> => {
-    const res = await client.post('/api/v1/method/grunt.api.v1.notifications.set_preference', {
+    const res = await call('grunt.api.v1.notifications.set_preference', {
       channel, enabled, notification: notification ?? '',
     })
-    return res.data.data
+    return res
   },
 
   /** The bell's "Don't send these": turns the item's rule off in every channel. */
   muteLike: async (id: string): Promise<string> => {
-    const res = await client.post('/api/v1/method/grunt.api.v1.notifications.mute_like', { notification_id: id })
-    return res.data.data
+    const res = await call('grunt.api.v1.notifications.mute_like', { notification_id: id })
+    return res
   },
 }

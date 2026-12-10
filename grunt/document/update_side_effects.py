@@ -5,26 +5,22 @@ while preserving existing behavior.
 """
 
 import uuid
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from itertools import islice
 from typing import Any
 
-from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.document import pipeline
 from grunt.document.registry import document_registry
 from grunt.document.serde import audit_fields
 from grunt.document.versioning import _SKIP_FIELDS, version_service
-from grunt.errors import ApplicationError
 from grunt.i18n import _
+from grunt.local import change_source
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.search.service import search_index_service
 from grunt.store.sql import delete_child_rows
-
-ProgressCallback = Callable[[int], Awaitable[None]]
 
 # SQLite allows at most 999 host parameters per statement (SQLITE_LIMIT_VARIABLE_NUMBER).
 # We use 900 as a safe upper bound; PostgreSQL supports far more.
@@ -63,6 +59,7 @@ async def record_update_changes(
                 user=user,
                 skip=quiet,
                 keep=dt.max_versions,
+                source=change_source(),
             )
         except Exception:
             log.exception("version.create_error", doctype=doctype_name, doc_id=real_id)
@@ -106,66 +103,6 @@ async def fire_delete_services(
     await pipeline.after_write("after_delete", session, doctype_name, existing)
 
 
-async def fire_bulk_delete_webhooks(
-    *,
-    session: AsyncSession,
-    doctype_name: str,
-    docs: list[dict[str, Any]],
-) -> None:
-    """Fire outgoing after_delete webhooks for each deleted document."""
-    for doc in docs:
-        await pipeline.after_write("after_delete", session, doctype_name, doc)
-
-
-async def run_bulk_before_delete_hooks(
-    *,
-    doctype_name: str,
-    docs: list[dict[str, Any]],
-    user: str,
-    session: AsyncSession,
-    errors: list[str],
-    report: ProgressCallback | None = None,
-) -> list[tuple[dict[str, Any], Any]]:
-    """Run per-document before_delete hooks and keep only successful controllers."""
-    controllers: list[tuple[dict[str, Any], Any]] = []
-    for i, doc in enumerate(docs):
-        controller_cls = document_registry.get(doctype_name)
-        ctrl = controller_cls(doctype_name, doc, session)
-        try:
-            await ctrl.before_delete()
-        except ApplicationError as e:
-            errors.append(f"{doc['name']}: {e}")
-            continue
-        controllers.append((doc, ctrl))
-        if report is not None:
-            await report(i + 1)
-    return controllers
-
-
-async def run_bulk_after_delete_hooks(
-    *,
-    session: AsyncSession,
-    doctype_name: str,
-    controllers: list[tuple[dict[str, Any], Any]],
-    errors: list[str],
-) -> None:
-    """Run per-document after_delete hooks and fire outgoing webhooks."""
-    docs_for_webhook: list[dict[str, Any]] = []
-    for doc, ctrl in controllers:
-        real_id = str(doc["name"])
-        try:
-            await ctrl.after_delete()
-        except ApplicationError as e:
-            errors.append(f"{real_id}: {e}")
-        docs_for_webhook.append(doc)
-
-    await fire_bulk_delete_webhooks(
-        session=session,
-        doctype_name=doctype_name,
-        docs=docs_for_webhook,
-    )
-
-
 async def run_bulk_delete_writes(
     *,
     session: AsyncSession,
@@ -207,43 +144,12 @@ async def bulk_delete_one_by_one(
             controller = document_registry.get(doctype_name)
             doc = controller(doctype_name, {"name": doc_id}, session=session, engine=engine)
             doc._bind()
-            await doc.delete()
+            async with session.begin_nested():
+                await doc.delete()
             deleted += 1
         except Exception as e:
             errors.append(f"{doc_id}: {e}")
     return deleted, errors
-
-
-async def collect_bulk_delete_candidates(
-    *,
-    session: AsyncSession,
-    dt: Any,
-    table: Any,
-    ids: list[str],
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Fetch and validate candidate docs for bulk delete.
-
-    The SELECT is chunked to stay within SQLite's 999-parameter limit.
-    """
-
-    existing_rows: dict[str, dict[str, Any]] = {}
-    it = iter(ids)
-    while chunk := list(islice(it, _IN_CHUNK)):
-        result = await session.execute(sa_select(table).where(table.c.name.in_(chunk)))
-        for row in result.fetchall():
-            existing_rows[str(row._mapping["name"])] = dict(row._mapping)
-
-    errors: list[str] = []
-    to_delete: list[dict[str, Any]] = []
-
-    for doc_id in ids:
-        doc = existing_rows.get(doc_id)
-        if doc is None:
-            errors.append(f"{doc_id}: not found")
-            continue
-        to_delete.append(doc)
-
-    return to_delete, errors
 
 
 async def write_bulk_delete_activity_log(

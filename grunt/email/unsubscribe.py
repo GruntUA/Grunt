@@ -118,7 +118,7 @@ def _form(email: str, token: str, notification: str | None, label: str, primary:
     )
 
 
-@whitelist(allow_guest=True)
+@whitelist(method=("GET", "POST"), allow_guest=True)
 async def unsubscribe(
     email: str = "",
     token: str = "",

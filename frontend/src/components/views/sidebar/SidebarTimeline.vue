@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { userName } from '@/core/users'
+import { actorLabel } from '@/core/changeSource'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ArrowRight, Trash2, Send, Reply, Users, Mail, Paperclip } from '@lucide/vue'
@@ -93,34 +94,45 @@ const isWorkflow = (item: TimelineItem) => item.type === 'activity' && item.acti
 // A workflow action also writes a version: the state flip plus the state's
 // `update_field`, if any. The workflow entry already shows the flip, so that
 // version is folded into it, keeping only the other fields.
-function workflowOf(item: TimelineItem, changes: DocVersionChange[]): TimelineItem | undefined {
+// The closest workflow entry not yet matched: two steps within moments keep
+// their own versions (and sources).
+function workflowOf(item: TimelineItem, changes: DocVersionChange[], taken: Set<string>): TimelineItem | undefined {
   const stateField = props.doctype.workflow_state_field
   if (!stateField || !changes.some((c) => c.field === stateField)) return undefined
   const at = Date.parse(item.created_at ?? '')
-  return timeline.value.find(
-    (w) => isWorkflow(w) && w.user === item.user && Math.abs(Date.parse(w.created_at ?? '') - at) < 10_000,
+  const gap = (w: TimelineItem) => Math.abs(Date.parse(w.created_at ?? '') - at)
+  const near = timeline.value.filter(
+    (w) => isWorkflow(w) && w.user === item.user && !taken.has(w.id) && gap(w) < 10_000,
   )
+  return near.sort((a, b) => gap(a) - gap(b))[0]
 }
 
 // Newest first; versions keep only real changes and drop out when none are left.
-// `folded` maps a workflow entry's id to its version (without the state flip).
+// `folded` maps a workflow entry's id to its version (without the state flip);
+// `sources` - to the integration the folded version names (the entry has none).
 const timelineView = computed(() => {
   const folded: Record<string, TimelineItem> = {}
+  const sources: Record<string, string> = {}
+  const taken = new Set<string>()
   const feed = [...timeline.value].reverse().flatMap((item) => {
     if (item.type !== 'version') return [item]
     const changes = (item.changes ?? []).filter(isRealChange)
-    const workflow = workflowOf(item, changes)
+    const workflow = workflowOf(item, changes, taken)
     if (workflow) {
+      taken.add(workflow.id)
       const rest = changes.filter((c) => c.field !== props.doctype.workflow_state_field)
       if (rest.length) folded[workflow.id] = { ...item, changes: rest }
+      if (item.source) sources[workflow.id] = item.source_title || item.source
       return []
     }
     return changes.length ? [{ ...item, changes }] : []
   })
-  return { feed, folded }
+  return { feed, folded, sources }
 })
 const reversedTimeline = computed(() => timelineView.value.feed)
 const foldedVersion = (item: TimelineItem) => timelineView.value.folded[item.id]
+const sourceOf = (item: TimelineItem) =>
+  (item.source && (item.source_title || item.source)) || timelineView.value.sources[item.id]
 
 type TimelineFilter = 'all' | 'comments' | 'changes'
 const filter = useLocalStorage<TimelineFilter>('grunt.timeline.filter', 'all')
@@ -478,6 +490,14 @@ async function composeEmail(replyTo?: TimelineItem) {
     return
   }
   const signatureOf = (account: unknown) => start.signatures[String(account ?? start.account ?? '')]
+  // A new letter starts filled from the default template; a reply keeps its
+  // "Re:" subject and only has the template preselected.
+  let initial: { subject: string; body: string } | null = null
+  if (start.template && !replyTo) {
+    try {
+      initial = await docsApi.renderEmailTemplate(props.doctype.name, props.document.name, start.template)
+    } catch { /* the dialog opens empty - the template can still be applied */ }
+  }
   const fields: DialogField[] = []
   if (start.accounts.length > 1) {
     fields.push({
@@ -491,18 +511,19 @@ async function composeEmail(replyTo?: TimelineItem) {
     { fieldname: 'to', label: t('To'), fieldtype: 'Data', required: true, default: start.to },
     { fieldname: 'cc', label: t('Cc'), fieldtype: 'Data', default: start.cc },
     { fieldname: 'bcc', label: t('Bcc'), fieldtype: 'Data' },
-    { fieldname: 'subject', label: t('Subject'), fieldtype: 'Data', required: true, default: start.subject },
+    { fieldname: 'subject', label: t('Subject'), fieldtype: 'Data', required: true, default: initial?.subject || start.subject },
   )
   if (start.templates.length) {
     fields.push({
       fieldname: 'template', label: t('Template'), fieldtype: 'Select',
       options: '\n' + start.templates.map(x => x.name).join('\n'),
       option_labels: Object.fromEntries(start.templates.map(x => [x.name, x.label || x.name])),
+      default: start.template ?? undefined,
     })
   }
   fields.push({
     fieldname: 'content', label: t('Message'), fieldtype: 'RichText',
-    default: withSignature('<p></p>', signatureOf(start.account)),
+    default: withSignature(initial?.body || '<p></p>', signatureOf(start.account)),
   })
   if (start.can_print) {
     fields.push({ fieldname: 'attach_print', label: t('Attach the document as PDF'), fieldtype: 'Check' })
@@ -654,7 +675,7 @@ onMounted(loadTimeline)
         <div class="flex min-w-0 flex-1 flex-col gap-2 pb-6">
           <div class="flex min-h-7 items-center gap-2">
             <p class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
-              <span class="shrink-0 font-medium">{{ item.user_name || userName(item.user) }}</span>
+              <span class="shrink-0 font-medium">{{ actorLabel(item.user_name || userName(item.user), item.user, sourceOf(item)) }}</span>
               <span class="truncate text-muted-foreground">{{ summary(item) }}</span>
             </p>
             <Tooltip>

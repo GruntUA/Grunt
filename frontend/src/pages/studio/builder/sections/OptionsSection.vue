@@ -36,6 +36,17 @@ const { t } = useI18n()
           <FieldDescription>{{ t('Option captions are translated; stored values stay unchanged.') }}</FieldDescription>
         </FieldContent>
       </Field>
+      <Field v-if="hasTrait(field.fieldtype, 'options')" orientation="horizontal">
+        <Checkbox
+          :id="`${id}-sort-options`"
+          :model-value="!!field.sort_options"
+          @update:model-value="updateField('sort_options', $event)"
+        />
+        <FieldContent>
+          <FieldLabel :for="`${id}-sort-options`" class="font-normal">{{ t('Sort options') }}</FieldLabel>
+          <FieldDescription>{{ t('Shown in alphabetical order of their captions.') }}</FieldDescription>
+        </FieldContent>
+      </Field>
     </FieldGroup>
   </FieldSet>
 </template>

@@ -186,7 +186,12 @@ async def log_activity(
     changed_fields: list[str] | None = None,
     **kwargs: Any,
 ) -> None:
-    """Hook adapter: map a lifecycle event to an ActivityLog entry."""
+    """Hook adapter: map a lifecycle event to an ActivityLog entry.
+
+    A bulk delete (``bulk=True``) writes its entries in one batch itself.
+    """
+    if kwargs.get("bulk"):
+        return
     action = _ACTION_MAP.get(event)
     doc_ref = doc or doc_id
 
@@ -223,7 +228,19 @@ async def record_view(
     Acts only for DocTypes that opt in via ``track_seen`` / ``track_views``, and
     only for single-document reads - the ``after_read`` fired by list, get_value
     and get_all passes ``method=`` and/or no ``doc`` dict, so those are skipped.
+
+    An observer, not a mask: read hooks fail closed (an error fails the read),
+    so this one logs its own errors - recording a view never stops one.
     """
+    try:
+        await _record_view(doctype, doc, user, method)
+    except Exception:  # noqa: BLE001 - see the docstring
+        log.exception("view.record_failed", doctype=doctype)
+
+
+async def _record_view(
+    doctype: str | None, doc: dict[str, Any] | None, user: Any, method: str | None
+) -> None:
     if method or not doctype or not isinstance(doc, dict):
         return
     doc_id = doc.get("name")
@@ -286,7 +303,7 @@ async def record_view(
             log.warning("view.log_failed", error=str(e), doctype=doctype, doc_id=doc_id)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_view_info(doctype: str, doc_id: str) -> dict[str, Any]:
     """Return ``{"seen": [...emails], "views": <int>, "viewers": <int>}`` for a document.
 

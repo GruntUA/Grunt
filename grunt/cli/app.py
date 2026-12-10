@@ -13,19 +13,21 @@ from sqlalchemy import func, select
 from grunt.db.api import GruntDB
 from grunt.local import system_context
 lazy from grunt.api import typegen
+lazy from grunt.apps.conflicts import DoctypeConflictError, doctype_conflicts, ensure_no_conflicts
 lazy from grunt.apps.deps import (
     install_app_packages,
     installed_versions,
     uninstall_app_package,
     version_changes,
 )
-lazy from grunt.apps.manifest import is_app, read_manifest
+lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import (
     CORE_APP,
     DependencyCycleError,
     MissingAppError,
     clone_missing,
     dependents,
+    with_dependencies,
 )
 lazy from grunt.db.dialects import dialect_for
 lazy from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL, zstd_options
@@ -212,8 +214,14 @@ async def _do_install(name: str, site: str | None = None) -> None:
 
     # Реєструємо в grunt.site
     site_file = site_manager.sites_dir / target_site / "grunt.site"
-    site_config = json.loads(site_file.read_text())
+    site_text = site_file.read_text()
+    site_config = json.loads(site_text)
     installed = site_config.get("installed_apps", [])
+    # Before the site file names the app: a DocType name taken by the core or
+    # another app of the site refuses the install.
+    apps_dir = site_manager.bench_dir / "apps"
+    together = with_dependencies(apps_dir, [*installed, name])
+    ensure_no_conflicts(doctype_conflicts(apps_dir, together))
     if name not in installed:
         installed.append(name)
         site_config["installed_apps"] = installed
@@ -239,6 +247,10 @@ async def _do_install(name: str, site: str | None = None) -> None:
             async with system_context(session, eng):
                 await sync_installed_apps(session, target_site)
             await session.commit()
+    except DoctypeConflictError:
+        # A DocType the site itself stores (nothing was committed).
+        site_file.write_text(site_text)
+        raise
     finally:
         current_site.reset(token)
 
@@ -295,7 +307,7 @@ def app_install(name: str, site: str | None):
         click.echo(f"  {line}")
     try:
         asyncio.run(_do_install(name, site))
-    except (MissingAppError, DependencyCycleError) as e:
+    except (MissingAppError, DependencyCycleError, DoctypeConflictError) as e:
         raise click.ClickException(str(e)) from e
 
 
@@ -560,7 +572,7 @@ async def _do_uninstall(
         return
 
     # Модулі додатку - з маніфесту; якщо директорії вже немає, це [name]
-    app_modules = read_manifest(site_manager.bench_dir / "apps" / name)["modules"]
+    app_modules = module_names(read_manifest(site_manager.bench_dir / "apps" / name)["modules"])
 
     token = current_site.set(target_site)
     try:
@@ -575,8 +587,12 @@ async def _do_uninstall(
             # there, no need to re-parse its JSON files.
             await doctype_registry.load_all(session)
 
+            # Ownership by `app`: a module name alone may be shared by
+            # another installed app, whose tables must not be dropped.
             app_doctypes = [
-                dt for dt in await doctype_registry.list_all() if dt.module in app_modules
+                dt
+                for dt in await doctype_registry.list_all()
+                if dt.app == name and dt.module in app_modules
             ]
 
             async with system_context(session, eng):
@@ -793,11 +809,12 @@ def app_list(site: str | None):
 @click.argument("names", nargs=-1)
 @click.option("--check", is_flag=True, help="Write nothing; exit 1 when a file is out of date.")
 def app_types(names: tuple[str, ...], check: bool):
-    """Regenerate the typed `grunt.call` registry (methods.generated.d.ts).
+    """Regenerate the `call` registry (methods.generated.d.ts and .json).
 
-    Reads every @grunt.whitelist method of the app - path, parameters, return
-    annotation - so client scripts get the method names autocompleted, the
-    arguments checked and the result typed. Without NAMES, all apps.
+    Reads every @grunt.whitelist method of the app - path, verb, parameters,
+    return annotation - so `call` sends each method with its verb and client
+    code gets the names autocompleted, the arguments checked and the result
+    typed. Without NAMES, all apps.
     """
     apps_dir = _apps_dir()
     targets = list(names) or sorted(

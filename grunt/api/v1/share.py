@@ -3,20 +3,23 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from fastapi import Request
+
 from grunt.api.context import whitelist
 from grunt.db.api import GruntDB
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+from grunt.site import maintenance
 lazy from grunt.document.api import documents
 lazy from grunt.storage.signing import sign_all_file_urls
 
 _db = GruntDB()  # stateless: reads through the context's session
 
 
-@whitelist(allow_guest=True)
-async def get_shared_document(token: str) -> dict[str, Any]:
+@whitelist(method="GET", allow_guest=True)
+async def get_shared_document(token: str, request: Request | None = None) -> dict[str, Any]:
     """Return a publicly shared document by token. No authentication required."""
     # Use SYSTEM_USER for db queries since we are in guest mode
     shares = await _db.get_all(
@@ -55,13 +58,15 @@ async def get_shared_document(token: str) -> dict[str, Any]:
     if not doc:
         throw(_("Document not found"), "NOT_FOUND")
 
-    # Increment view count (best-effort)
-    try:
-        current = int(share.get("view_count") or 0)
-        # A counter the viewer bumps, not an edit of the share by them.
-        await _db.set_value("DocumentShare", share["name"], "view_count", current + 1)
-    except Exception:
-        log.exception("suppressed_error")
+    # Increment view count (best-effort); a HEAD request shows nothing - no view.
+    # Nor while the site is read-only (maintenance mode).
+    if (request is None or request.method != "HEAD") and not maintenance.is_active():
+        try:
+            current = int(share.get("view_count") or 0)
+            # A counter the viewer bumps, not an edit of the share by them.
+            await _db.set_value("DocumentShare", share["name"], "view_count", current + 1)
+        except Exception:
+            log.exception("suppressed_error")
 
     meta = dt
     visible_fields = [
@@ -111,7 +116,7 @@ async def _inject_top_level_link_labels(meta: Any, doc: dict[str, Any]) -> None:
             doc[f"{lf.fieldname}__label"] = str(row.get(title_field) or raw)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def create_share(
     doctype_name: str,
     doc_id: str,

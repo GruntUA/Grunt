@@ -13,6 +13,8 @@ const id = useId()
 
 const FLAGS: { key: keyof DocField; label: string }[] = [
   { key: 'required', label: 'Required' },
+  // Saved empty until the document reaches a final workflow state.
+  { key: 'required_on_final', label: 'Required before the final state' },
   { key: 'hidden', label: 'Hidden' },
   { key: 'read_only', label: 'Read Only' },
   { key: 'bold', label: 'Bold' },
@@ -23,12 +25,20 @@ const FLAGS: { key: keyof DocField; label: string }[] = [
   { key: 'set_only_once', label: 'Set only once' },
   { key: 'print_hide', label: 'Hide in print' },
   { key: 'print_hide_if_no_value', label: 'Hide in print if empty' },
+  { key: 'report_hide', label: 'Hide in reports' },
 ]
 // Attach / Image / RichText: upload without choosing a folder (My files / Attachments / …).
 const FILE_FLAGS: typeof FLAGS = [{ key: 'quick_upload', label: 'Quick upload' }]
-const flags = computed(() =>
-  ['Attach', 'Image', 'RichText'].includes(field.value.fieldtype) ? [...FLAGS, ...FILE_FLAGS] : FLAGS,
-)
+// Attach / Image: this field's files are public (a cover, a logo).
+const PUBLIC_FLAGS: typeof FLAGS = [{ key: 'make_attachment_public', label: 'Public files' }]
+const flags = computed(() => {
+  const type = field.value.fieldtype
+  return [
+    ...FLAGS,
+    ...(['Attach', 'Image', 'RichText'].includes(type) ? FILE_FLAGS : []),
+    ...(['Attach', 'Image'].includes(type) ? PUBLIC_FLAGS : []),
+  ]
+})
 </script>
 
 <template>

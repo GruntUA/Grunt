@@ -22,6 +22,10 @@ doc_events: dict[str, dict[str, list[str]]] = {
     "OAuthToken": {
         "after_read": ["grunt.integrations.oauth.mask_secrets"],
     },
+    # Change suggestions show no value of a field hidden on their target.
+    "ChangeSuggestion": {
+        "after_read": ["grunt.integrations.suggestions.hide_target_fields"],
+    },
     # Keep the notification-rule index (grunt.events "notification_rules"
     # stage) fresh.
     "Notification": {
@@ -97,6 +101,8 @@ doc_events: dict[str, dict[str, list[str]]] = {
             "grunt.activity.milestones.on_document_saved",
             # Realtime: the open form and its timeline refresh themselves.
             "grunt.activity.live.announce_change",
+            # A suggested value set by hand: the suggestion is done.
+            "grunt.integrations.suggestions.outdate_on_save",
         ],
         "after_rename": ["grunt.standard_records.sync_files"],
         # Snapshot the doc first (restorable trash bin), then log the delete.
@@ -110,6 +116,7 @@ doc_events: dict[str, dict[str, list[str]]] = {
             "grunt.notification.sla.on_document_deleted",
             "grunt.activity.milestones.on_document_deleted",
             "grunt.activity.live.announce_change",
+            "grunt.integrations.suggestions.drop_on_delete",
         ],
         # Record per-user "seen" state / ViewLog for DocTypes that opt in via
         # track_seen / track_views (no-op for everything else).

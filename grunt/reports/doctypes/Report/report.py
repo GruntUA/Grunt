@@ -68,7 +68,7 @@ class Report(Document):
     roles: list[str] | None
 
 
-@whitelist()
+@whitelist(method="GET")
 async def run(name: str, filters: dict[str, Any] | None = None) -> dict[str, Any]:
     """Execute a report and return results.
 
@@ -99,7 +99,7 @@ def _prepared_state(row: dict[str, Any] | None) -> dict[str, Any]:
     return {k: row.get(k) for k in keys} if row else {"status": None}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def prepare(name: str, filters: dict[str, Any] | None = None) -> dict[str, Any]:
     """Queue a background calculation of the prepared report *name* for these
     *filters*; the user gets a ``prepared_report`` realtime event when it is done."""
@@ -110,7 +110,7 @@ async def prepare(name: str, filters: dict[str, Any] | None = None) -> dict[str,
     return _prepared_state(await prepared.prepare(report, filters or {}, user))
 
 
-@whitelist()
+@whitelist(method="GET")
 async def fields(doctype: str) -> list[dict[str, Any]]:
     """The fields the report builder may offer for *doctype* - those a report
     can read for the current user (:func:`grunt.reports.joins.report_fields`)."""
@@ -122,7 +122,7 @@ async def fields(doctype: str) -> list[dict[str, Any]]:
     return await report_fields(meta, user.name)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def preview(
     doctype: str,
     columns: list[dict[str, Any]] | None = None,
@@ -149,7 +149,7 @@ async def preview(
     return result
 
 
-@whitelist()
+@whitelist(method="GET")
 async def export_xlsx(
     name: str,
     filters: dict[str, Any] | None = None,

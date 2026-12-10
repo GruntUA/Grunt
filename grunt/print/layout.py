@@ -59,6 +59,8 @@ class PrintTable:
     # (label, numeric) per column - numbers are right-aligned.
     columns: list[tuple[str, bool]]
     rows: list[list[Markup]]
+    # CSS width per column (DocField.print_width), None - the table decides.
+    widths: list[str | None] = field(default_factory=list)
 
 
 @dataclass
@@ -228,6 +230,7 @@ def _table(
             for i in keep
         ],
         rows=[[row[i] for i in keep] for row in cells],
+        widths=[columns[i].print_width for i in keep],
     )
 
 

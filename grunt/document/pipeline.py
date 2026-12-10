@@ -57,6 +57,14 @@ class WriteExtension:
     async def check_delete(self, doctype: str, existing: dict[str, Any], user: str) -> None:
         """Refuse deleting *existing* with an error, or return."""
 
+    async def validation_errors(
+        self, dt: Any, data: dict[str, Any], existing: dict[str, Any] | None
+    ) -> list[str]:
+        """Required-field errors of its own (``fieldname: message``) for the
+        values *data* written over *existing* (``None`` on create) - reported
+        with the field checks, skipped with them by ``ignore_required``."""
+        return []
+
     async def lifecycle_hook(
         self, hook: str, doctype: str, doc: dict[str, Any], session: Any
     ) -> None:
@@ -148,6 +156,15 @@ async def begin_update(
 async def check_delete(doctype: str, existing: dict[str, Any], user: str) -> None:
     for extension in extensions():
         await extension.check_delete(doctype, existing, user)
+
+
+async def validation_errors(
+    dt: Any, data: dict[str, Any], existing: dict[str, Any] | None = None
+) -> list[str]:
+    errors: list[str] = []
+    for extension in extensions():
+        errors += await extension.validation_errors(dt, data, existing)
+    return errors
 
 
 async def lifecycle_hook(hook: str, doctype: str, doc: dict[str, Any], session: Any) -> None:

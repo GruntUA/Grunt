@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from grunt.apps.manifest import python_package
 from grunt.log import log
 lazy from grunt.document.base import Document
 
@@ -310,15 +311,19 @@ def _is_whitelist_decorator(node: ast.expr) -> bool:
     return isinstance(target, ast.Name) and target.id == "whitelist"
 
 
-def _candidate_modules(package_dir: Path, package: str) -> list[str]:
-    """Modules that define a ``@whitelist`` method or import from one that does.
+def _candidate_modules(package_dir: Path, package: str) -> dict[str, set[str]]:
+    """Modules that define a ``@whitelist`` method or import from one that does,
+    each with the names it imports lazily.
 
     Only those get imported. The second kind re-exports a method under its own
     path (a method imported into another module of the app), which
-    the dispatcher resolves just as well.
+    the dispatcher resolves just as well. A ``lazy`` import is no re-export:
+    the name shows up in the module only once something has used it, so
+    counting it would make the output depend on what ran before.
     """
     decorated: set[str] = set()
     imports: dict[str, set[str]] = {}
+    lazy_names: dict[str, set[str]] = {}
     for file in sorted(package_dir.rglob("*.py")):
         rel = file.relative_to(package_dir)
         if _SKIP_DIRS & set(rel.parts):
@@ -336,9 +341,12 @@ def _candidate_modules(package_dir: Path, package: str) -> list[str]:
         except SyntaxError:
             continue
         sources = set()
+        lazy: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 sources.add(_absolute(node, parts if is_pkg else parts[:-1]))
+                if getattr(node, "is_lazy", False):
+                    lazy.update(a.asname or a.name for a in node.names)
             elif (
                 "whitelist" in source
                 and isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
@@ -346,8 +354,9 @@ def _candidate_modules(package_dir: Path, package: str) -> list[str]:
             ):
                 decorated.add(name)
         imports[name] = sources
+        lazy_names[name] = lazy
     reexporting = {n for n, src in imports.items() if n not in decorated and src & decorated}
-    return sorted(decorated | reexporting)
+    return {n: lazy_names[n] for n in sorted(decorated | reexporting)}
 
 
 def _absolute(node: ast.ImportFrom, package_parts: list[str]) -> str:
@@ -370,7 +379,7 @@ def collect_methods(package_dir: Path, package: str) -> list[Method]:
     (a mixin's method is called as ``<module>.<Controller>.<method>``).
     """
     methods: dict[str, Method] = {}
-    for mod_name in _candidate_modules(package_dir, package):
+    for mod_name, lazy_names in _candidate_modules(package_dir, package).items():
         try:
             module = importlib.import_module(mod_name)
         except Exception as e:
@@ -378,6 +387,8 @@ def collect_methods(package_dir: Path, package: str) -> list[Method]:
             continue
         for name, obj in vars(module).items():
             if getattr(obj, "__module__", None) != mod_name:
+                if name in lazy_names:
+                    continue
                 # Re-exported from elsewhere in the app: a valid path too.
                 fn = _whitelisted(obj)
                 if fn and not inspect.isclass(obj) and obj.__module__.startswith(f"{package}."):
@@ -412,7 +423,8 @@ def render(app: str, methods: list[Method]) -> str:
     for m in methods:
         args, result = emit.args(m.fn), emit.result(m.fn)
         entries.append(
-            f"{_jsdoc(m.fn)}  {json.dumps(m.path)}: {{ args: {args}; result: {result} }}\n"
+            f"{_jsdoc(m.fn)}  {json.dumps(m.path)}: "
+            f"{{ http: {json.dumps(m.fn._http_method)}; args: {args}; result: {result} }}\n"
         )
     out = [_HEADER, "\n"]
     if emit.bodies:
@@ -425,11 +437,26 @@ def render(app: str, methods: list[Method]) -> str:
     return "".join(out)
 
 
+def render_registry(methods: list[Method]) -> str:
+    """``{path: HTTP method}`` - what the client's ``call`` sends each method with."""
+    registry = {m.path: m.fn._http_method for m in sorted(methods, key=lambda m: m.path)}
+    return json.dumps(registry, indent=2) + "\n"
+
+
+package_name = python_package
+
+
 def output_path(app_dir: Path) -> Path:
     """The core's file sits next to types.ts (referenced from it); an app's in its package."""
-    if app_dir.name == "grunt":
+    package = package_name(app_dir)
+    if package == "grunt":
         return app_dir / "frontend" / "src" / "core" / "scripting" / "methods.generated.d.ts"
-    return app_dir / app_dir.name / "methods.generated.d.ts"
+    return app_dir / package / "methods.generated.d.ts"
+
+
+def registry_path(app_dir: Path) -> Path:
+    """``methods.generated.json`` next to the ``.d.ts`` - bundled by the desk (``call``)."""
+    return output_path(app_dir).with_name("methods.generated.json")
 
 
 @dataclass
@@ -441,18 +468,20 @@ class Result:
 
 
 def generate(app_dir: Path, *, write: bool = True) -> Result:
-    """Regenerate *app_dir*'s ``methods.generated.d.ts``; with ``write=False`` only compare."""
-    app = app_dir.name
+    """Regenerate *app_dir*'s ``methods.generated.d.ts`` and ``methods.generated.json``;
+    with ``write=False`` only compare."""
+    app = package_name(app_dir)
     methods = collect_methods(app_dir / app, app)
     path = output_path(app_dir)
-    text = render(app, methods)
-    old = path.read_text(encoding="utf-8") if path.exists() else None
-    changed = old != text
-    if changed and write:
-        if methods or old is not None:
-            path.write_text(text, encoding="utf-8")
-        else:
-            changed = False  # an app without methods needs no file
-    elif changed and not methods and old is None:
-        changed = False
+    changed = False
+    for target, text in (
+        (path, render(app, methods)),
+        (registry_path(app_dir), render_registry(methods)),
+    ):
+        old = target.read_text(encoding="utf-8") if target.exists() else None
+        if old == text or (not methods and old is None):
+            continue  # up to date - or an app without methods, which needs no file
+        changed = True
+        if write:
+            target.write_text(text, encoding="utf-8")
     return Result(app, path, len(methods), changed)

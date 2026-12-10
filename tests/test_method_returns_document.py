@@ -30,7 +30,7 @@ def test_results_without_controllers_are_not_copied():
 
 
 async def test_returned_controller_does_not_leak_its_internals(client, auth_headers, monkeypatch):
-    @grunt.whitelist()
+    @grunt.whitelist(method="GET")
     async def note() -> Document:
         # Bound to the caller - encoded as an object, `user` (with its
         # password hash) and `session` would go out with it.

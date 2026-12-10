@@ -50,7 +50,7 @@ def add_frontend(app_dir: Path, force: bool = False) -> list[Path]:
 
 
 def add_api(app_dir: Path, force: bool = False) -> Path:
-    """``<module>/api.py`` with an example ``@whitelist()`` method."""
+    """``<module>/api.py`` with an example ``@whitelist(method="GET")`` method."""
     meta = read_manifest(app_dir)
     module = _module(app_dir)
     content = render_template(

@@ -14,7 +14,7 @@ _OVERFETCH = 4
 _MAX_FETCH = 200
 
 
-@whitelist()
+@whitelist(method="GET")
 async def global_search(
     q: str,
     doctype: str | None = None,
@@ -83,7 +83,7 @@ async def _readable_ids(doctype: str, ids: list[str]) -> set[str]:
     return {str(row["name"]) for row in rows}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def search_index_status() -> dict[str, Any]:
     """Whether the search index is being filled (after the server found it out
     of step at start) and how far it got - searches meanwhile find only the
@@ -95,7 +95,7 @@ async def search_index_status() -> dict[str, Any]:
     return {"rebuilding": True, "done": done, "total": total}
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def rebuild_index() -> dict[str, Any]:
     """Rebuild the entire search index from scratch. System Manager only."""
     session = require_session()

@@ -218,7 +218,7 @@ async def _documents_using(file_id: str) -> tuple[str, str] | None:
     return None
 
 
-@whitelist()
+@whitelist(method="POST")
 async def upload(
     file: UploadFile,
     attached_to_doctype: str | None = None,
@@ -301,7 +301,7 @@ async def upload(
     return _upload_payload(doc, deduped=False)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def upload_from_url(
     url: str,
     folder: str | None = None,
@@ -410,7 +410,7 @@ INLINE_TYPES = frozenset(
 )
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def get_content(
     file_id: str,
     exp: int | None = None,
@@ -542,7 +542,7 @@ async def public_file(filename: str, request: Request | None = None) -> Response
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_list(
     filters: dict[str, Any] | None = None,
     search: str = "",
@@ -588,7 +588,7 @@ async def get_list(
     }
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def remove(file_id: str) -> bool:
     """Whitelisted method: Delete a file (permission-checked by delete_doc).
 
@@ -599,7 +599,7 @@ async def remove(file_id: str) -> bool:
     return True
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
     """Whitelisted method: the files attached to a document (the form's «Files»
     dialog) - for whoever may read it.
@@ -655,7 +655,7 @@ async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def detach(file_id: str) -> bool:
     """Whitelisted method: the file stops being its document's - for whoever
     may write the document (not only who uploaded it).
@@ -687,7 +687,7 @@ async def _require_detach(file_id: str, doctype: str, doc_id: str) -> None:
         )
 
 
-@whitelist()
+@whitelist(method="POST")
 async def attach(file_id: str, doctype: str, doc_id: str) -> bool:
     """Whitelisted method: attach one of the user's own library files - one
     attached to no document - to a document they may write («From my files»

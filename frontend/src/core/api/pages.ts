@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 
 export interface AppPage {
@@ -13,8 +14,8 @@ export interface AppPage {
 }
 
 export async function fetchPages(): Promise<AppPage[]> {
-  const r = await client.get('/api/v1/method/grunt.api.v1.pages.list_pages')
-  return r.data.data ?? []
+  const r = await call('grunt.api.v1.pages.list_pages')
+  return r ?? []
 }
 
 /** Compute widget data for a Page by name. */

@@ -158,3 +158,30 @@ async def test_private_attachment_download_follows_document_access(ctx, cases, d
         with pytest.raises(HTTPException) as allowed:
             await get_content(ids[mine])  # permitted — fails only on the missing blob
         assert allowed.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_pending_upload_stays_its_owners(ctx, cases, db_session, engine):
+    """A file uploaded from a new form (the DocType, no document yet) points at
+    nothing: a reader of the DocType doesn't get it - File has no
+    ``access_from_doctype``."""
+    import grunt
+
+    pending = (
+        await ctx.new_doc(
+            "File",
+            {
+                "file_name": "draft.txt",
+                "content_hash": "c" * 64,
+                "file_url": "/z",
+                "attached_to_doctype": "SecretCase",
+            },
+        )
+    )["name"]
+    await ctx.db._session().commit()
+    async with grunt.context(db_session, engine, _ann()):
+        rows = await grunt.get_list("File", fields=["name"], limit=100)
+        assert pending not in {r["name"] for r in rows}
+        with pytest.raises(HTTPException) as exc:
+            await grunt.get_doc("File", pending)
+        assert exc.value.status_code == 403

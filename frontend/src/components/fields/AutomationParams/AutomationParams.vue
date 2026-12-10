@@ -3,11 +3,11 @@
 // schema its step type declares on the server (grunt.automation.api.step_types).
 // The automation being edited (PARENT_DOC) gives the document type the
 // parameters' field lists come from.
+import { call } from '@/core/api/call'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, Plus, X } from '@lucide/vue'
 import type { BaseFieldProps, DocField } from '@/types'
-import api from '@/core/api/client'
 import { metaApi } from '@/core/api/meta'
 import { getAsyncFieldComponent } from '@/core/fieldRegistry'
 import { PARENT_DOC } from '@/components/fields/Table/parentDoc'
@@ -42,9 +42,7 @@ const fieldCache = new Map<string, Promise<FieldChoice[]>>()
 
 function loadSteps(dt: string) {
   if (!stepCache.has(dt)) {
-    stepCache.set(dt, api.get('/api/v1/method/grunt.automation.api.step_types', {
-      params: dt ? { doctype: dt } : {},
-    }).then((r) => r.data.data))
+    stepCache.set(dt, call('grunt.automation.api.step_types', dt ? { doctype: dt } : {}))
   }
   return stepCache.get(dt)!
 }

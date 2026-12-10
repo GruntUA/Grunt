@@ -6,6 +6,7 @@ import AppSidebar from '@/components/app/AppSidebar.vue'
 import MobileBottomNav from '@/components/mobile/MobileBottomNav.vue'
 import NotFound from '@/pages/errors/NotFound.vue'
 import AccessInspectorDialog from '@/components/permissions/AccessInspectorDialog.vue'
+import SystemBanners from '@/components/app/SystemBanners.vue'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { SidebarInset } from '@/components/ui/sidebar'
 
@@ -57,6 +58,7 @@ watch(() => props.workspaceName, async (name) => {
     <AppSidebar :workspace-name="workspaceName" />
 
     <SidebarInset class="relative z-10 overflow-hidden">
+      <SystemBanners />
       <div class="flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <RouterView v-slot="{ Component }" :key="route.path">
           <Transition name="fade" mode="out-in">

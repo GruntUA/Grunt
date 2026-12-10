@@ -4,11 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { tn } from '@/plugins/i18n'
 import { VueDraggable } from 'vue-draggable-plus'
 import {
+  ChevronLeft,
+  ChevronRight,
   Copy,
   GripVertical,
   PanelRightOpen,
   PencilLine,
   Plus,
+  Search,
   Trash2,
   TriangleAlert,
   X,
@@ -21,6 +24,7 @@ import QuickEntryDialog from '@/components/views/QuickEntryDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -34,12 +38,15 @@ import { PARENT_DOC } from './parentDoc'
 import { useCardLayout } from '@/components/views/list/useCardLayout'
 import { INLINE_TYPES, cellError, isLayoutRow, useTableCell } from './useTableCell'
 import { useTableRows, type Row } from './useTableRows'
+import { useTableView } from './useTableView'
 
 /**
  * Child-table field. Simple columns are edited right in the grid; the full row
  * (every field, including the ones the grid can't show) opens in a side sheet.
  * Rows can be dragged to reorder, selected for bulk actions, and deleted with
  * undo. With `field.group_by` rows are shown under group headings (no reorder).
+ * A long table gets a search box and pages - the child DocType's
+ * rows_threshold_for_grid_search / grid_page_length (useTableView).
  */
 const props = defineProps<{
   field: DocField
@@ -156,31 +163,59 @@ type Item =
   | { kind: 'row'; key: string; row: Row; position: number }
 
 /** Rows in display order; groups keep the order of their first row. */
-const items = computed<Item[]>(() => {
+const orderedRows = computed<Row[]>(() => {
   const gf = groupBy.value
-  if (!gf) return rows.value.map((row, i) => ({ kind: 'row', key: row.__uid, row, position: i + 1 }))
-
+  if (!gf) return rows.value
   const groups = new Map<string, Row[]>()
   for (const row of rows.value) {
     const key = String(row[gf] ?? '')
     groups.set(key, [...(groups.get(key) ?? []), row])
   }
+  return [...groups.values()].flat()
+})
+
+// Search over the shown columns and pages of a long table.
+function rowMatches(row: Row, query: string): boolean {
+  return columns.value.some((f) =>
+    [cellDisplay(row, f), row[f.fieldname]].some(
+      (v) => v !== null && v !== undefined && String(v).toLowerCase().includes(query),
+    ),
+  )
+}
+const view = useTableView({
+  rows: () => orderedRows.value,
+  matches: rowMatches,
+  pageLength: () => childDocType.value?.grid_page_length,
+  searchThreshold: () => childDocType.value?.rows_threshold_for_grid_search,
+})
+
+/** The rows on screen, a group heading wherever a group starts (also atop a page). */
+const items = computed<Item[]>(() => {
+  const gf = groupBy.value
   const out: Item[] = []
-  let position = 0
-  for (const [key, list] of groups) {
-    const label = groupLabel(list[0])
-    if (label) out.push({ kind: 'group', key: `group:${key}`, label })
-    for (const row of list) out.push({ kind: 'row', key: row.__uid, row, position: ++position })
+  let lastKey: string | null = null
+  for (const row of view.shown.value) {
+    if (gf) {
+      const key = String(row[gf] ?? '')
+      if (key !== lastKey) {
+        lastKey = key
+        const label = groupLabel(row)
+        if (label) out.push({ kind: 'group', key: `group:${key}`, label })
+      }
+    }
+    out.push({ kind: 'row', key: row.__uid, row, position: view.positionOf(row) })
   }
   return out
 })
 
 const canReorder = computed(() => !props.disabled && !groupBy.value)
 
+// Dragging within a page or a search result moves rows among the places
+// the rows on screen had - the rest of the table stays put.
 const draggableItems = computed({
   get: () => items.value,
   set: (next: Item[]) =>
-    table.reorder(next.flatMap((item) => (item.kind === 'row' ? [item.row] : []))),
+    table.reorder(view.mergeOrder(next.flatMap((item) => (item.kind === 'row' ? [item.row] : [])))),
 })
 
 /** Room an inline editor needs to stay usable (the table scrolls sideways). */
@@ -204,6 +239,7 @@ const colSpan = computed(() => columns.value.length + (props.disabled ? 2 : 3))
 function addRow() {
   if (!canAddRow.value) return
   const row = table.add()
+  view.reveal(row.__uid)
   // A required field the grid can't edit -> go straight to the full form.
   if (fields.value.some((f) => f.required && !(columns.value.includes(f) && INLINE_TYPES.has(f.fieldtype)))) {
     openRow(row.__uid)
@@ -285,12 +321,24 @@ function applyBulk() {
       <Badge v-if="rows.length" variant="secondary">{{ rows.length }}</Badge>
     </div>
 
+    <div v-if="view.showSearch.value" class="relative max-w-xs">
+      <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        v-model="view.query.value"
+        type="search"
+        class="pl-8"
+        :placeholder="t('Search rows')"
+        :aria-label="t('Search rows')"
+      />
+    </div>
+
     <!-- Phone: cards -->
     <div v-if="isCards" class="flex flex-col gap-2">
       <template v-if="loading && !childDocType">
         <Skeleton v-for="n in 2" :key="n" class="h-20 w-full" />
       </template>
       <p v-else-if="!rows.length" class="rounded-md border py-6 text-center text-muted-foreground">{{ t('No rows') }}</p>
+      <p v-else-if="!items.length" class="rounded-md border py-6 text-center text-muted-foreground">{{ t('No rows match the search') }}</p>
       <template v-for="item in items" v-else :key="item.key">
         <p v-if="item.kind === 'group'" class="px-1 pt-1 font-medium text-muted-foreground">{{ item.label }}</p>
         <Card
@@ -378,6 +426,14 @@ function applyBulk() {
           <TableRow>
             <TableCell :colspan="colSpan" class="h-20 text-center text-muted-foreground">
               {{ t('No rows') }}
+            </TableCell>
+          </TableRow>
+        </TableBody>
+
+        <TableBody v-else-if="!items.length">
+          <TableRow>
+            <TableCell :colspan="colSpan" class="h-20 text-center text-muted-foreground">
+              {{ t('No rows match the search') }}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -478,6 +534,26 @@ function applyBulk() {
           </template>
         </VueDraggable>
       </Table>
+    </div>
+
+    <div v-if="view.isPartial.value && view.range.value.total" class="flex items-center justify-end gap-1 text-muted-foreground">
+      <span class="tabular-nums">
+        {{ t('{from}–{to} of {total}', { from: view.range.value.from, to: view.range.value.to, total: view.range.value.total }) }}
+      </span>
+      <template v-if="view.pageCount.value > 1">
+        <Button variant="ghost" size="icon" :disabled="view.page.value === 0" :aria-label="t('Previous page')" @click="view.prev()">
+          <ChevronLeft />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          :disabled="view.page.value >= view.pageCount.value - 1"
+          :aria-label="t('Next page')"
+          @click="view.next()"
+        >
+          <ChevronRight />
+        </Button>
+      </template>
     </div>
 
     <div v-if="!disabled" class="flex flex-wrap items-center gap-2">

@@ -36,6 +36,14 @@
       "description": "The email dialog of this DocType's forms offers the template; empty - offered on every form"
     },
     {
+      "fieldname": "is_default",
+      "label": "Default",
+      "fieldtype": "Check",
+      "default": false,
+      "in_list_view": true,
+      "description": "The email dialog starts with this template - one per document type"
+    },
+    {
       "fieldname": "sec_content",
       "label": "Content",
       "fieldtype": "Section"

@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 
 import type { DocType } from '@/types'
 import { resolveDefault } from '@/core/datetime'
+import { applyLastValues } from '@/core/lastSelected'
 import i18n from '@/plugins/i18n'
 
 const t = (key: string, params: Record<string, unknown> = {}): string => i18n.global.t(key, params)
@@ -24,6 +25,8 @@ interface FormInitializationParams {
   ) => LinkDraftResult | null
   info: (message: string) => void
   runOnLoad: () => Promise<unknown>
+  /** Current user's id - keys the remembered last values (remember_last_selected_value). */
+  userId?: string
   /** Looks up a leftover unsaved-changes draft for this (doctype, id) so the form can offer to restore it. */
   checkForDraft: () => void
 }
@@ -53,6 +56,9 @@ export function useFormInitialization(params: FormInitializationParams) {
           params.form.value[field.fieldname] = resolveDefault(field.fieldtype, field.default)
         }
       }
+
+      // The value this user saved last time (remember_last_selected_value).
+      applyLastValues(params.userId ?? '', params.dt.value, params.form.value)
 
       // Prefill Link fields with the one scope record the user creates within.
       try {

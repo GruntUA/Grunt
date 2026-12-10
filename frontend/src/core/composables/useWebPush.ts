@@ -5,8 +5,8 @@
  * Works only in browsers that support PushManager. Falls back gracefully.
  */
 
+import { call } from '@/core/api/call'
 import { ref } from 'vue'
-import client from '@/core/api/client'
 import { toast } from '@/core/composables/useToast'
 import i18n from '@/plugins/i18n'
 
@@ -22,8 +22,8 @@ const permissionState = ref<NotificationPermission>(
 
 async function getVapidPublicKey(): Promise<string | null> {
   try {
-    const res = await client.get('/api/v1/method/grunt.api.v1.notifications.get_vapid_public_key')
-    return res.data?.data ?? null
+    const res = await call('grunt.api.v1.notifications.get_vapid_public_key')
+    return res ?? null
   } catch (error) {
     console.error('Failed to get VAPID key', error)
     return null
@@ -59,7 +59,7 @@ async function getRegistration(timeoutMs = 10000): Promise<ServiceWorkerRegistra
 
 async function saveSubscription(sub: PushSubscription): Promise<void> {
   const keys = sub.toJSON().keys as { p256dh: string; auth: string }
-  await client.post('/api/v1/method/grunt.api.v1.notifications.subscribe_push', {
+  await call('grunt.api.v1.notifications.subscribe_push', {
     endpoint: sub.endpoint,
     p256dh: keys.p256dh,
     auth: keys.auth,
@@ -140,7 +140,7 @@ async function unsubscribe(): Promise<void> {
     const sub = await reg.pushManager.getSubscription()
     if (!sub) return
 
-    await client.post('/api/v1/method/grunt.api.v1.notifications.unsubscribe_push', {
+    await call('grunt.api.v1.notifications.unsubscribe_push', {
       endpoint: sub.endpoint
     })
     await sub.unsubscribe()

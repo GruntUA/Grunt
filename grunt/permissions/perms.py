@@ -3,7 +3,7 @@
 A role is a set of permissions (``Role.permissions``); code asks for the
 permission, never for a role::
 
-    @grunt.whitelist(perm="grunt.manage_email")
+    @grunt.whitelist(method="POST", perm="grunt.manage_email")
     async def send_test_email(...): ...
 
     if await grunt.has_perm("grunt.moderate_comments"):
@@ -146,6 +146,7 @@ for _name, _label in (
     ("grunt.manage_email", N_("Manage e-mail")),
     ("grunt.manage_storage", N_("Manage file storage")),
     ("grunt.manage_backups", N_("Manage backups")),
+    ("grunt.manage_maintenance", N_("Turn maintenance mode on and off")),
     ("grunt.manage_integrations", N_("Manage integrations (webhooks)")),
     ("grunt.manage_apps", N_("Manage apps and modules")),
     ("grunt.system_monitor", N_("System monitoring and background jobs")),

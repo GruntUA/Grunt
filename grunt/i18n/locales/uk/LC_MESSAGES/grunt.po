@@ -306,6 +306,14 @@ msgid ""
 msgstr ""
 "Поле-посилання на Currency у цьому документі або фіксований ISO-код валюти"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A banner every Desk user sees at the top of the page - planned works, news. "
+"Shown while enabled and within its period."
+msgstr ""
+"Банер угорі сторінки для всіх користувачів Desk - планові роботи, новини. "
+"Показується, поки увімкнене і в межах свого періоду."
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "A browser keeps one session record; its latest sign-ins are listed inside "
@@ -314,6 +322,16 @@ msgstr ""
 "Один браузер — один запис сесії; останні входи з нього показано всередині "
 "запису."
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"A change an integration proposes for a document: a person accepts or rejects"
+" it in the document's form. Readable by whoever may read the document (or, "
+"for a create suggestion, its DocType)."
+msgstr ""
+"Зміна документа, яку пропонує інтеграція: людина приймає чи відхиляє її у "
+"формі документа. Бачить той, хто може читати документ (а для пропозиції "
+"створити - його тип документа)."
+
 #: grunt/grunt/geo/doctypes/Address/address.py
 msgid "A city is required: pick one from the list or type it in"
 msgstr "Необхідно вказати місто: оберіть зі списку або введіть текстом"
@@ -321,6 +339,12 @@ msgstr "Необхідно вказати місто: оберіть зі спи
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid "A comment cannot reply to itself"
 msgstr "Коментар не може відповідати сам собі"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid ""
+"A date (2026-01-31) or a day relative to today: today, today-30, today+7"
+msgstr ""
+"Дата (2026-01-31) або день відносно сьогодні: today, today-30, today+7"
 
 #: grunt/grunt/document/collection.py
 msgid "A descendant cannot be used as the replacement"
@@ -351,6 +375,10 @@ msgid ""
 "its arguments"
 msgstr ""
 "Дія документа, зареєстрована в коді (кнопки вкладки «Дії»), з її аргументами"
+
+#: grunt/grunt/document/collection.py
+msgid "A document can't replace itself"
+msgstr "Документ не може замінити сам себе"
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "A document's stay in one value of a tracked field"
@@ -413,6 +441,11 @@ msgstr "Домашню теку не можна видалити"
 msgid "A home folder can't be moved"
 msgstr "Домашню теку не можна перемістити"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A long table is shown in pages of this many rows; 0 - no pages"
+msgstr ""
+"Довга таблиця показується сторінками по стільки рядків; 0 — без сторінок"
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A lowercase letter"
 msgstr "Мала літера"
@@ -444,6 +477,14 @@ msgstr "Від'ємне число - днів тому"
 msgid "A new document starts in the “%(state)s” state"
 msgstr "Новий документ створюється у стані «%(state)s»"
 
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid ""
+"A new document starts with the value the user saved last time, unless there "
+"is a default."
+msgstr ""
+"Новий документ починається зі значення, яке користувач зберіг минулого разу,"
+" якщо немає значення за замовчуванням."
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "A new sign-in ends the oldest sessions past this number; 1 - one device at a"
@@ -459,6 +500,10 @@ msgid ""
 msgstr ""
 "Новий користувач не зможе увійти, доки адміністратор не підтвердить його "
 "реєстрацію."
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "A note is dismissed, not accepted"
+msgstr "Пояснення закривають кнопкою «Зрозуміло», а не приймають"
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "A notification webhook takes a plain URL"
@@ -531,6 +576,10 @@ msgstr "Правилу потрібен шаблон назви, напр. ВХ-
 msgid "A saved secret is not shown again — to change it, enter a new one."
 msgstr "Збережений секрет більше не показується — щоб змінити, введіть новий."
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A search box appears when the table has more rows than this; 0 - never"
+msgstr "Поле пошуку з’являється, коли в таблиці більше рядків; 0 — ніколи"
+
 #: grunt/grunt/automation/builtin.py
 msgid ""
 "A server script of type “Automation”; what it puts in grunt.response is the "
@@ -569,6 +618,11 @@ msgstr ""
 msgid "A special character"
 msgstr "Спеціальний символ"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"A stable key of the record in the source (a login, an inventory number)."
+msgstr "Незмінний ключ запису в джерелі (логін, інвентарний номер)."
+
 #: grunt/grunt/site/doctypes/SavedFilter/saved_filter.py
 msgid "A standard filter must be shared with roles or with everyone"
 msgstr "Стандартний фільтр має бути спільним для ролей або для всіх"
@@ -580,6 +634,14 @@ msgid ""
 msgstr ""
 "Стандартне сповіщення змінено тут: оновлення додатка його більше не "
 "перезаписують. «Скинути до стандарту» — щоб знову йти за додатком"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/change_suggestion.py
+msgid "A suggested update needs the fields and the document"
+msgstr "Пропозиції зміни потрібні поля й документ"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/change_suggestion.py
+msgid "A suggestion to create a document names no document"
+msgstr "Пропозиція створити документ не посилається на документ"
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid ""
@@ -610,6 +672,13 @@ msgstr "Потрібні назва й хоча б один фільтр"
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A user can close the banner; it shows again when the announcement changes."
+msgstr ""
+"Користувач може закрити банер; він з’явиться знову, коли оголошення "
+"зміниться."
 
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
 msgid ""
@@ -708,6 +777,23 @@ msgstr "Про себе"
 #: grunt/grunt/website/www/share/{token}.html
 msgid "About the document"
 msgstr "Про документ"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Accept"
+msgstr "Прийняти"
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Accept all"
+msgstr "Прийняти всі"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Accepted"
+msgstr "Прийнято"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Accepted: {n}"
+msgstr "Прийнято: {n}"
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -1033,6 +1119,14 @@ msgstr "Адреса"
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Address (URL)"
 msgstr "Адреса (URL)"
+
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid "Address template"
+msgstr "Шаблон адреси"
+
+#: grunt/grunt/geo/doctypes/Country/country.py
+msgid "Address template: %(error)s"
+msgstr "Шаблон адреси: %(error)s"
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Address type"
@@ -1727,6 +1821,14 @@ msgstr ""
 "посиланням без вибору папки — файл потрапляє в Мої файли / Вкладення / "
 "<DocType> / <документ>"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image: files uploaded here are public, even when the document type "
+"keeps attachments private"
+msgstr ""
+"Вкладення / Зображення: файли, завантажені сюди, публічні, навіть коли тип "
+"документа тримає вкладення приватними"
+
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
 msgstr "Прикріпити файл"
@@ -2214,6 +2316,10 @@ msgstr "Будинок"
 msgid "Built automatically from the address fields"
 msgstr "Формується автоматично з полів адреси"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Built automatically from the name fields"
+msgstr "Складається автоматично з прізвища, імені та по батькові"
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Bulk Update"
@@ -2344,6 +2450,10 @@ msgstr "Джерело календаря"
 msgid "Call a webhook"
 msgstr "Викликати вебхук"
 
+#: grunt/grunt/api/v1/method.py
+msgid "Call this method with %(method)s"
+msgstr "Викликайте цей метод через %(method)s"
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 msgid "Calls"
@@ -2367,6 +2477,10 @@ msgstr "Камера недоступна."
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Can be cancelled"
 msgstr "Можна скасувати"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Can be dismissed"
+msgstr "Можна закрити"
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
@@ -2482,6 +2596,10 @@ msgstr "Клітинка"
 msgid "Change"
 msgstr "Змінити"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Change Suggestion"
+msgstr "Пропозиція зміни"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Change email"
 msgstr "Змінити email"
@@ -2534,6 +2652,12 @@ msgstr "Змінено: %(fields)s"
 msgid "Changes"
 msgstr "Зміни"
 
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Changes cannot be saved while maintenance is in progress"
+msgstr "Під час технічних робіт зміни не зберігаються"
+
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid ""
 "Changes leave no version or activity entry - for values the system keeps up "
@@ -2583,6 +2707,10 @@ msgstr "Тип графіка"
 #: grunt/grunt/site/records/module_onboarding/system_setup/system_setup.json
 msgid "Check"
 msgstr "Перевірка"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Check a value"
+msgstr "Перевірити значення"
 
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
@@ -2878,6 +3006,7 @@ msgstr "Очищення хмарного сховища"
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr "Очистити"
 
@@ -2955,6 +3084,7 @@ msgstr "Буфер обміну недоступний:"
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
+#: grunt/frontend/src/components/app/SystemBanners.vue
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 #: grunt/frontend/src/components/views/form/FormTour.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -3407,6 +3537,18 @@ msgstr ""
 msgid "Consumer name the worker process registered with in the queue."
 msgstr "Ім'я, під яким процес-воркер зареєструвався в черзі."
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Contact"
+msgstr "Контакт"
+
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+msgid "Contact email"
+msgstr "Email контакту"
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Contact phone"
+msgstr "Телефон контакту"
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Contacts"
 msgstr "Контакти"
@@ -3500,6 +3642,7 @@ msgstr "Скільки копій тримати тут"
 #: grunt/frontend/src/components/fields/Code/CodeView.vue
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Copy"
 msgstr "Копіювати"
 
@@ -3645,10 +3788,22 @@ msgstr "Не вдалося прочитати диск OneDrive цього об
 msgid "Could not reassign the links: uniqueness conflict"
 msgstr "Не вдалося перепризначити посилання — конфлікт унікальності"
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid ""
+"Could not reject: you may not change this document, or the suggestion is "
+"closed"
+msgstr ""
+"Не вдалося відхилити: ви не можете змінювати цей документ або пропозицію вже"
+" закрито"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Could not save"
 msgstr "Не вдалося зберегти"
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "Could not save the data from the source: %(error)s"
+msgstr "Не вдалося записати дані з джерела: %(error)s"
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
 msgid "Could not save the defaults"
@@ -3830,6 +3985,10 @@ msgstr "Створити Сторінку"
 msgid "Create report"
 msgstr "Створити звіт"
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Create the document from the form first"
+msgstr "Спершу створити документ із форми"
+
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Create the first one"
 msgstr "Створити перший"
@@ -3851,6 +4010,10 @@ msgstr "Створено %(doctype)s %(name)s"
 #: grunt/frontend/src/core/composables/useListColumns.ts
 msgid "Created by"
 msgstr "Автор"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Created document"
+msgstr "Створений документ"
 
 #: grunt/grunt/api/v1/docs/utils.py grunt/grunt/website/www/share/{token}.py
 #: grunt/frontend/src/core/composables/useListColumns.ts
@@ -3926,6 +4089,10 @@ msgstr "Поточний користувач"
 #: grunt/grunt/naming/doctypes/NamingSeries/NamingSeries.json
 msgid "Current value"
 msgstr "Поточне значення"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Current values"
+msgstr "Поточні значення"
 
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 msgid "Customize Quick Filters"
@@ -4116,7 +4283,6 @@ msgstr "Перехід на літній час"
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/duration.ts
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Days"
 msgstr "Дні"
 
@@ -4217,8 +4383,10 @@ msgstr ""
 msgid "Decrease indent"
 msgstr "Зменшити відступ"
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 msgid "Default"
@@ -4288,7 +4456,7 @@ msgstr "Визначення"
 #: grunt/frontend/src/components/dashboard/WidgetCard.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
+#: grunt/frontend/src/components/dashboard/sections/DocFiltersEditor.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -4587,6 +4755,10 @@ msgstr "Різниця з правилами застосунку"
 msgid "Digits (0–9)"
 msgstr "Цифри (0–9)"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Digits only"
+msgstr "Лише цифри"
+
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Direct link"
 msgstr "Пряме посилання"
@@ -4745,10 +4917,10 @@ msgstr "DocType «%(doctype)s» більше не існує"
 
 #: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
 #: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
-#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
-#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
-#: grunt/grunt/document/links.py
+#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
+#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
+#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
+#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
 msgid "DocType “%(doctype)s” not found"
 msgstr "DocType «%(doctype)s» не знайдено"
 
@@ -4765,9 +4937,12 @@ msgstr "DocType-и"
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Document"
 msgstr "Документ"
 
@@ -4910,11 +5085,13 @@ msgstr "Документ поширено"
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
 #: grunt/grunt/activity/doctypes/MilestoneTracker/MilestoneTracker.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -4946,6 +5123,7 @@ msgid "Document “%(name)s” already exists. Restore with a new ID?"
 msgstr "Документ «%(name)s» уже існує. Відновити з новим ID?"
 
 #: grunt/grunt/document/base.py grunt/grunt/permissions/guards.py
+#: grunt/grunt/db/cached.py
 msgid "Document “%(name)s” not found"
 msgstr "Документ «%(name)s» не знайдено"
 
@@ -5125,6 +5303,10 @@ msgstr "Тривалість (ms)"
 msgid "EDRPOU"
 msgstr "ЄДРПОУ"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "EDRPOU code (8 digits)"
+msgstr "Код ЄДРПОУ (8 цифр)"
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid ""
 "Each code can be used once if you lose access to your authenticator. They "
@@ -5207,6 +5389,7 @@ msgstr "Підвищення прав"
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
 msgid "Email"
 msgstr "Електронна пошта"
 
@@ -5237,6 +5420,10 @@ msgstr "Email адреса"
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Email addresses, comma-separated or one per line."
 msgstr "Email-адреси через кому або кожна з нового рядка."
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Email and phones"
+msgstr "Email і телефони"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Email body"
@@ -5313,6 +5500,10 @@ msgstr "Email: файли, прикріплені до документа (ра�
 msgid "Email: this mailbox instead of the site's default"
 msgstr "Email: ця скринька замість типової для сайту"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Emails"
+msgstr "Email-и"
+
 #: grunt/grunt/monitoring/health.py
 msgid "Emails (password reset, notifications) will not be sent."
 msgstr "Листи (скидання пароля, сповіщення) не надсилатимуться."
@@ -5338,6 +5529,10 @@ msgstr ""
 msgid "Empty - any"
 msgstr "Порожньо — будь-яке"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - right away."
+msgstr "Порожньо - одразу."
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr "Порожньо - прогрес сайту"
@@ -5350,9 +5545,17 @@ msgstr "Порожнє — системне значення (Налаштува
 msgid "Empty - the whole checklist (hidden)"
 msgstr "Порожньо - увесь чеклист (схований)"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - until disabled."
+msgstr "Порожньо - доки не вимкнуть."
+
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
 msgid "Empty = derived from the workspace name"
 msgstr "Порожньо — визначається з назви робочого простору"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Empty for a suggestion to create a document."
+msgstr "Порожньо для пропозиції створити документ."
 
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Empty or % - any non-empty value"
@@ -5431,6 +5634,7 @@ msgstr "Увімкнути push-сповіщення"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -5560,13 +5764,17 @@ msgstr "Дорівнює"
 #: grunt/grunt/publish.py grunt/grunt/startup/errors.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/core/composables/useToast.ts
 #: grunt/frontend/src/core/composables/useOfflineQueue.ts
 #: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5594,6 +5802,10 @@ msgstr "Повідомлення про помилку"
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
 msgstr "Журнал помилок"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Error message"
+msgstr "Повідомлення про помилку"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Error text"
@@ -5895,6 +6107,10 @@ msgstr "Швидке видалення"
 msgid "Fast delete all matching"
 msgstr "Швидко видалити всі за фільтром"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Fax"
+msgstr "Факс"
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "February"
 msgstr "Лютий"
@@ -5997,9 +6213,17 @@ msgstr "Поле «%(label)s» є обов'язковим"
 msgid "Field “%(label)s” is required and cannot be empty."
 msgstr "Поле «%(label)s» є обов'язковим і не може бути порожнім."
 
+#: grunt/grunt/workflow/guard.py
+msgid "Field “%(label)s” is required in the “%(state)s” state"
+msgstr "Поле «%(label)s» обов'язкове у стані «%(state)s»"
+
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
 msgstr "Поле «%(label)s» занадто довге (максимум %(max)s символів)"
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” is too short (minimum %(min)s characters)"
+msgstr "Поле «%(label)s» занадто коротке (мінімум %(min)s символів)"
 
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be a file or an http(s) link"
@@ -6012,6 +6236,14 @@ msgstr "Поле «%(label)s» має бути не менше %(min)s"
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be at most %(max)s"
 msgstr "Поле «%(label)s» має бути не більше %(max)s"
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or after %(min)s"
+msgstr "Поле «%(label)s» має бути не раніше %(min)s"
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or before %(max)s"
+msgstr "Поле «%(label)s» має бути не пізніше %(max)s"
 
 #: grunt/grunt/validators/edrpou.py
 msgid "Field “{label}”: invalid EDRPOU code (8 or 10 digits)"
@@ -6104,7 +6336,9 @@ msgstr ""
 "введеними в діалозі."
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
 msgstr "Поля"
 
@@ -6264,6 +6498,10 @@ msgstr "Файли: {n}"
 msgid "Fill in the current row first"
 msgstr "Спершу заповніть поточний рядок"
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Fill in the form"
+msgstr "Заповнити у формі"
+
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Fill in the form to sign up"
 msgstr "Заповніть форму для реєстрації"
@@ -6318,6 +6556,7 @@ msgstr "Фільтр:"
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/io/exporters/templates/list_export.html
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -6340,6 +6579,10 @@ msgstr "Збіглися фільтри"
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Filters hash"
 msgstr "Хеш фільтрів"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Filters on no field of the DocType are skipped"
+msgstr "Фільтри за полями, яких немає в DocType, пропускаються"
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Final"
@@ -6374,6 +6617,7 @@ msgid "First choose a mail service or enter an SMTP server."
 msgstr "Спочатку оберіть поштову службу або вкажіть SMTP-сервер."
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "First name"
 msgstr "Ім'я"
 
@@ -6701,6 +6945,7 @@ msgid "Full email address. For Gmail it is also used as the SMTP login."
 msgstr "Повна адреса пошти. Для Gmail вона ж використовується як логін SMTP."
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Full name"
 msgstr "Повне ім'я"
@@ -6717,6 +6962,10 @@ msgstr "Функція"
 msgid "Function or module name to run"
 msgstr "Ім'я функції або модуля для виконання"
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "GET - the script changes nothing; POST/PUT/DELETE - it does"
+msgstr "GET - скрипт нічого не змінює; POST/PUT/DELETE - змінює"
+
 #: grunt/frontend/src/components/views/gallery/index.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
@@ -6724,7 +6973,6 @@ msgid "Gallery"
 msgstr "Галерея"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Gantt chart"
 msgstr "Діаграма Ганта"
 
@@ -6875,6 +7123,10 @@ msgstr ""
 "Google — Gmail і Google Workspace; Microsoft — Microsoft 365 і Outlook.com; "
 "Інше — будь-який провайдер OAuth 2.0, його адреси вкажіть нижче."
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Got it"
+msgstr "Зрозуміло"
+
 #: grunt/grunt/metadata/doctypes/Workflow/Workflow.json
 msgid "Graph"
 msgstr "Граф"
@@ -6915,8 +7167,13 @@ msgstr "Група"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Group by"
 msgstr "Групувати за"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Group rows by"
+msgstr "Групувати рядки за"
 
 #: grunt/grunt/io/exporters/templates/list_export.html
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
@@ -6947,6 +7204,7 @@ msgstr ""
 "HTTP-заголовок, в якому очікується підпис (наприклад X-Hub-Signature-256)"
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "HTTP method"
 msgstr "HTTP-метод"
 
@@ -7035,12 +7293,21 @@ msgid "Hello, %(name)s,"
 msgstr "Привіт, %(name)s,"
 
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
 msgid "Help"
 msgstr "Довідка"
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Help link"
+msgstr "Посилання на довідку"
 
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 msgid "Help text"
 msgstr "Підказка"
+
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Help: {label}"
+msgstr "Довідка: {label}"
 
 #: grunt/frontend/src/plugins/i18n.ts
 msgid "Hi {name}"
@@ -7091,6 +7358,10 @@ msgstr "Не друкувати"
 msgid "Hide in print if empty"
 msgstr "Не друкувати нуль"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Hide in reports"
+msgstr "Не пропонувати у звітах"
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "High"
@@ -7114,6 +7385,7 @@ msgstr "Виділити маркером"
 msgid "History"
 msgstr "Історія"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/frontend/src/router/index.ts
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 msgid "Home"
@@ -7248,6 +7520,10 @@ msgstr "Нагадаю {when}"
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "IANA identifier"
 msgstr "IANA-ідентифікатор"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "IBAN (UA + 27 digits)"
+msgstr "IBAN (UA + 27 цифр)"
 
 #: grunt/grunt/validators/iban_ua.py
 msgid "IBAN (Ukraine)"
@@ -7955,6 +8231,16 @@ msgstr ""
 "Jinja HTML на початку документа. Доступно: doc, letter_head.logo, site_url, "
 "now; фільтри, напр. | qr"
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid ""
+"Jinja template of an address in this country. Empty: the built-in format. "
+"Variables: street, building, apartment, zip_code, city_text, address_type, "
+"country, region, city (ids), country_title, region_title, city_title (names)"
+msgstr ""
+"Шаблон Jinja адреси в цій країні. Порожній — вбудований формат. Змінні: "
+"street, building, apartment, zip_code, city_text, address_type, country, "
+"region, city (коди), country_title, region_title, city_title (назви)"
+
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Jinja templates, e.g."
 msgstr "Шаблони Jinja, напр."
@@ -8074,6 +8360,10 @@ msgstr "Ключ видалено"
 msgid "Key hash"
 msgstr "Хеш ключа"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Key in the source"
+msgstr "Ключ у джерелі"
+
 #: grunt/grunt/metadata/doctypes/DocTypeAction/DocTypeAction.json
 msgid "Key of an action registered by the app in code (@doc_action)"
 msgstr "Ключ дії, зареєстрованої застосунком у коді (@doc_action)"
@@ -8092,6 +8382,7 @@ msgstr "Ключ «{name}» додано"
 
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 msgid "Kind"
 msgstr "Тип"
 
@@ -8186,6 +8477,7 @@ msgid "Last login"
 msgstr "Останній вхід"
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Last name"
 msgstr "Прізвище"
 
@@ -8276,6 +8568,10 @@ msgstr "Остання копія в «%(name)s»"
 msgid "Latin"
 msgstr "Латиниця"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Latin letters, digits, - and _"
+msgstr "Латинські літери, цифри, - і _"
+
 #: grunt/grunt/geo/doctypes/City/City.json
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Latitude"
@@ -8327,6 +8623,10 @@ msgstr "Дозволяє користувачам підписуватися н�
 msgid "Letter Head"
 msgstr "Бланк"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Level"
+msgstr "Рівень"
+
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Light"
@@ -8345,6 +8645,10 @@ msgstr ""
 "Як autoname DocType: .YYYY. .YY. .MM. .DD., лічильник .####., значення поля "
 "у фігурних дужках {department}. Для всього, що перед лічильником, — свій "
 "лік."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Limit"
+msgstr "Ліміт"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Limit of {n} records reached — totals cover only these."
@@ -8431,6 +8735,15 @@ msgstr "Посилання {n}"
 msgid "Linked DocType"
 msgstr "Пов'язаний DocType"
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Linked document"
+msgstr "Пов’язаний документ"
+
+#: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Linked documents"
+msgstr "Пов’язані документи"
+
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
 msgid ""
 "Linked documents (counters, «+ New») render at the top of this tab. If off "
@@ -8455,6 +8768,7 @@ msgstr "Посилання на адреси внутрішньої мережі
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "List"
 msgstr "Список"
 
@@ -8469,6 +8783,10 @@ msgstr "Параметри звіту-списку"
 #: grunt/grunt/reports/engine.py
 msgid "List report requires a DocType"
 msgstr "Звіт-список потребує DocType"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "List request"
+msgstr "Запит списку"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "List the pages in sitemap.xml; otherwise they are marked noindex"
@@ -8493,6 +8811,7 @@ msgstr "Найменш завантаженому"
 
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Load error"
 msgstr "Помилка завантаження"
 
@@ -8666,6 +8985,30 @@ msgstr "Поштова служба"
 #: grunt/frontend/src/pages/studio/builder/CanvasTabBar.vue
 msgid "Main"
 msgstr "Основне"
+
+#: grunt/grunt/site/maintenance.py
+msgid ""
+"Maintenance in progress, changes cannot be saved. Please try again in a few "
+"minutes."
+msgstr ""
+"Тривають технічні роботи, зміни не зберігаються. Спробуйте за кілька хвилин."
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Maintenance mode"
+msgstr "Режим обслуговування"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is off"
+msgstr "Режим обслуговування вимкнено"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is on: the site is read-only"
+msgstr "Режим обслуговування увімкнено: сайт лише для перегляду"
+
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Maintenance mode: view only"
+msgstr "Режим обслуговування: лише перегляд"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Make backups automatically"
@@ -8859,6 +9202,7 @@ msgstr "Об'єднати клітинки"
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -8866,6 +9210,10 @@ msgstr "Об'єднати клітинки"
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Message"
 msgstr "Повідомлення"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Message for users (optional)"
+msgstr "Повідомлення для користувачів (необов’язково)"
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -8927,6 +9275,10 @@ msgstr "Спани методів"
 msgid "Microsoft 365"
 msgstr "Microsoft 365"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Middle name"
+msgstr "По батькові"
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Milestone"
 msgstr "Етап"
@@ -8950,6 +9302,11 @@ msgstr "Мілісекунди"
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Min"
 msgstr "Мін."
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/MaxLengthSection.vue
+msgid "Min length"
+msgstr "Мін. довжина"
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 msgid "Min. value"
@@ -8993,6 +9350,10 @@ msgstr "Відсутня відповідь WebAuthn"
 msgid "Missing required parameters: %(items)s"
 msgstr "Бракує обов'язкових параметрів: %(items)s"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Mobile"
+msgstr "Мобільний"
+
 #: grunt/grunt/permissions/perms.py
 msgid "Moderate comments"
 msgstr "Модерація коментарів"
@@ -9029,13 +9390,13 @@ msgstr "Пн"
 msgid "Monday"
 msgstr "Понеділок"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Month"
+msgstr "Місяць"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Monthly"
 msgstr "Щомісяця"
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Months"
-msgstr "Місяці"
 
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 #: grunt/frontend/src/components/views/form/FormDashboard.vue
@@ -9342,6 +9703,7 @@ msgid "Next name"
 msgstr "Наступна назва"
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Next page"
 msgstr "Наступна сторінка"
 
@@ -9520,12 +9882,8 @@ msgstr ""
 "вона діє лише там, де код перевіряє роль за назвою."
 
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with dates filled in."
-msgstr "Немає документів із заповненими датами."
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with start and end dates filled in."
-msgstr "Немає документів із заповненими датами початку та завершення."
+msgid "No documents in this period."
+msgstr "У цьому періоді документів немає."
 
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "No fields available"
@@ -9546,6 +9904,7 @@ msgstr "Файлів ще немає"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No grouping"
 msgstr "Без групування"
 
@@ -9638,6 +9997,10 @@ msgstr "Ролей немає"
 msgid "No rows"
 msgstr "Немає рядків"
 
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the search"
+msgstr "Немає рядків, що відповідають пошуку"
+
 #: grunt/grunt/permissions/warnings.py
 msgid ""
 "No rule grants anything here: only system tasks can reach these documents."
@@ -9683,6 +10046,7 @@ msgstr "Користувачів не знайдено"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListGroupedView.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No value"
 msgstr "Без значення"
 
@@ -9754,6 +10118,14 @@ msgstr ""
 "змінює документ у стані «З» (наприклад, змінена опублікована сторінка "
 "повертається на модерацію)"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not a valid regular expression"
+msgstr "Некоректний регулярний вираз"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Not accepted: {n}"
+msgstr "Не прийнято: {n}"
+
 #: grunt/grunt/api/v1/document/collaboration.py
 msgid "Not allowed"
 msgstr "Не дозволено"
@@ -9798,6 +10170,11 @@ msgstr "Не згортається"
 msgid "Not delivered"
 msgstr "Не доставлено"
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not earlier than"
+msgstr "Не раніше"
+
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
 msgstr ""
@@ -9830,6 +10207,11 @@ msgstr "Не знайдено"
 msgid "Not included (need aggregation): {columns}"
 msgstr "Не включено (потребують агрегації): {columns}"
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not later than"
+msgstr "Не пізніше"
+
 #: grunt/grunt/monitoring/health.py
 msgid "Not loaded: %(reason)s"
 msgstr "Не завантажено: %(reason)s"
@@ -9837,6 +10219,10 @@ msgstr "Не завантажено: %(reason)s"
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not moved: {n}"
 msgstr "Не переміщено: {n}"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Not offered when picking columns of a report or the list"
+msgstr "Не пропонується при виборі колонок звіту чи списку"
 
 #: grunt/grunt/errors.py
 #: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
@@ -9976,12 +10362,14 @@ msgstr "Не завантажено: {n}"
 #: grunt/frontend/src/components/dashboard/sections/DescriptionSection.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Note"
 msgstr "Примітка"
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Notes"
 msgstr "Примітки"
 
@@ -10321,6 +10709,10 @@ msgstr ""
 "чим це скінчилося. Оновлюється при кожному запуску, зокрема для частих "
 "завдань, успішні запуски яких «Лог завдань планувальника» не зберігає."
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "One row per value (e.g. employee), with all its bars"
+msgstr "Один рядок на значення (наприклад, працівника) з усіма його смугами"
+
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid ""
 "One run of an automation: what started it, as whom, and each step's result. "
@@ -10368,6 +10760,10 @@ msgstr "Лише типи документів з увімкненим «Ств�
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Only files of"
 msgstr "Лише файли з"
+
+#: grunt/frontend/src/pages/studio/builder/sections/FetchFromSection.vue
+msgid "Only fill an empty field"
+msgstr "Заповнювати лише порожнє поле"
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Only for tasks that report progress; empty for the rest."
@@ -10444,6 +10840,7 @@ msgid "Only your own files can be attached"
 msgstr "Прикріпити можна лише власні файли"
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/core/composables/useMapMarkers.ts
 #: grunt/frontend/src/components/desk/OnboardingChecklists.vue
 #: grunt/frontend/src/components/desk/AppCard.vue
@@ -10459,6 +10856,10 @@ msgid ""
 msgstr ""
 "Відкрити сесію під користувачем «{name}»? Ви зможете повернутися у свій "
 "обліковий запис у будь-який момент."
+
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
+msgid "Open as"
+msgstr "Відкривати як"
 
 #: grunt/grunt/site/doctypes/Page/Page.js
 msgid "Open builder"
@@ -10667,6 +11068,10 @@ msgstr ""
 "Бланк установи (логотип, реквізити, підвал), що додається до друкованих "
 "документів і PDF"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Organization"
+msgstr "Організація"
+
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
 msgid "Original size"
 msgstr "Оригінальний розмір"
@@ -10683,6 +11088,7 @@ msgstr "Розмір оригіналу (байти)"
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Other"
 msgstr "Інше"
 
@@ -10703,6 +11109,10 @@ msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
 msgstr ""
 "На цей коментар відповіли інші — видалити гілку може лише адміністратор"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Outdated"
+msgstr "Застаріла"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Outgoing"
@@ -10756,6 +11166,10 @@ msgid ""
 msgstr ""
 "Окремий текст для цього каналу (Jinja), напр. короткий для SMS; порожньо — "
 "текст сповіщення"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Own regular expression"
+msgstr "Власний регулярний вираз"
 
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 msgid ""
@@ -11082,6 +11496,10 @@ msgstr "Закріпити сховище браузера"
 msgid "Persistent storage"
 msgstr "Постійне сховище"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Person"
+msgstr "Особа"
+
 #: grunt/frontend/src/components/views/list/QuickFilterSettingsDialog.vue
 msgid "Personal setting — only for you, on this device."
 msgstr "Особисте налаштування — лише для вас, на цьому пристрої."
@@ -11093,8 +11511,17 @@ msgid "Personal space quota, MB"
 msgstr "Квота особистого простору, МБ"
 
 #: grunt/grunt/validators/phone.py grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Phone"
 msgstr "Телефон"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Phone number (digits, optional +)"
+msgstr "Номер телефону (цифри, можна з +)"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Phones"
+msgstr "Телефони"
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
 msgid "Photo"
@@ -11161,6 +11588,10 @@ msgstr ""
 "Підстановки: {name} — документ, {subject} — тема листа, {sender} — адреса "
 "відправника"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Playground"
+msgstr "Пісочниця"
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid "Please enter the 6-digit code from your app or a backup code."
 msgstr "Будь ласка, введіть 6-значний код з вашого додатку або резервний код."
@@ -11177,6 +11608,10 @@ msgstr "Населення"
 msgid "Port"
 msgstr "Порт"
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Position"
+msgstr "Посада"
+
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal"
 msgstr "Поштова"
@@ -11184,6 +11619,10 @@ msgstr "Поштова"
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal code"
 msgstr "Поштовий індекс"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Postal code (5 digits)"
+msgstr "Поштовий індекс (5 цифр)"
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
@@ -11241,6 +11680,7 @@ msgid "Previous actor"
 msgstr "Попередній виконавець"
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Previous page"
 msgstr "Попередня сторінка"
 
@@ -11256,14 +11696,29 @@ msgstr "Хеш попереднього токена"
 msgid "Previous value"
 msgstr "Попереднє значення"
 
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Primary"
+msgstr "Основний"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Primary Date/Datetime field that places the event on the calendar"
 msgstr "Основне Date/Datetime-поле, за яким подія розміщується на календарі"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary email"
+msgstr "Основний email"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary phone"
+msgstr "Основний телефон"
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/components/views/map/MapView.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Print"
@@ -11280,6 +11735,10 @@ msgstr "Формат друку"
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Print format"
 msgstr "Друкована форма"
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Print width"
+msgstr "Ширина в друці"
 
 #: grunt/grunt/monitoring/health.py
 msgid ""
@@ -11349,6 +11808,10 @@ msgstr "Поле прогресу (0–100)"
 msgid "Progress, %"
 msgstr "Прогрес, %"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Proposed values"
+msgstr "Пропоновані значення"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "Protects public forms from bots. Get the keys at dash.cloudflare.com → "
@@ -11381,6 +11844,10 @@ msgstr "Публічний"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Public attachments"
 msgstr "Публічні вкладення"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Public files"
+msgstr "Публічні файли"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Public files too"
@@ -11471,6 +11938,10 @@ msgstr "Python пакети"
 msgid "Python script"
 msgstr "Python скрипт"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Quarter"
+msgstr "Квартал"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Query"
 msgstr "Запит"
@@ -11551,6 +12022,10 @@ msgstr "Квота"
 msgid "Quote"
 msgstr "Цитата"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Q{n} {year}"
+msgstr "{n}-й квартал {year}"
+
 #: grunt/grunt/monitoring/health.py
 msgid ""
 "REDIS_URL is not set: jobs run inside the server process and are lost on "
@@ -11558,6 +12033,10 @@ msgid ""
 msgstr ""
 "REDIS_URL не задано: задачі виконуються в процесі сервера й губляться при "
 "перезапуску. Для production налаштуйте Redis і воркер."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "REST API"
+msgstr "REST API"
 
 #: grunt/grunt/validators/rnocpp.py
 msgid "RNOKPP (individual tax number)"
@@ -11838,6 +12317,8 @@ msgid "Registration state"
 msgstr "Стан реєстрації"
 
 #: grunt/grunt/auth/doctypes/User/User.js
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "Reject"
 msgstr "Відхилити"
 
@@ -11845,9 +12326,14 @@ msgstr "Відхилити"
 msgid "Reject the registration of this user?"
 msgstr "Відхилити реєстрацію цього користувача?"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Rejected"
 msgstr "Відхилено"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Rejected: {n}"
+msgstr "Відхилено: {n}"
 
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
 msgid "Related DocType"
@@ -11882,6 +12368,10 @@ msgid ""
 msgstr ""
 "Перезавантажити переклади, меню й схеми; ваші налаштування та чернетки "
 "збережуться"
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid "Remember the last value"
+msgstr "Запам’ятовувати останнє значення"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Remember which users have already opened the document (_seen column)"
@@ -12170,6 +12660,11 @@ msgstr "Вимагати двофакторну автентифікацію"
 msgid "Required"
 msgstr "Обов'язкове"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Required before the final state"
+msgstr "Обов'язкове до фінального стану"
+
 #: grunt/grunt/io/doctypes/DataImport/data_import.py
 msgid "Required fields are missing or empty: %(fields)s"
 msgstr "Обов'язкові поля відсутні або порожні: %(fields)s"
@@ -12219,6 +12714,14 @@ msgstr "Скинути до стандарту"
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Reset token expiry"
 msgstr "Час дії токену відновлення"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Resolved at"
+msgstr "Закрито"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Resolved by"
+msgstr "Хто закрив"
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
 #: grunt/grunt/webhook/doctypes/WebhookLog/WebhookLog.json
@@ -12456,7 +12959,7 @@ msgstr "Маршрут"
 msgid "Row"
 msgstr "Рядок"
 
-#: grunt/grunt/document/validation.py
+#: grunt/grunt/document/validation.py grunt/grunt/workflow/guard.py
 msgid "Row %(idx)s: %(error)s"
 msgstr "Рядок %(idx)s: %(error)s"
 
@@ -12505,6 +13008,11 @@ msgstr "Рядків"
 msgid "Rows exported"
 msgstr "Експортовано рядків"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Rows in the form"
+msgstr "Рядки у формі"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/views/ListPagination.vue
 msgid "Rows per page"
 msgstr "Рядків на сторінці"
@@ -12597,6 +13105,10 @@ msgstr ""
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run the data import?"
 msgstr "Запустити імпорт даних?"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Run the request"
+msgstr "Виконати запит"
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 msgid "Run the trial"
@@ -12813,6 +13325,14 @@ msgstr ""
 "Збережіть це як rclone.conf десь поза цією системою. Паролі в ньому лише "
 "замасковані, не зашифровані — тримайте файл у таємниці. Щоб забрати резервну"
 " копію: rclone copy secret:backups/<site>/ ./ (без шифрування — remote:)."
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Save or discard your changes in the form first"
+msgstr "Спершу збережіть або скасуйте зміни у формі"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Save the DocType to try it out."
+msgstr "Збережіть DocType, щоб його спробувати."
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Save the account first"
@@ -13031,6 +13551,10 @@ msgstr "Пошук полів…"
 msgid "Search field…"
 msgstr "Пошук поля…"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Search from rows"
+msgstr "Пошук від рядків"
+
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr "Пошук іконок…"
@@ -13046,6 +13570,10 @@ msgstr ""
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
 msgstr "Результати пошуку «{q}»"
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Search rows"
+msgstr "Пошук у рядках"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "Search user…"
@@ -13673,6 +14201,10 @@ msgstr "Показати лічильник"
 msgid "Show first rows of the file ({n})"
 msgstr "Показати перші рядки файлу ({n})"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show from"
+msgstr "Показувати з"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "Show less"
@@ -13706,6 +14238,14 @@ msgstr "Показати перші"
 msgid "Show the «Connections» panel in this tab"
 msgstr "Показувати панель «Зв'язки» в цій вкладці"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show until"
+msgstr "Показувати до"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/system_announcement.py
+msgid "Show until must be later than show from"
+msgstr "«Показувати до» має бути пізніше за «Показувати з»"
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Show {n} errors"
 msgstr "Показати {n} помилок"
@@ -13718,6 +14258,10 @@ msgstr "Показано перші 10 000 записів"
 msgid "Showing the first {n} of {total} files"
 msgstr "Показано перші {n} з {total} файлів"
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Showing the first {n} of {total} records"
+msgstr "Показано перші {n} з {total} записів"
+
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "Shown"
 msgstr "Показані"
@@ -13726,15 +14270,31 @@ msgstr "Показані"
 msgid "Shown above the form while the document is in this state"
 msgstr "Показується над формою, поки документ у цьому стані"
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"Shown as is in the banner, e.g. \"Today at 18:00 - a system update, changes "
+"cannot be saved for 10-15 minutes\"."
+msgstr ""
+"Показується в банері як є, наприклад: «Сьогодні о 18:00 - оновлення системи,"
+" 10-15 хвилин зміни не зберігатимуться»."
+
 #: grunt/grunt/site/doctypes/FormTour/FormTour.json
 msgid "Shown in"
 msgstr "Де показувати"
+
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Shown in alphabetical order of their captions."
+msgstr "Показуються за абеткою підписів."
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Shown in the browser tab title, the sidebar and system emails."
 msgstr ""
 "Відображається у заголовку вкладки браузера, боковому меню та системних "
 "листах."
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Shown instead of the default message"
+msgstr "Показується замість стандартного повідомлення"
 
 #: grunt/grunt/site/doctypes/ModuleOnboarding/ModuleOnboarding.json
 msgid "Shown on this app's home; on the desk home in any case"
@@ -14016,6 +14576,10 @@ msgstr "Сортувати за"
 msgid "Sort direction"
 msgstr "Напрям сортування"
 
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Sort options"
+msgstr "Сортувати варіанти"
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -14031,6 +14595,8 @@ msgstr "Порядок сортування"
 msgid "Sorting"
 msgstr "Сортування"
 
+#: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/scripting/doctypes/Hook/Hook.json
 msgid "Source"
 msgstr "Джерело"
@@ -14190,6 +14756,7 @@ msgstr "Стани і переходи"
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
@@ -14405,6 +14972,14 @@ msgstr "Успішно"
 msgid "Success message"
 msgstr "Повідомлення про завершення"
 
+#: grunt/frontend/src/core/suggestionMarks.ts
+msgid "Suggested by {source}: {value}"
+msgstr "Пропонує {source}: {value}"
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Suggested changes from {source}"
+msgstr "Пропозиції змін від {source}"
+
 #: grunt/frontend/src/components/dashboard/widgets/Table/Table.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Sum"
@@ -14464,6 +15039,10 @@ msgstr "Системна"
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "System Health"
 msgstr "Стан системи"
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "System announcement"
+msgstr "Оголошення"
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "System field"
@@ -14636,6 +15215,10 @@ msgstr ""
 "Задачі, які воркер взяв і ще не завершив. У мертвого воркера вони зависли, "
 "доки їх не підхопить живий."
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Taxpayer number (10 digits)"
+msgstr "РНОКПП (10 цифр)"
+
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Technical details"
 msgstr "Технічні дані"
@@ -14798,6 +15381,18 @@ msgstr "Правила застосунку повернуто"
 #: grunt/grunt/actions/builtin.py
 msgid "The app ships no such record"
 msgstr "Додаток не постачає такого запису"
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "The app that proposes the change."
+msgstr "Застосунок, що пропонує зміну."
+
+#: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
+msgid ""
+"The app the change was made on behalf of (an integration); empty for a plain"
+" edit."
+msgstr ""
+"Застосунок (інтеграція), від імені якого внесено зміну; порожньо для "
+"звичайної правки."
 
 #: grunt/grunt/api/v1/permission_layers.py
 msgid "The app's rules for this document type are not known"
@@ -14974,6 +15569,11 @@ msgstr "Поле строку має бути полем документа"
 msgid "The default language, time zone and date format for everyone."
 msgstr "Мова, часовий пояс і формат дати за замовчуванням для всіх."
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "The document had changed since the suggestion was made"
+msgstr "Документ змінився після того, як з'явилась пропозиція"
+
 #: grunt/grunt/workflow/engine.py
 msgid "The document has no Workflow configured"
 msgstr "Документ не має налаштованого Workflow"
@@ -15025,6 +15625,10 @@ msgstr ""
 "Шаблон пропонується в діалозі листа на формах цього DocType; порожньо - на "
 "всіх формах"
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid "The email dialog starts with this template - one per document type"
+msgstr "Діалог листа починається з цього шаблону — один на тип документа"
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "The email of your account was changed from %(old)s to %(new)s."
@@ -15053,6 +15657,12 @@ msgid ""
 "documents."
 msgstr ""
 "Поле «%(field)s» лише для читання для всіх, хто може змінювати ці документи."
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"The fields of an update, comma-separated and sorted - they are accepted "
+"together."
+msgstr "Поля зміни через кому, за абеткою — їх приймають разом."
 
 #: grunt/grunt/storage/doctypes/File/file.py
 msgid "The file already belongs to another document"
@@ -15212,6 +15822,10 @@ msgstr ""
 "знову. Доступ, наданий у провайдера, лишиться — за потреби відкличте його в "
 "налаштуваннях безпеки облікового запису."
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "The main record of its kind for this document"
+msgstr "Головний запис такого типу для цього документа"
+
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid ""
 "The matrix shows what the role may do with each document type of this page. "
@@ -15294,6 +15908,18 @@ msgstr "Пароль повинен %(requirements)s."
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 msgid "The person's email - a user's or any address a rule writes to."
 msgstr "Email людини — користувача або будь-яка адреса, на яку пише правило."
+
+#: grunt/grunt/document/playground.py
+msgid "The playground is for DocTypes with documents of their own"
+msgstr "Пісочниця — для DocType із власними документами"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the emails table"
+msgstr "Основний рядок таблиці email-ів"
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the phones table"
+msgstr "Основний рядок таблиці телефонів"
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/connected_app.py
 msgid "The provider addresses must start with https://"
@@ -15433,6 +16059,14 @@ msgstr ""
 msgid "The server is not set up for push notifications (VAPID key missing)"
 msgstr "Сервер не налаштовано для Push-сповіщень (відсутній VAPID ключ)"
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the document"
+msgstr "Сервер відхилив документ"
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the request"
+msgstr "Сервер відхилив запит"
+
 #: grunt/grunt/automation/builtin.py
 msgid "The server script failed"
 msgstr "Серверний скрипт завершився з помилкою"
@@ -15496,6 +16130,16 @@ msgstr ""
 "authorize \"drive\"), увійдіть, потім вставте сюди виведений токен. Client "
 "ID залиште порожнім."
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"The site becomes read-only: users can sign in and look at their data, "
+"nothing is saved; every Desk user sees a banner. A grunt-cli with "
+"maintenance support turns it on by itself during grunt update."
+msgstr ""
+"Сайт стає лише для перегляду: користувачі можуть увійти й переглядати дані, "
+"але нічого не зберігається; усі користувачі Desk бачать банер. grunt-cli із "
+"підтримкою режиму вмикає його сам на час grunt update."
+
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
 msgstr "Сайт «%(host)s» не знайдено"
@@ -15527,6 +16171,10 @@ msgstr ""
 #: grunt/grunt/webpush/service.py
 msgid "The stored VAPID key is invalid: %(error)s"
 msgstr "Збережений VAPID-ключ пошкоджено: %(error)s"
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "The suggestion is no longer open"
+msgstr "Пропозиція вже закрита"
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/system_health_report.py
 msgid "The system health report is read-only"
@@ -15593,6 +16241,10 @@ msgstr "Ролі користувача. Редагувати може лише 
 msgid "The value of field “%(label)s” already exists. Enter a unique value."
 msgstr ""
 "Значення поля «%(label)s» вже існує в системі. Введіть унікальне значення."
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "The value passes"
+msgstr "Значення проходить перевірку"
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "The value stored in the target document's state field"
@@ -15727,6 +16379,10 @@ msgid ""
 msgstr ""
 "Цей тип документа позначено як неактуальний (deprecated). Він продовжує "
 "працювати, але не використовуйте його в новому коді."
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "This document was not created for the suggestion"
+msgstr "Цей документ створено не за пропозицією"
 
 #: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
 msgid "This email is already used by another account"
@@ -16100,6 +16756,20 @@ msgstr "Спробувати ще раз"
 msgid "Try rebuilding the index"
 msgstr "Спробувати перебудувати індекс"
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid ""
+"Try the saved DocType out: the server creates the document and runs the list"
+" request for real, as you, and then rolls everything back - nothing is "
+"saved, nothing is sent."
+msgstr ""
+"Спробуйте збережений DocType: сервер по-справжньому створює документ і "
+"виконує запит списку від вашого імені, а потім усе відкочує — нічого не "
+"зберігається і не надсилається."
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Try to create"
+msgstr "Спробувати створити"
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "Tue"
 msgstr "Вт"
@@ -16111,6 +16781,24 @@ msgstr "Вівторок"
 #: grunt/frontend/src/components/fields/RichText/ui/BlockHandle.vue
 msgid "Turn into"
 msgstr "Перетворити на"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off"
+msgstr "Вимкнути режим обслуговування"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off? Users will be able to save changes again."
+msgstr ""
+"Вимкнути режим обслуговування? Користувачі знову зможуть зберігати зміни."
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Turn maintenance mode on"
+msgstr "Увімкнути режим обслуговування"
+
+#: grunt/grunt/permissions/perms.py
+msgid "Turn maintenance mode on and off"
+msgstr "Вмикати й вимикати режим обслуговування"
 
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
@@ -16139,6 +16827,7 @@ msgstr "Двобуквений код мови (uk, en, de, fr)"
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/dashboard/WidgetConfigPanel.vue
@@ -16198,6 +16887,10 @@ msgstr ""
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "URL template: %(error)s"
 msgstr "Шаблон URL: %(error)s"
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Ukrainian letters"
+msgstr "Українські літери"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Unanswered letters"
@@ -16782,6 +17475,10 @@ msgstr "Значення (для поля стану)"
 msgid "Value columns"
 msgstr "Колонки-значення"
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Value format"
+msgstr "Формат значення"
+
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 msgid "Value label"
@@ -17073,10 +17770,6 @@ msgstr "Щотижня"
 #: grunt/grunt/email/tasks.py
 msgid "Weekly notification digest"
 msgstr "Тижневий дайджест сповіщень"
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Weeks"
-msgstr "Тижні"
 
 #: grunt/grunt/assignment/doctypes/AssignmentRuleUser/AssignmentRuleUser.json
 msgid "Weight"
@@ -17391,6 +18084,10 @@ msgstr "Без бланка"
 msgid "Word, Excel and PowerPoint files are shown on the published page"
 msgstr "Файли Word, Excel і PowerPoint показуються на опублікованій сторінці"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Work"
+msgstr "Робочий"
+
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Worker"
@@ -17421,6 +18118,7 @@ msgid "Workflow transition"
 msgstr "Перехід Workflow"
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Would send"
 msgstr "Надіслало б"
 
@@ -17467,6 +18165,10 @@ msgstr "Напишіть шаблон тіла"
 msgid "Write the cron expression"
 msgstr "Напишіть вираз cron"
 
+#: grunt/grunt/api/v1/meta.py
+msgid "Written by the “%(app)s” integration"
+msgstr "Заповнює інтеграція «%(app)s»"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "YYYY, MM and DD in the name come from this field instead of today's date"
@@ -17478,6 +18180,7 @@ msgid "YYYY-MM-DD"
 msgstr "РРРР-ММ-ДД"
 
 #: grunt/grunt/metadata/widget.py
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/pages/studio/builder/sections/DisplaySection.vue
 msgid "Year"
 msgstr "Рік"
@@ -17583,6 +18286,14 @@ msgid ""
 msgstr ""
 "Ви внесли зміни, які буде втрачено, якщо ви покинете сторінку. Покинути без "
 "збереження?"
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "You may not change this document"
+msgstr "Ви не можете змінювати цей документ"
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "You may not create this document"
+msgstr "Ви не можете створити такий документ"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "You may not restore deleted documents"
@@ -17944,6 +18655,10 @@ msgstr "не проходить"
 #: grunt/frontend/src/core/composables/useDocActions.ts
 msgid "done"
 msgstr "готово"
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "e.g. 30% or 40mm - a column of a printed table"
+msgstr "напр. 30% або 40mm — колонка друкованої таблиці"
 
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "e.g. Work laptop"
@@ -18683,10 +19398,26 @@ msgstr "{conflicts} конфліктів, {failed} відхилено"
 msgid "{error} - details are in the server log."
 msgstr "{error} - подробиці в журналі сервера."
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "{field: value} in the document when the change was proposed."
+msgstr "{поле: значення} у документі на момент пропозиції."
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "{field: value}; for a new document - its fields."
+msgstr "{поле: значення}; для нового документа — його поля."
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "{from}–{to} of {total}"
+msgstr "{from}–{to} з {total}"
+
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
 msgstr "{mapped} з {total} прив'язано"
+
+#: grunt/frontend/src/core/changeSource.ts
+msgid "{name}, via {source}"
+msgstr "{name}, з {source}"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "{n} API responses"
@@ -18705,6 +19436,7 @@ msgid "{n} copies"
 msgstr "{n} копії"
 
 #: grunt/frontend/src/pages/DeskPage.vue grunt/frontend/src/core/duration.ts
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "{n} d"
 msgstr "{n} дн"
 
@@ -19387,6 +20119,16 @@ msgctxt "select:Comment.comment_type"
 msgid "Warning"
 msgstr "Попередження"
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgctxt "select:ContactPhone.kind"
+msgid "Home"
+msgstr "Домашній"
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgctxt "select:ContactPhone.kind"
+msgid "Other"
+msgstr "Інший"
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgctxt "select:DataImport.delimiter"
 msgid "Tab"
@@ -19482,6 +20224,11 @@ msgctxt "status"
 msgid "Open"
 msgstr "Відкрито"
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgctxt "status:ChangeSuggestion"
+msgid "Open"
+msgstr "Відкрита"
+
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 msgctxt "status:ServiceLevelStatus"
 msgid "Breached"
@@ -19511,6 +20258,13 @@ msgstr "Гість"
 msgctxt "user"
 msgid "System"
 msgstr "Система"
+
+#~ msgid ""
+#~ "A change an integration proposes for a document: a person accepts or rejects"
+#~ " it in the document's form."
+#~ msgstr ""
+#~ "Зміна, яку інтеграція пропонує для документа: людина приймає або відхиляє її"
+#~ " у формі документа."
 
 #~ msgid ""
 #~ "A walk through a DocType's form: each step points at a field or an element "
@@ -19640,8 +20394,17 @@ msgstr "Система"
 #~ msgid "Modified by"
 #~ msgstr "Змінив"
 
+#~ msgid "Months"
+#~ msgstr "Місяці"
+
 #~ msgid "No access: “%(field)s” is outside your user permissions"
 #~ msgstr "Немає доступу: значення поля «%(field)s» поза вашими дозволами"
+
+#~ msgid "No documents with dates filled in."
+#~ msgstr "Немає документів із заповненими датами."
+
+#~ msgid "No documents with start and end dates filled in."
+#~ msgstr "Немає документів із заповненими датами початку та завершення."
 
 #~ msgid "No physical table — data comes from a controller"
 #~ msgstr "Без фізичної таблиці — дані з контролера"
@@ -19737,6 +20500,15 @@ msgstr "Система"
 #~ "The restriction applies to any DocType with a Link field to «Restrict by»."
 #~ msgstr "Обмеження діє на будь-який DocType із Link-полем на «Обмежити за»."
 
+#~ msgid ""
+#~ "The site becomes read-only: users can sign in and look at their data, "
+#~ "nothing is saved; every Desk user sees a banner. grunt update turns it on by"
+#~ " itself for the update."
+#~ msgstr ""
+#~ "Сайт стає лише для перегляду: користувачі можуть увійти й переглядати дані, "
+#~ "але нічого не зберігається; усі користувачі Desk бачать банер. grunt update "
+#~ "вмикає режим сам на час оновлення."
+
 #~ msgid "The “Filters (JSON)” field must contain valid JSON."
 #~ msgstr "Поле «Filters (JSON)» має містити валідний JSON."
 
@@ -19754,6 +20526,9 @@ msgstr "Система"
 
 #~ msgid "Virtual DocType “%(doctype)s” has no individual documents"
 #~ msgstr "Віртуальний DocType «%(doctype)s» не має окремих документів"
+
+#~ msgid "Weeks"
+#~ msgstr "Тижні"
 
 #~ msgid ""
 #~ "When enabled, a document with no Link field to the restricted type (or with "

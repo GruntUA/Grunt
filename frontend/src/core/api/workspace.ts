@@ -1,4 +1,4 @@
-import client from './client'
+import { call } from '@/core/api/call'
 
 export interface WorkspaceLink {
   section: string
@@ -139,70 +139,70 @@ export interface Onboarding {
 
 export const workspaceApi = {
   list: async (): Promise<Workspace[]> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.workspace.list_workspaces')
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.list_workspaces')
+    return r
   },
 
   get: async (name: string): Promise<Workspace> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.workspace.get_workspace', { params: { name } })
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.get_workspace', { name })
+    return r
   },
 
   create: async (data: Partial<Workspace>): Promise<Workspace> => {
-    const r = await client.post('/api/v1/method/grunt.api.v1.workspace.save_workspace', data)
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.save_workspace', { workspace_data: data })
+    return r
   },
 
   update: async (name: string, data: Partial<Workspace>): Promise<Workspace> => {
     const payload = { ...data, name }
-    const r = await client.post('/api/v1/method/grunt.api.v1.workspace.save_workspace', payload)
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.save_workspace', { workspace_data: payload })
+    return r
   },
 
   delete: async (name: string): Promise<void> => {
-    await client.post('/api/v1/method/grunt.api.v1.workspace.delete_workspace', { name })
+    await call('grunt.api.v1.workspace.delete_workspace', { name })
   },
 
   getCounts: async (name: string): Promise<Record<string, number>> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.workspace.get_counts', { params: { name } })
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.get_counts', { name })
+    return r
   },
 
   getDocumentStats: async (): Promise<{ total: number; doctypes: number }> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.workspace.get_document_stats')
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.get_document_stats')
+    return r
   },
 
   getMyWork: async (): Promise<MyWork> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.workspace.get_my_work')
-    return r.data.data
+    const r = await call('grunt.api.v1.workspace.get_my_work')
+    return r
   },
 
   search: async (q: string, limit = 20): Promise<SearchResult[]> => {
-    const r = await client.get('/api/v1/method/grunt.api.v1.search.search', { params: { q, limit } })
-    return r.data.data
+    const r = await call('grunt.api.v1.search.search', { q, limit })
+    return r
   },
 
   getOnboardings: async (app?: string | null): Promise<Onboarding[]> => {
-    const r = await client.get('/api/v1/method/grunt.site.onboarding.get_onboardings', { params: { app: app || undefined } })
-    return r.data.data ?? []
+    const r = await call('grunt.site.onboarding.get_onboardings', { app: app || undefined })
+    return r ?? []
   },
 
   markOnboardingStep: async (onboarding: string, stepId: string, status: OnboardingStepStatus): Promise<Onboarding> => {
-    const r = await client.post('/api/v1/method/grunt.site.onboarding.mark_step', { onboarding, step_id: stepId, status })
-    return r.data.data
+    const r = await call('grunt.site.onboarding.mark_step', { onboarding, step_id: stepId, status })
+    return r
   },
 
   hideOnboarding: async (onboarding: string): Promise<void> => {
-    await client.post('/api/v1/method/grunt.site.onboarding.hide_onboarding', { onboarding })
+    await call('grunt.site.onboarding.hide_onboarding', { onboarding })
   },
 
   getFormTours: async (doctype: string, view: TourView = 'Form'): Promise<FormTour[]> => {
-    const r = await client.get('/api/v1/method/grunt.site.onboarding.get_form_tours', { params: { doctype, view } })
-    return r.data.data ?? []
+    const r = await call('grunt.site.onboarding.get_form_tours', { doctype, view })
+    return r ?? []
   },
 
   completeFormTour: async (tour: string): Promise<void> => {
-    await client.post('/api/v1/method/grunt.site.onboarding.complete_form_tour', { tour })
+    await call('grunt.site.onboarding.complete_form_tour', { tour })
   },
 }

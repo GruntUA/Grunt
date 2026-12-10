@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 import { useAuthStore } from '@/stores/auth'
 import type { DocField, PreparedState, ReportDetail, ReportResult, ReportSummary } from '@/types'
@@ -47,20 +48,14 @@ export const reportsApi = {
   /** The fields the builder may offer for `doctype` - those a report can read
    *  for the current user, `link.field` ones included. */
   fields: (doctype: string): Promise<DocField[]> =>
-    client
-      .get('/api/v1/method/grunt.reports.doctypes.Report.report.fields', { params: { doctype } })
-      .then(r => r.data.data),
+    call('grunt.reports.doctypes.Report.report.fields', { doctype }),
 
   run: (reportName: string, filters: Record<string, unknown> = {}): Promise<ReportResult> =>
-    client
-      .post('/api/v1/method/grunt.reports.doctypes.Report.report.run', { name: reportName, filters })
-      .then(r => r.data.data),
+    call('grunt.reports.doctypes.Report.report.run', { name: reportName, filters }),
 
   /** Queue a background calculation of a prepared report for `filters`. */
   prepare: (reportName: string, filters: Record<string, unknown> = {}): Promise<PreparedState> =>
-    client
-      .post('/api/v1/method/grunt.reports.doctypes.Report.report.prepare', { name: reportName, filters })
-      .then(r => r.data.data),
+    call('grunt.reports.doctypes.Report.report.prepare', { name: reportName, filters }),
 
   /** XLSX of the report as shown - with these `filters` (a prepared report: its result for them). */
   exportXlsxUrl: (reportName: string, filters: Record<string, unknown> = {}): string => {

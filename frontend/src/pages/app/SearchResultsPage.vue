@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { call } from '@/core/api/call'
 import { useI18n } from 'vue-i18n'
 import { tn } from '@/plugins/i18n'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -6,7 +7,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/core/composables/useToast'
-import client from '@/core/api/client'
 import { FileText, Search, X, Inbox, RefreshCw } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -53,8 +53,8 @@ async function runSearch() {
 
   isLoading.value = true
   try {
-    const res = await client.get('/api/v1/method/grunt.api.v1.search.global_search', { params: { q: query, limit: 50 } })
-    results.value = (res.data?.data ?? []) as SearchResult[]
+    const res = await call('grunt.api.v1.search.global_search', { q: query, limit: 50 })
+    results.value = (res ?? []) as SearchResult[]
     activeDoctype.value = null
   } catch {
     toast.error(t('Search error'))
@@ -113,8 +113,8 @@ function navigateToDoc(r: SearchResult) {
 async function reindex() {
   isReindexing.value = true
   try {
-    const res = await client.post('/api/v1/method/grunt.api.v1.search.rebuild_index')
-    toast.success(t('Index rebuilt: {n} documents', { n: String(res.data?.data?.indexed || 0) }))
+    const res = await call('grunt.api.v1.search.rebuild_index')
+    toast.success(t('Index rebuilt: {n} documents', { n: String(res?.indexed || 0) }))
     await runSearch()
   } catch {
     toast.error(t('Index rebuild error'))

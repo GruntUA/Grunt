@@ -6,6 +6,7 @@ from taskiq import InMemoryBroker
 lazy from sqlalchemy import inspect
 
 from grunt.local import system_context
+lazy from grunt.apps.conflicts import DoctypeConflictError
 lazy from grunt.apps.required import DependencyCycleError, MissingAppError
 lazy from grunt.backups import (
     BackupBusyError,
@@ -187,7 +188,11 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                                 from_json = await register_installed_app_doctypes(
                                     session, site_name
                                 )
-                            except (MissingAppError, DependencyCycleError) as e:
+                            except (
+                                MissingAppError,
+                                DependencyCycleError,
+                                DoctypeConflictError,
+                            ) as e:
                                 failed.append(f"{site_name}: {e}")
                                 click.echo(f"    [error] {e}", err=True)
                                 continue
@@ -291,7 +296,11 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                                 )
                                 await session.commit()
                             click.echo("  Fixtures applied.")
-                        except (MissingAppError, DependencyCycleError) as e:
+                        except (
+                            MissingAppError,
+                            DependencyCycleError,
+                            DoctypeConflictError,
+                        ) as e:
                             failed.append(f"{site_name}: {e}")
                             click.echo(f"    [error] {e}", err=True)
 

@@ -23,7 +23,6 @@ from grunt.db.cached import forget_cached
 from grunt.db.profiler import profile
 from grunt.db.written import on_written, written
 from grunt.document import collection
-from grunt.document.update_side_effects import write_bulk_delete_activity_log
 from grunt.document.validation import refuse_set_once_changes
 from grunt.errors import forbidden, not_found, unprocessable
 from grunt.events import fire
@@ -296,13 +295,17 @@ class DocumentAPI:
             order=order,
             method="get_list",
         )
+        # The read hooks get each row's identity (a masking hook looks the row
+        # up by it) - left out of the rows again when not asked for.
+        asked = list(fields or ())
+        bare = bool(asked) and "name" not in asked and "*" not in asked
         # The list's own rules - the controller's list_filter_extra, __child_of
         # subtrees - as get_list; the row-level gate (match rules, scopes,
         # shares) comes with reads.fetch.
         query = list_query(
             dt,
             or_filters=or_filters,
-            fields=fields,
+            fields=["name", *asked] if bare else fields,
             limit=limit,
             offset=offset,
             order_by=order_by,
@@ -318,6 +321,9 @@ class DocumentAPI:
                 await evaluate_read_formulas(dt.doc, row)
         apply_hidden_fields_to_rows(rows, hidden_fields)
         await fire("after_read", doctype=doctype, user=user, data=rows, method="get_list")
+        if bare:
+            for row in rows:
+                row.pop("name", None)
         docs = cls._from_rows(rows, doctype=doctype, partial=True, hidden=hidden_fields)
         if docs:
             session = require_session()
@@ -441,15 +447,13 @@ class DocumentAPI:
         replace_with: str | None = None,
         progress_cb: Any | None = None,
     ) -> tuple[int, list[str]]:
-        """Delete multiple documents efficiently with a single batch transaction.
+        """Delete multiple documents in a single transaction.
 
-        Uses the optimised ``collection.bulk_delete`` path:
-        - 1 SELECT to fetch all candidates
-        - Per-document ``before_delete`` / ``after_delete`` controller hooks
-        - 1 batch DELETE statement
-        - 1 batch MultiLink cleanup
-        - 1 batch search-index removal
-        - 1 batch ActivityLog INSERT (instead of N individual writes)
+        Every document goes through the delete pipeline like :meth:`delete_doc`
+        - checks, ``before_delete`` / ``after_delete`` events and hooks - only
+        the writes are batched (``collection.bulk_delete``): one DELETE with
+        child rows, MultiLink relations and search entries, one ActivityLog
+        INSERT. ``after_delete`` handlers get ``bulk=True``.
 
         Returns ``(deleted_count, errors)`` where ``errors`` items are
         formatted as ``"<doc_id>: <message>"``.
@@ -469,17 +473,6 @@ class DocumentAPI:
             replace_with=replace_with,
             progress_cb=progress_cb,
         )
-
-        if deleted > 0:
-            # Compute the IDs that were actually deleted (ids - failed)
-            failed_ids: set[str] = {e.split(":")[0].strip() for e in errors}
-            deleted_ids = [i for i in ids if i not in failed_ids]
-            await write_bulk_delete_activity_log(
-                session=session,
-                doctype_name=doctype,
-                doc_ids=deleted_ids,
-                user=user,
-            )
 
         await written(doctype, ids)  # one batch, past the lifecycle
         return deleted, errors
@@ -830,14 +823,18 @@ class DocumentAPI:
             method="get_value",
         )
         value = await self.db.get_value(doctype, id_or_name, fieldname)
-        await fire(
-            "after_read",
-            doctype=doctype,
-            user=user,
-            data={"fieldname": fieldname, "value": value},
-            method="get_value",
-        )
-        return value
+        if value is None and not isinstance(fieldname, str):
+            return None
+        # The hooks see a row, as from a list - so the ones that mask a field
+        # (secrets, hidden values) mask it here too - and what they leave is
+        # what the caller gets.
+        names = [fieldname] if isinstance(fieldname, str) else list(fieldname)
+        values = [value] if isinstance(fieldname, str) else list(value)
+        row = {"name": id_or_name, **dict(zip(names, values, strict=True))}
+        await fire("after_read", doctype=doctype, user=user, data=row, method="get_value")
+        if isinstance(fieldname, str):
+            return row.get(fieldname)
+        return [row.get(f) for f in names]
 
     @_may_ignore_permissions
     async def set_value(

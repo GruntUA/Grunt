@@ -14,12 +14,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from grunt.db.api import GruntDB
 from grunt.local import require_session, system_context
 from grunt.log import log
+lazy from grunt.apps.conflicts import (
+    doctype_conflicts,
+    ensure_no_conflicts,
+    registry_conflicts,
+    takes_over,
+)
+lazy from grunt.apps.loader import _iter_hooks_modules as iter_hooks_modules
 lazy from grunt.apps.loader import register_record_hooks
-lazy from grunt.apps.manifest import is_app, read_manifest
+lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import ensure_site_dependencies
 lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
 lazy from grunt.fixtures import apply_doctype_fixture
+lazy from grunt.integrations import field_sources
 lazy from grunt.metadata import permission_layers
 lazy from grunt.metadata.compiler import get_table_name
 lazy from grunt.metadata.doctype import DocType
@@ -123,8 +131,9 @@ async def _register_app_doctypes(
                 if not dt_name:
                     continue
                 dt_obj = DocType.model_validate(dt_data)
-                if not dt_obj.app:
-                    dt_obj.app = app_name
+                # The app whose directory holds the JSON owns the DocType - an
+                # "app" copied along with an adopted DocType's JSON included.
+                dt_obj.app = app_name
                 dt_obj.permissions_base = list(dt_obj.permissions)
                 dt_obj = apply_extensions(dt_obj, (extensions or {}).get(dt_name))
                 if dt_name not in doctype_registry._doctypes:
@@ -159,16 +168,30 @@ async def _register_app_doctypes(
                             from_app=existing_dt.app,
                         )
                     elif existing_dt.app and existing_dt.app != app_name:
+                        if takes_over(app_dir.parent, existing_dt.app, dt_name, app_name):
+                            # The new owner took it over - this app's copy is stale.
+                            continue
                         # Name collision with a doctype owned by a different
                         # app (or grunt core) - updating here would silently
                         # overwrite it, and whichever app's sync runs last
-                        # would "win" on every migrate. Refuse instead: the
-                        # colliding app must rename its doctype.
+                        # would "win" on every migrate. _check_conflicts
+                        # refuses it up front; this keeps the stored one.
                         log.error(
                             "startup.app_doctype_name_collision",
                             app=app_name,
                             doctype=dt_name,
                             owned_by=existing_dt.app,
+                        )
+                        continue
+                    elif not existing_dt.app and existing_dt.module not in module_names(
+                        app_modules
+                    ):
+                        # A DocType created on the site, not exported to this app.
+                        log.error(
+                            "startup.app_doctype_name_collision",
+                            app=app_name,
+                            doctype=dt_name,
+                            owned_by="site",
                         )
                         continue
                     # The site's own rules survive the app's JSON (the site layer).
@@ -198,6 +221,32 @@ async def _register_app_doctypes(
     return synced
 
 
+def _check_conflicts(installed_apps: list[str]) -> None:
+    """Refuse (DoctypeConflictError) before any app DocType is written when a
+    name is defined twice - on disk or against what the site stores."""
+    apps_dir = site_manager.bench_dir / "apps"
+    ensure_no_conflicts(doctype_conflicts(apps_dir, installed_apps))
+    ensure_no_conflicts(registry_conflicts(apps_dir, installed_apps))
+    field_sources.ensure_no_owner_conflicts(_declared_field_sources(apps_dir, installed_apps))
+
+
+def _declared_field_sources(apps_dir: Path, apps: list[str]) -> dict[str, dict[str, dict]]:
+    """``field_sources`` of the apps' ``hooks.py`` on disk, merged per app."""
+    found: dict[str, dict[str, dict]] = {}
+    for app in apps:
+        app_dir = apps_dir / app
+        if not app_dir.is_dir():
+            continue
+        merged: dict[str, dict] = {}
+        for mod in iter_hooks_modules(app_dir):
+            declared = getattr(mod, "field_sources", None) or {}
+            for doctype, fields in field_sources.normalized_sources(declared).items():
+                merged.setdefault(doctype, {}).update(fields)
+        if merged:
+            found[app] = merged
+    return found
+
+
 def _table(dt: DocType) -> str:
     return dt.table_name or get_table_name(dt.module, dt.name)
 
@@ -224,6 +273,7 @@ async def register_installed_app_doctypes(session: AsyncSession, site_name: str)
     synced: set[str] = set()
     async with system_context(session, eng):
         await doctype_registry.load_all(session)
+        _check_conflicts(installed_apps)
         for app_name in installed_apps:
             app_dir = site_manager.bench_dir / "apps" / app_name
             if app_name == "grunt" or not is_app(app_dir):
@@ -319,7 +369,10 @@ async def _seed_app_workspace_from_registry(
     """Auto-seed the workspace from registered DocTypes when no fixture provided one."""
 
     all_doctypes = await doctype_registry.list_all()
-    app_doctypes = [dt for dt in all_doctypes if dt.module in app_modules and not dt.is_child]
+    names = module_names(app_modules)
+    app_doctypes = [
+        dt for dt in all_doctypes if dt.app == app_name and dt.module in names and not dt.is_child
+    ]
     await _auto_seed_workspace(app_name, app_meta, app_doctypes)
 
 
@@ -372,6 +425,7 @@ async def sync_installed_apps(
     async with system_context(session, eng):
         if not doctypes_registered:
             await doctype_registry.load_all(session)
+            _check_conflicts(installed_apps)
 
         for app_name in installed_apps:
             if app_name == "grunt":

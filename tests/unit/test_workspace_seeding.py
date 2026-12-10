@@ -145,3 +145,27 @@ async def test_auto_seed_workspace_update_only_touches_title_fields(ctx):
         "WorkspaceSidebarItem", filters={"parent_name": "my_app"}, fields=["link_to"]
     )
     assert [i["link_to"] for i in items] == ["Gadget"]
+
+
+@pytest.mark.asyncio
+async def test_registry_seed_skips_other_apps_doctypes_of_same_module(monkeypatch):
+    # Два застосунки з модулем "cards": у меню потрапляють лише свої DocType.
+    from types import SimpleNamespace
+
+    from grunt.startup import app_install
+
+    def dt(name: str, app: str) -> SimpleNamespace:
+        return SimpleNamespace(name=name, app=app, module="cards", is_child=False)
+
+    async def list_all():
+        return [dt("MineCard", "demo"), dt("TheirCard", "other")]
+
+    seeded: list = []
+
+    async def fake_seed(app_name, app_meta, doctypes):
+        seeded.extend(d.name for d in doctypes)
+
+    monkeypatch.setattr(app_install.doctype_registry, "list_all", list_all)
+    monkeypatch.setattr(app_install, "_auto_seed_workspace", fake_seed)
+    await app_install._seed_app_workspace_from_registry("demo", {}, {"demo/cards"})
+    assert seeded == ["MineCard"]

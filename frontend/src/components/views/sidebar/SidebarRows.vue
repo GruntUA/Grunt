@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Check, Copy, ExternalLink } from '@lucide/vue'
 import type { SidebarRow } from '@/core/api/docs'
@@ -30,8 +30,16 @@ async function copy(i: number, value: SidebarRow['value']) {
 }
 
 // A desk path opens in place; a URL - or a path marked external (a website page) - in a new tab.
-const items = computed(() =>
-  props.rows.map((row) => {
+// Typed loosely on purpose: a union with RouterLink would check every row's
+// attrs against RouterLink's props (`to` required).
+interface Item {
+  row: SidebarRow
+  is: string | Component
+  attrs: Record<string, string>
+  external: boolean
+}
+const items = computed<Item[]>(() =>
+  props.rows.map((row): Item => {
     if (!row.link) return { row, is: 'span', attrs: {}, external: false }
     if (row.link.startsWith('/') && !row.external) return { row, is: RouterLink, attrs: { to: row.link }, external: false }
     return { row, is: 'a', attrs: { href: row.link, target: '_blank', rel: 'noopener' }, external: true }

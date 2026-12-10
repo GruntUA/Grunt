@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: h.push }) }))
-vi.mock('@/core/api/client', () => ({ default: { get: h.search } }))
+vi.mock('@/core/api/client', () => ({ default: { request: h.search } }))
 vi.mock('@/core/composables/useShortcuts', () => ({ useShortcut: () => {} }))
 vi.mock('@/core/composables/useToast', () => ({ useToast: () => ({ success: () => {} }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => reactive({ logout: async () => {} }) }))

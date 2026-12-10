@@ -127,6 +127,14 @@
       "fieldtype": "Section"
     },
     {
+      "fieldname": "maintenance_mode",
+      "label": "Turn maintenance mode on",
+      "fieldtype": "Button",
+      "options": "outline",
+      "icon": "wrench",
+      "description": "The site becomes read-only: users can sign in and look at their data, nothing is saved; every Desk user sees a banner. A grunt-cli with maintenance support turns it on by itself during grunt update."
+    },
+    {
       "fieldname": "log_retention_days",
       "label": "Keep logs, days",
       "fieldtype": "Int",

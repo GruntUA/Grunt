@@ -1,8 +1,11 @@
 # `grunt release` commits `chore(release): vX.Y.Z` (the new CHANGELOG.md section)
-# and opens the pull request into master. Once it is merged, this workflow tags that
-# commit (annotated, the message is the changelog section) and publishes the GitHub
-# release. CI already ran on the pull request, and test.yml runs again on the push.
-# A squash merge leaves `chore(release): vX.Y.Z (#N)` - that commit is tagged then.
+# and opens the pull request into master. Once it is merged, this workflow tags the
+# merge commit that brought it into master (annotated, the message is the changelog
+# section) and publishes the GitHub release. CI already ran on the pull request, and
+# test.yml runs again on the push. The merge, not the release commit: whatever was
+# merged into develop while the pull request waited is in master - and must be in
+# the tag. A squash merge leaves `chore(release): vX.Y.Z (#N)` - that commit is
+# tagged then.
 #
 # An app repository publishes its releases the same way with
 #   on: { push: { branches: [master] }, workflow_dispatch: }
@@ -67,6 +70,14 @@ jobs:
           fi
 
           git show "$commit:CHANGELOG.md" | awk '/^## v/ { n++ } n == 1' > "$RUNNER_TEMP/notes.md"
+          # Merged (not squashed): tag the merge on master's own line that brought
+          # it in - the oldest commit of that line that contains it. The commits
+          # merged into develop after the release commit are in master too.
+          release=$commit
+          for c in $(git rev-list --first-parent HEAD); do
+            git merge-base --is-ancestor "$release" "$c" || break
+            commit=$c
+          done
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               tag -a --cleanup=verbatim "$tag" -F "$RUNNER_TEMP/notes.md" "$commit"

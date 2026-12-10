@@ -17,7 +17,7 @@ from grunt.workflow.registry import get_active_workflow
 lazy from grunt.document.api import documents
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_workflow_transitions(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     """Return available workflow transitions for a document."""
     dt = await doctype_registry.get_meta(doctype)
@@ -42,7 +42,7 @@ async def get_workflow_transitions(doctype: str, doc_id: str) -> list[dict[str, 
     ]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def apply_workflow_transition(
     doctype: str, doc_id: str, action: str, values: dict[str, Any] | None = None
 ) -> dict[str, Any]:

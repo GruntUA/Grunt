@@ -21,7 +21,13 @@ _ITEM = {
     "module": "core",
     "is_child": True,
     "fields": [
-        {"fieldname": "item", "label": "Item", "fieldtype": "Data", "in_list_view": True},
+        {
+            "fieldname": "item",
+            "label": "Item",
+            "fieldtype": "Data",
+            "in_list_view": True,
+            "print_width": "50%",
+        },
         {"fieldname": "qty", "label": "Qty", "fieldtype": "Float", "in_list_view": True},
         {
             "fieldname": "amount",
@@ -158,6 +164,30 @@ async def test_child_table(ctx, order):
     # in_list_view columns; "unused" is empty in every row - dropped.
     assert table.columns == [("Item", False), ("Qty", True), ("Amount", True)]
     assert table.rows == [["Bolt", "3", "1,50 ₴"], ["Nut", "2,25", "0,75 ₴"]]
+    assert table.widths == ["50%", None, None]  # print_width
+
+
+@pytest.mark.asyncio
+async def test_print_width_in_html(ctx, order):
+    html = await render_print_html("PlOrder", order)
+    assert '<th style="width: 50%">Item</th>' in html
+
+
+def test_print_width_and_documentation_url_are_checked():
+    from pydantic import ValidationError
+
+    from grunt.metadata.field import DocField
+
+    ok = DocField(
+        fieldname="a",
+        fieldtype="Data",
+        print_width=" 40 mm",
+        documentation_url="https://example.org/help",
+    )
+    assert (ok.print_width, ok.documentation_url) == ("40mm", "https://example.org/help")
+    for bad in ({"print_width": "10px; color: red"}, {"documentation_url": "javascript:alert(1)"}):
+        with pytest.raises(ValidationError):
+            DocField.model_validate({"fieldname": "a", "fieldtype": "Data", **bad})
 
 
 @pytest.mark.asyncio

@@ -17,7 +17,7 @@ lazy from grunt.store.lookup import store_for
 _db = GruntDB()  # stateless: reads through the context's session
 
 
-@whitelist(perm="grunt.manage_permissions")
+@whitelist(method="GET", perm="grunt.manage_permissions")
 async def explain_access(
     user: str, doctype: str, action: str = "read", name: str | None = None
 ) -> dict[str, Any]:

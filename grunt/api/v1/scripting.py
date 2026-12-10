@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
 from grunt.config import settings
@@ -16,17 +18,25 @@ from grunt.scripting.server_script import server_script_runner
 _script_limits = FixedWindowCounter(60)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_client_scripts(doctype: str) -> list[dict[str, Any]]:
     """Return all enabled client scripts for a DocType."""
     return await _get(require_session(), doctype)
 
 
-@whitelist()
-async def run_server_script(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Execute a Server Script of type 'API'."""
+async def load_api_script(session: AsyncSession, method: str) -> dict[str, Any] | None:
+    """The enabled Server Script of type API (or file script) answering *method*."""
+    return await server_script_runner.load_api_script(session, method)
+
+
+async def run_server_script(
+    method: str, params: dict[str, Any] | None = None, *, script: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Execute the Server Script of type API answering *method* - the dispatcher
+    reaches it at ``/api/v1/method/<api_method>`` with its own ``http_method``."""
     session = require_session()
-    script = await server_script_runner.load_api_script(session, method)
+    if script is None:
+        script = await load_api_script(session, method)
     if not script:
         throw(_("API method “%(method)s” not found") % {"method": method}, "NOT_FOUND")
 

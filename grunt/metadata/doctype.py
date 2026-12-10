@@ -168,6 +168,7 @@ class DocTypeGanttView(BaseModel):
     color_map: dict[str, str] | None = None  # { value: '#hex' } for color_field
     default_color: str | None = None  # fallback bar colour
     dependencies_field: str | None = None  # comma-separated predecessor doc names / Link
+    group_field: str | None = None  # one row per value, its bars in lanes
 
 
 class DocTypeMapView(BaseModel):
@@ -274,6 +275,11 @@ class DocType(BaseModel):
 
     # Flags
     is_child: bool = False  # True -> used inside a TABLE field
+    # Child DocTypes: how a Table field of it shows its rows - a search box once
+    # there are more rows than ``rows_threshold_for_grid_search`` (default 20),
+    # pages of ``grid_page_length`` rows (default 50). 0 turns either off.
+    grid_page_length: Annotated[int, Field(ge=0)] | None = None
+    rows_threshold_for_grid_search: Annotated[int, Field(ge=0)] | None = None
     is_singleton: bool = False  # only one document per DocType
     is_tree: bool = False  # True -> hierarchical; requires tree_view.parent_field
     is_log: bool = False  # True -> operational log, excluded from global search index
@@ -314,8 +320,29 @@ class DocType(BaseModel):
     # Sources of read access: [<doctype field>, <id field>] pairs and/or Link
     # fieldnames - a row pointing at a document is readable exactly when that
     # document is (comments, tags, attachments, files in a folder, shares).
+    # [<Table field>, <doctype field>, <id field>] - the references are rows of
+    # a child table, one document per row (contacts, addresses: ``links``).
     # Child rows always follow their parent. See grunt.permissions.query.
     access_from: list[str | list[str]] | None = None
+    # True -> write and delete follow the sources too: a user who may write one
+    # of the documents a row points at may change it, and only such documents
+    # can be added to (or dropped from) its references.
+    access_from_write: bool = False
+    # Roles whose own rules decide every row of a DocType with ``access_from``
+    # (System Manager over all change suggestions). With it set, every other
+    # role reads a row only through what it points at: rows pointing at nothing,
+    # or at a removed DocType, are those roles' alone.
+    access_from_roles: list[str] | None = None
+    # True -> a row naming a DocType in a [<doctype field>, <id field>] source
+    # but no document (a suggestion to create one, a note on the DocType as a
+    # whole) follows that DocType, DocType level. Off, such a row points at
+    # nothing (a file uploaded from a new form stays its owner's).
+    access_from_doctype: bool = False
+    # Fields an ``after_read`` hook masks row by row (a change suggestion's
+    # values and note, by the target's hidden fields - System Manager's too): no
+    # role may filter, sort, group, aggregate or search by them - each would
+    # tell a masked value by which rows match.
+    masked_fields: list[str] | None = None
     quick_entry: bool = False  # True -> "Create" opens a dialog instead of full form
     # False -> the form has no "Duplicate" (a document that must not be copied).
     allow_duplicate: bool = True
@@ -377,6 +404,8 @@ class DocType(BaseModel):
     gantt_color_map: dict[str, str] | None = None  # { value: '#hex' }
     gantt_default_color: str | None = None
     gantt_dependencies_field: str | None = None
+    # One row per value (e.g. the employee of a leave), its bars stacked in lanes
+    gantt_group_field: str | None = None
 
     # Tree view - hierarchy via a self-referential Link (`tree_parent_field`).
     # Gated by `is_tree`; the assembled config is exposed via `.tree_view`.
@@ -466,6 +495,7 @@ class DocType(BaseModel):
             color_map=self.gantt_color_map,
             default_color=self.gantt_default_color,
             dependencies_field=self.gantt_dependencies_field,
+            group_field=self.gantt_group_field,
         )
 
     @property

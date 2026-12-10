@@ -8,6 +8,7 @@ controllers can rely on fetched values.
 
 A value is (re)fetched when the Link changed or the field is still empty -
 an explicitly entered value under an unchanged Link is kept, as in the form.
+A field with ``fetch_if_empty`` is only ever filled while empty.
 """
 
 from typing import Any
@@ -23,6 +24,7 @@ async def apply_fetch_from(
     dt: DocType, data: dict[str, Any], before: dict[str, Any] | None = None
 ) -> None:
     by_link: dict[str, list[tuple[str, str]]] = {}
+    if_empty = {f.fieldname for f in dt.fields if f.fetch_if_empty}
     for field in dt.fields:
         source = field.fetch_from or ""
         link, _, target_field = source.partition(".")
@@ -39,7 +41,11 @@ async def apply_fetch_from(
         if link_field is None or not value:
             continue
         changed = before is None or before.get(link) != value
-        wanted = [(fn, src) for fn, src in targets if changed or data.get(fn) in (None, "")]
+        wanted = [
+            (fn, src)
+            for fn, src in targets
+            if data.get(fn) in (None, "") or (changed and fn not in if_empty)
+        ]
         if not wanted:
             continue
         target = await doctype_registry.get_meta(str(link_field.options))

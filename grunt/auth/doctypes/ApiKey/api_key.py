@@ -52,7 +52,7 @@ class ApiKey(Document):
             )
 
 
-@whitelist()
+@whitelist(method="POST")
 async def create_api_key(
     label: str,
     expires_at: datetime | None = None,
@@ -98,7 +98,7 @@ async def create_api_key(
     }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_api_keys(user: User | None = None) -> list[AttrDict]:
     """List API keys (secrets are never returned)."""
     user = user or acting_user()
@@ -125,7 +125,7 @@ async def list_api_keys(user: User | None = None) -> list[AttrDict]:
     )
 
 
-@whitelist()
+@whitelist(method="POST")
 async def update_api_key(
     key_id: str,
     label: str | None = None,
@@ -166,7 +166,7 @@ async def update_api_key(
     }
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def revoke_api_key(key_id: str, user: User | None = None) -> bool:
     """Permanently revoke (delete) an API key."""
     user = user or acting_user()

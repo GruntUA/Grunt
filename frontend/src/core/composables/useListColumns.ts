@@ -54,7 +54,7 @@ export function useListColumns(
   // All non-structural fields that can be shown as columns
   const allAvailableColumns = computed<ListColumn[]>(() =>
     fields()
-      .filter(f => !STRUCTURAL.has(f.fieldtype) && !f.hidden)
+      .filter(f => !STRUCTURAL.has(f.fieldtype) && !f.hidden && !f.report_hide)
       .map(f => ({ key: f.fieldname, label: f.label, sortable: true }))
   )
 

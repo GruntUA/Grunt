@@ -8,6 +8,7 @@ import { evalDependsOn } from '@/core/dependsOn'
 import { FORM_ERRORS } from './formErrors'
 import type { DocField } from '@/types'
 import { Label } from '@/components/ui/label'
+import { CircleHelp } from '@lucide/vue'
 
 const { t } = useI18n()
 
@@ -69,6 +70,13 @@ const fieldListeners = computed(() => {
 
 const hasOwnLabel = computed(() => !!fieldDef.value?.own_label)
 
+// documentation_url: a help link next to the label - only http(s), so a
+// metadata value can't smuggle in a `javascript:` URL.
+const docUrl = computed(() => {
+  const url = props.field.documentation_url?.trim()
+  return url && /^https?:\/\//i.test(url) ? url : null
+})
+
 // A11y wiring: the label / description / error <p>s are separate siblings of
 // the control, so tie them together. Fields render many different root
 // elements (and several aren't a single input), so name the whole field as an
@@ -113,6 +121,15 @@ async function copyFieldname() {
     <Label v-if="!hasOwnLabel" :id="labelId" class="gap-1">
       {{ field.label }}
       <span v-if="field.required" class="text-destructive" aria-hidden="true">*</span>
+      <template v-else-if="field.required_on_final">
+        <span class="text-muted-foreground" :title="t('Required before the final state')" aria-hidden="true">*</span>
+        <span class="sr-only">{{ t('Required before the final state') }}</span>
+      </template>
+      <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer"
+        :title="t('Help')" :aria-label="t('Help: {label}', { label: field.label })"
+        class="text-muted-foreground hover:text-foreground">
+        <CircleHelp class="size-3.5" aria-hidden="true" />
+      </a>
     </Label>
 
     <component

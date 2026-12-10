@@ -1,0 +1,125 @@
+{
+  "name": "ChangeSuggestion",
+  "label": "Change Suggestion",
+  "module": "integrations",
+  "icon": "git-pull-request-arrow",
+  "description": "A change an integration proposes for a document: a person accepts or rejects it in the document's form. Readable by whoever may read the document (or, for a create suggestion, its DocType).",
+  "title_field": "note",
+  "search_fields": ["ref_name", "source_key", "fields"],
+  "sort_field": "modified_at",
+  "sort_order": "desc",
+  "track_changes": false,
+  "track_deletions": false,
+  "in_global_search": false,
+  "hide_from_activity_feed": true,
+  "status_field": "status",
+  "status_indicators": [
+    {"value": "Open", "color": "warn", "label": "Open"},
+    {"value": "Accepted", "color": "success", "label": "Accepted"},
+    {"value": "Rejected", "color": "secondary", "label": "Rejected"},
+    {"value": "Outdated", "color": "secondary", "label": "Outdated"}
+  ],
+  "indexes": [["source", "ref_doctype", "ref_name", "status"], ["ref_doctype", "ref_name", "status"]],
+  "access_from": [["ref_doctype", "ref_name"]],
+  "access_from_roles": ["System Manager"],
+  "access_from_doctype": true,
+  "masked_fields": ["current_value", "proposed_value", "note"],
+  "fields": [
+    {
+      "fieldname": "ref_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "ref_name",
+      "label": "Document",
+      "fieldtype": "DynamicLink",
+      "options": "ref_doctype",
+      "in_list_view": true,
+      "description": "Empty for a suggestion to create a document."
+    },
+    {
+      "fieldname": "kind",
+      "label": "Kind",
+      "fieldtype": "Select",
+      "options": "Update\nCreate\nNote",
+      "default": "Update",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "fields",
+      "label": "Fields",
+      "fieldtype": "Data",
+      "in_list_view": true,
+      "description": "The fields of an update, comma-separated and sorted - they are accepted together."
+    },
+    {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "Data",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true,
+      "description": "The app that proposes the change."
+    },
+    {
+      "fieldname": "source_key",
+      "label": "Key in the source",
+      "fieldtype": "Data",
+      "description": "A stable key of the record in the source (a login, an inventory number)."
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Open\nAccepted\nRejected\nOutdated",
+      "default": "Open",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "note",
+      "label": "Note",
+      "fieldtype": "LongText"
+    },
+    {
+      "fieldname": "current_value",
+      "label": "Current values",
+      "fieldtype": "JSON",
+      "description": "{field: value} in the document when the change was proposed."
+    },
+    {
+      "fieldname": "proposed_value",
+      "label": "Proposed values",
+      "fieldtype": "JSON",
+      "description": "{field: value}; for a new document - its fields."
+    },
+    {
+      "fieldname": "resolved_by",
+      "label": "Resolved by",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": true
+    },
+    {
+      "fieldname": "resolved_at",
+      "label": "Resolved at",
+      "fieldtype": "Datetime",
+      "read_only": true
+    }
+  ],
+  "permissions": [
+    {"role": "All", "actions": ["read"]},
+    {
+      "role": "System Manager",
+      "actions": ["read", "write", "create", "delete", "export", "report"]
+    }
+  ]
+}

@@ -22,6 +22,8 @@ With ``is_published_field`` set, only a published document does that.
 A DocType with ``force_private_attachments`` is the opposite: a public file
 it claims (one picked from the user's library) is made private, and its files
 are never published by website content that links them.
+An Attach / Image field with ``make_attachment_public`` publishes the files
+it links in any other DocType, as ``public_attachments`` does for all of them.
 
 When an edit drops a file from those fields (a replaced cover, an image cut
 from the text), the file stops being the document's: it is detached and stays
@@ -56,20 +58,30 @@ def file_ids_in(value: Any) -> set[str]:
     return set(_FILE_ID.findall(value)) if isinstance(value, str) else set()
 
 
-async def referenced_file_ids(doctype: str, doc: dict[str, Any]) -> set[str]:
-    """File ids the document's Attach / Image / RichText fields point at."""
+async def referenced_file_ids(
+    doctype: str, doc: dict[str, Any], *, public_fields: bool = False
+) -> set[str]:
+    """File ids the document's Attach / Image / RichText fields point at.
+
+    ``public_fields`` - only those of Attach / Image fields with
+    ``make_attachment_public``."""
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         return set()
     ids: set[str] = set()
     for field in meta.fields:
         value = doc.get(field.fieldname)
-        if field.has_trait("file") or field.fieldtype in _FILE_HTML_TYPES:
+        if public_fields:
+            if field.has_trait("file") and field.make_attachment_public:
+                ids |= file_ids_in(value)
+        elif field.has_trait("file") or field.fieldtype in _FILE_HTML_TYPES:
             ids |= file_ids_in(value)
-        elif field.has_trait("table") and field.options and isinstance(value, list):
+        if field.has_trait("table") and field.options and isinstance(value, list):
             for row in value:
                 if isinstance(row, dict):
-                    ids |= await referenced_file_ids(field.options, row)
+                    ids |= await referenced_file_ids(
+                        field.options, row, public_fields=public_fields
+                    )
     return ids
 
 
@@ -93,6 +105,14 @@ async def claim_referenced_files(**kwargs: Any) -> list[str]:
     published = not meta.is_published_field or doc.get(meta.is_published_field)
     if meta.public_attachments and published:
         await _publish(ids, user)
+    elif (
+        published
+        and not meta.force_private_attachments
+        # Fields with make_attachment_public (a cover, a logo) publish their
+        # files even in a DocType that keeps attachments private.
+        and (public_ids := await referenced_file_ids(doctype, doc, public_fields=True))
+    ):
+        await _publish(public_ids, user)
     if meta.force_private_attachments:
         # The files about to become this document's (the two claims below):
         # a public one picked from the user's library goes private with them.

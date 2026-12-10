@@ -14,6 +14,7 @@ import { useDocTypeStore } from '@/stores/doctype'
 import { useAuthStore } from '@/stores/auth'
 import { useDocument } from '@/core/composables/useDocument'
 import { useFormDraft } from '@/core/composables/useFormDraft'
+import { onceLoaded } from '@/core/composables/onceLoaded'
 import { useToast } from '@/core/composables/useToast'
 import { useDialog } from '@/core/composables/useDialog'
 import { useWebSocket } from '@/core/composables/useWebSocket'
@@ -215,6 +216,17 @@ export function useFormController(
       startTour: (name) => tour.start(name),
     },
   })
+
+  // on_load of an existing document waits for both its DocType and its data,
+  // and runs once - initialize() and the document watcher both ask for it.
+  let docOnLoadRan = false
+  async function runDocOnLoad(): Promise<boolean> {
+    if (!id) return runScriptEvent('on_load')
+    if (docOnLoadRan || !dt.value || !document.value) return true
+    docOnLoadRan = true
+    return runScriptEvent('on_load')
+  }
+
   let _duplicateHandler: (() => void | Promise<void>) | null = null
 
   // Declarative document actions (DocType.actions bindings)
@@ -234,7 +246,7 @@ export function useFormController(
   async function loadTransitions() {
     if (!id || !dt.value?.workflow_state_field) return
     try {
-      transitions.value = (await docsApi.getTransitions(doctype, id)).data ?? []
+      transitions.value = (await docsApi.getTransitions(doctype, id)) ?? []
     } catch {
       transitions.value = []
     }
@@ -253,14 +265,42 @@ export function useFormController(
     try {
       await docsApi.applyTransition(doctype, id, action, values)
       pendingTransition.value = null
+      // Fields a refused attempt marked are filled now.
+      resetValidationErrors()
       await reload()
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      if (pendingTransition.value) transitionError.value = detail ?? t('Could not apply the transition')
-      else toast.error(detail ?? t('Could not apply the transition'))
+      const { message, fields } = transitionErrors(err)
+      // `required_on_final` fields left empty: shown on the form like a save's errors.
+      if (Object.keys(fields).length) {
+        validationErrors.value = fields
+        focusFirstError()
+      }
+      if (pendingTransition.value) transitionError.value = message ?? t('Could not apply the transition')
+      else toast.error(message ?? t('Could not apply the transition'))
     } finally {
       transitionBusy.value = false
     }
+  }
+
+  /** The refused transition's message, and the `fieldname: message` errors of
+   *  a 422 (fields required in the target state) by field. */
+  function transitionErrors(err: unknown): { message: string | null; fields: Record<string, string> } {
+    const data = (err as { response?: { data?: { detail?: unknown; error?: { message?: unknown; details?: unknown } } } })
+      ?.response?.data
+    const raw = Array.isArray(data?.error?.details) ? data.error.details : data?.detail
+    if (!Array.isArray(raw)) {
+      const text = typeof raw === 'string' ? raw : data?.error?.message
+      return { message: typeof text === 'string' && text.trim() ? text : null, fields: {} }
+    }
+    const fields: Record<string, string> = {}
+    const messages: string[] = []
+    for (const item of raw) {
+      if (typeof item !== 'string' || !item.trim()) continue
+      const match = item.match(/^([a-zA-Z0-9_]+):\s*(.+)$/)
+      if (match) fields[match[1]] ??= match[2]
+      messages.push(match ? match[2] : item)
+    }
+    return { message: messages.length ? messages.join('; ') : null, fields }
   }
 
   // The allowed transitions depend on the state - reload them with the document.
@@ -270,7 +310,7 @@ export function useFormController(
   )
 
   // Validation
-  const { validationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
+  const { validationErrors, resetValidationErrors, revealField, focusFirstError, validateForm } = useFormValidation({
     doctype,
     dt,
     form,
@@ -278,6 +318,7 @@ export function useFormController(
     reqdOverrides,
     toast,
     activeTab,
+    saved: computed(() => document.value as Record<string, unknown> | null),
   })
 
   // Link creation (quick entry + full navigation)
@@ -303,11 +344,16 @@ export function useFormController(
       startLinkCreate(linkedDoctype, preset, fieldname, parentDoctype, parentId, formSnapshot, ws)
     },
     navigateToNew: (linkedDoctype, preset) => {
+      // Scalars ride the URL; rows of a table (a child-table link's preset) go
+      // through history state - they do not survive String().
       const query: Record<string, string> = {}
+      const rows: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(preset)) {
-        query[k] = String(v)
+        if (v !== null && typeof v === 'object') rows[k] = v
+        else query[k] = String(v)
       }
-      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query })
+      const state = Object.keys(rows).length ? { initial_data: JSON.stringify(rows) } : undefined
+      void router.push({ path: docUrl(linkedDoctype, 'new', workspace), query, state })
     },
   })
 
@@ -339,6 +385,7 @@ export function useFormController(
     id,
     workspace,
     dt,
+    userId: auth.user?.id,
     form,
     validationErrors,
     save,
@@ -360,6 +407,7 @@ export function useFormController(
     doctype,
     id,
     dt,
+    userId: auth.user?.id,
     form,
     loadDocType: async (name: string) => {
       if (name === doctype) dtStore.invalidate(name)
@@ -367,7 +415,7 @@ export function useFormController(
     },
     restoreLinkDraft,
     info: (message: string) => toast.info(message),
-    runOnLoad: () => runScriptEvent('on_load'),
+    runOnLoad: () => runDocOnLoad(),
     checkForDraft,
   })
 
@@ -417,17 +465,17 @@ export function useFormController(
     await initialize()
   })
 
-  // Re-run on_load once document data arrives from the server.
-  // initialize() fires on_load before the async fetch completes, so frm.doc
-  // fields are empty on first call. This watcher catches the "fresh load" case.
+  // An existing document runs on_load once, when its data is there: before
+  // the fetch frm.doc is empty, and a second run (cached doc, then a refetch)
+  // let the first run's async dashboard calls land after the reset - twice.
+  // A document already in the query cache counts as there: otherwise the form
+  // mounted again offers no draft (and no `loaded`) until the data changes.
+  // `loaded` also waits for the DocType: the title comes from its title_field.
   if (id) {
-    const unwatchDoc = watch(document, async (doc) => {
-      if (doc) {
-        unwatchDoc()
-        emits.onLoaded?.({ doctype, id, title: docTitle.value })
-        checkForDraft()
-        await runScriptEvent('on_load')
-      }
+    onceLoaded(document, () => checkForDraft())
+    onceLoaded(computed(() => (dt.value ? document.value : null)), async () => {
+      emits.onLoaded?.({ doctype, id, title: docTitle.value })
+      await runDocOnLoad()
     })
 
     const unwatchErr = watch(isError, (failed) => {

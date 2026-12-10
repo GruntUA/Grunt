@@ -10,6 +10,8 @@ const def: ViewDefinition = {
   label: 'Gantt chart',
   icon: ChartGantt,
   order: 4,
+  // Loads its own period, not a page of the list: no shared pagination bar.
+  managesOwnScroll: true,
 
   // Enabled once a start field is configured, or auto-detected: needs at least
   // two Date/Datetime fields (start + end) to draw a bar.

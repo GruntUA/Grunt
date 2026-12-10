@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSelectOptions, selectOptionLabel } from '@/lib/selectOptions'
+import { fieldSelectOptions, parseSelectOptions, selectOptionLabel } from '@/lib/selectOptions'
 
 describe('selectOptions', () => {
   it('keeps values and falls back to the value as label', () => {
@@ -18,5 +18,12 @@ describe('selectOptions', () => {
     expect(selectOptionLabel({ option_labels: { High: 'Високий' } }, 'High')).toBe('Високий')
     expect(selectOptionLabel({}, 'Low')).toBe('Low')
     expect(selectOptionLabel(undefined, null)).toBe('')
+  })
+
+  it('sorts by caption only with sort_options', () => {
+    const field = { options: 'Lviv\nKyiv\nyalta\nІрпінь', option_labels: { Kyiv: 'Київ', Lviv: 'Львів' } }
+    expect(fieldSelectOptions(field).map((o) => o.value)).toEqual(['Lviv', 'Kyiv', 'yalta', 'Ірпінь'])
+    expect(fieldSelectOptions({ ...field, sort_options: true }, 'uk').map((o) => o.label))
+      .toEqual(['Ірпінь', 'Київ', 'Львів', 'yalta'])
   })
 })

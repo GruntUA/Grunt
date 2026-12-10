@@ -1,5 +1,5 @@
+import { call } from '@/core/api/call'
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
-import api from '@/core/api/client'
 
 /** How often the status is asked for again while the index is being filled. */
 const POLL_MS = 3000
@@ -28,8 +28,8 @@ export function useSearchIndexStatus(active: Ref<boolean>) {
   async function refresh() {
     stop()
     try {
-      const res = await api.get('/api/v1/method/grunt.api.v1.search.search_index_status')
-      status.value = res.data?.data ?? { rebuilding: false }
+      const res = await call('grunt.api.v1.search.search_index_status')
+      status.value = res ?? { rebuilding: false }
     } catch {
       status.value = { rebuilding: false }
     }

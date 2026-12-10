@@ -18,6 +18,10 @@ export interface DocType {
   icon?: string | null
   app?: string | null
   is_child?: boolean
+  /** Child DocType: rows per page in a Table field (default 50, 0 - no pages). */
+  grid_page_length?: number | null
+  /** Child DocType: a search box above more rows than this (default 20, 0 - never). */
+  rows_threshold_for_grid_search?: number | null
   is_singleton?: boolean
   storage?: 'sql' | 'virtual'
   is_tree?: boolean
@@ -37,6 +41,8 @@ export interface DocType {
   /** Documents can carry qualified electronic signatures (an e-signature app adds the UI). */
   is_signable?: boolean
   beta?: boolean
+  /** An app declares fields of it (field_sources): the form shows change suggestions. */
+  has_field_sources?: boolean
   deprecated?: boolean
   table_name?: string | null
   fields: DocField[]
@@ -64,6 +70,7 @@ export interface DocType {
   gantt_title_field?: string | null
   gantt_progress_field?: string | null
   gantt_color_field?: string | null
+  gantt_group_field?: string | null
   gantt_color_map?: Record<string, string> | null
   gantt_default_color?: string | null
   gantt_dependencies_field?: string | null
@@ -77,6 +84,8 @@ export interface DocType {
   status_field?: string | null
   status_indicators?: StatusIndicator[]
   workflow_state_field?: string | null
+  /** States of the active workflow marked final - `required_on_final` fields are required there. */
+  workflow_final_states?: string[]
   /** Workflow state -> its message (a banner over the form) and colour. */
   workflow_state_messages?: Record<string, { message: string; color: string }>
   permissions?: DocPermission[]
@@ -169,6 +178,10 @@ export interface DocConnectionsResult {
       via_child: boolean
       count: number
       preview: { name: string; title: string }[]
+      /** Via a child table: the parent documents (for "view all"). */
+      names?: string[]
+      /** Via a child table with `table_fieldname`: a new parent's values, holding the row. */
+      preset?: Record<string, unknown>
     }[]
   }[]
 }
