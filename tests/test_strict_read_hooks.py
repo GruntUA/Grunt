@@ -10,7 +10,7 @@ from collections.abc import Callable
 import pytest
 
 import grunt
-from grunt import hooks
+import grunt.hooks as hooks
 from grunt.errors import APIError
 from tests.support import make_user
 
@@ -118,3 +118,34 @@ async def test_record_view_failure_does_not_break_read(item, db_session, engine,
     async with grunt.context(db_session, engine, reader):
         doc = await grunt.get_doc("SrhItem", item)
     assert doc["title"] == "One"
+
+
+# A secret masked by an ``after_read`` hook can't be probed by a query either:
+# which rows match a filter, or ``max(secret)``, would tell it. Its fields are
+# the DocType's ``masked_fields`` - System Manager's queries included.
+SECRETS = [
+    ("EmailAccount", "smtp_password"),
+    ("StorageRemote", "client_secret"),
+    ("StorageRemote", "oauth_token"),
+    ("StorageRemote", "secret_access_key"),
+    ("StorageRemote", "password"),
+    ("ConnectedApp", "client_secret"),
+    ("OAuthToken", "access_token"),
+    ("OAuthToken", "refresh_token"),
+]
+
+
+@pytest.mark.parametrize(("doctype", "field"), SECRETS)
+async def test_masked_secrets_cannot_be_queried(ctx, db_session, engine, doctype, field):
+    from fastapi import HTTPException
+
+    admin = make_user("admin@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        probes = [
+            grunt.get_list(doctype, filters={f"{field}__like": "a%"}),
+            grunt.aggregate(doctype, aggregations={"x": f"max({field})"}),
+        ]
+        for probe in probes:
+            with pytest.raises(HTTPException) as exc:
+                await probe
+            assert exc.value.status_code == 403
