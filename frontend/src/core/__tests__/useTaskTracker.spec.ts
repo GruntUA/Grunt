@@ -45,7 +45,7 @@ describe('useTaskTracker ETA', () => {
   })
 })
 
-vi.mock('@/core/api/client', () => ({ default: { post: vi.fn() } }))
+vi.mock('@/core/api/client', () => ({ default: { request: vi.fn() } }))
 
 describe('useTaskTracker restore', () => {
   afterEach(() => {
@@ -53,11 +53,11 @@ describe('useTaskTracker restore', () => {
   })
 
   it('closes a tracked task the server no longer runs, keeps the rest', async () => {
-    const client = (await import('@/core/api/client')).default as unknown as { post: ReturnType<typeof vi.fn> }
+    const client = (await import('@/core/api/client')).default as unknown as { request: ReturnType<typeof vi.fn> }
     const tracker = useTaskTracker()
     tracker.update({ task_id: 'lost', title: 'Check', count: 1, total: 3, started_at: 1 })
     tracker.update({ task_id: 'oneoff', title: 'Import', count: 1, total: 3 }) // show_progress, not in Redis
-    client.post.mockResolvedValueOnce({
+    client.request.mockResolvedValueOnce({
       data: { data: [{ task_id: 'running', title: 'Backup', count: 1, total: 3, started_at: 2 }] },
     })
 

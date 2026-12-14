@@ -106,4 +106,25 @@ describe('SidebarTimeline - letters', () => {
     expect(msgprint).toHaveBeenCalled()
     expect(form).not.toHaveBeenCalled()
   })
+
+  it('starts a new letter from the default template', async () => {
+    api.emailComposeContext.mockResolvedValue({
+      accounts: [{ name: 'acc', email_address: 'support@example.com' }],
+      signatures: { acc: '' }, account: 'acc', to: 'citizen@example.org', cc: '', subject: 'C-1',
+      files: [], templates: [{ name: 'tpl', label: 'Відповідь' }], template: 'tpl', can_print: false,
+    })
+    api.renderEmailTemplate.mockResolvedValue({ subject: 'Щодо заявки C-1', body: '<p>Шановні</p>' })
+    form.mockResolvedValue(null)
+    const wrapper = await mountTimeline()
+    const button = wrapper.findAll('button').find(b => b.text().includes('Email'))
+    await button!.trigger('click')
+    await flushPromises()
+
+    expect(api.renderEmailTemplate).toHaveBeenCalledWith('MailCase', 'C-1', 'tpl')
+    const fields = form.mock.calls[0][0].fields as { fieldname: string; default?: unknown }[]
+    const byName = Object.fromEntries(fields.map(f => [f.fieldname, f.default]))
+    expect(byName.template).toBe('tpl')
+    expect(byName.subject).toBe('Щодо заявки C-1')
+    expect(String(byName.content)).toContain('Шановні')
+  })
 })

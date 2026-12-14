@@ -283,7 +283,7 @@ async def get_page_widget_data(
     return await _safe_compute(w_dict, global_since, global_until)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_page_data(
     name: str,
     date_from: str | None = None,

@@ -29,6 +29,8 @@ from grunt.site.manager import site_manager
 from grunt.utils.undefined import RowUndefined
 lazy from grunt.auth.user_display import user_names
 lazy from grunt.config import settings
+lazy from grunt.contacts.links import linked_docs
+lazy from grunt.geo.address_format import address_lines, lines_html
 
 # Core templates directory
 _CORE_TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -262,6 +264,7 @@ async def render_print_html(
                 layout=await build_print_layout(doctype, doc) if "layout" in template else [],
                 letter_head=letter_head,
                 users=users,
+                **await _linked_context(doctype, doc, template),
             )
         except Exception:
             log.warning(
@@ -275,6 +278,33 @@ async def render_print_html(
     if letter_head and "letter_head" not in template:
         html = apply_letter_head(html, letter_head)
     return html
+
+
+_COMPOSES = re.compile(r"\{%-?\s*(include|extends|import|from)\b")
+
+
+async def _linked_context(doctype: str, doc: dict[str, Any], template: str) -> dict[str, Any]:
+    """``addresses`` / ``contacts`` linked to the document (primary first) and
+    ``primary_address`` / ``primary_contact`` - only for a template that names
+    them or includes, extends or imports another. Each address carries
+    ``display``: its lines for print, ``<br>``-joined."""
+    context: dict[str, Any] = {}
+    name = str(doc.get("name") or "")
+    if not name:
+        return context
+    # A template pulling in others may use them there - unseen from here.
+    composed = _COMPOSES.search(template) is not None
+    if composed or "address" in template:
+        addresses = await linked_docs("Address", doctype, name)
+        for address in addresses:
+            address["display"] = lines_html(await address_lines(address))
+        context["addresses"] = addresses
+        context["primary_address"] = addresses[0] if addresses else None
+    if composed or "contact" in template:
+        contacts = await linked_docs("Contact", doctype, name)
+        context["contacts"] = contacts
+        context["primary_contact"] = contacts[0] if contacts else None
+    return context
 
 
 def _render_fallback(doctype_label: str, layout: list[PrintSection], doc: dict[str, Any]) -> str:

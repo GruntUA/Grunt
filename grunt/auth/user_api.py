@@ -92,7 +92,7 @@ lazy from grunt.i18n import use_language
 _db = GruntDB()  # stateless: reads through the context's session
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def register(
     email: str,
     password: str,
@@ -114,7 +114,7 @@ async def register(
     return {**UserPublic.dump(user), "approval_pending": pending}
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def register_full_name_api(email: str, password: str, full_name: str) -> dict[str, Any]:
     """Register a new user using a single full_name string."""
     await _guard_registration()
@@ -130,7 +130,7 @@ async def register_full_name_api(email: str, password: str, full_name: str) -> d
     return {**(await _auth_user_dump(user)), "approval_pending": pending}
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def login_api(
     email: str, password: str, response: Response, request: Request | None = None
 ) -> dict[str, Any]:
@@ -157,7 +157,7 @@ async def login_api(
     )
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def change_expired_password_api(
     password_change_token: str,
     new_password: str,
@@ -198,7 +198,7 @@ async def change_expired_password_api(
     )
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def mfa_login_api(
     mfa_token: str,
     code: str,
@@ -251,13 +251,13 @@ async def _user_for_mfa_setup(mfa_token: str) -> User:
     return user
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def mfa_enroll_begin(mfa_token: str) -> MfaSetup:
     """Login-time MFA enrollment, step 1: a fresh TOTP secret + QR code."""
     return await begin_mfa_setup(await _user_for_mfa_setup(mfa_token))
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def mfa_enroll_complete(
     mfa_token: str,
     code: str,
@@ -283,7 +283,7 @@ async def mfa_enroll_complete(
     return {**payload, "backup_codes": backup_codes}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def whoami() -> dict[str, Any]:
     """Return the currently authenticated user.
 
@@ -311,7 +311,7 @@ async def whoami() -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def update_me_api(
     theme: str | None = None,
     language: str | None = None,
@@ -343,7 +343,7 @@ async def update_me_api(
     return await _auth_user_dump(updated)
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def refresh_api(response: Response, request: Request | None = None) -> dict[str, Any]:
     """A new access token for the browser's session (the session cookie), which
     is rotated on the way."""
@@ -383,7 +383,7 @@ async def refresh_api(response: Response, request: Request | None = None) -> dic
     }
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def logout_api(response: Response, request: Request | None = None) -> bool:
     """End this browser's session (other devices stay signed in) and drop its cookie.
 
@@ -395,7 +395,7 @@ async def logout_api(response: Response, request: Request | None = None) -> bool
     return True
 
 
-@whitelist(perm="grunt.impersonate")
+@whitelist(method="POST", perm="grunt.impersonate")
 async def start_impersonation_api(user_id: str) -> dict[str, Any]:
     """Open a short-lived session as another user. System Manager only.
 
@@ -406,7 +406,7 @@ async def start_impersonation_api(user_id: str) -> dict[str, Any]:
     return await start_impersonation(actor, user_id)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def stop_impersonation_api() -> bool:
     """Log the end of an impersonation session.
 
@@ -424,7 +424,7 @@ async def stop_impersonation_api() -> bool:
     return True
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_colleagues_api() -> list[dict[str, Any]]:
     """The people directory for any signed-in user: active accounts with just
     what a picker shows (sharing, assigning) - no roles, no account state."""
@@ -438,7 +438,7 @@ async def list_colleagues_api() -> list[dict[str, Any]]:
     return [{"id": r.name, **r} for r in rows if r.name != SYSTEM_USER.name]
 
 
-@whitelist()
+@whitelist(method="GET")
 async def users_display_api(ids: list[str]) -> dict[str, dict[str, Any]]:
     """``id -> {id, name, email, avatar}`` for user references a page shows
     (``owner``, Link->User...) - the same directory data as
@@ -447,7 +447,7 @@ async def users_display_api(ids: list[str]) -> dict[str, dict[str, Any]]:
     return {k: v.as_dict() for k, v in (await resolve_users(ids[:500])).items()}
 
 
-@whitelist(perm="grunt.manage_users")
+@whitelist(method="GET", perm="grunt.manage_users")
 async def list_users_detailed_api() -> list[dict[str, Any]]:
     """List all users with fields needed by the admin REST endpoint."""
     users = await list_users()
@@ -468,7 +468,7 @@ async def list_users_detailed_api() -> list[dict[str, Any]]:
     ]
 
 
-@whitelist(perm="grunt.manage_users")
+@whitelist(method="GET", perm="grunt.manage_users")
 async def list_pending_users_api() -> list[AttrDict]:
     """Self-registered users awaiting approval. System Manager only."""
     rows = await documents.get_list(
@@ -494,19 +494,19 @@ async def _set_signup_state(user_id: str, state: str) -> bool:
     return True
 
 
-@whitelist(perm="grunt.manage_users")
+@whitelist(method="POST", perm="grunt.manage_users")
 async def approve_user_api(user_id: str) -> bool:
     """Approve a pending registration - the user can now sign in. System Manager only."""
     return await _set_signup_state(user_id, "approved")
 
 
-@whitelist(perm="grunt.manage_users")
+@whitelist(method="POST", perm="grunt.manage_users")
 async def reject_user_api(user_id: str) -> bool:
     """Reject a pending registration. System Manager only."""
     return await _set_signup_state(user_id, "rejected")
 
 
-@whitelist()
+@whitelist(method="POST")
 async def set_user_password_api(
     user_id: str, new_password: str, current_password: str | None = None
 ) -> bool:
@@ -568,7 +568,7 @@ async def _email_change_target(user_id: str | None, current_password: str | None
     return user
 
 
-@whitelist()
+@whitelist(method="POST")
 async def request_email_change_api(
     new_email: str,
     user_id: str | None = None,
@@ -582,7 +582,7 @@ async def request_email_change_api(
     return {"pending_email": pending}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def cancel_email_change_api(user_id: str | None = None) -> bool:
     """Forget a requested email change - its link stops working."""
     current = acting_user()
@@ -595,7 +595,7 @@ async def cancel_email_change_api(user_id: str | None = None) -> bool:
     return True
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def confirm_email_change_api(token: str) -> dict[str, Any]:
     """Follow the link from the letter: the account's email becomes the new
     address. Needs no sign-in - the link may be opened on another device."""
@@ -613,33 +613,33 @@ async def _current_user_doc() -> User:
     return user
 
 
-@whitelist()
+@whitelist(method="POST")
 async def setup_mfa() -> MfaSetup:
     """Start MFA setup for the current user."""
     return await begin_mfa_setup(await _current_user_doc())
 
 
-@whitelist()
+@whitelist(method="POST")
 async def confirm_mfa(code: str) -> MfaConfirmed:
     """Confirm MFA setup for the current user."""
     return {"backup_codes": await confirm_mfa_setup(await _current_user_doc(), code)}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def verify_mfa(code: str) -> bool:
     """Verify a TOTP or backup code for the current user."""
     await check_mfa_code(await _current_user_doc(), code)
     return True
 
 
-@whitelist()
+@whitelist(method="POST")
 async def disable_mfa() -> bool:
     """Disable MFA for the current user."""
     await _disable_mfa(await _current_user_doc())
     return True
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def forgot_password_api(email: str, request: Request | None = None) -> bool:
     """Queue a password reset email if the user exists (always returns success)."""
     user = await get_user_by_email(email)
@@ -686,7 +686,7 @@ async def forgot_password_api(email: str, request: Request | None = None) -> boo
     return True
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="POST", allow_guest=True)
 async def reset_password_api(token: str, new_password: str) -> bool:
     """Reset password using a valid reset token."""
     await enforce_password_policy(new_password)

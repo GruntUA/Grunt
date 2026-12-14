@@ -8,6 +8,7 @@
   "sort_field": "title",
   "sort_order": "asc",
   "description": "An OAuth app registered at Google, Microsoft or another provider: through it a document (an email account) gets access to the service without a password.",
+  "masked_fields": ["client_secret"],
   "fields": [
     {
       "fieldname": "sec_main",

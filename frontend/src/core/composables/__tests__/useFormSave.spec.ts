@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/core/scripting/executor', () => ({ clearScriptCache: vi.fn() }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({ markStale: vi.fn() }) }))
 
 import { useFormSave } from '../useFormSave'
+
+beforeEach(() => setActivePinia(createPinia()))
 
 function rejectWith(status: number, code: string) {
   return Object.assign(new Error('save failed'), {
@@ -58,5 +61,50 @@ describe('form save conflicts', () => {
 
     expect(toast.warning).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('server says no')
+  })
+})
+
+describe('form save in maintenance mode', () => {
+  it('handleSave blocked keeps draft', async () => {
+    const { useMaintenanceStore } = await import('@/stores/maintenance')
+    const store = useMaintenanceStore()
+    store.markActive('Оновлення')
+    vi.spyOn(store, 'refresh').mockResolvedValue()
+
+    const save = vi.fn()
+    const form = ref({ name: 'Clerk', description: 'unsaved edit' })
+    const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
+    const { handleSave } = useFormSave({
+      doctype: 'Role',
+      id: 'Clerk',
+      dt: ref(null),
+      form,
+      validationErrors: ref({}),
+      save,
+      reload: vi.fn(),
+      runScriptEvent: async () => true,
+      validateForm: () => true,
+      focusFirstError: vi.fn(),
+      markAllowLeave: vi.fn(),
+      finishLinkCreate: () => false,
+      queryClient: { invalidateQueries: vi.fn() } as never,
+      dtStore: { invalidate: vi.fn() },
+      router: {} as never,
+      toast,
+    })
+
+    await handleSave()
+
+    expect(save).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledOnce()
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(form.value.description).toBe('unsaved edit')
+  })
+
+  it('a refused save (503 MAINTENANCE) adds no error of its own', async () => {
+    const { handleSave, toast } = setup(rejectWith(503, 'MAINTENANCE'))
+    await handleSave()
+
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

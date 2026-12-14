@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 
 export interface GruntApp {
@@ -16,10 +17,10 @@ export const appsApi = {
     },
 
     addModule: async (appName: string, moduleName: string): Promise<GruntApp> => {
-        const response = await client.post('/api/v1/method/grunt.startup.doctypes.GruntInstalledApp.GruntInstalledApp.add_module', {
+        const response = await call('grunt.startup.doctypes.GruntInstalledApp.GruntInstalledApp.add_module', {
             name: appName,
             module: moduleName
         })
-        return response.data.data
+        return response
     },
 }

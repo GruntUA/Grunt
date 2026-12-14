@@ -1,6 +1,9 @@
 """Controller for the ``Country`` DocType."""
 
 from grunt.document.base import Document
+from grunt.errors import throw
+from grunt.i18n import _
+lazy from grunt.geo.address_format import check_template
 
 
 class Country(Document):
@@ -22,5 +25,10 @@ class Country(Document):
     currency: str | None = None  # Currency
     official_language: str | None = None  # Official language
     is_active: bool | None = None  # Active
+    address_template: str | None = None  # Address template
 
     # end: auto-generated types
+
+    async def validate(self) -> None:
+        if self.address_template and (error := check_template(self.address_template)):
+            throw(_("Address template: %(error)s") % {"error": error})

@@ -240,6 +240,14 @@ Create a JSON file in `my_crm/doctypes/Customer/`:
 }
 ```
 
+DocType names are global across the site: a name the core, another installed
+app or the site itself (a DocType made in the desk) already uses makes
+`grunt app install`, `grunt migrate` and `grunt site create` stop with the list
+of clashing owners - rename one of them. Not a clash: a DocType moving between
+apps with `adopts` (in an app that `depends_on` the old owner), and a DocType
+made in the desk in one of the app's modules and exported to the app in
+developer mode - the app's JSON is that same DocType.
+
 `actions` lists what the role may do: `read`, `select` (search a Link field's
 values only), `write`, `create`, `delete`, and - granted separately from read -
 `export`, `import`, `print`, `share` and `report` (reports on this DocType).
@@ -314,6 +322,35 @@ async def on_customer_insert(doc, user, **kwargs):
         message=f"Welcome, {doc['full_name']}!",
         type="success",
     )
+```
+
+Hooks are best-effort: an error is logged and the remaining hooks still run -
+except for the read hooks, which fail closed. A `before_read` / `after_read`
+hook that raises fails the read, so an `after_read` hook may mask a secret and
+a `before_read` hook may refuse a read (raise `APIError` or `grunt.throw(...,
+code="PERMISSION_DENIED")` - the client gets that status). Any other error is a
+500, never the data unmasked.
+
+A hook masks the rows it gets; a query could still tell the value - which rows
+match `api_key__like`, or `max(api_key)`. List such fields in the DocType's
+`masked_fields`: no one but the system may filter, sort, group, aggregate or
+search by them (403), System Manager included.
+
+```json title="my_crm/doctypes/ApiProvider/ApiProvider.json"
+{
+  "name": "ApiProvider",
+  "masked_fields": ["api_key"],
+  "fields": [{ "fieldname": "api_key", "fieldtype": "Password" }]
+}
+```
+
+```python title="my_crm/hooks.py"
+@on_doc("ApiProvider", "after_read")
+async def mask_key(doc=None, data=None, **kwargs):
+    rows = [doc] if doc else data if isinstance(data, list) else [data]
+    for row in rows:
+        if row and row.get("api_key"):
+            row["api_key"] = "********"
 ```
 
 ## Custom document actions

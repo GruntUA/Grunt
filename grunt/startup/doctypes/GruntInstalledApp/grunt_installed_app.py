@@ -60,7 +60,7 @@ class GruntInstalledApp(Document):
                 log.error(f"Failed to delete workspace {ws['name']}: {e}")
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_apps() -> list[dict[str, Any]]:
     """List all installed apps."""
     apps = await documents.get_list("GruntInstalledApp")
@@ -76,7 +76,7 @@ async def list_apps() -> list[dict[str, Any]]:
     ]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def register_app(
     name: str,
     title: str | None = None,
@@ -106,7 +106,7 @@ async def register_app(
     return {"name": app.name, "title": app.title}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def add_module(name: str, module: str) -> dict[str, Any]:
     """Add a module to an installed app."""
     apps = await documents.get_list("GruntInstalledApp", filters={"name": name})
@@ -130,7 +130,7 @@ async def add_module(name: str, module: str) -> dict[str, Any]:
     return {"name": app.name, "title": app.title, "modules": current_modules}
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def delete_app(name: str) -> bool:
     """Uninstall an app. Needs ``grunt.manage_apps``."""
     if not await has_perm("grunt.manage_apps"):

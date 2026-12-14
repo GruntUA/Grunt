@@ -35,6 +35,7 @@ from grunt.db.write_intent import set_write_intent
 from grunt.local import bound_session, require_session
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+from grunt.site import maintenance
 from grunt.site.manager import current_site, site_manager
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -327,7 +328,7 @@ async def flush() -> None:
     global _buffers
     pending, _buffers = _buffers, {}
     for site, stats in pending.items():
-        if not stats:
+        if not stats or maintenance.is_active(site):  # read-only site: dropped
             continue
         try:
             await _write_site(site, stats)

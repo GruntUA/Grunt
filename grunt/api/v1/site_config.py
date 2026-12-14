@@ -13,7 +13,7 @@ from grunt.i18n.service import normalize_lang
 from grunt.site.doctypes.SystemSettings.system_settings import SystemSettings
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def get_public_config() -> dict[str, Any]:
     """Return the non-sensitive SystemSettings values consumed by the frontend.
 

@@ -162,7 +162,7 @@ async def _summary(onboarding: dict[str, Any], user: str) -> dict[str, Any] | No
     }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_onboardings(app: str | None = None) -> list[dict[str, Any]]:
     """Checklists the user sees (all, or *app*'s), with each step's status."""
     user = acting_user()
@@ -190,7 +190,7 @@ async def _set(key: dict[str, str], status: str | None) -> None:
         )
 
 
-@whitelist()
+@whitelist(method="POST")
 async def mark_step(onboarding: str, step_id: str, status: str = "Completed") -> dict[str, Any]:
     """Mark a step Completed or Skipped, or ``Pending`` to take the mark back."""
     user = acting_user()
@@ -205,7 +205,7 @@ async def mark_step(onboarding: str, step_id: str, status: str = "Completed") ->
     return summary or {}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def hide_onboarding(onboarding: str) -> None:
     """Hide the checklist for the current user."""
     user = acting_user()
@@ -234,7 +234,7 @@ async def _tours(doctype: str, roles: list[str], view: str, manager: bool) -> li
     ]
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_form_tours(doctype: str, view: str = "Form") -> list[dict[str, Any]]:
     """Tours of *doctype*'s form (or list, ``view="List"``) the user sees, and
     whether they have taken each."""
@@ -275,7 +275,7 @@ async def get_form_tours(doctype: str, view: str = "Form") -> list[dict[str, Any
     ]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def complete_form_tour(tour: str) -> None:
     """Note that the user has taken *tour* (finished or closed it)."""
     user = acting_user()

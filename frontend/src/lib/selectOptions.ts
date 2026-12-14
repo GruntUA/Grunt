@@ -41,6 +41,21 @@ export function parseSelectOptions(
     })
 }
 
+/**
+ * A field's options as shown in pickers: parsed with their captions and, for a
+ * field with `sort_options`, in alphabetical order of the captions (the user's
+ * language collation).
+ */
+export function fieldSelectOptions(
+  field: Pick<DocField, 'options' | 'option_labels' | 'sort_options'>,
+  locale?: string,
+): SelectOption[] {
+  const opts = parseSelectOptions(field.options, field.option_labels)
+  if (!field.sort_options) return opts
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
+  return [...opts].sort((a, b) => collator.compare(a.label, b.label))
+}
+
 /** Bare option values only - for surfaces that don't render icons. */
 export function parseSelectValues(
   options: string | string[] | null | undefined,

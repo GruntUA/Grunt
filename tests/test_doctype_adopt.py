@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from grunt.apps.conflicts import DoctypeConflictError
 from grunt.metadata.doctype import DocType
 from grunt.metadata.field import DocField
 from grunt.testkit import write_app_manifest
@@ -25,7 +26,7 @@ def bench(tmp_path, monkeypatch, engine):
     monkeypatch.setattr(site_manager, "get_engine", lambda site_name: engine)
     write_app_manifest(tmp_path / "apps" / "oldapp", {"name": "oldapp"})
 
-    def new_app(*, table_name: str | None, **manifest):
+    def new_app(*, table_name: str | None, json_app: str | None = None, **manifest):
         app_dir = tmp_path / "apps" / "newapp"
         write_app_manifest(app_dir, {"name": "newapp"}, **manifest)
         dt_dir = app_dir / "newapp" / "doctypes" / "AdoptTarget"
@@ -38,6 +39,8 @@ def bench(tmp_path, monkeypatch, engine):
         }
         if table_name:
             data["table_name"] = table_name
+        if json_app:
+            data["app"] = json_app
         (dt_dir / "AdoptTarget.json").write_text(json.dumps(data))
 
     return new_app
@@ -79,11 +82,25 @@ async def test_adopted_from_dependency_keeps_its_table(ctx, db_session, engine, 
 
 
 @pytest.mark.asyncio
+async def test_adopted_json_naming_the_old_app_moves_to_the_new_one(ctx, db_session, engine, bench):
+    # The JSON copied from the dependency still says "oldapp": the app holding it owns it.
+    await _owned_by_oldapp(db_session, engine)
+    bench(table_name=OLD_TABLE, json_app="oldapp", depends_on=["oldapp"], adopts=["AdoptTarget"])
+
+    assert (await _sync(db_session)).app == "newapp"
+
+
+@pytest.mark.asyncio
 async def test_not_adopted_without_dependency(ctx, db_session, engine, bench):
     await _owned_by_oldapp(db_session, engine)
     bench(table_name=OLD_TABLE, adopts=["AdoptTarget"])
 
-    assert (await _sync(db_session)).app == "oldapp"
+    # A name clash, not a move - the sync refuses it (#365).
+    with pytest.raises(DoctypeConflictError, match="AdoptTarget: oldapp, newapp"):
+        await _sync(db_session)
+    from grunt.metadata.registry import doctype_registry
+
+    assert doctype_registry._doctypes["AdoptTarget"].app == "oldapp"
 
 
 @pytest.mark.asyncio

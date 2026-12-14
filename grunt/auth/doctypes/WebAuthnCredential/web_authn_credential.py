@@ -69,7 +69,7 @@ async def _owned_passkey(name: str, user_id: str) -> str:
     return rows[0]["name"]
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_my_passkeys() -> list[dict[str, Any]]:
     """Passkeys registered by the current user."""
     current = acting_user()
@@ -83,7 +83,7 @@ async def list_my_passkeys() -> list[dict[str, Any]]:
     return [_row_view(r) for r in rows]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def rename_passkey(name: str, label: str) -> bool:
     """Rename one of the current user's passkeys."""
     current = acting_user()
@@ -100,7 +100,7 @@ async def rename_passkey(name: str, label: str) -> bool:
     return True
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def delete_passkey(name: str) -> bool:
     """Remove one of the current user's passkeys."""
     current = acting_user()
@@ -111,7 +111,7 @@ async def delete_passkey(name: str) -> bool:
     return True
 
 
-@whitelist()
+@whitelist(method="POST")
 async def touch_passkey(name: str) -> bool:
     """Update ``last_used_at`` (used by the frontend after a successful ceremony)."""
     current = acting_user()

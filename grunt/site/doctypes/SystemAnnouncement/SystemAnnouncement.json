@@ -1,0 +1,69 @@
+{
+  "name": "SystemAnnouncement",
+  "label": "System announcement",
+  "description": "A banner every Desk user sees at the top of the page - planned works, news. Shown while enabled and within its period.",
+  "module": "site",
+  "doctype": "DocType",
+  "autoname": "hash",
+  "title_field": "message",
+  "icon": "Megaphone",
+  "in_global_search": false,
+  "hide_from_activity_feed": true,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "actions": ["read", "write", "create", "delete", "export", "import", "print", "share", "report"]
+    }
+  ],
+  "fields": [
+    {
+      "fieldname": "message",
+      "label": "Message",
+      "fieldtype": "LongText",
+      "required": true,
+      "in_list_view": true,
+      "description": "Shown as is in the banner, e.g. \"Today at 18:00 - a system update, changes cannot be saved for 10-15 minutes\"."
+    },
+    {
+      "fieldname": "level",
+      "label": "Level",
+      "fieldtype": "Select",
+      "options": "Info\nWarning\nCritical",
+      "default": "Info",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "enabled",
+      "label": "Enabled",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "dismissible",
+      "label": "Can be dismissed",
+      "fieldtype": "Check",
+      "default": true,
+      "description": "A user can close the banner; it shows again when the announcement changes."
+    },
+    {
+      "fieldname": "col_period",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "show_from",
+      "label": "Show from",
+      "fieldtype": "Datetime",
+      "in_list_view": true,
+      "description": "Empty - right away."
+    },
+    {
+      "fieldname": "show_until",
+      "label": "Show until",
+      "fieldtype": "Datetime",
+      "in_list_view": true,
+      "description": "Empty - until disabled."
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 """`grunt app types`: the typed `grunt.call` registry from @grunt.whitelist methods."""
 
+import importlib
+import json
+import sys
 import textwrap
 from pathlib import Path
 
@@ -38,7 +41,7 @@ class Node(TypedDict):
     children: list["Node"]
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="POST")
 async def get_stats(department: str, year: int = 2026, *, request=None) -> Stats:
     """Stats of a department.
 
@@ -46,19 +49,19 @@ async def get_stats(department: str, year: int = 2026, *, request=None) -> Stats
     """
 
 
-@grunt.whitelist(roles=["System Manager"])
+@grunt.whitelist(method="POST", roles=["System Manager"])
 async def set_level(level: Level, mode: Literal["a", "b"], points: list[Point]) -> None: ...
 
 
-@grunt.whitelist(allow_guest=True)
+@grunt.whitelist(method="POST", allow_guest=True)
 def free_form(name, **kwargs) -> dict[str, Any]: ...
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="POST")
 async def download(name: str) -> FileResponse: ...
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="GET")
 def tree() -> Node: ...
 
 
@@ -67,7 +70,7 @@ def not_exposed(x: int) -> int: ...
 
 class RPCMixin:
     @staticmethod
-    @grunt.whitelist()
+    @grunt.whitelist(method="POST")
     async def ping(value: int | None = None) -> bool: ...
 
 
@@ -88,7 +91,9 @@ def demo(tmp_path, monkeypatch):
     (pkg / "api.py").write_text(textwrap.dedent(DEMO))
     (pkg / "plain.py").write_text("def helper():\n    return 1\n")
     # tests/ are never scanned, even with a whitelist in them
-    (pkg / "tests" / "test_x.py").write_text("import grunt\n@grunt.whitelist()\ndef t(): ...\n")
+    (pkg / "tests" / "test_x.py").write_text(
+        "import grunt\n@grunt.whitelist(method='POST')\ndef t(): ...\n"
+    )
     monkeypatch.syspath_prepend(str(tmp_path / "tg_demo_app"))
     return tmp_path / "tg_demo_app"
 
@@ -108,6 +113,23 @@ def test_collects_whitelisted_methods_only(demo):
     assert "tg_demo_app.api.get_stats" in paths
     assert "tg_demo_app.api.not_exposed" not in paths
     assert not any(".tests." in p for p in paths)
+
+
+def test_lazy_import_is_no_reexport(demo, monkeypatch):
+    pkg = demo / "tg_demo_app"
+    (pkg / "eager.py").write_text("from tg_demo_app.api import get_stats\n")
+    (pkg / "uses_lazy.py").write_text(
+        "lazy from tg_demo_app.api import get_stats\n\n\ndef stats():\n    return get_stats\n"
+    )
+    # An earlier test imported the package from its own tmp dir: forget it.
+    for name in [m for m in sys.modules if m.split(".")[0] == "tg_demo_app"]:
+        monkeypatch.delitem(sys.modules, name)
+    importlib.import_module("tg_demo_app.uses_lazy").stats()  # resolves the lazy name
+
+    paths = {m.path for m in typegen.collect_methods(pkg, "tg_demo_app")}
+    assert "tg_demo_app.eager.get_stats" in paths
+    # Listed or not depending on whether anything used it yet - so never.
+    assert "tg_demo_app.uses_lazy.get_stats" not in paths
 
 
 def test_mixin_methods_exposed_on_direct_subclass(demo):
@@ -188,11 +210,11 @@ class Ticket(Document):
     # end: auto-generated types
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="POST")
 async def get_ticket(name: str) -> Ticket: ...
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="POST")
 async def my_tickets() -> list[Ticket]: ...
 """
 
@@ -213,3 +235,45 @@ def test_controller_result_is_its_doctype_json(tmp_path, monkeypatch):
     # The framework's attributes are not part of the JSON
     for internal in ("data:", "user:", "session:", "engine:", "doc_before_save", "input_data"):
         assert internal not in body
+
+
+def test_render_includes_http(demo):
+    text = _render(demo)
+    assert '"tg_demo_app.api.get_stats": { http: "POST"; args:' in text
+
+
+def test_registry_json_sorted_and_complete(demo):
+    methods = typegen.collect_methods(demo / "tg_demo_app", "tg_demo_app")
+    registry = json.loads(typegen.render_registry(methods))
+    assert list(registry) == sorted(registry)
+    assert set(registry) == {m.path for m in methods}
+    assert set(registry.values()) <= {"GET", "POST", "PUT", "DELETE"}
+    # A mixin's method on its subclass answers the same verb as the original.
+    for m in methods:
+        assert registry[m.path] == m.fn._http_method
+
+
+def test_check_detects_stale_registry(demo):
+    first = typegen.generate(demo)
+    registry = typegen.registry_path(demo)
+    assert registry.exists() and registry.name == "methods.generated.json"
+    registry.write_text("{}\n")
+    assert typegen.generate(demo, write=False).changed
+    assert first.path.exists()
+
+
+def test_package_read_from_pyproject(tmp_path):
+    app = tmp_path / "some-worktree"
+    app.mkdir()
+    (app / "pyproject.toml").write_text('[project]\nname = "tg_pkg"\n')
+    assert typegen.package_name(app) == "tg_pkg"
+
+
+def test_package_prefers_the_configured_module(tmp_path):
+    app = tmp_path / "demo"
+    app.mkdir()
+    (app / "pyproject.toml").write_text(
+        '[project]\nname = "demo-tools"\n\n[tool.grunt]\nmodules = ["demo"]\n'
+    )
+    assert typegen.package_name(app) == "demo"
+    assert typegen.output_path(app) == app / "demo" / "methods.generated.d.ts"

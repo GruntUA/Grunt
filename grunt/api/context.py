@@ -10,6 +10,7 @@ through every call. The user is read as a ``User`` document from
 
 import functools
 import inspect as _inspect
+from typing import Literal, get_args
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -72,9 +73,16 @@ def add_message(message: str, title: str = "", msg_type: str = "info") -> None:
         msgs.append({"message": message, "title": title, "type": msg_type})
 
 
+HttpMethod = Literal["GET", "POST", "PUT", "DELETE"]
+HTTP_METHODS: frozenset[str] = frozenset(get_args(HttpMethod))
+
+
 def whitelist(
-    allow_guest: bool = False,
+    _fn: object = None,
+    /,
     *,
+    method: HttpMethod | tuple[HttpMethod, ...] | None = None,
+    allow_guest: bool = False,
     roles: list[str] | None = None,
     perm: str | None = None,
     require=None,
@@ -82,10 +90,20 @@ def whitelist(
 ):
     """Decorator to mark a function as whitelisted for API access.
 
+    ``method`` - the one HTTP method it answers (required): ``GET`` if it
+    changes nothing a user sees, else ``POST`` (``PUT`` replaces a whole thing,
+    ``DELETE`` removes one). The dispatcher answers any other with a 405::
+
+        @grunt.whitelist(method="GET")
+        async def list_templates() -> list[Template]: ...
+
+    A tuple only for a URL someone else holds and calls both ways - the
+    unsubscribe link of a letter: GET shows the page, a one-click POST acts.
+
     ``perm`` - a permission the caller must hold (``grunt.permissions.perms``):
     code asks for a capability, an administrator decides which roles have it::
 
-        @grunt.whitelist(perm="grunt.manage_email")
+        @grunt.whitelist(method="POST", perm="grunt.manage_email")
         async def send_test_email(...): ...
 
     ``roles`` (any of the role names) is the older form apps still use.
@@ -95,6 +113,7 @@ def whitelist(
     the caller's identity from the active grunt context at call time:
 
         @grunt.whitelist(
+            method="POST",
             require=lambda user: user.id == target_id or has_perm("grunt.manage_users")
         )
         async def reset_own_or_admin(...): ...
@@ -108,8 +127,21 @@ def whitelist(
     the cookie goes along with requests other sites trigger.
     """
 
+    if method is None or _fn is not None:
+        raise TypeError(
+            '@whitelist needs method="GET" (changes nothing a user sees) '
+            'or method="POST"/"PUT"/"DELETE"'
+        )
+    methods = (method,) if isinstance(method, str) else tuple(method)
+    if not methods or any(m not in HTTP_METHODS for m in methods):
+        raise TypeError(f"@whitelist(method={method!r}): one of {', '.join(sorted(HTTP_METHODS))}")
+    if session_cookie and methods != ("GET",):
+        raise TypeError("@whitelist(session_cookie=True) is for GET methods only")
+
     def _tag(fn, *, allow_guest: bool, roles: list[str] | None, require) -> None:
         fn._whitelisted = True
+        fn._http_methods = methods
+        fn._http_method = methods[0]  # what the client's call() sends
         fn._allow_guest = allow_guest
         fn._session_cookie = session_cookie
         fn._required_roles = roles
@@ -140,12 +172,6 @@ def whitelist(
             return wrapper
 
         _tag(fn, allow_guest=allow_guest, roles=roles, require=require)
-        return fn
-
-    # Support both @whitelist and @whitelist()
-    if callable(allow_guest):
-        fn = allow_guest
-        _tag(fn, allow_guest=False, roles=None, require=None)
         return fn
 
     return decorator

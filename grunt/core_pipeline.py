@@ -1,8 +1,8 @@
 """The framework's own parts in the document write pipeline (:mod:`grunt.document.pipeline`).
 
 Workflow guards and transitions, web-page routes, outgoing webhooks, the
-activity feed, realtime progress and the server scripts that may still refuse a
-write - subsystems above the document layer.
+activity feed, realtime progress, the server scripts that may still refuse a
+write and the links of contacts / addresses - subsystems above the document layer.
 The pipeline imports this module by path before the first write; the document
 layer itself imports none of them.
 """
@@ -14,6 +14,7 @@ from typing import Any
 from grunt.activity import record_activity
 from grunt.activity.follow import notify_followers_of_update
 from grunt.api.v1.ws import manager
+from grunt.contacts.links import drop_links
 from grunt.document.pipeline import UpdateScope, WriteExtension, register
 from grunt.errors import throw
 from grunt.local import notifications_muted, rebound, session_user
@@ -22,7 +23,13 @@ from grunt.scripting.server_script import server_script_runner
 from grunt.webhook.service import webhook_service
 from grunt.website.generator import fill_route
 from grunt.workflow.engine import workflow_engine
-from grunt.workflow.guard import check_create, check_delete, check_update, is_exempt
+from grunt.workflow.guard import (
+    check_create,
+    check_delete,
+    check_update,
+    final_state_errors,
+    is_exempt,
+)
 from grunt.workflow.registry import get_active_workflow
 from grunt.workflow.transition import ActiveTransition, _active
 
@@ -47,7 +54,8 @@ class _TransitionScope(UpdateScope):
 
 
 class WorkflowExtension(WriteExtension):
-    """The state moves only by transitions; ``edit_roles`` govern edits and deletes."""
+    """The state moves only by transitions; ``edit_roles`` govern edits and deletes;
+    ``required_on_final`` fields are filled in a final state."""
 
     name = "workflow"
 
@@ -78,6 +86,11 @@ class WorkflowExtension(WriteExtension):
 
     async def check_delete(self, doctype: str, existing: dict[str, Any], user: str) -> None:
         await check_delete(doctype, existing, user)
+
+    async def validation_errors(
+        self, dt: Any, data: dict[str, Any], existing: dict[str, Any] | None
+    ) -> list[str]:
+        return await final_state_errors(dt, data, existing)
 
 
 class WebsiteExtension(WriteExtension):
@@ -181,6 +194,20 @@ class ServerScriptExtension(WriteExtension):
 BLOCKING_SCRIPT_EVENTS = frozenset({"validate", "before_insert", "before_save", "before_delete"})
 
 
+class LinkedRecordsExtension(WriteExtension):
+    """Contacts / addresses (:mod:`grunt.contacts.links`): a deleted document's
+    links go, and a record left without any link goes with them - one delete
+    or a bulk one alike."""
+
+    name = "linked_records"
+
+    async def after_write(
+        self, event: str, session: Any, doctype: str, row: dict[str, Any]
+    ) -> None:
+        if event == "after_delete" and row.get("name"):
+            await drop_links(session, doctype, [str(row["name"])])
+
+
 for _extension in (
     WorkflowExtension(),
     WebsiteExtension(),
@@ -188,5 +215,6 @@ for _extension in (
     ActivityExtension(),
     RealtimeExtension(),
     ServerScriptExtension(),
+    LinkedRecordsExtension(),
 ):
     register(_extension)

@@ -5,6 +5,7 @@ import json
 import pytest
 from click.testing import CliRunner
 
+from grunt.apps.manifest import module_names, read_manifest
 from grunt.cli.app import app_add_group
 from grunt.cli.doctype import doctype_scaffold
 from grunt.site.manager import site_manager
@@ -51,7 +52,7 @@ def test_add_api(app_dir):
     result = _add("api")
     assert result.exit_code == 0, result.output
     api = (app_dir / "demo" / "api.py").read_text()
-    assert "@whitelist()" in api and "/api/v1/method/demo.api." in api
+    assert '@whitelist(method="GET")' in api and "/api/v1/method/demo.api." in api
     compile(api, "api.py", "exec")
     result = _add("api")
     assert result.exit_code != 0 and "--force" in result.output
@@ -145,3 +146,59 @@ def test_scaffold_rejects_bad_field(app_dir, spec, word):
     assert result.exit_code != 0
     assert word in result.output
     assert not (app_dir / "demo" / "doctypes" / "Demo").exists()
+
+
+def test_scaffold_child(app_dir):
+    result = _scaffold("DemoLine", "--child", "--field", "qty:Int")
+    assert result.exit_code == 0, result.output
+    meta = json.loads((app_dir / "demo" / "doctypes" / "DemoLine" / "DemoLine.json").read_text())
+    assert meta["is_child"] is True
+    assert "is_singleton" not in meta
+
+
+def test_scaffold_child_and_singleton_conflict(app_dir):
+    result = _scaffold("DemoLine", "--child", "--singleton")
+    assert result.exit_code != 0 and "--child" in result.output
+
+
+def test_scaffold_new_module_needs_the_flag(app_dir):
+    result = _scaffold("DemoCard", "--module", "cards")
+    assert result.exit_code != 0 and "--create-module" in result.output
+    assert not (app_dir / "demo" / "cards").exists()
+
+    result = _scaffold("DemoCard", "--module", "cards", "--create-module")
+    assert result.exit_code == 0, result.output
+    module = app_dir / "demo" / "cards"
+    assert (module / "__init__.py").exists()
+    assert (module / "doctypes" / "__init__.py").exists()
+    meta = json.loads((module / "doctypes" / "DemoCard" / "DemoCard.json").read_text())
+    assert meta["module"] == "cards"
+
+
+def test_scaffold_module_found_once_listed(app_dir):
+    from grunt.cli.doctype import _find_doctype_json
+
+    result = _scaffold("DemoCard", "--module", "cards", "--create-module")
+    # An install registers the listed modules only - the CLI says so ...
+    assert "[tool.grunt].modules" in result.output
+    assert _find_doctype_json("DemoCard") is None
+
+    # ... and, listed, finds the DocType there like the install does.
+    pyproject = app_dir / "pyproject.toml"
+    text = pyproject.read_text()
+    assert "[tool.grunt]" in text
+    pyproject.write_text(
+        text.replace("[tool.grunt]", '[tool.grunt]\nmodules = ["demo", "demo/cards"]')
+    )
+    found = _find_doctype_json("DemoCard")
+    assert found is not None and found[1] == "demo"
+    result = _scaffold("DemoCard2", "--module", "cards")
+    assert result.exit_code == 0 and "[tool.grunt].modules" not in result.output
+    # Uninstall and workspace seeding match the DocType's module to the entry.
+    meta = json.loads(found[0].read_text())
+    assert meta["module"] in module_names(read_manifest(app_dir)["modules"])
+
+    # Listed: only the nested module - the app's own package is not.
+    pyproject.write_text(text.replace("[tool.grunt]", '[tool.grunt]\nmodules = ["demo/cards"]'))
+    result = _scaffold("DemoTop")
+    assert result.exit_code == 0 and 'add "demo" to [tool.grunt].modules' in result.output

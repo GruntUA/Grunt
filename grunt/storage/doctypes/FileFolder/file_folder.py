@@ -147,7 +147,7 @@ async def _subtree_size(folder: str) -> int:
     return int(total or 0)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_home_folder() -> dict[str, Any]:
     """Whitelisted method: the current user's home folder, created on first use."""
     user = acting_user()
@@ -166,7 +166,7 @@ async def get_home_folder() -> dict[str, Any]:
     return {"name": doc.name, "folder_name": doc.folder_name}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_storage_usage(user: str | None = None) -> dict[str, Any]:
     """Whitelisted method: ``{used, quota}`` in bytes for a space (``quota``
     is ``None`` when unlimited). Another user's space - ``grunt.manage_storage``."""
@@ -183,7 +183,7 @@ async def get_storage_usage(user: str | None = None) -> dict[str, Any]:
 _MANY = 10_000
 
 
-@whitelist()
+@whitelist(method="POST")
 async def copy_items(
     target: str, files: list[str] | None = None, folders: list[str] | None = None
 ) -> dict[str, int]:
@@ -282,7 +282,7 @@ def _free_name(name: str, taken: set[str]) -> str:
         n += 1
 
 
-@whitelist()
+@whitelist(method="POST")
 async def delete_items(
     files: list[str] | None = None, folders: list[str] | None = None
 ) -> dict[str, int]:

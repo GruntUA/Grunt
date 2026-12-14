@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import grunt
 import grunt.backups as backups
 from grunt.storage import backends
 from grunt.storage.cloud import MASK, mask_secrets
@@ -322,6 +323,8 @@ async def test_secrets_are_masked_and_kept_on_save(ctx, tmp_path):
     data = dict(doc)
     await mask_secrets(doc=data)
     assert data["secret_access_key"] == MASK and data["access_key_id"] == "AK"
+    # get_value goes through the same mask
+    assert await grunt.get_value("StorageRemote", "s3", "secret_access_key") == MASK
 
     await ctx.save_doc("StorageRemote", "s3", {"secret_access_key": MASK, "region": "eu"})
     assert await ctx.db.get_value("StorageRemote", "s3", "secret_access_key") == "SK"

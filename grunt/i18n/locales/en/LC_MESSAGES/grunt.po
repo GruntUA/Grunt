@@ -308,6 +308,11 @@ msgstr ""
 msgid "A comment cannot reply to itself"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid ""
+"A date (2026-01-31) or a day relative to today: today, today-30, today+7"
+msgstr ""
+
 #: grunt/grunt/document/collection.py
 msgid "A descendant cannot be used as the replacement"
 msgstr ""
@@ -331,6 +336,10 @@ msgstr ""
 msgid ""
 "A document action registered in code (the buttons of the Actions tab), with "
 "its arguments"
+msgstr ""
+
+#: grunt/grunt/document/collection.py
+msgid "A document can't replace itself"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
@@ -391,6 +400,10 @@ msgstr ""
 msgid "A home folder can't be moved"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A long table is shown in pages of this many rows; 0 - no pages"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Password/Password.vue
 msgid "A lowercase letter"
 msgstr ""
@@ -414,6 +427,12 @@ msgstr ""
 
 #: grunt/grunt/workflow/guard.py
 msgid "A new document starts in the “%(state)s” state"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid ""
+"A new document starts with the value the user saved last time, unless there "
+"is a default."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -489,6 +508,10 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "A saved secret is not shown again — to change it, enter a new one."
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A search box appears when the table has more rows than this; 0 - never"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -962,6 +985,14 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Address (URL)"
+msgstr ""
+
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid "Address template"
+msgstr ""
+
+#: grunt/grunt/geo/doctypes/Country/country.py
+msgid "Address template: %(error)s"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
@@ -1620,6 +1651,12 @@ msgid ""
 "<DocType> / <document>"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Attach / Image: files uploaded here are public, even when the document type "
+"keeps attachments private"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Attach/AttachPicker.vue
 msgid "Attach a file"
 msgstr ""
@@ -2096,6 +2133,10 @@ msgstr ""
 msgid "Built automatically from the address fields"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Built automatically from the name fields"
+msgstr ""
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Bulk Update"
@@ -2456,6 +2497,10 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Check a value"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -2746,6 +2791,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr ""
 
@@ -3265,6 +3311,18 @@ msgstr ""
 msgid "Consumer name the worker process registered with in the queue."
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Contact"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+msgid "Contact email"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Contact phone"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Contacts"
 msgstr ""
@@ -3358,6 +3416,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Code/CodeView.vue
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Copy"
 msgstr ""
 
@@ -3682,6 +3741,10 @@ msgstr ""
 msgid "Create report"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Create the document from the form first"
+msgstr ""
+
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 msgid "Create the first one"
 msgstr ""
@@ -3702,6 +3765,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useListColumns.ts
 msgid "Created by"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Created document"
 msgstr ""
 
 #: grunt/grunt/api/v1/docs/utils.py grunt/grunt/website/www/share/{token}.py
@@ -3959,7 +4026,6 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 #: grunt/frontend/src/core/duration.ts
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Days"
 msgstr ""
 
@@ -4054,8 +4120,10 @@ msgstr ""
 msgid "Decrease indent"
 msgstr ""
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
 msgid "Default"
@@ -4121,7 +4189,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/WidgetCard.vue
 #: grunt/frontend/src/components/files/FileExplorer.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
+#: grunt/frontend/src/components/dashboard/sections/DocFiltersEditor.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -4412,6 +4480,10 @@ msgstr ""
 msgid "Digits (0–9)"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Digits only"
+msgstr ""
+
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Direct link"
 msgstr ""
@@ -4565,10 +4637,10 @@ msgstr ""
 
 #: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
 #: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
-#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
-#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
-#: grunt/grunt/document/links.py
+#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
+#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
+#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
+#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
@@ -4586,8 +4658,10 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Document"
 msgstr ""
 
@@ -4732,6 +4806,7 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -4763,6 +4838,7 @@ msgid "Document “%(name)s” already exists. Restore with a new ID?"
 msgstr ""
 
 #: grunt/grunt/document/base.py grunt/grunt/permissions/guards.py
+#: grunt/grunt/db/cached.py
 msgid "Document “%(name)s” not found"
 msgstr ""
 
@@ -4938,6 +5014,10 @@ msgstr ""
 msgid "EDRPOU"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "EDRPOU code (8 digits)"
+msgstr ""
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid ""
 "Each code can be used once if you lose access to your authenticator. They "
@@ -5017,6 +5097,7 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 #: grunt/grunt/notification/doctypes/NotificationRecipient/NotificationRecipient.json
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
 msgid "Email"
 msgstr ""
 
@@ -5046,6 +5127,10 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Email addresses, comma-separated or one per line."
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Email and phones"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -5117,6 +5202,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Email: this mailbox instead of the site's default"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Emails"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -5367,6 +5456,7 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5393,6 +5483,10 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Error message"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -5679,6 +5773,10 @@ msgstr ""
 msgid "Fast delete all matching"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Fax"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "February"
 msgstr ""
@@ -5781,8 +5879,16 @@ msgstr ""
 msgid "Field “%(label)s” is required and cannot be empty."
 msgstr ""
 
+#: grunt/grunt/workflow/guard.py
+msgid "Field “%(label)s” is required in the “%(state)s” state"
+msgstr ""
+
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” is too long (maximum %(max)s characters)"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” is too short (minimum %(min)s characters)"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -5795,6 +5901,14 @@ msgstr ""
 
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” must be at most %(max)s"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or after %(min)s"
+msgstr ""
+
+#: grunt/grunt/document/validation.py
+msgid "Field “%(label)s” must be on or before %(max)s"
 msgstr ""
 
 #: grunt/grunt/validators/edrpou.py
@@ -5883,6 +5997,7 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
 msgstr ""
 
@@ -6079,6 +6194,7 @@ msgstr ""
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/io/exporters/templates/list_export.html
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/dashboard/sections/FiltersSection.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
@@ -6100,6 +6216,10 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Filters hash"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Filters on no field of the DocType are skipped"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
@@ -6135,6 +6255,7 @@ msgid "First choose a mail service or enter an SMTP server."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "First name"
 msgstr ""
 
@@ -6455,6 +6576,7 @@ msgid "Full email address. For Gmail it is also used as the SMTP login."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Full name"
 msgstr ""
@@ -6478,7 +6600,6 @@ msgid "Gallery"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Gantt chart"
 msgstr ""
 
@@ -6658,7 +6779,12 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/GroupBySection.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Group by"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Group rows by"
 msgstr ""
 
 #: grunt/grunt/io/exporters/templates/list_export.html
@@ -6776,11 +6902,20 @@ msgid "Hello, %(name)s,"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
 msgid "Help"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Help link"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 msgid "Help text"
+msgstr ""
+
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Help: {label}"
 msgstr ""
 
 #: grunt/frontend/src/plugins/i18n.ts
@@ -6832,6 +6967,10 @@ msgstr ""
 msgid "Hide in print if empty"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Hide in reports"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "High"
@@ -6852,6 +6991,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/frontend/src/router/index.ts
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
 msgid "Home"
@@ -6967,6 +7107,10 @@ msgstr ""
 
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "IANA identifier"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "IBAN (UA + 27 digits)"
 msgstr ""
 
 #: grunt/grunt/validators/iban_ua.py
@@ -7647,6 +7791,13 @@ msgid ""
 "site_url, now; filters such as | qr"
 msgstr ""
 
+#: grunt/grunt/geo/doctypes/Country/Country.json
+msgid ""
+"Jinja template of an address in this country. Empty: the built-in format. "
+"Variables: street, building, apartment, zip_code, city_text, address_type, "
+"country, region, city (ids), country_title, region_title, city_title (names)"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/AutomationParams/AutomationParams.vue
 msgid "Jinja templates, e.g."
 msgstr ""
@@ -7868,6 +8019,7 @@ msgid "Last login"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Last name"
 msgstr ""
 
@@ -7956,6 +8108,10 @@ msgstr ""
 msgid "Latin"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Latin letters, digits, - and _"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/City/City.json
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Latitude"
@@ -8019,6 +8175,10 @@ msgid ""
 "Like the DocType's autoname: .YYYY. .YY. .MM. .DD., counter .####., a "
 "field's value in braces {department}. Everything before the counter has its "
 "own count."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Limit"
 msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -8104,6 +8264,15 @@ msgstr ""
 msgid "Linked DocType"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Linked document"
+msgstr ""
+
+#: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Linked documents"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Tab/PropertySection.vue
 msgid ""
 "Linked documents (counters, «+ New») render at the top of this tab. If off "
@@ -8126,6 +8295,7 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "List"
 msgstr ""
 
@@ -8139,6 +8309,10 @@ msgstr ""
 
 #: grunt/grunt/reports/engine.py
 msgid "List report requires a DocType"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "List request"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -8162,6 +8336,7 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/tree/TreeView.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Load error"
 msgstr ""
 
@@ -8585,6 +8760,10 @@ msgstr ""
 msgid "Microsoft 365"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Middle name"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Milestone"
 msgstr ""
@@ -8607,6 +8786,11 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Min"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/MaxLengthSection.vue
+msgid "Min length"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
@@ -8651,6 +8835,10 @@ msgstr ""
 msgid "Missing required parameters: %(items)s"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Mobile"
+msgstr ""
+
 #: grunt/grunt/permissions/perms.py
 msgid "Moderate comments"
 msgstr ""
@@ -8687,12 +8875,12 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Monthly"
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Month"
 msgstr ""
 
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Months"
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Monthly"
 msgstr ""
 
 #: grunt/frontend/src/components/mobile/MobileBottomNav.vue
@@ -8988,6 +9176,7 @@ msgid "Next name"
 msgstr ""
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Next page"
 msgstr ""
 
@@ -9158,11 +9347,7 @@ msgid ""
 msgstr ""
 
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with dates filled in."
-msgstr ""
-
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "No documents with start and end dates filled in."
+msgid "No documents in this period."
 msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
@@ -9184,6 +9369,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No grouping"
 msgstr ""
 
@@ -9276,6 +9462,10 @@ msgstr ""
 msgid "No rows"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the search"
+msgstr ""
+
 #: grunt/grunt/permissions/warnings.py
 msgid ""
 "No rule grants anything here: only system tasks can reach these documents."
@@ -9319,6 +9509,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListGroupedView.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "No value"
 msgstr ""
 
@@ -9386,6 +9577,10 @@ msgid ""
 " back to review)"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not a valid regular expression"
+msgstr ""
+
 #: grunt/grunt/api/v1/document/collaboration.py
 msgid "Not allowed"
 msgstr ""
@@ -9428,6 +9623,11 @@ msgstr ""
 msgid "Not delivered"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not earlier than"
+msgstr ""
+
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
 msgstr ""
@@ -9454,12 +9654,21 @@ msgstr ""
 msgid "Not included (need aggregation): {columns}"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/useTableCell.ts
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Not later than"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "Not loaded: %(reason)s"
 msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Not moved: {n}"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Not offered when picking columns of a report or the list"
 msgstr ""
 
 #: grunt/grunt/errors.py
@@ -9601,6 +9810,7 @@ msgid "Note"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
 msgid "Notes"
 msgstr ""
 
@@ -9920,6 +10130,10 @@ msgid ""
 "Job Log does not keep."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "One row per value (e.g. employee), with all its bars"
+msgstr ""
+
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
 msgid ""
 "One run of an automation: what started it, as whom, and each step's result. "
@@ -9962,6 +10176,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Only files of"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/FetchFromSection.vue
+msgid "Only fill an empty field"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
@@ -10044,6 +10262,10 @@ msgstr ""
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid ""
 "Open a session as «{name}»? You can return to your own account at any time."
+msgstr ""
+
+#: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
+msgid "Open as"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/Page/Page.js
@@ -10235,6 +10457,10 @@ msgid ""
 "and PDFs"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Organization"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/RichText/ui/ImageBubble.vue
 msgid "Original size"
 msgstr ""
@@ -10251,6 +10477,7 @@ msgstr ""
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Other"
 msgstr ""
 
@@ -10320,6 +10547,10 @@ msgstr ""
 msgid ""
 "Own message for this channel (Jinja), e.g. a short one for SMS; empty: the "
 "notification's message"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Own regular expression"
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
@@ -10631,6 +10862,10 @@ msgstr ""
 msgid "Persistent storage"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Person"
+msgstr ""
+
 #: grunt/frontend/src/components/views/list/QuickFilterSettingsDialog.vue
 msgid "Personal setting — only for you, on this device."
 msgstr ""
@@ -10642,7 +10877,16 @@ msgid "Personal space quota, MB"
 msgstr ""
 
 #: grunt/grunt/validators/phone.py grunt/grunt/auth/doctypes/User/User.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Phone"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Phone number (digits, optional +)"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Phones"
 msgstr ""
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
@@ -10705,6 +10949,10 @@ msgid ""
 "{sender} - its address"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Playground"
+msgstr ""
+
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
 msgid "Please enter the 6-digit code from your app or a backup code."
 msgstr ""
@@ -10721,12 +10969,20 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Position"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Postal code"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Postal code (5 digits)"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
@@ -10783,6 +11039,7 @@ msgid "Previous actor"
 msgstr ""
 
 #: grunt/frontend/src/components/views/ListPagination.vue
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Previous page"
 msgstr ""
 
@@ -10798,14 +11055,29 @@ msgstr ""
 msgid "Previous value"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactEmail/ContactEmail.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "Primary"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Primary Date/Datetime field that places the event on the calendar"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary email"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "Primary phone"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
 #: grunt/grunt/metadata/doctypes/DocType/global_form.js
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/components/views/map/MapView.vue
 #: grunt/frontend/src/pages/app/AppPage.vue
 msgid "Print"
@@ -10821,6 +11093,10 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid "Print format"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "Print width"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -10918,6 +11194,10 @@ msgstr ""
 msgid "Public attachments"
 msgstr "Public attachments"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Public files"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Public files too"
 msgstr ""
@@ -10997,6 +11277,10 @@ msgstr ""
 msgid "Python script"
 msgstr ""
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Quarter"
+msgstr ""
+
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Query"
 msgstr ""
@@ -11073,10 +11357,18 @@ msgstr ""
 msgid "Quote"
 msgstr ""
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Q{n} {year}"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid ""
 "REDIS_URL is not set: jobs run inside the server process and are lost on "
 "restart. Configure Redis and a worker for production."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "REST API"
 msgstr ""
 
 #: grunt/grunt/validators/rnocpp.py
@@ -11386,6 +11678,10 @@ msgid ""
 "Reload translations, menus and schemas; your settings and drafts are kept"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/DefaultSection.vue
+msgid "Remember the last value"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Remember which users have already opened the document (_seen column)"
 msgstr ""
@@ -11662,6 +11958,11 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 msgid "Required"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/core/renderer/FieldRenderer.vue
+msgid "Required before the final state"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/data_import.py
@@ -11947,7 +12248,7 @@ msgstr ""
 msgid "Row"
 msgstr ""
 
-#: grunt/grunt/document/validation.py
+#: grunt/grunt/document/validation.py grunt/grunt/workflow/guard.py
 msgid "Row %(idx)s: %(error)s"
 msgstr ""
 
@@ -11995,6 +12296,11 @@ msgstr ""
 msgid "Rows exported"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Rows in the form"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/views/ListPagination.vue
 msgid "Rows per page"
 msgstr ""
@@ -12080,6 +12386,10 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run the data import?"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Run the request"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
@@ -12281,6 +12591,10 @@ msgid ""
 "Save it as rclone.conf somewhere outside this system. Passwords are only "
 "obscured, not encrypted — keep the file private. To get a backup back: "
 "rclone copy secret:backups/<site>/ ./ (or remote: without encryption)."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Save the DocType to try it out."
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
@@ -12492,6 +12806,10 @@ msgstr ""
 msgid "Search field…"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Search from rows"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr ""
@@ -12504,6 +12822,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Search results for «{q}»"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Search rows"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
@@ -13157,6 +13479,10 @@ msgstr ""
 msgid "Showing the first {n} of {total} files"
 msgstr ""
 
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
+msgid "Showing the first {n} of {total} records"
+msgstr ""
+
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 msgid "Shown"
 msgstr ""
@@ -13169,8 +13495,16 @@ msgstr ""
 msgid "Shown in"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Shown in alphabetical order of their captions."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Shown in the browser tab title, the sidebar and system emails."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Shown instead of the default message"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/ModuleOnboarding/ModuleOnboarding.json
@@ -13436,6 +13770,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Sort direction"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/OptionsSection.vue
+msgid "Sort options"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
@@ -14045,6 +14383,10 @@ msgid ""
 "tasks are stuck until a live worker picks them up."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Taxpayer number (10 digits)"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/WebAuthnCredential/WebAuthnCredential.json
 msgid "Technical details"
 msgstr ""
@@ -14416,6 +14758,10 @@ msgid ""
 "offered on every form"
 msgstr ""
 
+#: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
+msgid "The email dialog starts with this template - one per document type"
+msgstr ""
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "The email of your account was changed from %(old)s to %(new)s."
@@ -14588,6 +14934,10 @@ msgid ""
 "security settings if needed."
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
+msgid "The main record of its kind for this document"
+msgstr ""
+
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid ""
 "The matrix shows what the role may do with each document type of this page. "
@@ -14660,6 +15010,18 @@ msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 msgid "The person's email - a user's or any address a rule writes to."
+msgstr ""
+
+#: grunt/grunt/document/playground.py
+msgid "The playground is for DocTypes with documents of their own"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the emails table"
+msgstr ""
+
+#: grunt/grunt/contacts/doctypes/Contact/Contact.json
+msgid "The primary row of the phones table"
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/connected_app.py
@@ -14784,6 +15146,14 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the document"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "The server refused the request"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -14933,6 +15303,10 @@ msgstr ""
 
 #: grunt/grunt/db/errors.py
 msgid "The value of field “%(label)s” already exists. Enter a unique value."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "The value passes"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
@@ -15419,6 +15793,17 @@ msgstr ""
 msgid "Try rebuilding the index"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid ""
+"Try the saved DocType out: the server creates the document and runs the list"
+" request for real, as you, and then rolls everything back - nothing is "
+"saved, nothing is sent."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
+msgid "Try to create"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "Tue"
 msgstr ""
@@ -15458,6 +15843,7 @@ msgstr ""
 #: grunt/grunt/site/doctypes/WorkspaceSidebarItem/WorkspaceSidebarItem.json
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 #: grunt/frontend/src/components/dashboard/WidgetConfigPanel.vue
@@ -15513,6 +15899,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "URL template: %(error)s"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Ukrainian letters"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
@@ -16078,6 +16468,10 @@ msgstr ""
 msgid "Value columns"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
+msgid "Value format"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 msgid "Value label"
@@ -16358,10 +16752,6 @@ msgstr ""
 msgid "Weekly notification digest"
 msgstr ""
 
-#: grunt/frontend/src/components/views/gantt/GanttView.vue
-msgid "Weeks"
-msgstr ""
-
 #: grunt/grunt/assignment/doctypes/AssignmentRuleUser/AssignmentRuleUser.json
 msgid "Weight"
 msgstr ""
@@ -16632,6 +17022,10 @@ msgstr ""
 msgid "Word, Excel and PowerPoint files are shown on the published page"
 msgstr ""
 
+#: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
+msgid "Work"
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Worker"
@@ -16662,6 +17056,7 @@ msgid "Workflow transition"
 msgstr ""
 
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Would send"
 msgstr ""
 
@@ -16715,6 +17110,7 @@ msgid "YYYY-MM-DD"
 msgstr ""
 
 #: grunt/grunt/metadata/widget.py
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 #: grunt/frontend/src/pages/studio/builder/sections/DisplaySection.vue
 msgid "Year"
 msgstr ""
@@ -17165,6 +17561,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/composables/useDocActions.ts
 msgid "done"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/TextSection.vue
+msgid "e.g. 30% or 40mm - a column of a printed table"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.js
@@ -17895,6 +18295,10 @@ msgstr ""
 msgid "{error} - details are in the server log."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "{from}–{to} of {total}"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
@@ -17917,6 +18321,7 @@ msgid "{n} copies"
 msgstr ""
 
 #: grunt/frontend/src/pages/DeskPage.vue grunt/frontend/src/core/duration.ts
+#: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "{n} d"
 msgstr ""
 
@@ -18523,7 +18928,16 @@ msgstr ""
 #~ msgid "Modified by"
 #~ msgstr ""
 
+#~ msgid "Months"
+#~ msgstr ""
+
 #~ msgid "No access: “%(field)s” is outside your user permissions"
+#~ msgstr ""
+
+#~ msgid "No documents with dates filled in."
+#~ msgstr ""
+
+#~ msgid "No documents with start and end dates filled in."
 #~ msgstr ""
 
 #~ msgid "No physical table — data comes from a controller"
@@ -18623,6 +19037,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "Virtual DocType “%(doctype)s” has no individual documents"
+#~ msgstr ""
+
+#~ msgid "Weeks"
 #~ msgstr ""
 
 #~ msgid ""

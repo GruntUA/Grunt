@@ -84,7 +84,7 @@ def _doctype_fieldnames(dt: Any) -> set[str]:
     return set(_doctype_field_labels(dt))
 
 
-@whitelist()
+@whitelist(method="GET")
 async def link_search(
     doctype: str,
     search: str = "",

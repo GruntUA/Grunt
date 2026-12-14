@@ -379,6 +379,40 @@ async def test_compose_offers_templates_of_its_doctype_and_generic_ones(ctx, mai
         )
 
 
+@pytest.mark.asyncio
+async def test_compose_starts_with_the_default_template(ctx, mailbox):
+    """EmailTemplate.is_default: the DocType's own default wins over a general
+    one; a new default of the same scope clears the old one."""
+    made = {}
+    for label, bound in (("Загальний", None), ("Перший", "MailCase"), ("Другий", "MailCase")):
+        doc = await ctx.new_doc(
+            "EmailTemplate",
+            {
+                "label": label,
+                "subject": "s",
+                "body": "b",
+                "reference_doctype": bound,
+                "is_default": True,
+            },
+        )
+        made[label] = doc["name"]
+    case = await ctx.new_doc("MailCase", {"title": "Ліхтар"})
+    plain = await ctx.new_doc("MailPlain", {"title": "Інше"})
+    await ctx.db._session().commit()
+
+    defaults = {
+        t["label"]
+        for t in await ctx.db.get_all(
+            "EmailTemplate", filters={"is_default": True}, fields=["label"]
+        )
+    }
+    assert defaults == {"Загальний", "Другий"}
+    start = await email_api.compose_context(doctype="MailCase", doc_id=case["name"])
+    assert start["template"] == made["Другий"]
+    start = await email_api.compose_context(doctype="MailPlain", doc_id=plain["name"])
+    assert start["template"] == made["Загальний"]
+
+
 def test_envelope_has_bcc_and_always_bcc_but_headers_do_not():
     msg = EmailMessage()
     msg["To"] = "A <a@x.org>, b@x.org"

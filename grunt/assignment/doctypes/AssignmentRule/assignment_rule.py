@@ -123,7 +123,7 @@ class AssignmentRule(Document):
 # Whitelisted API
 
 
-@whitelist()
+@whitelist(method="POST")
 async def test_rule(rule_id: str, test_doc: dict[str, Any]) -> dict[str, Any]:
     """Test an assignment rule against a sample document - for who may edit the
     rule: the answer names the users it would assign."""

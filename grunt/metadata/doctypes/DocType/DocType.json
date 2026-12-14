@@ -114,6 +114,38 @@
       "depends_on": "eval:!doc.is_child && !doc.is_singleton"
     },
     {
+      "fieldname": "sec_child_grid",
+      "label": "Rows in the form",
+      "fieldtype": "Section",
+      "depends_on": "eval:doc.is_child"
+    },
+    {
+      "fieldname": "col_cg_1",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "grid_page_length",
+      "label": "Rows per page",
+      "fieldtype": "Int",
+      "min_value": 0,
+      "placeholder": "50",
+      "description": "A long table is shown in pages of this many rows; 0 - no pages"
+    },
+    {
+      "fieldname": "col_cg_2",
+      "label": "",
+      "fieldtype": "Column"
+    },
+    {
+      "fieldname": "rows_threshold_for_grid_search",
+      "label": "Search from rows",
+      "fieldtype": "Int",
+      "min_value": 0,
+      "placeholder": "20",
+      "description": "A search box appears when the table has more rows than this; 0 - never"
+    },
+    {
       "fieldname": "sec_doc_identity",
       "label": "Naming and display",
       "fieldtype": "Section",
@@ -237,6 +269,14 @@
       "label": "Field list",
       "fieldtype": "Table",
       "options": "DocField"
+    },
+    {
+      "fieldname": "tab_playground",
+      "label": "Playground",
+      "fieldtype": "Tab",
+      "tab_component": "PlaygroundTab",
+      "icon": "FlaskConical",
+      "depends_on": "eval:!doc.is_child && !doc.is_singleton && doc.storage !== 'virtual'"
     },
     {
       "fieldname": "tab_views",
@@ -496,6 +536,13 @@
       "fieldtype": "Select",
       "options": "",
       "description": "Float/Int/Percent — bar fill"
+    },
+    {
+      "fieldname": "gantt_group_field",
+      "label": "Group rows by",
+      "fieldtype": "Select",
+      "options": "",
+      "description": "One row per value (e.g. employee), with all its bars"
     },
     {
       "fieldname": "col_gantt_2",

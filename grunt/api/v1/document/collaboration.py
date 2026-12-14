@@ -29,7 +29,7 @@ lazy from grunt.document.api import documents
 _db = GruntDB()  # stateless: reads through the context's session
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_comments(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     """Return all comments for a document."""
     await doc_guard(doctype, doc_id)
@@ -54,7 +54,7 @@ async def get_comments(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     ]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def add_comment(
     doctype: str,
     doc_id: str,
@@ -107,7 +107,7 @@ async def add_comment(
     return comment
 
 
-@whitelist()
+@whitelist(method="POST")
 async def assign_to_group(
     doctype: str, doc_id: str, group: str, description: str = ""
 ) -> dict[str, Any]:
@@ -163,7 +163,7 @@ async def _comment_event(key: str, comment: dict[str, Any], recipients: list[str
     )
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def delete_comment(doctype: str, doc_id: str, comment_id: str) -> None:
     """Delete a comment."""
 
@@ -175,7 +175,7 @@ async def delete_comment(doctype: str, doc_id: str, comment_id: str) -> None:
     await documents.delete_doc("Comment", comment_id)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def add_reminder(
     doctype: str, doc_id: str, remind_at: str, description: str = ""
 ) -> dict[str, Any]:
@@ -192,7 +192,7 @@ async def add_reminder(
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_bookmark(doctype: str, doc_id: str) -> dict[str, Any] | None:
     """Return the current user's bookmark."""
     await doc_guard(doctype, doc_id)
@@ -213,7 +213,7 @@ async def get_bookmark(doctype: str, doc_id: str) -> dict[str, Any] | None:
     return data
 
 
-@whitelist()
+@whitelist(method="POST")
 async def add_bookmark(doctype: str, doc_id: str, title: str = "") -> dict[str, Any]:
     """Bookmark a document."""
     await doc_guard(doctype, doc_id)
@@ -228,7 +228,7 @@ async def add_bookmark(doctype: str, doc_id: str, title: str = "") -> dict[str, 
     )
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def remove_bookmark(doctype: str, doc_id: str) -> None:
     """Remove a bookmark."""
 

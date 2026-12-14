@@ -24,9 +24,10 @@ lazy from grunt.auth.addresses import users_for_addresses
 lazy from grunt.auth.user_display import resolve_users
 lazy from grunt.document.api import documents
 lazy from grunt.email.inbound import sender_address
+lazy from grunt.integrations.suggestions import source_titles
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_versions(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     """Return version history for a document."""
     # Ensure document exists and user has access
@@ -35,7 +36,7 @@ async def get_versions(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     return await version_service.get_versions(require_session(), doctype, doc_id)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[str, Any]:
     """Restore a document to a previous version."""
     # Get current doc and verify access
@@ -85,7 +86,7 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
     return {"document": result, "restored_to_version": target["version"]}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_activity_log(doctype: str, doc_id: str, per_page: int = 10) -> list[dict[str, Any]]:
     """Return the activity log for a document."""
     await doc_guard(doctype, doc_id)
@@ -175,7 +176,7 @@ async def _email_items(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     return items
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     """Return a merged timeline of activity, field-value versions, comments and letters."""
     await doc_guard(doctype, doc_id)
@@ -220,6 +221,7 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
                     "version": v["version"],
                     "changes": v["changes"],
                     "user": v["user"],
+                    "source": v.get("source"),
                     "created_at": v["created_at"],
                 }
             )
@@ -250,6 +252,11 @@ async def get_timeline(doctype: str, doc_id: str) -> list[dict[str, Any]]:
         person = people.get(i.get("user") or "")
         i["user_name"] = person.name if person else None
         i["user_avatar"] = person.avatar if person else None
+    # An integration that wrote or suggested a change, by its app's title.
+    titles = await source_titles(i.get("source") for i in items)
+    for i in items:
+        if i.get("source"):
+            i["source_title"] = titles.get(i["source"]) or i["source"]
 
     items.sort(key=lambda x: x["created_at"] or "")
     return items

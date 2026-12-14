@@ -15,6 +15,7 @@ class DocField(Document):
     options: str | None = None  # Options
     precision: int | None = None  # Precision
     required: bool | None = None  # Required
+    required_on_final: bool | None = None  # Required before the final state
     unique: bool | None = None  # Unique
     no_history: bool | None = None  # No history
     read_only: bool | None = None  # Read-only
@@ -25,7 +26,9 @@ class DocField(Document):
     hidden: bool | None = None  # Hidden
     print_hide: bool | None = None  # Hide in print
     print_hide_if_no_value: bool | None = None  # Hide in print if empty
+    report_hide: bool | None = None  # Hide in reports
     quick_upload: bool | None = None  # Quick upload
+    make_attachment_public: bool | None = None  # Public files
     description: str | None = None  # Description
     default: str | None = None  # Default value
     depends_on: str | None = None  # Depends on

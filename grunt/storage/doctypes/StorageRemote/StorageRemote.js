@@ -33,7 +33,7 @@ function _saved(frm) {
 }
 
 async function _call(method, args) {
-    return grunt.call({ method: `${API}.${method}`, args })
+    return grunt.call(`${API}.${method}`, args)
 }
 
 /**
@@ -82,13 +82,13 @@ const BUTTONS = {
             ],
         })
         if (!values) return
-        const res = await grunt.call({ method: 'grunt.storage.cloud.oauth.set_token', args: { name: frm.doc.name, token: values.token } })
+        const res = await grunt.call('grunt.storage.cloud.oauth.set_token', { name: frm.doc.name, token: values.token })
         grunt.show_alert(`${__('The account is connected')}${res.account ? `: ${res.account}` : ''}`, 'success')
         await frm.reload()
     },
 
     async authorize(frm) {
-        const res = await grunt.call({ method: 'grunt.storage.cloud.oauth.authorize', args: { name: frm.doc.name } })
+        const res = await grunt.call('grunt.storage.cloud.oauth.authorize', { name: frm.doc.name })
         const go = await grunt.confirm(
             `${__('The redirect URI registered in your app must be exactly')}:\n${res.redirect_uri}`,
             __('Sign in through the browser'),

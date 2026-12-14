@@ -5,6 +5,7 @@ import { useResizeObserver } from '@vueuse/core'
 import type { DocField, DocType } from '@/types'
 import { columnWidths, parseLayout } from '@/core/composables/useFormLayout'
 import { evalCondition, evalDependsOn } from '@/core/dependsOn'
+import { inFinalState } from '@/core/finalState'
 import { FORM_ERRORS } from './formErrors'
 import { columnTemplate, fieldSpanClass, hasFieldWidths, sectionGridClass } from './formGrid'
 import type { LayoutSection, LayoutTab } from '@/core/composables/useFormLayout'
@@ -53,10 +54,13 @@ provide(FORM_ERRORS, {
 const customTabComponents: Record<string, Component> = {
   DesignerTab: defineAsyncComponent(() => import('../../pages/studio/builder/DesignerTab.vue')),
   WebFormDesignerTab: defineAsyncComponent(() => import('../../pages/studio/builder/webform/WebFormDesignerTab.vue')),
+  PlaygroundTab: defineAsyncComponent(() => import('../../pages/studio/playground/PlaygroundTab.vue')),
   WorkflowGraphTab: defineAsyncComponent(() => import('@/components/workflow/WorkflowGraphTab.vue')),
 }
 
 const docValues = computed(() => props.modelValue ?? {})
+// In a final workflow state `required_on_final` fields are required.
+const finalState = computed(() => inFinalState(props.doctype, docValues.value))
 
 const parsedLayout = computed(() => parseLayout(props.doctype.fields))
 
@@ -84,11 +88,15 @@ function mergedField(f: DocField): DocField {
   return mergedFields.value.get(f.fieldname) ?? f
 }
 
-// `mandatory_depends_on` / `read_only_depends_on` against the current values.
+// `mandatory_depends_on` / `read_only_depends_on` against the current values,
+// `required_on_final` in a final workflow state.
 // A new object only when a condition holds, so the field stays stable otherwise.
 function renderedField(f: DocField): DocField {
   const field = mergedField(f)
-  const required = !field.required && evalCondition(field.mandatory_depends_on, docValues.value)
+  const required = !field.required && (
+    evalCondition(field.mandatory_depends_on, docValues.value)
+    || (!!field.required_on_final && finalState.value)
+  )
   const readOnly = !field.read_only && evalCondition(field.read_only_depends_on, docValues.value)
   if (!required && !readOnly) return field
   return { ...field, ...(required && { required: true }), ...(readOnly && { read_only: true }) }

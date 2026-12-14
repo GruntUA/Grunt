@@ -8,7 +8,8 @@
  */
 
 import { toast } from '@/core/composables/useToast'
-import client, { refreshSession } from '@/core/api/client'
+import { refreshSession } from '@/core/api/client'
+import { call } from '@/core/api/call'
 import { accessToken } from '@/core/accessToken'
 import { useDialog } from '@/core/composables/useDialog'
 import type { MsgprintOptions, PromptOptions, DialogOptions } from '@/core/composables/useDialog'
@@ -70,7 +71,7 @@ export const grunt = {
    * const rows = await grunt.select({
    *   title: 'Оберіть заявки',
    *   columns: [{ key: 'name', label: 'Номер' }, { key: 'status', label: 'Статус', width: '120px' }],
-   *   rows: await grunt.call({ method: 'app.api.pending_requests' }),
+   *   rows: await grunt.call('app.api.pending_requests'),
    *   primaryLabel: 'Отримати позиції',
    * })
    */
@@ -84,15 +85,7 @@ export const grunt = {
     dialog.progress(title, count, total, description)
   },
 
-  async call(opts: { method: string; args?: Record<string, unknown> }): Promise<unknown> {
-    try {
-      const { data } = await client.post(`/api/v1/method/${opts.method}`, opts.args ?? {})
-      return data?.data
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string } } }
-      throw new Error(e?.response?.data?.detail || 'Server error', { cause: err })
-    }
-  },
+  call,
 
   /**
    * `fetch` signed in as the current user - for a raw response (a file, HTML)

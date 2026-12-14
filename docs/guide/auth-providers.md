@@ -41,7 +41,7 @@ replaced token still refreshes for 30 s — the Desk and an app's own frontend
 share the cookie); `logout_api` ends the session and clears the cookie. The API
 itself authenticates by `Authorization: Bearer` only — the cookie is accepted
 just by the session endpoints and by GET methods marked
-`@grunt.whitelist(session_cookie=True)`.
+`@grunt.whitelist(method="GET", session_cookie=True)`.
 
 ## The contract
 

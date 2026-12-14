@@ -19,7 +19,7 @@ export async function setup_list(listview) {
 
   let isRecording = false
   try {
-    const settings = await grunt.call({ method: 'grunt.api.v1.dev.get_profiler_settings' })
+    const settings = await grunt.call('grunt.api.v1.dev.get_profiler_settings')
     isRecording = settings.enabled
   } catch (_) {}
 
@@ -34,10 +34,7 @@ export async function setup_list(listview) {
     ...toggleLook(),
     action: async (lv) => {
       try {
-        const settings = await grunt.call({
-          method: 'grunt.api.v1.dev.update_profiler_settings',
-          args: { enabled: !isRecording },
-        })
+        const settings = await grunt.call('grunt.api.v1.dev.update_profiler_settings', { enabled: !isRecording })
         isRecording = settings.enabled
         lv.actions.update('profiler_toggle', toggleLook())
         grunt.show_alert(isRecording ? __('Recording started') : __('Recording stopped'), isRecording ? 'success' : 'info')
@@ -55,7 +52,7 @@ export async function setup_list(listview) {
     confirm: __('Clear the profiler buffer?'),
     action: async (lv) => {
       try {
-        await grunt.call({ method: 'grunt.api.v1.dev.clear_profiler' })
+        await grunt.call('grunt.api.v1.dev.clear_profiler')
         grunt.show_alert(__('Buffer cleared'), 'success')
         lv.refresh()
       } catch (e) {

@@ -8,6 +8,7 @@
  */
 
 import type { ActionsApi } from '@/core/actions'
+import type { call } from '@/core/api/call'
 import type { DialogSize } from '@/core/composables/useDialog'
 import type { DocPerms } from '@/core/permissions'
 import type { FormDashboardApi } from '@/core/scripting/formDashboard'
@@ -15,7 +16,7 @@ import type { DocType } from '@/types'
 
 declare global {
   /**
-   * Whitelisted server methods by path: `{ args, result }` of each, generated
+   * Whitelisted server methods by path: `{ http, args, result }` of each, generated
    * from the Python signatures by `grunt app types` into `methods.generated.d.ts`
    * (the core's next to this file, an app's in its package). Apps add theirs
    * by declaring this interface again.
@@ -28,19 +29,18 @@ declare global {
 export type MethodName = keyof GruntMethods & string
 export type MethodArgs<M extends MethodName> = GruntMethods[M]['args']
 export type MethodResult<M extends MethodName> = GruntMethods[M]['result']
+/** The HTTP method the server answers it with (`@whitelist(method=...)`). */
+export type MethodHttp<M extends MethodName> = GruntMethods[M]['http']
 /** `args` may be left out when the method has no required parameter. */
-type ArgsParam<M extends MethodName> = object extends MethodArgs<M>
+export type ArgsParam<M extends MethodName> = object extends MethodArgs<M>
   ? [args?: MethodArgs<M>]
   : [args: MethodArgs<M>]
-type ArgsField<M extends MethodName> = object extends MethodArgs<M>
-  ? { args?: MethodArgs<M> }
-  : { args: MethodArgs<M> }
 /**
  * A path *not* in the registry (another app's method, a dynamic name). A
  * registered one only lands here when its typed overload rejected the
  * arguments - the brand names the cause in the compiler's message.
  */
-type UnknownMethod<S extends string> = S &
+export type UnknownMethod<S extends string> = S &
   (S extends MethodName ? { readonly '⚠ arguments do not match this method (see GruntMethods)': true } : unknown)
 
 /**
@@ -257,29 +257,18 @@ export interface GruntProxy {
   /** Open the access inspector for `doctype` (or its document `name`) - needs `grunt.manage_permissions`. */
   check_access: (doctype: string, name?: string | null) => void
   /**
-   * Call a whitelisted server method.
-   *
-   * Both signatures are supported:
+   * Call a whitelisted server method - the same `call` the desk imports from
+   * `@/core/api`. The HTTP method comes from the method's declaration:
    * ```js
-   * // Positional
    * grunt.call('hrm.api.get_positions_by_department', { department: doc.department })
-   *
-   * // Object-style
-   * grunt.call({ method: 'hrm.api.get_positions_by_department', args: { department: doc.department } })
    * ```
    *
    * A method in the `GruntMethods` registry (`grunt app types`) gets its
    * arguments checked and its result typed; any other path resolves to `any`
-   * (or `grunt.call<MyShape>(…)` in TypeScript).
+   * (or `grunt.call<MyShape>(…)` in TypeScript). A failure throws an `ApiError`
+   * (`status`, `code`, `message`).
    */
-  call: {
-    <M extends MethodName>(method: M, ...args: ArgsParam<M>): Promise<MethodResult<M>>
-    <M extends MethodName>(opts: { method: M } & ArgsField<M>): Promise<MethodResult<M>>
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped methods: the caller knows the shape
-    <T = any, S extends string = string>(method: UnknownMethod<S>, args?: Record<string, unknown>): Promise<T>
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
-    <T = any, S extends string = string>(opts: { method: UnknownMethod<S>; args?: Record<string, unknown> }): Promise<T>
-  }
+  call: typeof call
   /** Raw HTTP helpers for arbitrary API calls. */
   api: {
     get: (url: string, params?: Record<string, unknown>) => Promise<unknown>

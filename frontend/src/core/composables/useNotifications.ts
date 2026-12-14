@@ -224,5 +224,7 @@ export function useNotifications() {
     markAllRead,
     onUserEvent,
     offUserEvent,
+    /** The user channel is open (events sent while it was down are lost). */
+    wsConnected: computed(() => userChannel.isConnected.value),
   }
 }

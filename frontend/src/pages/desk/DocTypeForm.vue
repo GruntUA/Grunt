@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, useTemplateRef, watch } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -21,6 +21,9 @@ import FormHeader from '@/components/views/form/FormHeader.vue'
 import FormModals from '@/components/views/form/FormModals.vue'
 import FormTour from '@/components/views/form/FormTour.vue'
 import FormDashboard from '@/components/views/form/FormDashboard.vue'
+import SuggestionsPanel from '@/components/views/form/SuggestionsPanel.vue'
+import type { ChangeSuggestion } from '@/core/api/suggestions'
+import { withSuggestionMarks } from '@/core/suggestionMarks'
 import FormViewInfo from '@/components/views/form/FormViewInfo.vue'
 import { isDashboardEmpty } from '@/core/scripting/formDashboard'
 import { Spinner } from '@/components/ui/spinner'
@@ -103,6 +106,18 @@ const {
     onLoaded: (payload) => emit('loaded', payload),
     onNotFound: (payload) => emit('notfound', payload),
   },
+)
+
+// Open change suggestions (SuggestionsPanel) mark their fields under the label.
+const suggestionRows = ref<ChangeSuggestion[]>([])
+const markedOverrides = computed(() =>
+  suggestionRows.value.length
+    ? withSuggestionMarks(
+        dfPropOverrides.value,
+        suggestionRows.value,
+        Object.fromEntries((dt.value?.fields ?? []).map((f) => [f.fieldname, f.description])),
+      )
+    : dfPropOverrides.value,
 )
 
 // Browser-tab title: the document's own title (falls back to its id), with the
@@ -209,6 +224,19 @@ async function setSidebarImage(url: string | null) {
       <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5">
         <!-- Left Column -->
         <div class="min-w-0 flex flex-col gap-4">
+          <!-- Changes integrations propose (ChangeSuggestion) -->
+          <SuggestionsPanel
+            v-if="id && dt.has_field_sources"
+            :doctype="props.doctype"
+            :doc-id="id"
+            :document="form"
+            :dirty="isDirty"
+            :refresh-key="`${document?.modified_at ?? ''}:${timelineRefreshKey}`"
+            @loaded="(rows) => (suggestionRows = rows)"
+            @applied="onVersionRestored"
+            @fill="(values) => onFormUpdate({ ...form, ...values })"
+          />
+
           <!-- Form Dashboard -->
           <FormDashboard
             v-if="dashboard && !isDashboardEmpty(dashboard)"
@@ -224,7 +252,7 @@ async function setSidebarImage(url: string | null) {
           <div class="bg-card border border-border rounded-md shadow-sm p-3 sm:p-5 overflow-clip">
             <FormRenderer :doctype="dt" :model-value="form" :disabled="isSaving || !perms.write" :errors="validationErrors"
               v-model:active-tab="activeTab" :workspace="workspace"
-              :overrides="displayOverrides" :reqd-overrides="reqdOverrides" :df-prop-overrides="dfPropOverrides" :field-locks="fieldLocks"
+              :overrides="displayOverrides" :reqd-overrides="reqdOverrides" :df-prop-overrides="markedOverrides" :field-locks="fieldLocks"
               @update:model-value="onFormUpdate" @field-focus="focusField"
               @field-blur="blurField" @create-new="handleCreateNew"
               @table-selection-change="({ fieldname, rowNames }) => setTableSelection(fieldname, rowNames)" />

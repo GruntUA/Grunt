@@ -13,14 +13,20 @@ export function useFetchFrom({ doctype, modelValue, updateField }: UseFetchFromP
     // oldVal for object refs in deep watch (prevDoc === doc by reference).
     const prevLinkValues = new Map<string, unknown>()
 
+    const isEmpty = (v: unknown) => v === null || v === undefined || v === ''
+
     async function applyFetchFrom(dt: NonNullable<typeof doctype.value>, linkField: string, linkValue: unknown) {
+        // fetch_if_empty: only an empty field is filled, and never cleared.
         const fetchFields = dt.fields.filter(
             f => f.fetch_from?.startsWith(`${linkField}.`)
+                && (!f.fetch_if_empty || isEmpty(modelValue.value[f.fieldname])),
         )
         if (!fetchFields.length) return
 
         if (!linkValue) {
-            for (const field of fetchFields) updateField(field.fieldname, null)
+            for (const field of fetchFields) {
+                if (!field.fetch_if_empty) updateField(field.fieldname, null)
+            }
             return
         }
 

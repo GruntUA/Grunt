@@ -1,4 +1,4 @@
-import client from './client'
+import { call } from '@/core/api/call'
 import type { DocType, DocTypeSummary } from '@/types'
 
 export interface ValidatorInfo { name: string; label: string; field_types: string[] }
@@ -31,29 +31,23 @@ export interface DocTypeCompactResult {
 
 export const metaApi = {
   list: (module?: string): Promise<DocTypeSummary[]> =>
-    client.get('/api/v1/method/grunt.api.v1.meta.list_doctypes', { params: { module } })
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.list_doctypes', { module }),
 
   get: (name: string): Promise<DocType> =>
-    client.get('/api/v1/method/grunt.api.v1.meta.get_doctype', { params: { name } })
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.get_doctype', { name }),
 
   listValidators: (): Promise<ValidatorInfo[]> =>
-    client.get('/api/v1/method/grunt.api.v1.meta.list_validators')
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.list_validators'),
 
   delete: (name: string) =>
-    client.post('/api/v1/method/grunt.api.v1.meta.delete_doctype', { name }),
+    call('grunt.api.v1.meta.delete_doctype', { name }),
 
   sync: (name: string) =>
-    client.post('/api/v1/method/grunt.api.v1.meta.sync_doctype', { name })
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.sync_doctype', { name }),
 
   tableInfo: (name: string): Promise<DocTypeTableInfo> =>
-    client.get('/api/v1/method/grunt.api.v1.meta.table_info', { params: { name } })
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.table_info', { name }),
 
   compactTable: (name: string): Promise<DocTypeCompactResult> =>
-    client.post('/api/v1/method/grunt.api.v1.meta.compact_table', { name })
-      .then(r => r.data.data),
+    call('grunt.api.v1.meta.compact_table', { name }),
 }

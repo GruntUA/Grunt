@@ -63,7 +63,10 @@ dialog fills in the mailbox the correspondence came through, the addressee (the
 sender field, or the answered letter's sender), `Re:` subject and the mailbox's
 signature; it can apply an `EmailTemplate` (`{field}` placeholders take the
 document's values), attach the document as PDF (needs *print*) and the
-document's own files (10 MB in all).
+document's own files (10 MB in all). A template marked **Default** is
+preselected, and a new letter (not a reply) starts filled from it - one default
+per document type, plus one for templates offered on every form; the
+DocType's own wins.
 
 Sending needs **write** access to the document. The letter is on the timeline
 at once as *Queued*, then *Sent* or *Not sent* when the queue has tried it. It

@@ -14,6 +14,7 @@
       "reference_name"
     ]
   ],
+  "masked_fields": ["access_token", "refresh_token"],
   "fields": [
     {
       "fieldname": "connected_app",

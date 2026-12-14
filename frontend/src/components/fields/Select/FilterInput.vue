@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DocField } from '@/types'
-import { parseSelectOptions } from '@/lib/selectOptions'
+import { fieldSelectOptions } from '@/lib/selectOptions'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/common/multi-select'
 import { MULTI_VALUE_OPS } from '@/core/filterOps'
@@ -20,9 +20,9 @@ const emit = defineEmits<{
   'submit': []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-const options = computed(() => parseSelectOptions(props.field.options, props.field.option_labels))
+const options = computed(() => fieldSelectOptions(props.field, locale.value))
 const multi = computed(() => MULTI_VALUE_OPS.includes(props.op))
 const values = computed(() => props.modelValue ? props.modelValue.split(',') : [])
 </script>

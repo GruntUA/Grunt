@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { call } from '@/core/api/call'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import api from '@/core/api/client'
 import { metaApi } from '@/core/api/meta'
 import { reportsApi } from '@/core/api/reports'
 import { FILTER_OPS, NO_VALUE_OPS, opLabel, type FilterOp } from '@/core/filterOps'
@@ -182,15 +182,15 @@ async function runPreview() {
 
     previewLoading.value = true
     try {
-        const res = await api.post('/api/v1/method/grunt.reports.doctypes.Report.report.preview', {
+        const res = await call('grunt.reports.doctypes.Report.report.preview', {
             doctype: selectedDoctype.value,
             columns: columns.value,
             filters: {},
             ...listOptions.value,
         })
-        previewData.value = res.data.data.data
-        previewCols.value = res.data.data.columns
-        previewMeta.value = res.data.data.meta
+        previewData.value = res.data
+        previewCols.value = res.columns
+        previewMeta.value = res.meta
     } finally {
         previewLoading.value = false
     }

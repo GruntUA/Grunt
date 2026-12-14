@@ -9,6 +9,7 @@
         "display",
         "text",
         "default",
+        "validation",
         "fetch_from"
     ],
     "storage_class": "datetime",

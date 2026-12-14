@@ -62,9 +62,10 @@ from grunt.notification.events import trigger
 
 await trigger(
     "my_app.order.paid",
-    doc=order, doctype="Order",
-    recipients=[order["customer_email"]],   # "Event recipients"
-    extra={"amount": order["total"]},        # template variables
+    doc=order,
+    doctype="Order",
+    recipients=[order["customer_email"]],  # "Event recipients"
+    extra={"amount": order["total"]},  # template variables
 )
 ```
 
@@ -74,7 +75,12 @@ An app registers its events in `hooks.py`:
 
 ```python
 notification_events = [
-    {"key": "my_app.order.paid", "label": "Order paid", "doctype": "Order", "variables": ["amount"]},
+    {
+        "key": "my_app.order.paid",
+        "label": "Order paid",
+        "doctype": "Order",
+        "variables": ["amount"],
+    },
 ]
 ```
 

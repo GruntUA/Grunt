@@ -27,7 +27,7 @@ async def reaction_choices() -> list[str]:
     return list(dict.fromkeys(str(raw or "").split()))
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_reaction_choices() -> list[str]:
     return await reaction_choices()
 
@@ -70,7 +70,7 @@ async def reactions_for(comment_ids: list[str]) -> dict[str, list[dict[str, Any]
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def toggle_reaction(comment: str, emoji: str) -> list[dict[str, Any]]:
     """Add the reaction, or take it back. Returns the comment's reactions afterwards."""
     ref = await _db.get_value(Comment, comment, ["reference_doctype", "reference_id"], as_dict=True)

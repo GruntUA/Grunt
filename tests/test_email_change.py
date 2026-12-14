@@ -77,7 +77,7 @@ def _token(mails: list[dict[str, Any]], to: str) -> str:
 
 
 async def _whoami(client, headers) -> dict[str, Any]:
-    r = await client.post(f"{M}.whoami", headers=headers)
+    r = await client.get(f"{M}.whoami", headers=headers)
     assert r.status_code == 200, r.text
     return r.json()["data"]
 

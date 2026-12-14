@@ -52,7 +52,7 @@ def _mask_password(account: dict[str, Any]) -> dict[str, Any]:
     return account
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="POST", perm="grunt.manage_email")
 async def test_smtp_connection(
     smtp_server: str,
     smtp_port: int = 587,
@@ -93,7 +93,7 @@ async def test_smtp_connection(
         return {"success": False, "error": str(e)}
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="POST", perm="grunt.manage_email")
 async def send_test_email(account_id: str, recipient: str) -> Outcome:
     """Send a short test message through a saved EmailAccount.
 
@@ -135,19 +135,19 @@ async def send_test_email(account_id: str, recipient: str) -> Outcome:
         return {"success": False, "error": str(e)}
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="GET", perm="grunt.manage_email")
 async def list_accounts() -> list[dict[str, Any]]:
     result = await documents.get_list("EmailAccount", limit=1000, order_by="created_at")
     return [_mask_password(dict(acc)) for acc in result]
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="GET", perm="grunt.manage_email")
 async def get_account(account_id: str) -> dict[str, Any]:
     data = await documents.get_doc("EmailAccount", account_id)
     return _mask_password(dict(data))
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="GET", perm="grunt.manage_email")
 async def list_queue(
     status: str | None = None,
     page: int = 1,
@@ -168,7 +168,7 @@ async def list_queue(
     return {"items": records, "total": total, "page": page, "per_page": per_page}
 
 
-@whitelist(perm="grunt.manage_email")
+@whitelist(method="POST", perm="grunt.manage_email")
 async def retry_item(queue_id: str) -> bool:
     await _db.set_value(
         "EmailQueue",
@@ -224,7 +224,7 @@ async def _outgoing_accounts() -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-@whitelist()
+@whitelist(method="GET")
 async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None) -> dict[str, Any]:
     """What the "Write an email" dialog starts with: the mailboxes, the one to
     send from, the addressee and subject (a reply - to the answered letter's
@@ -267,7 +267,7 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         "EmailTemplate",
         filters={"is_active": True},
         or_filters={"reference_doctype": doctype, "reference_doctype__is": "not set"},
-        fields=["name", "label"],
+        fields=["name", "label", "reference_doctype", "is_default"],
         order_by="label",
         order="asc",
         limit=200,
@@ -280,12 +280,21 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         "cc": cc,
         "subject": subject,
         "files": [dict(f) for f in files],
-        "templates": [dict(t) for t in templates],
+        "templates": [{"name": t["name"], "label": t["label"]} for t in templates],
+        "template": _default_template(templates),
         "can_print": await permission_checker.check(meta, "print", doc) if meta else False,
     }
 
 
-@whitelist()
+def _default_template(templates: list[Any]) -> str | None:
+    """The default template of the dialog: the DocType's own, else a general one."""
+    defaults = [t for t in templates if t["is_default"]]
+    own = [t for t in defaults if t["reference_doctype"]]
+    chosen = (own or defaults or [None])[0]
+    return chosen["name"] if chosen else None
+
+
+@whitelist(method="GET")
 async def render_email_template(doctype: str, doc_id: str, template: str) -> dict[str, Any]:
     """An EmailTemplate filled with the document's values (``{field}``) - one
     bound to another DocType is not offered here, so it is not found."""
@@ -316,7 +325,7 @@ def _parse_send_after(value: str | None) -> datetime | None:
     return when if when > datetime.now(UTC) else None
 
 
-@whitelist()
+@whitelist(method="POST")
 async def send_email(
     doctype: str,
     doc_id: str,

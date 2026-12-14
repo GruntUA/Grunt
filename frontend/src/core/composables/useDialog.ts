@@ -331,7 +331,7 @@ export function useDialog() {
    *     { key: 'schedule_date', label: 'Дата', width: '140px' },
    *     { key: 'status', label: 'Статус', width: '120px' },
    *   ],
-   *   rows: await grunt.call({ method: '...' }),
+   *   rows: await grunt.call('...'),
    *   primaryLabel: 'Отримати позиції',
    * })
    * if (picked) console.log(picked)          // array of rows (multiple:true)

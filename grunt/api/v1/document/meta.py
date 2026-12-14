@@ -58,7 +58,7 @@ async def _optional(coro: Any, fallback: Any) -> Any:
         raise
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_field_years(doctype: str, fieldname: str) -> list[int]:
     """Years present in a Date/Datetime field, newest first (year quick filter)."""
 
@@ -68,7 +68,7 @@ async def get_field_years(doctype: str, fieldname: str) -> list[int]:
     return await collection.field_years(require_session(), doctype, user, fieldname)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_backlinks(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     """Return all documents that link to this document (backlinks).
 
@@ -88,7 +88,7 @@ async def get_backlinks(doctype: str, doc_id: str) -> list[dict[str, Any]]:
     ]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def get_delete_impact(
     doctype: str,
     doc_id: str | None = None,
@@ -103,7 +103,7 @@ async def get_delete_impact(
     return await link_service.get_delete_impact(require_session(), doctype, ids)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_copy(doctype: str, doc_id: str) -> dict[str, Any]:
     """The values a duplicate of the document starts with (the form's
     "Duplicate"): ``grunt.copy_data`` - no standard columns, ``no_copy`` fields
@@ -112,7 +112,7 @@ async def get_copy(doctype: str, doc_id: str) -> dict[str, Any]:
     return await documents.copy_data(doctype, doc_id)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_preview(doctype: str, doc_id: str) -> dict[str, Any] | None:
     """Link hover card: title, image and the ``in_preview`` fields of a document.
 
@@ -176,7 +176,7 @@ async def get_preview(doctype: str, doc_id: str) -> dict[str, Any] | None:
     }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_sidebar(doctype: str, doc_id: str) -> dict[str, Any]:
     """Return the whole document-sidebar payload in one round-trip.
 

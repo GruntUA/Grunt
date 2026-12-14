@@ -1,9 +1,11 @@
 # The actions used by the workflows. npm and Python packages - every version, majors
 # too - come with the weekly pull request of .github/workflows/deps.yml; security
 # updates (repository settings) do not need an entry here.
+# Pull requests go to develop like every other change: master only takes releases.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "develop"
     schedule:
       interval: "weekly"

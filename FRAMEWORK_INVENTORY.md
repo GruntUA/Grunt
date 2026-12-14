@@ -174,7 +174,8 @@
 
 - `apps/` — виявлення й завантаження додатків: `manifest.py` (`[tool.grunt]` у pyproject:
   `depends_on`, `extends`, `adopts`, `required_grunt`, `modules`, `workspace`), `deps.py`,
-  `required.py`, `loader.py`, `consumers.py`.
+  `required.py`, `conflicts.py` (глобальні імена DocType: конфлікт зупиняє install/migrate),
+  `loader.py`, `consumers.py`.
 - **Ключі `hooks.py` додатку (22):** `doc_events`, `doctype_js`, `write_guards`,
   `auth_providers`, `rate_limits`, `override_doctype_class`, `doctype_mixins`,
   `scheduler_events`, `io_exporters`, `io_importers`, `website_templates`, `website_globals`,

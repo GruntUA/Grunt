@@ -59,6 +59,10 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "is_signable",
         "standard_records",
         "access_from",
+        "access_from_write",
+        "access_from_roles",
+        "access_from_doctype",
+        "masked_fields",
         "quick_entry",
         "show_preview_popup",
         "has_web_view",
@@ -777,7 +781,11 @@ class DocTypeRegistry:
     def _validate_permission_fields(doctype: DocType) -> None:
         known = {f.fieldname for f in doctype.fields} | set(STANDARD_COLUMNS)
         for perm in doctype.permissions:
-            unknown = [n for n in (*perm.hidden_fields, *perm.readonly_fields) if n not in known]
+            unknown = [
+                n
+                for n in (*perm.hidden_fields, *perm.readonly_fields, *perm.editable_fields)
+                if n not in known
+            ]
             if unknown:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

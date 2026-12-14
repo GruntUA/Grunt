@@ -198,4 +198,17 @@ describe('Form Dashboard API', () => {
     expect(dashboard.state.hidden).toBe(false)
     expect(isDashboardEmpty(dashboard.state)).toBe(false)
   })
+
+  it('does not repeat an identical indicator or comment', () => {
+    const dashboard = createFormDashboard()
+    dashboard.add_indicator('Next name: EMP-0240', 'blue')
+    dashboard.add_indicator('Next name: EMP-0240', 'blue')
+    dashboard.add_indicator('Next name: EMP-0240', 'green')
+    dashboard.add_comment('No one holds: HR', 'orange')
+    dashboard.add_comment('No one holds: HR', 'alert-warning')
+    dashboard.add_comment('Other', 'orange')
+
+    expect(dashboard.state.indicators).toHaveLength(2)
+    expect(dashboard.state.comments.map((c) => c.html)).toEqual(['No one holds: HR', 'Other'])
+  })
 })

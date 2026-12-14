@@ -4,14 +4,13 @@ import { defineComponent, h } from 'vue'
 
 const state = vi.hoisted(() => ({ report: null as unknown, error: null as unknown }))
 
-vi.mock('@/core/api/client', () => ({
-  default: {
-    post: vi.fn(async () => {
-      if (state.error) throw state.error
-      return { data: { data: state.report } }
-    }),
-  },
-}))
+vi.mock('@/core/api/client', () => {
+  const post = vi.fn(async (_url: string, _body?: unknown) => {
+    if (state.error) throw state.error
+    return { data: { data: state.report } }
+  })
+  return { default: { post, request: (cfg: { url: string; data?: unknown }) => post(cfg.url, cfg.data) } }
+})
 
 // The document picker: a plain input instead of the Link field (no API behind it).
 vi.mock('@/core/fieldRegistry', () => ({

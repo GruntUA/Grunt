@@ -3,6 +3,7 @@
   "label": "Email Account",
   "module": "email",
   "title_field": "email_address",
+  "masked_fields": ["smtp_password"],
   "fields": [
     {
       "fieldname": "tab_main",

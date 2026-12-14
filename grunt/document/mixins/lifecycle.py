@@ -46,7 +46,7 @@ from grunt.log import log
 from grunt.monitoring import perf
 from grunt.naming.service import naming_service
 from grunt.permissions import audit
-from grunt.permissions.query import reference_readable
+from grunt.permissions.query import reference_readable, references_allowed
 from grunt.permissions.rbac import permission_checker
 from grunt.permissions.roles import role_access
 from grunt.query.query import Query
@@ -298,15 +298,18 @@ class DocumentLifecycleMixin:
 
         errors = _validate_data(dt, data, ignore_required=ignore_required)
         errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
+        if not ignore_required:
+            errors += await pipeline.validation_errors(dt, data)
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 
         await self._refuse_hidden_writes(dt, user, data)
 
-        # A comment / tag / attachment may only be added to a readable document.
-        if (
-            not (await role_access(dt, user)).is_unrestricted
-            and await reference_readable(user, dt, data) is False
+        # A comment / tag / attachment may only be added to a readable document;
+        # a contact linked only to documents the user may link it to.
+        if not (await role_access(dt, user)).is_unrestricted and (
+            await reference_readable(user, dt, data) is False
+            or not await references_allowed(user, dt, data)
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail=_("No access to the document")
@@ -412,9 +415,17 @@ class DocumentLifecycleMixin:
         await check_write("update", self.doctype, existing, data, user)
         await self._refuse_hidden_writes(dt, user, data, existing)
         refuse_set_once_changes(dt, data, existing, user)
+        if not (await role_access(dt, user)).is_unrestricted and not await references_allowed(
+            user, dt, data, existing["name"]
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail=_("No access to the document")
+            )
 
         errors = _validate_data(dt, data, partial=True, ignore_required=ignore_required)
         errors += await validate_child_rows(dt, data, ignore_required=ignore_required)
+        if not ignore_required:
+            errors += await pipeline.validation_errors(dt, data, existing)
         if errors:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
 
@@ -498,6 +509,25 @@ class DocumentLifecycleMixin:
 
         ``replace_with`` - id of a surviving document (same DocType) that every
         reference to the deleted document is repointed to before it is removed.
+
+        A bulk delete runs the same two halves around one batched DELETE
+        (:func:`grunt.document.collection.bulk_delete`).
+        """
+        user, real_id, existing, stored = await self._prepare_delete(replace_with=replace_with)
+        tokens = self._set_grunt_context()
+        try:
+            await self._store.delete(real_id, before=existing)
+            await written(self.doctype, real_id)
+        finally:
+            self._reset_grunt_context(tokens)
+        await self._complete_delete(user, real_id, existing, stored)
+
+    async def _prepare_delete(
+        self, *, replace_with: str | None = None
+    ) -> tuple[str, str, dict[str, Any], dict[str, Any]]:
+        """Everything before the row is removed: checks, references, ``before_delete``.
+
+        Returns ``(user, real_id, existing, stored)`` for :meth:`_complete_delete`.
         """
         self._bind()
         user = require_session_user()
@@ -535,16 +565,42 @@ class DocumentLifecycleMixin:
         tokens = self._set_grunt_context()
         try:
             await self._run_lifecycle_hooks("before_delete")
-            await store.delete(real_id, before=existing)
-            await written(self.doctype, real_id)
+        finally:
+            self._reset_grunt_context(tokens)
+        return user, real_id, existing, stored
+
+    async def _complete_delete(
+        self,
+        user: str,
+        real_id: str,
+        existing: dict[str, Any],
+        stored: dict[str, Any],
+        *,
+        bulk: bool = False,
+    ) -> None:
+        """Everything after the row is removed: audit, services, ``after_delete``.
+
+        ``bulk`` - part of a bulk delete, which removes the search entries and
+        writes the activity log for the whole batch; ``fire`` passes it on so
+        a subscriber can skip what the batch already did.
+        """
+        tokens = self._set_grunt_context()
+        try:
             await audit.record(self.session, self.doctype, real_id, stored, None, stamp_user(user))
-            await fire_delete_services(
-                session=self.session, doctype_name=self.doctype, real_id=real_id, existing=existing
-            )
+            if bulk:
+                await pipeline.after_write("after_delete", self.session, self.doctype, existing)
+            else:
+                await fire_delete_services(
+                    session=self.session,
+                    doctype_name=self.doctype,
+                    real_id=real_id,
+                    existing=existing,
+                )
             await self._run_lifecycle_hooks("after_delete")
         finally:
             self._reset_grunt_context(tokens)
 
+        # ``bulk`` only when set: a subscriber without ``**kwargs`` keeps working.
         await fire(
             "after_delete",
             doctype=self.doctype,
@@ -552,6 +608,7 @@ class DocumentLifecycleMixin:
             doc=existing,
             user=user,
             session=self.session,
+            **({"bulk": True} if bulk else {}),
         )
 
 

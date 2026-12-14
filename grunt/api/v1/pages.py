@@ -30,7 +30,7 @@ _PAGE_UPDATABLE = {
 }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_pages() -> list[AttrDict]:
     """List all registered custom pages."""
     return await documents.get_list(
@@ -38,7 +38,7 @@ async def list_pages() -> list[AttrDict]:
     )
 
 
-@whitelist(perm="grunt.manage_desk")
+@whitelist(method="POST", perm="grunt.manage_desk")
 async def register_page(page_data: dict[str, Any]) -> dict[str, Any]:
     """Register or update a custom page from an app. Admin only."""
     route = (page_data.get("route") or "").strip()
@@ -57,7 +57,7 @@ async def register_page(page_data: dict[str, Any]) -> dict[str, Any]:
     return {"route": route, "title": doc.get("title", route)}
 
 
-@whitelist(perm="grunt.manage_desk")
+@whitelist(method="DELETE", perm="grunt.manage_desk")
 async def delete_page(route: str) -> bool:
     """Remove a custom page registration. Admin only."""
     if not route.startswith("/"):

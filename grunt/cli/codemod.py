@@ -11,7 +11,7 @@ from grunt.cli.lint import (
     _has_pyright_config,
     _pyright_cmd,
 )
-from grunt.utils import attr_codemod, typed_rows_codemod
+from grunt.utils import attr_codemod, http_methods_codemod, typed_rows_codemod
 
 
 @click.group("codemod")
@@ -131,3 +131,44 @@ def typed_rows(
             click.echo(f"  to fix by hand (pyright): {path}")
             for e in errors:
                 click.echo(f"    {e}")
+
+
+@codemod_group.command("http-methods")
+@click.option("--app", "apps", multiple=True, help="App to rewrite (repeatable; default: this one)")
+@click.option("--dry-run", is_flag=True, help="Only count what would change")
+@click.option(
+    "--candidates",
+    "list_candidates",
+    is_flag=True,
+    help="Only list POST methods that look read-only (GET candidates) - rewrites nothing",
+)
+def http_methods(apps: tuple[str, ...], dry_run: bool, list_candidates: bool) -> None:
+    """@whitelist() -> @whitelist(method="POST"), and in client scripts
+    grunt.call({method, args}) -> grunt.call(method, args).
+
+    POST is the safe default: afterwards switch the methods that change
+    nothing to method="GET" by hand (--candidates lists the likely ones).
+    Run `ruff format` afterwards.
+    """
+    for root in _app_roots(apps):
+        if list_candidates:
+            for path in http_methods_codemod.candidates(root):
+                click.echo(path)
+            continue
+        changed = 0
+        files = [
+            *(
+                (f, http_methods_codemod.rewrite_python)
+                for f in http_methods_codemod.python_files(root)
+            ),
+            *((f, http_methods_codemod.rewrite_js) for f in http_methods_codemod.js_files(root)),
+        ]
+        for path, rewrite in files:
+            text = path.read_text(encoding="utf-8")
+            new = rewrite(text)
+            if new != text:
+                changed += 1
+                if not dry_run:
+                    path.write_text(new, encoding="utf-8")
+        verb = "would rewrite" if dry_run else "rewrote"
+        click.echo(f"{root.name}: {verb} {changed} files")

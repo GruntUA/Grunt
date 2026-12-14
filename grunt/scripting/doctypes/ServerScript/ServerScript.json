@@ -35,6 +35,15 @@
       "fieldtype": "Data"
     },
     {
+      "fieldname": "http_method",
+      "label": "HTTP method",
+      "fieldtype": "Select",
+      "options": "GET\nPOST\nPUT\nDELETE",
+      "default": "POST",
+      "depends_on": "eval: doc.script_type == 'API'",
+      "description": "GET - the script changes nothing; POST/PUT/DELETE - it does"
+    },
+    {
       "fieldname": "rate_limit",
       "label": "Requests per minute",
       "fieldtype": "Int",

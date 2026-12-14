@@ -13,12 +13,12 @@ from grunt.errors import APIError
 from tests.support import make_user
 
 
-@grunt.whitelist(roles=["System Manager"])
+@grunt.whitelist(method="POST", roles=["System Manager"])
 async def _admin_only() -> str:
     return "ok"
 
 
-@grunt.whitelist(require=lambda user: user.email == "special@grunt.example.com")
+@grunt.whitelist(method="POST", require=lambda user: user.email == "special@grunt.example.com")
 async def _require_predicate() -> str:
     return "ok"
 

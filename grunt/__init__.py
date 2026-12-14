@@ -4,14 +4,14 @@ One namespace for app code::
 
     import grunt
 
-    @grunt.whitelist()
+    @grunt.whitelist(method="POST")
     async def close(name: str) -> None:
         if not await grunt.db.exists("Invoice", name):
             grunt.throw("Invoice not found", code="NOT_FOUND")
         await grunt.save_doc("Invoice", name, {"status": "Closed"})
 
 The request-scoped helpers are imported first: modules loaded while
-``grunt.app`` initialises (document mixins and their ``@grunt.whitelist()``
+``grunt.app`` initialises (document mixins and their ``@grunt.whitelist(...)``
 decorators) see this package half-built, with those names already bound.
 The document API is bound from the :class:`~grunt.app.GruntApp` singleton last.
 """
@@ -28,6 +28,12 @@ from grunt.errors import throw
 from grunt.monitoring.error_log import record_error as log_error
 from grunt.version import framework_version
 from grunt.local import session_user
+lazy from grunt.integrations.suggestions import (  # values from an outside system
+    suggest_create,
+    suggest_note,
+    sweep_suggestions,
+    sync_values,
+)
 
 from grunt.app import grunt as _app  # after the helpers above - see the module docstring
 # isort: on
@@ -122,6 +128,10 @@ __all__ = [
     "set_context",
     "set_value",
     "submit",
+    "suggest_create",
+    "suggest_note",
+    "sweep_suggestions",
+    "sync_values",
     "system_context",
     "sudo",
     "throw",

@@ -3,7 +3,7 @@ import { computed, inject, shallowRef, watchEffect, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
-import { parseSelectOptions, resolveOptionIcons } from '@/lib/selectOptions'
+import { fieldSelectOptions, resolveOptionIcons } from '@/lib/selectOptions'
 import { STATUS_CONFIG, statusToneClass } from '@/core/status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,9 +17,9 @@ import {
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-const parsedOptions = computed(() => parseSelectOptions(props.field.options, props.field.option_labels))
+const parsedOptions = computed(() => fieldSelectOptions(props.field, locale.value))
 
 // Lazily resolve icon names -> components, keyed by name.
 const iconMap = shallowRef<Record<string, Component>>({})

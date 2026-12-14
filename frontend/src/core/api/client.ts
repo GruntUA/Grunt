@@ -159,6 +159,13 @@ client.interceptors.response.use(
       }
     }
 
+    // Maintenance mode (503 MAINTENANCE): the site is read-only - a banner and
+    // one toast, not the generic server-error handling below.
+    if (error.response?.status === 503) {
+      const { handleMaintenanceError } = await import('@/stores/maintenance')
+      if (handleMaintenanceError(error)) return Promise.reject(error)
+    }
+
     // Show toast for 403 forbidden responses - no redirect so the page and
     // network tab stay intact and the error is easy to debug.
     if (error.response?.status === 403) {

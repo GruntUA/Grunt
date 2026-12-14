@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formPermissions, formReadonlyFields, NO_PERMS, roleAllows, rolePermissions } from '@/core/permissions'
+import { formEditableFields, formPermissions, formReadonlyFields, NO_PERMS, roleAllows, rolePermissions } from '@/core/permissions'
 import type { DocType } from '@/types'
 
 const dt = {
@@ -89,3 +89,29 @@ describe('formReadonlyFields', () => {
   })
 })
 
+describe('formEditableFields', () => {
+  const page = {
+    name: 'Page',
+    permissions: [
+      { role: 'Editor', actions: ['read', 'write'], editable_fields: ['view_count'] },
+      { role: 'Locked', actions: ['read', 'write'], editable_fields: ['view_count'], readonly_fields: ['view_count'] },
+      { role: 'Author', actions: ['read', 'write'] },
+      { role: 'Reader', actions: ['read'], editable_fields: ['view_count'] },
+    ],
+  } as unknown as DocType
+
+  it('lifts read_only for a role listing the field', () => {
+    expect(formEditableFields(page, {}, ['Editor'])).toEqual(['view_count'])
+    expect(formEditableFields(page, {}, ['Author'])).toEqual([])
+    expect(formEditableFields(page, {}, ['Reader'])).toEqual([]) // no write rule
+    expect(formEditableFields(page, {}, ['Locked'])).toEqual([])
+    expect(formEditableFields(page, { __perms: { editable_fields: ['x'] } }, ['Author'])).toEqual(['x'])
+  })
+
+  it('keeps the field read-only for every other role, a new document included', () => {
+    expect(formReadonlyFields(page, {}, false, ['Author'])).toEqual(['view_count'])
+    expect(formReadonlyFields(page, null, true, ['Author'])).toEqual(['view_count'])
+    expect(formReadonlyFields(page, {}, false, ['Editor'])).toEqual([])
+    expect(formReadonlyFields(page, null, true, ['Editor', 'Author'])).toEqual([])
+  })
+})

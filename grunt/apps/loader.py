@@ -20,6 +20,7 @@ import importlib
 import inspect
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 
@@ -202,21 +203,23 @@ def _iter_hooks_modules(app_dir: Path) -> Iterator[ModuleType]:
         yield mod
 
 
-# Declarations an app's standard records may rely on (a shipped Notification
-# naming the app's own code event or channel, a Role holding its permissions) -
-# registered before the records are applied, also where the full app loading
-# doesn't run (grunt migrate).
-RECORD_HOOK_KEYS = ("notification_events", "notification_channels", "permissions")
+# Declarations an app's standard records and after_install may rely on (a
+# shipped Notification naming the app's own code event or channel, a Role
+# holding its permissions, the fields a first sync writes) - registered before
+# the records are applied, also where the full app loading doesn't run
+# (grunt migrate, grunt app install).
+RECORD_HOOK_KEYS = ("notification_events", "notification_channels", "permissions", "field_sources")
 
 
 def register_record_hooks(app_dir: Path) -> None:
     """Apply only the registries of *app_dir*'s ``hooks.py`` its records rely on."""
     ctx = LoadContext(app_name=app_dir.name, app_dir=app_dir)
     for mod in _iter_hooks_modules(app_dir):
+        mod_ctx = replace(ctx, module=mod.__name__)
         for key in RECORD_HOOK_KEYS:
             if hasattr(mod, key):
                 try:
-                    HOOK_CONSUMERS[key].apply(getattr(mod, key), ctx)
+                    HOOK_CONSUMERS[key].apply(getattr(mod, key), mod_ctx)
                 except Exception:
                     log.exception("apps.consumer_error", app=ctx.app_name, hook_key=key)
 
@@ -227,6 +230,7 @@ def _apply_hooks_module(mod: object, ctx: LoadContext) -> None:
     All consumers are synchronous (registry mutations). Anything that needs
     to *await* at load time is a discrete step - see :func:`_run_on_startup`.
     """
+    ctx = replace(ctx, module=getattr(mod, "__name__", ""))
     for key, hook_consumer in HOOK_CONSUMERS.items():
         if not hasattr(mod, key):
             continue

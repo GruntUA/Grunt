@@ -16,6 +16,7 @@ CUSTOMER = {
     "fields": [
         {"fieldname": "region", "label": "Region", "fieldtype": "Data"},
         {"fieldname": "credit", "label": "Credit", "fieldtype": "Float"},
+        {"fieldname": "ext_id", "label": "Ext ID", "fieldtype": "Data", "report_hide": True},
     ],
     "permissions": [
         {"role": "System Manager", "actions": ["read", "write", "create"]},
@@ -42,6 +43,7 @@ INVOICE = {
         },
         {"fieldname": "amount", "label": "Amount", "fieldtype": "Float"},
         {"fieldname": "margin", "label": "Margin", "fieldtype": "Float"},
+        {"fieldname": "sync_hash", "label": "Sync", "fieldtype": "Data", "report_hide": True},
     ],
     "permissions": [
         {"role": "System Manager", "actions": ["read", "write", "create"]},
@@ -186,6 +188,7 @@ async def test_builder_offers_only_what_the_report_reads(ctx, invoices):
 
     admin = await offered(ctx.get_user())
     assert {"customer", "amount", "margin", "customer.region", "customer.credit"} <= admin
+    assert not {"sync_hash", "customer.ext_id"} & admin  # report_hide - not offered
 
     seller = await offered(SELLER)
     assert {"customer", "amount", "customer.region"} <= seller

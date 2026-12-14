@@ -46,7 +46,7 @@ def _shape(row: dict[str, Any], user: str) -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_saved_filters(doctype: str) -> list[dict[str, Any]]:
     """The filters the current user can apply on *doctype*: their own and the
     ones shared with everyone or with one of their roles. Needs read access to
@@ -72,7 +72,7 @@ async def list_saved_filters(doctype: str) -> list[dict[str, Any]]:
     return [_shape(row, user) for row in visible]
 
 
-@whitelist()
+@whitelist(method="POST")
 async def save_saved_filter(
     doctype: str,
     title: str,
@@ -115,7 +115,7 @@ async def save_saved_filter(
     return _shape({**row, "owner": row.owner or user}, user)
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def delete_saved_filter(name: str) -> None:
     """Delete the current user's filter (someone else's is refused)."""
     await documents.delete_doc(_DOCTYPE, name)

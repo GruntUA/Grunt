@@ -325,7 +325,7 @@ async def end_all_sessions(user_id: str, keep_sid: str | None = None) -> int:
     return len(ended)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_my_sessions() -> list[dict[str, Any]]:
     """Active sessions of the current user; ``current`` marks this device."""
     current = acting_user()
@@ -343,7 +343,7 @@ async def list_my_sessions() -> list[dict[str, Any]]:
     return [{**row, "current": row.name == sid} for row in rows]
 
 
-@whitelist()
+@whitelist(method="DELETE")
 async def revoke_my_session(session_id: str) -> bool:
     """Sign out one of the current user's devices."""
 
@@ -355,7 +355,7 @@ async def revoke_my_session(session_id: str) -> bool:
     return True
 
 
-@whitelist()
+@whitelist(method="POST")
 async def revoke_other_sessions() -> int:
     """Sign out every device of the current user except this one."""
     current = acting_user()

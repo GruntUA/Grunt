@@ -26,6 +26,7 @@ APPLICATION_ERROR_STATUS: dict[str, int] = {
     "VALIDATION_ERROR": 422,
     "RATE_LIMITED": 429,
     "TOO_MANY_REQUESTS": 429,  # account lockout (login / MFA)
+    "MAINTENANCE": 503,  # grunt.site.maintenance - the site is read-only
 }
 
 

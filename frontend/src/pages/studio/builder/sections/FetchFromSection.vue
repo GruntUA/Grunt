@@ -4,6 +4,7 @@ import { useId } from 'vue'
 import { usePropertyEditor } from '@/core/composables/usePropertyEditor'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 
 const { t } = useI18n()
@@ -26,5 +27,13 @@ const id = useId()
       {{ t('Fill the value automatically from another document when a Link field is chosen.') }}
       {{ t('Format:') }} <code class="bg-muted px-1 rounded">link_field.source_field</code>
     </FieldDescription>
+  </Field>
+  <Field v-if="field.fetch_from" orientation="horizontal" class="mb-4">
+    <Checkbox
+      :id="`${id}-fetch-if-empty`"
+      :model-value="!!field.fetch_if_empty"
+      @update:model-value="updateField('fetch_if_empty', $event)"
+    />
+    <FieldLabel :for="`${id}-fetch-if-empty`" class="font-normal">{{ t('Only fill an empty field') }}</FieldLabel>
   </Field>
 </template>

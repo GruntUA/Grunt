@@ -30,6 +30,9 @@ _bootstrap_ctx: ContextVar[bool] = ContextVar("grunt_bootstrap", default=False)
 # Writes in this context notify no one: no notification rules, outgoing webhooks
 # or follower updates (DataImport.mute_notifications - a bulk import).
 _muted_ctx: ContextVar[bool] = ContextVar("grunt_notifications_muted", default=False)
+# The app on whose behalf writes in this context are made (an integration
+# syncing data, or a user accepting its suggestion) - recorded on versions.
+_change_source_ctx: ContextVar[str | None] = ContextVar("grunt_change_source", default=None)
 
 
 # Context accessors
@@ -57,6 +60,21 @@ def muted_notifications(muted: bool = True) -> Iterator[None]:
         yield
     finally:
         _muted_ctx.reset(token)
+
+
+def change_source() -> str | None:
+    """The app writes in this context are made on behalf of (``None`` - a plain edit)."""
+    return _change_source_ctx.get()
+
+
+@contextmanager
+def with_change_source(source: str | None) -> Iterator[None]:
+    """Inside the block, versions of saved documents name *source* as their origin."""
+    token = _change_source_ctx.set(source)
+    try:
+        yield
+    finally:
+        _change_source_ctx.reset(token)
 
 
 def require_session() -> AsyncSession:

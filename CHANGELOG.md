@@ -1,5 +1,80 @@
 # Changelog
 
+## v0.30.0 - 2026-12-10
+
+### Breaking changes
+
+- **hooks:** read hooks fail closed (#437)
+- **desk:** call() sends each method with its declared verb (#441)
+- **api:** HTTP verbs for whitelisted methods (#441)
+
+### Features
+
+- **desk:** system banners, read-only saves in maintenance mode (#440)
+- **cli:** grunt maintenance on|off|status (#440)
+- **maintenance:** SystemAnnouncement, status API and realtime notice (#440)
+- **maintenance:** pause the scheduler, worker tasks and the outbox (#440)
+- **maintenance:** site flag file and the database write guard, 503 MAINTENANCE (#440)
+- **integrations:** change suggestions readable with their document (#431)
+- change suggestions from integrations
+- **apps:** refuse DocType name conflicts on install and migrate (#365)
+- **workflow:** fields required only in a final state (#361)
+- Enhance DocType and DocField metadata with new features
+- **studio:** DocType playground - try a document and a list request, nothing kept (#322)
+- **validation:** field rules - min length, date range, own message (#321)
+- **gantt:** visible period, row grouping and month/quarter/year scale (#327)
+- **dashboard:** choose the view and filters of DocType tiles (#325)
+- **permissions:** contact and address access follows linked documents (#415)
+- **doctypes:** ensure adopted DocTypes correctly reference their owning app
+- **app_install:** filter app doctypes by app name in workspace seeding
+- **manifest:** add module_names function to extract module names from manifest feat(cli): use module_names in app installation and workspace seeding fix(collection): refactor _merge_link_rows for better clarity and performance test(contacts): add tests for merging contacts and primary link handling
+- **contacts:** Contact and Address linked to several documents (#336)
+- **cli:** doctype scaffold --child and --create-module
+
+### Fixes
+
+- **security:** secrets masked on read are masked_fields too (#437)
+- **maintenance:** review fixes (#440)
+- **maintenance:** find a statement's first word without a regex (CodeQL py/redos)
+- **desk:** keep only known theme and offered language codes in storage
+- **api:** review - str | None query params, HEAD views, codemod edge cases
+- **errors:** declare showFullTraceback before the immediate watcher
+- **form:** offer the draft of a cached document; write pending edits when the page goes away
+- **ui:** readable destructive items in context menus
+- **permissions:** DocType-level access only with access_from_doctype; mask create notes
+- **permissions:** masked fields unqueryable for every role; typed reads give hooks the row name
+- **permissions:** masked fields can't be queried; suggestion masking fails closed
+- **document:** read hooks mask get_value and aggregate results
+- **integrations:** show the source by its app title
+- **integrations:** review findings on suggestion access
+- keep a DocType declared without fields; source only on its own workflow step
+- review findings on change suggestions
+- field_sources accept plain strings from hooks; pyright on tests
+- **apps:** review fixes for DocType conflicts
+- **sidebar:** type the row items loosely - vue-tsc 3.4 checked attrs against RouterLink
+- **workflow:** review fixes for required_on_final
+- **form:** dashboard items shown twice - on_load runs once per document
+- **validation:** review fixes - code-point length, site-zone dates, own message for validators
+- **gantt:** reload when the group field changes; no shared pagination bar
+- **gantt:** bar colours by status, row grouping in the toolbar, no repeated labels
+- **documents:** review fixes for the bulk delete pipeline
+- **documents:** bulk delete runs every document through the delete pipeline (#416)
+- **typegen:** a lazy import is no re-export
+- **contacts:** review fixes for linked contacts and addresses
+- **document:** rename and merge repoint DynamicLink references
+- **ci:** tag the merge that brought the release into master
+
+### Dependencies
+
+- update dependencies
+- update dependencies
+
+### Other
+
+- **richtext:** destroy editors after each file embed test
+- **maintenance:** guide and Ukrainian translations (#440)
+- **form:** onceLoaded runs once on the watched path too
+
 ## v0.29.1 - 2026-12-03
 
 ### Fixes

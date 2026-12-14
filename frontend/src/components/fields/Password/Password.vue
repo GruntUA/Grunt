@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { BaseFieldProps } from '@/types'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Check, Circle, Eye, EyeOff } from '@lucide/vue'
-import client from '@/core/api/client'
+import { call } from '@/core/api/call'
 
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -31,9 +31,8 @@ type Policy = {
 let _policy: Promise<Policy> | null = null
 function loadPolicy(): Promise<Policy> {
   if (!_policy) {
-    _policy = client
-      .get('/api/v1/method/grunt.auth.password_policy.password_policy_api')
-      .then((r) => r.data?.data as Policy)
+    _policy = call('grunt.auth.password_policy.password_policy_api')
+      .then((r) => r as Policy)
       .catch((err) => { _policy = null; throw err })
   }
   return _policy

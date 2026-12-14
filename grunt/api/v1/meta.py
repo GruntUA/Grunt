@@ -9,9 +9,11 @@ from grunt.api.context import whitelist
 from grunt.db.api import GruntDB
 from grunt.db.dialects import dialect_for
 from grunt.db.schema.apply import DuplicateDataError
+from grunt.document import playground
 from grunt.document.validators import list_validators as _list
 from grunt.errors import not_found, throw
 from grunt.i18n import _
+from grunt.integrations.field_sources import field_owner, has_sources
 from grunt.local import require_engine, require_session, session_user
 from grunt.log import log
 from grunt.metadata.compiler import get_table_name, sync_table
@@ -21,6 +23,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.metadata.scaffold import export_to_app
 from grunt.permissions import audit
 from grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app import GruntInstalledApp
+lazy from grunt.integrations.suggestions import source_titles
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -42,7 +45,7 @@ async def _get_app_name_for_module(module: str) -> str | None:
     return None
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_doctype(name: str, raw: bool = False) -> dict[str, Any]:
     """Get a single DocType definition, always re-reading from DB.
 
@@ -56,10 +59,30 @@ async def get_doctype(name: str, raw: bool = False) -> dict[str, Any]:
         if meta is None:
             raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": name})
         fresh = meta.doc
-    return await _dump_doctype(fresh, translate=not raw)
+    data = await _dump_doctype(fresh, translate=not raw)
+    if not raw:
+        await _mark_owned_fields(data)
+    return data
 
 
-@whitelist()
+async def _mark_owned_fields(data: dict[str, Any]) -> None:
+    """Fields an integration owns (``field_sources`` ``own``) are read-only in the
+    form, with the app that writes them."""
+    name = data.get("name") or ""
+    if has_sources(name):
+        data["has_field_sources"] = True  # the form asks for change suggestions
+    if not (owners := field_owner(name)):
+        return
+    titles = await source_titles(owners.values())
+    for f in data.get("fields") or []:
+        if app := owners.get(f.get("fieldname")):
+            f["read_only"] = True
+            f["owner_app"] = app
+            hint = _("Written by the “%(app)s” integration") % {"app": titles.get(app) or app}
+            f["description"] = f"{f['description']}\n{hint}" if f.get("description") else hint
+
+
+@whitelist(method="GET")
 async def list_doctypes(module: str | None = None) -> list[dict[str, Any]]:
     """List all registered DocTypes."""
     all_dt = await doctype_registry.list_all()
@@ -78,7 +101,7 @@ async def list_doctypes(module: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
     """Create or update a DocType. Admin only."""
 
@@ -107,7 +130,7 @@ async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
     return await _dump_doctype(dt)
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="DELETE", perm="grunt.manage_doctypes")
 async def delete_doctype(name: str) -> bool:
     """Delete a DocType definition. Admin only."""
 
@@ -124,7 +147,7 @@ def _rules(dt: DocType) -> dict[str, Any]:
     return {"permissions": [p.model_dump(mode="json") for p in dt.permissions]}
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def sync_doctype(name: str) -> dict[str, Any]:
     """Force sync a DocType's physical table. Admin only."""
     meta = await doctype_registry.get_meta(name)
@@ -141,7 +164,7 @@ async def sync_doctype(name: str) -> dict[str, Any]:
     return {"name": dt.name, "table_name": get_table_name(dt.module, dt.name)}
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def compact_table(name: str) -> dict[str, Any]:
     """Compact a DocType's backing table and report how much space was freed.
 
@@ -210,7 +233,7 @@ async def compact_table(name: str) -> dict[str, Any]:
     return result
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="GET", perm="grunt.manage_doctypes")
 async def table_info(name: str) -> dict[str, Any]:
     """Return physical storage info for a DocType's backing table. Admin only.
 
@@ -262,7 +285,18 @@ async def table_info(name: str) -> dict[str, Any]:
     return info
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_validators() -> list[dict[str, object]]:
     """Return all registered field validators for the Studio UI."""
     return _list()
+
+
+@whitelist(method="POST", perm="grunt.manage_doctypes")
+async def try_doctype(
+    doctype: str,
+    doc: dict[str, Any] | None = None,
+    query: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The DocType playground: create *doc* and run the list *query* after it,
+    as the REST API would - then everything is rolled back."""
+    return await playground.run(doctype, doc, query)

@@ -97,7 +97,7 @@ def _apply_display_titles(nodes: list[dict[str, Any]], resolved_titles: dict[str
             stack.extend(children)
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_tree(
     doctype: str,
     root_id: str | None = None,
@@ -140,7 +140,7 @@ async def get_tree(
     return nodes
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_tree_children(
     doctype: str,
     node_id: str | None = None,
@@ -174,7 +174,7 @@ async def get_tree_children(
     )
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_tree_ancestors(
     doctype: str,
     node_id: str,
@@ -193,7 +193,7 @@ async def get_tree_ancestors(
     return await tree_service.get_ancestors(session, doctype, node_id, fields=fields, scope=scope)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def move_tree_node(
     doctype: str, node_id: str, new_parent_id: str | None = None
 ) -> dict[str, Any]:

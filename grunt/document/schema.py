@@ -7,7 +7,7 @@ method builds its response::
     class UserPublic(Schema):
         fields = ("name", "email", "full_name", "roles")
 
-    @grunt.whitelist()
+    @grunt.whitelist(method="GET")
     async def whoami() -> dict:
         return UserPublic.dump(grunt.current_user())
 """

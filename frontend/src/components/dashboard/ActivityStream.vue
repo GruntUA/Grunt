@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { call } from '@/core/api/call'
 import { userName } from '@/core/users'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '@/core/api/client'
 import { useWebSocket } from '@/core/composables/useWebSocket'
 import { useAuthStore } from '@/stores/auth'
 import { formatTime as fmtTime, formatDayMonth } from '@/core/datetime'
@@ -51,8 +51,8 @@ ws.onEvent('activity', (data: any) => {
 async function fetchActivity() {
     loading.value = true
     try {
-        const res = await api.get('/api/v1/method/grunt.activity.doctypes.ActivityLog.activity_log.list_activity')
-        activities.value = res.data.data.items
+        const res = await call('grunt.activity.doctypes.ActivityLog.activity_log.list_activity')
+        activities.value = res.items
     } catch {
         // silently ignore - empty state shown
     } finally {

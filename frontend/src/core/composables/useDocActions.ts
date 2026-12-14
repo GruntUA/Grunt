@@ -8,10 +8,10 @@
  * reloads the form. A `condition` expression on the binding is evaluated
  * against the current form data to show/hide the button reactively.
  */
+import { call } from '@/core/api/call'
 import { unref, watch } from 'vue'
 import type { MaybeRefOrGetter, Ref } from 'vue'
 
-import client from '@/core/api/client'
 import { useDialog } from '@/core/composables/useDialog'
 import { toast } from '@/core/composables/useToast'
 import type { DocActionField, DocType } from '@/types'
@@ -111,13 +111,12 @@ export function useDocActions(options: UseDocActionsOptions) {
     const doc = (typeof options.form === 'function' ? options.form() : unref(options.form)) ?? {}
     const docId = (doc as Record<string, unknown>).name ?? options.id
     try {
-      const { data } = await client.post('/api/v1/method/grunt.actions.run', {
+      const payload = (await call('grunt.actions.run', {
         doctype: options.doctype,
         action,
-        doc_id: docId,
+        doc_id: String(docId),
         args,
-      })
-      const payload = data?.data ?? {}
+      })) ?? {}
       if (payload.copy && typeof navigator !== 'undefined' && navigator.clipboard) {
         try {
           await navigator.clipboard.writeText(String(payload.copy))

@@ -1,10 +1,11 @@
 import os
 import socket
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from typing import Any, ParamSpec, TypeVar
 
 from taskiq import AsyncBroker, AsyncTaskiqDecoratedTask, InMemoryBroker, SmartRetryMiddleware
+from taskiq.acks import AckableMessage
 from taskiq.kicker import AsyncKicker
 from taskiq_redis import RedisStreamBroker
 
@@ -12,11 +13,13 @@ from grunt.config import settings
 from grunt.log import log
 from grunt.tasks.middleware import (
     BackgroundTaskLoggingMiddleware,
+    MaintenancePauseMiddleware,
     ScheduledJobLogMiddleware,
     TaskPerfMiddleware,
     TaskProgressMiddleware,
 )
 from grunt.utils.redis import connection_options
+lazy from grunt.site import maintenance
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
@@ -36,6 +39,34 @@ _retry_middleware = SmartRetryMiddleware(
 )
 
 
+async def take_while_writable[T](messages: AsyncIterator[T]) -> AsyncIterator[T]:
+    """*messages*, taking the next one only while the worker's site is writable.
+
+    A task waiting for maintenance mode to end holds its stream delivery; after
+    the stream's idle timeout (10 min) another fetch could claim it and run it
+    twice. So nothing new is fetched while the mode is on - the tasks wait in
+    the queue (``MaintenancePauseMiddleware`` holds those already taken).
+    """
+    try:
+        while True:
+            await maintenance.wait_until_off(maintenance.context_site())
+            try:
+                message = await anext(messages)
+            except StopAsyncIteration:
+                return
+            yield message
+    finally:
+        await messages.aclose()  # type: ignore[attr-defined]
+
+
+class MaintenanceAwareStreamBroker(RedisStreamBroker):
+    """The Redis stream broker that fetches nothing while the site is read-only."""
+
+    async def listen(self) -> AsyncGenerator[AckableMessage]:
+        async for message in take_while_writable(super().listen()):
+            yield message
+
+
 def _consumer_name() -> str:
     """``host:pid:suffix`` - tells which machine/process a consumer is in the
     Queue Workers list. The random suffix keeps restarts unique: in a container
@@ -44,9 +75,10 @@ def _consumer_name() -> str:
 
 
 if settings.redis_url:
-    broker = RedisStreamBroker(
+    broker = MaintenanceAwareStreamBroker(
         settings.redis_url, consumer_name=_consumer_name(), **connection_options()
     ).with_middlewares(
+        MaintenancePauseMiddleware(),  # first: nothing of a task runs while it waits
         BackgroundTaskLoggingMiddleware(),
         ScheduledJobLogMiddleware(),
         TaskPerfMiddleware(),
@@ -57,6 +89,7 @@ if settings.redis_url:
 else:
     # Fallback to In-Memory broker for local dev without Redis
     broker = InMemoryBroker().with_middlewares(
+        MaintenancePauseMiddleware(),  # first: nothing of a task runs while it waits
         BackgroundTaskLoggingMiddleware(),
         ScheduledJobLogMiddleware(),
         TaskPerfMiddleware(),

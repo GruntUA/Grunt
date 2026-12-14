@@ -15,7 +15,7 @@ lazy from grunt.document.api import documents
 lazy from grunt.io.doctypes.DataImport.data_import import DataImport
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_import_preview(data_import_id: str) -> dict[str, Any]:
     """Return column headers, preview rows, and auto-suggested field mapping."""
 
@@ -23,7 +23,7 @@ async def get_import_preview(data_import_id: str) -> dict[str, Any]:
     return await di_doc.get_import_preview()
 
 
-@whitelist()
+@whitelist(method="POST")
 async def check_values(data_import_id: str, mapping: str | dict | None = None) -> dict[str, Any]:
     """Cells the import can't convert (for the value mapping) and mapping warnings.
 
@@ -34,7 +34,7 @@ async def check_values(data_import_id: str, mapping: str | dict | None = None) -
     return await di_doc.check_values(parsed if isinstance(parsed, dict) else None)
 
 
-@whitelist()
+@whitelist(method="POST")
 async def refresh_google_sheet(data_import_id: str) -> dict[str, Any]:
     """Download the import's Google Sheet again into a new file."""
     await write_guard("DataImport", "write")
@@ -47,7 +47,7 @@ async def refresh_google_sheet(data_import_id: str) -> dict[str, Any]:
     return {"file": di_doc.file}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def download_failed_rows(data_import_id: str) -> dict[str, Any]:
     """The rows the import skipped as XLSX (base64): the file's columns + the error."""
     di_doc = cast("DataImport", await documents.get_doc_instance("DataImport", data_import_id))
@@ -60,7 +60,7 @@ async def download_failed_rows(data_import_id: str) -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_import_status(data_import_id: str) -> dict[str, Any]:
     """Return the current status and progress of a DataImport record."""
     doc = await DataImport.find_doc(data_import_id)
@@ -76,7 +76,7 @@ async def get_import_status(data_import_id: str) -> dict[str, Any]:
     }
 
 
-@whitelist()
+@whitelist(method="POST")
 async def run_import_job(data_import_id: str) -> dict[str, Any]:
     """Start an import job via the background task queue.
 
@@ -116,7 +116,7 @@ async def run_import_job(data_import_id: str) -> dict[str, Any]:
     return {"name": data_import_id, "message": "Import started in background"}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def download_template(doctype: str, fmt: str = "csv") -> dict[str, Any]:
     """Return template data (base64) and filename."""
 
@@ -135,7 +135,7 @@ async def download_template(doctype: str, fmt: str = "csv") -> dict[str, Any]:
         throw(_("DocType “%(doctype)s” not found") % {"doctype": doctype}, "NOT_FOUND")
 
 
-@whitelist()
+@whitelist(method="GET")
 async def export_quick(
     doctype: str,
     fmt: str = "csv",

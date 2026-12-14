@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 
 const h = vi.hoisted(() => ({ replies: [] as unknown[], get: vi.fn() }))
-vi.mock('@/core/api/client', () => ({ default: { get: h.get } }))
+vi.mock('@/core/api/client', () => ({ default: { request: (cfg: { url: string }) => h.get(cfg.url) } }))
 
 import { useSearchIndexStatus } from '@/core/composables/useSearchIndexStatus'
 

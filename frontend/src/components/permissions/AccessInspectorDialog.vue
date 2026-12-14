@@ -171,7 +171,7 @@ function shareVia(s: { via: string; role: string | null; user_group: string | nu
                 <TableRow>
                   <TableHead>{{ t('Role') }}</TableHead>
                   <TableHead>{{ t('Condition') }}</TableHead>
-                  <TableHead class="w-24 text-right">{{ trace.doc && trace.rules_decide ? t('This document') : '' }}</TableHead>
+                  <TableHead class="w-24 text-right">{{ trace.doc && (trace.rules_decide || trace.own_rule_roles) ? t('This document') : '' }}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -214,10 +214,11 @@ function shareVia(s: { via: string; role: string | null; user_group: string | nu
         </section>
 
         <!-- Fields -->
-        <section v-if="trace.hidden_fields.length || trace.readonly_fields.length" class="flex flex-col gap-1 text-sm">
+        <section v-if="trace.hidden_fields.length || trace.readonly_fields.length || trace.editable_fields?.length" class="flex flex-col gap-1 text-sm">
           <h3 class="font-medium">{{ t('Fields') }}</h3>
           <p v-if="trace.hidden_fields.length">{{ t('Hidden: {fields}', { fields: trace.hidden_fields.join(', ') }) }}</p>
           <p v-if="trace.readonly_fields.length">{{ t('Read only: {fields}', { fields: trace.readonly_fields.join(', ') }) }}</p>
+          <p v-if="trace.editable_fields?.length">{{ t('May change (closed to other roles): {fields}', { fields: trace.editable_fields.join(', ') }) }}</p>
         </section>
       </div>
     </DialogContent>

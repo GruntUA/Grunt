@@ -130,6 +130,17 @@ class PermissionChecker:
         change on *doctype* (see :attr:`RoleAccess.readonly_fields`)."""
         return (await role_access(doctype, user or session_user())).readonly_fields
 
+    async def editable_fields(
+        self,
+        doctype: DocType | Meta,
+        *,
+        user: str | None = None,
+    ) -> frozenset[str]:
+        """The field names only some roles may change that *user* (``None`` -
+        the context's) may change on *doctype* - the form lifts their
+        ``read_only`` (see :attr:`RoleAccess.editable_fields`)."""
+        return (await role_access(doctype, user or session_user())).editable_fields
+
     async def hidden_fields(
         self,
         doctype: DocType | Meta,

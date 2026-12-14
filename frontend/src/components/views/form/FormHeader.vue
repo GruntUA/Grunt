@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { call } from '@/core/api/call'
 import { formatNumber } from '@/core/currency'
 import { formatBytes } from '@/core/bytes'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import client from '@/core/api/client'
 import type { DocType } from '@/types'
 import type { ActionRegistry } from '@/core/actions'
 import type { FormProxy } from '@/core/scripting/executor'
@@ -168,12 +168,12 @@ async function createShare() {
   if (!props.id || !props.doctype) return
   shareLoading.value = true
   try {
-    const res = await client.post('/api/v1/method/grunt.api.v1.share.create_share', {
+    const res = await call('grunt.api.v1.share.create_share', {
       doctype_name: props.doctype,
       doc_id: props.id,
       expires_at: shareExpires.value || null,
     })
-    const token = res.data?.data?.token
+    const token = res?.token
     if (token) {
       // /share/:token is a server-rendered website page (grunt/website/www/share/),
       // not an SPA route - build the URL directly.

@@ -35,6 +35,7 @@ class VersionService:
         *,
         skip: Collection[str] = (),
         keep: int = 0,
+        source: str | None = None,
     ) -> str | None:
         """Create a version record if there are actual changes.
 
@@ -47,6 +48,7 @@ class VersionService:
             user: Id of the user who made the change.
             skip: Fields left out of the version (``no_history``).
             keep: Versions kept per document - older ones are deleted; 0 keeps all.
+            source: The app the change was made on behalf of (an integration).
 
         Returns:
             Version ID if created, None if no changes detected.
@@ -84,6 +86,7 @@ class VersionService:
                 version=next_version,
                 changes=changes,
                 user=user,
+                source=source,
             )
         )
         if keep > 0 and next_version > keep:
@@ -143,6 +146,7 @@ class VersionService:
                 "version": row["version"],
                 "changes": row["changes"],
                 "user": row["user"],
+                "source": row.get("source"),
                 "created_at": row["created_at"].isoformat() if row["created_at"] else None,
             }
             for row in rows

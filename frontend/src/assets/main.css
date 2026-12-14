@@ -185,7 +185,8 @@
 
     /* Destructive */
     --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.985 0 0);
+    /* Red text on a light surface: shadcn context-menu / calendar use it as such. */
+    --destructive-foreground: var(--destructive);
 
     /* Borders & inputs */
     --border: oklch(0.92 0.004 286.32);
@@ -242,7 +243,7 @@
     --info-foreground: oklch(1 0 0);
 
     --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: oklch(0.985 0 0);
+    --destructive-foreground: var(--destructive);
 
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);

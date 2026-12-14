@@ -25,6 +25,7 @@ from apscheduler.triggers.cron import CronTrigger
 from grunt.config import settings
 from grunt.db.write_intent import write_intent
 from grunt.log import log
+from grunt.site import maintenance
 from grunt.tasks.job_log import (
     CRON_LABEL,
     JOB_LABEL,
@@ -349,6 +350,9 @@ async def _run_logged(
     (grunt/db/write_intent.py) - else a concurrent request's commit fails
     them with "database is locked".
     """
+    if maintenance.is_active():  # read-only site: the firing is skipped, not logged
+        log.info("scheduler.skipped_maintenance", job=job_name)
+        return
     started_at = datetime.now(UTC)
     with write_intent():
         log_id = (

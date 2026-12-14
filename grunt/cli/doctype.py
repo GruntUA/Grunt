@@ -6,6 +6,7 @@ import click
 
 from grunt.cli.utils import AliasedGroup, _site_session
 from grunt.utils.strings import to_snake_case
+lazy from grunt.apps.manifest import is_app, read_manifest
 lazy from grunt.metadata import store
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.field import get_registered_fieldtypes
@@ -36,10 +37,18 @@ def _search_dirs() -> list[tuple[Path, str]]:
         for app_dir in sorted((site_manager.bench_dir / "apps").iterdir()):
             if not app_dir.is_dir() or app_dir.name == "grunt":
                 continue
-            for dt_dir in (app_dir / app_dir.name / "doctypes", app_dir / "doctypes"):
+            for dt_dir in _app_doctype_dirs(app_dir):
                 if dt_dir.is_dir():
                     search_dirs.append((dt_dir, app_dir.name))
     return search_dirs
+
+
+def _app_doctype_dirs(app_dir: Path) -> list[Path]:
+    """The app's ``doctypes`` dirs - those of its modules (``[tool.grunt].modules``,
+    what an install registers), then the legacy top-level one."""
+    modules = read_manifest(app_dir)["modules"] if is_app(app_dir) else [app_dir.name]
+    dirs = [app_dir / module / "doctypes" for module in modules]
+    return list(dict.fromkeys([*dirs, app_dir / app_dir.name / "doctypes", app_dir / "doctypes"]))
 
 
 def _find_doctype_json(name: str) -> tuple[Path, str] | None:
@@ -321,6 +330,10 @@ def _write_controller(json_file: Path, name: str) -> Path:
 @click.option("--module", default=None, help="Module package inside the app (default: the app's)")
 @click.option("--label", default=None, help="Label shown in the UI (default: NAME)")
 @click.option("--singleton", is_flag=True, help="One record per site (settings)")
+@click.option("--child", is_flag=True, help="A child DocType - the rows of a Table field")
+@click.option(
+    "--create-module", is_flag=True, help="Create the module package if it does not exist yet"
+)
 @click.option(
     "--field",
     "fields",
@@ -338,6 +351,8 @@ def doctype_scaffold(
     module: str | None,
     label: str | None,
     singleton: bool,
+    child: bool,
+    create_module: bool,
     fields: tuple[str, ...],
     force: bool,
     py_only: bool,
@@ -354,6 +369,10 @@ def doctype_scaffold(
 
     if not name or name[0].islower():
         click.echo("Error: the DocType name must start with an uppercase letter.", err=True)
+        raise SystemExit(1)
+
+    if singleton and child:
+        click.echo("Error: a DocType cannot be both --singleton and --child.", err=True)
         raise SystemExit(1)
 
     field_defs = [_parse_field(spec) for spec in fields]
@@ -376,8 +395,22 @@ def doctype_scaffold(
     package = app_path / app_path.name
     module_path = package if module in (None, "", app_path.name) else package / module
     if not module_path.is_dir():
-        click.echo(f"Error: module package {module_path} not found.", err=True)
-        raise SystemExit(1)
+        if not create_module:
+            click.echo(
+                f"Error: module package {module_path} not found"
+                " (pass --create-module to create it).",
+                err=True,
+            )
+            raise SystemExit(1)
+        _create_module_package(module_path)
+        click.echo(f"✓ Created module package {module_path}")
+    listed = module_path.relative_to(app_path).as_posix()
+    if is_app(app_path) and listed not in read_manifest(app_path)["modules"]:
+        click.echo(
+            f'Warning: add "{listed}" to [tool.grunt].modules in {app_path.name}/pyproject.toml'
+            " - an install registers DocTypes of the listed modules only.",
+            err=True,
+        )
 
     doctype_dir = module_path / "doctypes" / name
     if doctype_dir.exists() and not force:
@@ -398,6 +431,8 @@ def doctype_scaffold(
     }
     if singleton:
         json_content["is_singleton"] = True
+    if child:
+        json_content["is_child"] = True
     # A singleton's one record is named after the DocType - no 'name' field.
     default_fields = (
         []
@@ -433,6 +468,14 @@ def doctype_scaffold(
     click.echo(f"1. Edit {name}.json to {'refine' if field_defs else 'define'} the fields")
     click.echo(f"2. Run: grunt doctype sync-types {name} --app {app_path.name}")
     click.echo(f"3. Run: grunt doctype sync {name}")
+
+
+def _create_module_package(module_path: Path) -> None:
+    """``{module}/__init__.py`` and ``{module}/doctypes/__init__.py`` of a new module."""
+    (module_path / "doctypes").mkdir(parents=True, exist_ok=True)
+    for init in (module_path / "__init__.py", module_path / "doctypes" / "__init__.py"):
+        if not init.exists():
+            init.write_text("")
 
 
 def _parse_field(spec: str) -> dict:

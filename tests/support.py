@@ -113,6 +113,6 @@ async def add_users(ctx: Any, *emails: str) -> None:
 async def my_id(client: Any, headers: dict[str, str]) -> str:
     """The ``User`` id of whoever *headers* sign in (an account registered
     through the API gets a generated id, not its email)."""
-    r = await client.post("/api/v1/method/grunt.auth.user_api.whoami", headers=headers)
+    r = await client.get("/api/v1/method/grunt.auth.user_api.whoami", headers=headers)
     assert r.status_code == 200, r.text
     return str(r.json()["data"]["id"])

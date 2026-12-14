@@ -50,6 +50,12 @@
       "label": "Read-only fields (comma-separated)",
       "fieldtype": "LongText",
       "description": "Shown to this role but kept as they are once the document exists; a new document takes their value. A role that may change them wins."
+    },
+    {
+      "fieldname": "editable_fields",
+      "label": "Fields only this role may change (comma-separated)",
+      "fieldtype": "LongText",
+      "description": "Read-only for every role that doesn't list them here, the DocType's read-only fields included: this role may change them. Others can't set them on a new document either."
     }
   ]
 }

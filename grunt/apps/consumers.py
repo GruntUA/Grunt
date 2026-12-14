@@ -39,6 +39,7 @@ from grunt.website.router import (
     website_registry,
 )
 lazy from grunt.document.sidebar import SidebarSection, register_sidebar_section
+lazy from grunt.integrations.field_sources import register_field_sources
 lazy from grunt.notification.channels import register_channel
 lazy from grunt.notification.events import register_event
 lazy from grunt.permissions.perms import register_perm
@@ -57,6 +58,7 @@ class LoadContext:
     app_name: str
     app_dir: Path
     fastapi_app: FastAPI | None = None
+    module: str = ""  # the hooks module being applied (``idoc.hooks``)
 
 
 ConsumerFn = Callable[[Any, "LoadContext"], Awaitable[None] | None]
@@ -145,6 +147,12 @@ def _doctype_mixins(value: dict[str, str | list[str]], ctx: LoadContext) -> None
 @consumer("scheduler_events")
 def _scheduler_events(value: dict, ctx: LoadContext) -> None:
     register_scheduler_events(value)
+
+
+@consumer("field_sources")
+def _field_sources(value: dict, ctx: LoadContext) -> None:
+    """``{"Employee": {"position": "suggest"}}`` - see grunt.integrations.field_sources."""
+    register_field_sources(ctx.app_name, value, part=ctx.module)
 
 
 @consumer("io_exporters")

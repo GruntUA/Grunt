@@ -30,9 +30,9 @@ what comes back. Each checks the user's `read` permission, hides the fields they
 may not see and fires the read hooks (`before_read`, `after_read`):
 
 ```python
-invoice = await Invoice.get_doc("INV-0001")       # Invoice; 404 if missing
-invoice = await Invoice.find_doc("INV-0001")      # Invoice | None
-invoices = await Invoice.get_list(                # list[Invoice]
+invoice = await Invoice.get_doc("INV-0001")  # Invoice; 404 if missing
+invoice = await Invoice.find_doc("INV-0001")  # Invoice | None
+invoices = await Invoice.get_list(  # list[Invoice]
     filters={"status": "Open", "amount__gte": 1000},
     fields=["name", "customer", "amount"],
     order_by="created_at desc",
@@ -102,6 +102,12 @@ await grunt.save_doc("Order", order["id"], {"status": "Confirmed"})
 
 Delete a document (runs `before_delete` / `after_delete` hooks).
 
+### `grunt.bulk_delete_docs(doctype, ids, *, replace_with=None)`
+
+Delete several documents in one transaction. Each one goes through the same checks and hooks as `delete_doc`: permissions (a `match` too), the workflow, write guards, `before_delete` / `after_delete`. Only the writes are batched. A document a check refuses stays and is reported; its partial changes are rolled back. A failing `after_delete` hook fails the whole batch, as it fails a single delete. Returns `(deleted_count, errors)`, with errors as `"<id>: <message>"`.
+
+`after_delete` handlers get `bulk=True`: the search entries and the activity log are already written for the whole batch, so a handler can skip work it would batch itself.
+
 ### `grunt.copy_doc(doctype, id_or_name, *, overrides)` / `grunt.copy_data(doctype, id_or_name)`
 
 `copy_data` returns the values a copy starts with, and `copy_doc` inserts that copy with `overrides` applied. A copy leaves out:
@@ -143,6 +149,12 @@ open_orders.meta["total"]
 `order`). An unknown field, several fields (`"a, b"`) or another word than
 `asc`/`desc` is a 422 - the list is never quietly sorted by something else.
 The same holds for `grunt.db.get_all` and the REST list (`sort_by` / `sort_order`).
+
+A filter on a field the DocType doesn't have is skipped without an error. The
+DocType form's **Playground** tab (Studio) runs a list request with filters
+and names the skipped ones; it also creates a document from the DocType's form
+and shows the JSON the API returns and the REST calls with `curl` - then rolls
+everything back.
 
 ### `grunt.count(doctype, *, filters)`
 
@@ -283,8 +295,8 @@ Do **not** invent action verbs in a `/docs/{doctype}/...` path
 (`/docs/{doctype}/some-action`) — that used to happen (`link_search`,
 `bulk-delete`, `tree/move/{id}`...) and it's why this rule exists now. If an
 operation isn't pure CRUD on one document, it's a whitelisted method, full
-stop. The dispatcher only exposes `GET`/`POST` — a formerly-PATCH/DELETE
-action becomes a `POST` whitelisted method.
+stop. Each method declares its own HTTP verb (`GET`, `POST`, `PUT` or
+`DELETE`) — see "Choosing the verb" below.
 
 Generic (any-doctype) document operations that aren't tied to one specific
 DocType's own controller are whitelisted functions in `grunt.api.v1.document`
@@ -353,11 +365,19 @@ Any module-level `async def` becomes a callable HTTP RPC endpoint
 (`/api/v1/method/<dotted.path>`) when decorated:
 
 ```python
-@grunt.whitelist()
+@grunt.whitelist(method="GET")
+async def order_total(order_id: str) -> float:
+    order = await grunt.get_doc("Order", order_id)
+    return order.grand_total
+
+
+@grunt.whitelist(method="POST")
 async def approve_order(order_id: str) -> dict:
     return await grunt.save_doc("Order", order_id, {"status": "Approved"})
 ```
 
+- `method=` — required: the HTTP verb the method answers to. Any other verb
+  gets `405 Method Not Allowed` with an `Allow` header naming the right one.
 - `allow_guest=True` — skip authentication; the method runs with `user=None`.
 - `perm="app.capability"` — require a **permission**. Code asks for a
   capability, never for a role name; an administrator decides which roles hold
@@ -367,7 +387,7 @@ async def approve_order(order_id: str) -> dict:
   skips it:
 
   ```python
-  @grunt.whitelist(perm="grunt.manage_desk")
+  @grunt.whitelist(method="DELETE", perm="grunt.manage_desk")
   async def delete_workspace(name: str) -> bool:
       await grunt.delete_doc("AppMenu", name)
       return True
@@ -377,9 +397,7 @@ async def approve_order(order_id: str) -> dict:
   the current user, returns (or awaits to) a bool:
 
   ```python
-  @grunt.whitelist(
-      require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users")
-  )
+  @grunt.whitelist(method="POST", require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users"))
   async def reset_own_or_admin(target_id: str) -> None: ...
   ```
 
@@ -391,6 +409,72 @@ permission opens the *method*; the documents it reads or writes still follow
 their DocType rules — permission that depends on the specific document (its
 `match`, ownership) belongs to `grunt.has_permission(doctype, action, doc_id)`
 or the checks `get_doc`/`save_doc`/`delete_doc` already enforce.
+
+### Choosing the verb
+
+One function answers to one verb. Pick it by what the call does:
+
+| Verb | When | Arguments arrive |
+|------|------|------------------|
+| `GET` | Reads and changes nothing a user can see (logging, caches, lazily created defaults don't count) | query string |
+| `POST` | Creates something, runs an action, sends, imports | JSON body |
+| `PUT` | Replaces a whole record the caller already holds | JSON body |
+| `DELETE` | Removes something | query string |
+
+- A read whose arguments can be long (a whole document, a script, a filter
+  tree) or secret (passwords, tokens) stays `POST`: query strings end up in
+  server logs and have a length limit.
+- `GET` and `DELETE` take arguments from the query string; a list or an
+  object is sent as JSON text and decoded by the dispatcher. `HEAD` is
+  answered like `GET`.
+- Don't branch on the verb inside the body — when reading and writing are
+  different operations, write two functions (`get_settings` / `save_settings`).
+- `session_cookie=True` is accepted only with `method="GET"`.
+- A tuple, `method=("GET", "POST")`, is only for a URL someone else holds and
+  calls with either verb — a link in an already sent email that mail clients
+  also POST to (one-click unsubscribe). The first verb is the one the client
+  sends.
+
+A **Server Script** of type *API* has the same choice in its **HTTP Method**
+field (default `POST`); a script file sets it with a `# HTTP Method: GET`
+header line.
+
+Existing apps move over with a codemod that adds `method="POST"` to every
+`@whitelist` without one and lists the candidates to review for `GET`:
+
+```bash
+grunt codemod http-methods --app my_app --dry-run   # show the changes
+grunt codemod http-methods --app my_app              # apply them
+grunt codemod http-methods --app my_app --candidates  # get_*/list_*… still on POST
+```
+
+### Calling from the client
+
+The Desk and an app's frontend call methods with `call` — it knows each
+method's verb, sends the arguments the right way and returns the unwrapped
+result:
+
+```ts
+import { call, ApiError } from '@/core/api'
+
+const total = await call('my_app.api.order_total', { order_id: 'ORD-1' })  // GET
+await call('my_app.api.approve_order', { order_id: 'ORD-1' })               // POST
+
+try {
+  await call('my_app.api.approve_order', { order_id: 'ORD-1' })
+} catch (e) {
+  if (e instanceof ApiError && e.status === 403) { /* ... */ }
+}
+```
+
+Client scripts use the same function as `grunt.call(name, args)`.
+
+`grunt app types my_app` writes two files next to the app's package:
+`methods.generated.d.ts` (argument, result and verb types, so `call` is
+checked by TypeScript) and `methods.generated.json` (the verbs `call` reads at
+runtime). Run it after adding or changing a whitelisted method. For a method
+missing from the registry — a Server Script, an app not yet regenerated —
+`call` sends `POST` and, on a `405`, retries once with the verb from `Allow`.
 
 ### Permissions
 
@@ -428,13 +512,13 @@ class UserPublic(Schema):
     fields = ("name", "email", "full_name", "roles")
 
 
-@grunt.whitelist()
+@grunt.whitelist(method="GET")
 async def whoami() -> dict:
     user = grunt.get_user()
     return UserPublic.dump(user)
 
 
-@grunt.whitelist(perm="grunt.manage_users")
+@grunt.whitelist(method="GET", perm="grunt.manage_users")
 async def list_users_api() -> list[dict]:
     # A list row holds only the fields asked for and no child tables (`roles`),
     # so the schema reads whole documents - one read per user, keep the page small.

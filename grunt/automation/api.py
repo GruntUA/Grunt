@@ -9,7 +9,7 @@ from grunt.automation.steps import steps_for
 from grunt.i18n import _
 
 
-@whitelist(roles=["System Manager"])
+@whitelist(method="GET", roles=["System Manager"])
 async def step_types(doctype: str | None = None) -> dict[str, Any]:
     """The step types usable on *doctype* (none - a scheduled automation) with
     their parameters, and the document actions a "Run a document action" step
@@ -21,7 +21,7 @@ async def step_types(doctype: str | None = None) -> dict[str, Any]:
     }
 
 
-@whitelist(roles=["System Manager"])
+@whitelist(method="POST", roles=["System Manager"])
 async def trial_run(automation: str, doc_name: str | None = None) -> dict[str, Any]:
     """Try the automation on a document: each step's result, the fields it
     changed and what it would send - then everything is rolled back."""

@@ -10,7 +10,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.permissions.warnings import doctype_warnings, role_warnings
 
 
-@whitelist(perm="grunt.manage_permissions")
+@whitelist(method="GET", perm="grunt.manage_permissions")
 async def for_doctype(doctype: str) -> list[dict[str, Any]]:
     """``[{code, message}]`` for *doctype*'s rules and fields."""
     meta = await doctype_registry.get_meta(doctype)
@@ -19,7 +19,7 @@ async def for_doctype(doctype: str) -> list[dict[str, Any]]:
     return await doctype_warnings(meta)
 
 
-@whitelist(perm="grunt.manage_permissions")
+@whitelist(method="GET", perm="grunt.manage_permissions")
 async def for_role(role: str) -> list[dict[str, Any]]:
     """``[{code, message}]`` for *role*: nobody holds it, it grants nothing."""
     return await role_warnings(role)

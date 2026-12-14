@@ -16,7 +16,7 @@ lazy from grunt.document.api import documents
 _db = GruntDB()  # stateless: reads through the context's session
 
 
-@whitelist()
+@whitelist(method="GET")
 async def list_notifications(
     unread_only: bool = False, page: int = 1, per_page: int = 20
 ) -> dict[str, Any]:
@@ -38,7 +38,7 @@ async def list_notifications(
     return {"items": data, "total": total, "page": int(page), "per_page": int(per_page)}
 
 
-@whitelist()
+@whitelist(method="POST")
 async def mark_as_read(notification_id: str) -> bool:
     """Mark a notification as read - only if it belongs to the current user."""
     user = acting_user()
@@ -50,7 +50,7 @@ async def mark_as_read(notification_id: str) -> bool:
     return count > 0
 
 
-@whitelist()
+@whitelist(method="POST")
 async def mark_all_as_read() -> dict[str, Any]:
     """Mark all notifications as read for the current user."""
     user = acting_user()
@@ -62,14 +62,14 @@ async def mark_all_as_read() -> dict[str, Any]:
     return {"count": count}
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_unread_count() -> int:
     """Get the count of unread notifications for the current user."""
     user = acting_user()
     return await documents.count("NotificationLog", filters={"user": user.name, "is_read": False})
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_vapid_public_key() -> str | None:
     """Return the VAPID public key needed to subscribe to Web Push.
 
@@ -85,7 +85,7 @@ async def get_vapid_public_key() -> str | None:
     return key
 
 
-@whitelist()
+@whitelist(method="POST")
 async def subscribe_push(endpoint: str, p256dh: str, auth: str, user_agent: str = "") -> bool:
     """Save a browser push subscription for the current user."""
     if not await _db.get_single_value("SystemSettings", "enable_web_push", False):
@@ -97,7 +97,7 @@ async def subscribe_push(endpoint: str, p256dh: str, auth: str, user_agent: str 
     return True
 
 
-@whitelist()
+@whitelist(method="POST")
 async def unsubscribe_push(endpoint: str) -> bool:
     """Remove a browser push subscription for the current user."""
     user = acting_user()
@@ -118,14 +118,14 @@ async def _rule_for_preferences(notification: str) -> None:
         throw(_("This notification can't be turned off"), "FORBIDDEN")
 
 
-@whitelist()
+@whitelist(method="GET")
 async def get_preferences() -> dict[str, Any]:
     """The current user's notification settings: the channels, the rules they
     could get (with each rule's channels) and what they turned off."""
     return await preferences.overview(acting_user().email, channel_options())
 
 
-@whitelist()
+@whitelist(method="POST")
 async def set_preference(channel: str, enabled: bool, notification: str = "") -> dict[str, Any]:
     """Turn *notification* (empty - all notifications) on or off in *channel*
     for the current user; returns the settings as :func:`get_preferences`."""
@@ -140,7 +140,7 @@ async def set_preference(channel: str, enabled: bool, notification: str = "") ->
     return await preferences.overview(user.email, channel_options())
 
 
-@whitelist()
+@whitelist(method="POST")
 async def mute_like(notification_id: str) -> str:
     """The bell's "Don't send these": turn off, in every channel, the rule that
     sent the current user's *notification_id*. Returns the rule's name."""

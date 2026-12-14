@@ -3,15 +3,15 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BaseFieldProps } from '@/types'
 import { cn } from '@/lib/utils'
-import { parseSelectOptions } from '@/lib/selectOptions'
+import { fieldSelectOptions } from '@/lib/selectOptions'
 import { MultiSelect as ShadcnMultiSelect } from '@/components/common/multi-select'
 
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-const parsedOptions = computed(() => parseSelectOptions(props.field.options, props.field.option_labels))
+const parsedOptions = computed(() => fieldSelectOptions(props.field, locale.value))
 
 const selectedValues = computed<string[]>(() => {
   const v = props.modelValue

@@ -34,6 +34,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from typing import Any, TypedDict
 
+from grunt.errors import APIError, ApplicationError
 from grunt.log import log
 
 
@@ -41,6 +42,12 @@ class HookDefinition(TypedDict):
     handler: Callable[..., Any]
     priority: int
 
+
+# Events whose hooks fail closed: a hook that raises fails the call. An
+# ``after_read`` hook may mask a secret or a hidden value - skipping it on an
+# error would send the value out unmasked - and a ``before_read`` hook may
+# refuse the read (raise ``APIError``).
+STRICT_EVENTS: frozenset[str] = frozenset({"before_read", "after_read"})
 
 # Global event hooks: event -> [HookDefinition]
 HOOK_REGISTRY: dict[str, list[HookDefinition]] = defaultdict(list)
@@ -90,11 +97,14 @@ async def dispatch(**kwargs: Any) -> None:
     bus; the subsystem pipeline lives in :func:`grunt.events.fire`, which
     calls this first (``event`` is already present in ``kwargs``).
 
-    Best-effort per handler: an exception is logged and the rest still run.
+    Best-effort per handler: an exception is logged and the rest still run -
+    except for :data:`STRICT_EVENTS` (the read events), where it is logged and
+    raised, so the read fails instead of going out unmasked or unrefused.
     """
     event = kwargs["event"]
+    strict = event in STRICT_EVENTS
     for hook in HOOK_REGISTRY.get(event, []):
-        await _call_hook(hook["handler"], event, **kwargs)
+        await _call_hook(hook["handler"], event, strict=strict, **kwargs)
 
     doctype = kwargs.get("doctype")
     if not doctype:
@@ -102,11 +112,11 @@ async def dispatch(**kwargs: Any) -> None:
 
     if "*" in DOC_EVENT_REGISTRY:
         for hook in DOC_EVENT_REGISTRY["*"].get(event, []):
-            await _call_hook(hook["handler"], f"*:{event}", **kwargs)
+            await _call_hook(hook["handler"], f"*:{event}", strict=strict, **kwargs)
 
     if doctype in DOC_EVENT_REGISTRY:
         for hook in DOC_EVENT_REGISTRY[doctype].get(event, []):
-            await _call_hook(hook["handler"], f"{doctype}:{event}", **kwargs)
+            await _call_hook(hook["handler"], f"{doctype}:{event}", strict=strict, **kwargs)
 
 
 @functools.cache
@@ -125,7 +135,7 @@ def _accepted(fn: Callable) -> frozenset[str] | None:
     )
 
 
-async def _call_hook(fn: Callable, event_name: str, **kwargs: Any) -> None:
+async def _call_hook(fn: Callable, event_name: str, *, strict: bool = False, **kwargs: Any) -> None:
     # A handler without **kwargs gets only what it names - an event gaining an
     # argument (``before`` on after_update) doesn't break it.
     accepted = _accepted(fn)
@@ -136,8 +146,14 @@ async def _call_hook(fn: Callable, event_name: str, **kwargs: Any) -> None:
             await fn(**kwargs)
         else:
             fn(**kwargs)
+    except APIError, ApplicationError:
+        if strict:
+            raise  # a refusal (``before_read`` saying 403), not a fault
+        log.exception("hook.error", hook_event=event_name, fn=getattr(fn, "__qualname__", str(fn)))
     except Exception:
         log.exception("hook.error", hook_event=event_name, fn=getattr(fn, "__qualname__", str(fn)))
+        if strict:
+            raise
 
 
 def register_doc_events(events: dict[str, dict[str, str | list[str | dict]]]) -> None:

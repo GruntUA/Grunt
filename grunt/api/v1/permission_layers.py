@@ -20,7 +20,7 @@ async def _definition(doctype: str) -> Any:
     return meta.doc
 
 
-@whitelist(perm="grunt.manage_permissions")
+@whitelist(method="GET", perm="grunt.manage_permissions")
 async def app_rules_diff(doctype: str) -> dict[str, Any]:
     """How *doctype*'s rules on this site differ from its app's:
     ``{customized, outdated, changes, summary}`` - ``added`` are the site's own
@@ -37,7 +37,7 @@ async def app_rules_diff(doctype: str) -> dict[str, Any]:
     }
 
 
-@whitelist(perm="grunt.manage_permissions")
+@whitelist(method="POST", perm="grunt.manage_permissions")
 async def restore_app_rules(doctype: str) -> dict[str, Any]:
     """Put the app's rules back on *doctype* - saved like any edit of the
     DocType (its write permission, the Permission Log)."""

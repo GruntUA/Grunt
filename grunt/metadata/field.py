@@ -2,6 +2,7 @@
 
 import functools
 import importlib.util
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any, ClassVar, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, field_validator, model_validator
 from sqlalchemy import JSON as SAJSON
 from sqlalchemy import Column, Double, Integer, Numeric, String, Text, Time
 from sqlalchemy.dialects.postgresql import JSONB
@@ -18,6 +19,10 @@ from sqlalchemy.types import TypeEngine
 from grunt.config import settings
 from grunt.db.types import CheckBool, IsoDate, UtcDateTime
 from grunt.log import log
+from grunt.utils.dates import RELATIVE_DATE
+
+# DocField.print_width: a number with a CSS length unit.
+CSS_WIDTH = re.compile(r"^\d+(\.\d+)?(%|mm|cm|in|pt|px|em|rem)$")
 
 # sa_type_name (column_spec's first tuple element) -> SQLAlchemy column type
 # builder. Shared by every DocField.to_sa_column() call instead of being
@@ -359,6 +364,10 @@ class DocField(BaseModel):
 
     # Validation
     required: bool = False
+    # Required only once the document is in a final workflow state (WorkflowState
+    # ``is_final``): a long form is saved in parts, the transition into the final
+    # state - or an edit there - needs it filled (grunt/workflow/guard.py).
+    required_on_final: bool = False
     unique: bool = False
     index: bool = False
     # Changes of this field leave no version or activity entry - for values the
@@ -376,15 +385,27 @@ class DocField(BaseModel):
     in_list_view: bool = False
     in_filter: bool = True
     in_preview: bool = False  # shown in the link hover card (DocType.show_preview_popup)
+    # Not offered when picking columns of a report or the list - technical
+    # values nobody reads in a table. Still readable and filterable.
+    report_hide: bool = False
+    # Help link shown next to the label (a manual page, a regulation).
+    documentation_url: str | None = None
     bold: bool = False
     # Left out of the standard print (grunt.print.layout). An empty value is
     # never printed; ``print_hide_if_no_value`` also drops a zero / unchecked one.
     print_hide: bool = False
     print_hide_if_no_value: bool = False
+    # Column width of this field in a printed child table, as CSS (`30%`,
+    # `40mm`); empty - the table shares the width itself.
+    print_width: str | None = None
     # Attach / Image / RichText: the field uploads straight from the computer,
     # camera or a link - no folder to choose; the file goes to My files /
     # Attachments / <DocType> / <document> (grunt.storage.attachments).
     quick_upload: bool = False
+    # Attach / Image: files uploaded here are public (a news cover, a logo)
+    # even when the DocType keeps attachments private. Ignored when the DocType
+    # forces private attachments.
+    make_attachment_public: bool = False
     # Edit this column inline in the Report (spreadsheet) grid view. Ignored
     # for read-only / layout fields.
     editable_in_grid: bool = False
@@ -401,6 +422,9 @@ class DocField(BaseModel):
     # fields draw their choices from a plugin-extensible registry instead of
     # a static JSON list.
     options_source: str | None = None
+    # Select / MultiSelect: show the options in alphabetical order of their
+    # (translated) captions instead of the order they are listed in.
+    sort_options: bool = False
     # Select / MultiSelect - show option values through the translation
     # catalog (msgctxt ``select:<DocType>.<field>``). Stored values never change:
     # the served schema carries the translated captions as ``option_labels``.
@@ -453,7 +477,50 @@ class DocField(BaseModel):
     min_value: float | None = None
     max_value: float | None = None
     max_length: int | None = None
+    min_length: int | None = None
     regex: str | None = None
+    # Date / Datetime: an ISO date or a day relative to today (`today`, `today-30`)
+    min_date: str | None = None
+    max_date: str | None = None
+    # Shown instead of the default message when a rule above is broken
+    validation_message: str | None = None
+
+    @field_validator("print_width")
+    @classmethod
+    def _css_width(cls, value: str | None) -> str | None:
+        """A plain CSS length (``30%``, ``40mm``) - it goes into a style attribute."""
+        if value is None or not value.strip():
+            return None
+        value = value.strip().replace(" ", "")
+        if not CSS_WIDTH.match(value):
+            raise ValueError(f"not a CSS width like 30% or 40mm: {value!r}")
+        return value
+
+    @field_validator("documentation_url")
+    @classmethod
+    def _http_url(cls, value: str | None) -> str | None:
+        """An http(s) link - shown as a link next to the label."""
+        if value is None or not value.strip():
+            return None
+        value = value.strip()
+        if not re.match(r"^https?://\S+$", value, re.IGNORECASE):
+            raise ValueError(f"not an http(s) link: {value!r}")
+        return value
+
+    @field_validator("min_date", "max_date")
+    @classmethod
+    def _date_bound(cls, value: str | None) -> str | None:
+        """An ISO date (``2026-01-31``) or ``today`` / ``today±N``; empty - no bound."""
+        if value is None or not value.strip():
+            return None
+        value = value.strip()
+        if RELATIVE_DATE.match(value):
+            return value
+        try:
+            parsed = datetime.strptime(value, "%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"not a date or today±N: {value!r}") from None
+        return parsed.date().isoformat()  # 2026-1-5 -> 2026-01-05
 
     # Conditions, evaluated in the form only (frontend/src/core/dependsOn.ts) -
     # the server doesn't check them: shown when, required when, read-only when.
@@ -481,6 +548,12 @@ class DocField(BaseModel):
     read_formula: str | None = None
 
     fetch_from: str | None = None
+    # fetch_from only fills the field while it is empty - a value already
+    # there (typed or fetched earlier) survives a change of the Link.
+    fetch_if_empty: bool = False
+    # A new document starts with the value this user chose last time in this
+    # field (kept in the browser), unless the field has a default.
+    remember_last_selected_value: bool = False
 
     in_quick_entry: bool = False
     in_quick_filter: bool = False

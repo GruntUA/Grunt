@@ -60,9 +60,12 @@
 
 ```python
 await notifications.trigger(
-    "grunt.workflow.transition", doctype=..., doc=doc, actor=user,
+    "grunt.workflow.transition",
+    doctype=...,
+    doc=doc,
+    actor=user,
     ctx={"action": ..., "from_state": ..., "to_state": ..., "comment": ...},
-    recipients={"next": [...], "previous": [...]},   # «Отримувачі з коду»
+    recipients={"next": [...], "previous": [...]},  # «Отримувачі з коду»
 )
 ```
 

@@ -130,8 +130,10 @@ export function applyUserPrefs(prefs: { language?: string | null; timezone?: str
   _syncTimezone()
 
   if (prefs.language) {
+    // A language the site offers (its own code, not the profile's text).
     const short = toShortLocale(prefs.language)
-    if (i18n.global.locale.value !== short) setLocale(short)
+    const offered = state.languages.find((l) => l.code === short)?.code
+    if (offered && i18n.global.locale.value !== offered) setLocale(offered)
   }
 }
 

@@ -57,6 +57,17 @@ export function todayISO(now: Date = new Date()): string {
   return `${p.year}-${p.month}-${p.day}`
 }
 
+/**
+ * The day (`YYYY-MM-DD`) a Date or Datetime value falls on in the site/user
+ * time zone - a bare date is that day, an instant (stored in UTC) is moved to
+ * the zone first, as the server does; null if unparsable.
+ */
+export function localDayISO(value: DateInput): string | null {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return value.trim()
+  const d = toDate(value)
+  return d ? todayISO(d) : null
+}
+
 /** Date/Datetime defaults meaning "at creation" (the server resolves the same). */
 const DATE_DEFAULT_TOKENS = new Set(['today', 'now'])
 

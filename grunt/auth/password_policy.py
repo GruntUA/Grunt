@@ -39,7 +39,7 @@ async def get_password_policy() -> dict[str, int | bool]:
     }
 
 
-@whitelist(allow_guest=True)
+@whitelist(method="GET", allow_guest=True)
 async def password_policy_api() -> dict[str, int | bool]:
     """Expose :func:`get_password_policy` to the frontend (live strength hints)."""
     return await get_password_policy()

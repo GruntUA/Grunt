@@ -41,6 +41,14 @@
       "in_list_view": true
     },
     {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "Data",
+      "description": "The app the change was made on behalf of (an integration); empty for a plain edit.",
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
       "fieldname": "changes",
       "label": "Changes",
       "fieldtype": "JSON"

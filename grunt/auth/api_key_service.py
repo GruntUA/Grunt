@@ -34,6 +34,7 @@ from grunt.db.api import GruntDB
 from grunt.local import READ_ONLY_KEY, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+from grunt.site import maintenance
 
 _db = GruntDB()  # stateless: reads through the context's session
 
@@ -176,7 +177,7 @@ async def authenticate_api_key(
 
     # Update last_used_at (best-effort, don't fail the request)
     last_used = _as_utc(matched_row.last_used_at)
-    if last_used is None or now - last_used >= _TOUCH_EVERY:
+    if (last_used is None or now - last_used >= _TOUCH_EVERY) and not maintenance.is_active():
         try:
             async with system_context(session):
                 await _db.set_value("ApiKey", matched_row["name"], "last_used_at", now)

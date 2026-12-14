@@ -2,11 +2,11 @@
 // DataImport: values in the file the import can't convert (an unknown Select
 // option, a Link nobody has, «активний» for a checkbox…) and what to store
 // for each instead - {fieldname: {"value in the file": value}}.
+import { call } from '@/core/api/call'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, CheckCircle2, Loader2 } from '@lucide/vue'
 import type { BaseFieldProps, DocField } from '@/types'
-import api from '@/core/api/client'
 import { getAsyncFieldComponent } from '@/core/fieldRegistry'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -60,10 +60,8 @@ async function check() {
   loading.value = true
   fetchError.value = ''
   try {
-    const res = await api.get('/api/v1/method/grunt.api.v1.data_import.check_values', {
-      params: { data_import_id: docId, mapping: JSON.stringify(columnMapping.value) },
-    })
-    if (id === requestId) result.value = res.data.data
+    const res = await call('grunt.api.v1.data_import.check_values', { data_import_id: String(docId), mapping: columnMapping.value })
+    if (id === requestId) result.value = res
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: { message?: string } } } }
     if (id === requestId) fetchError.value = err.response?.data?.error?.message || t('Failed to check the values')

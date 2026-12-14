@@ -16,6 +16,7 @@ Server script metadata is parsed from comment headers::
     # Script Type: API
     # Method: validate_tax_id
     # Rate Limit: 30          (optional: requests per minute per user)
+    # HTTP Method: GET        (optional: GET if it changes nothing; default POST)
 
     # Script Type: DocType Event
     # Event: before_save
@@ -216,6 +217,7 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
             method = meta.get("method", py_file.stem)
             entry_dict["api_method"] = method
             entry_dict["rate_limit"] = _int(meta.get("rate_limit"))
+            entry_dict["http_method"] = (meta.get("http_method") or "POST").upper()
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API", method=method)
         elif script_type in ("doctype_event", "doctype event"):
@@ -233,6 +235,7 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
             # Default: treat extra .py as API script using filename as method
             method = py_file.stem
             entry_dict["api_method"] = method
+            entry_dict["http_method"] = (meta.get("http_method") or "POST").upper()
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API (auto)", method=method)
 

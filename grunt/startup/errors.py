@@ -140,7 +140,13 @@ async def _application_error(request: Request, exc: ApplicationError) -> Respons
                 "message": exc.message,
             },
         },
+        headers=_retry_after(exc),
     )
+
+
+def _retry_after(exc: ApplicationError) -> dict[str, str] | None:
+    """Maintenance (503): tell clients when to try again."""
+    return {"Retry-After": "60"} if exc.code == "MAINTENANCE" else None
 
 
 async def _persist_error_log(

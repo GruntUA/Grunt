@@ -69,7 +69,7 @@ async def test_whitelist_perm(roles, db_session, engine):
     # The permission opens the method; the data it reads still follows DocType rules.
     from grunt.api.context import whitelist
 
-    @whitelist(perm="grunt.manage_email")
+    @whitelist(method="POST", perm="grunt.manage_email")
     async def mail_tool() -> str:
         return "ok"
 

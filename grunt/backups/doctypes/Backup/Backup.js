@@ -56,14 +56,11 @@ export async function setup_list(listview) {
                 grunt.show_alert(__('Choose at least one part to back up'), 'warning')
                 return
             }
-            await grunt.call({
-                method: 'grunt.backups.api.backup_now',
-                args: {
+            await grunt.call('grunt.backups.api.backup_now', {
                     with_database: !!parts.with_database,
                     with_files: !!parts.with_files,
                     with_config: !!parts.with_config,
-                },
-            })
+                })
             // Progress shows in the task panel; the list refreshes when it's done.
             grunt.show_alert(__('Backup started'), 'success')
         },
@@ -84,7 +81,7 @@ async function _fromCloud() {
         fields: [{ fieldname: 'remote', label: __('Cloud storage'), fieldtype: 'Link', options: 'StorageRemote', required: true }],
     })
     if (!choice?.remote) return
-    const rows = await grunt.call({ method: `${CLOUD_API}.list_backups`, args: { name: choice.remote } })
+    const rows = await grunt.call(`${CLOUD_API}.list_backups`, { name: choice.remote })
     if (!rows.length) {
         grunt.show_alert(__('No backups in this storage yet'), 'info')
         return
@@ -107,6 +104,6 @@ async function _fromCloud() {
         grunt.show_alert(__('This backup is already on the server'), 'info')
         return
     }
-    await grunt.call({ method: `${CLOUD_API}.fetch_backup`, args: { name: choice.remote, backup_id: picked.id } })
+    await grunt.call(`${CLOUD_API}.fetch_backup`, { name: choice.remote, backup_id: picked.id })
     grunt.show_alert(__('Download started'), 'success')
 }

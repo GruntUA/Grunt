@@ -146,7 +146,8 @@
     <tr>
       <th class="idx">#</th>
       {% for label, numeric in item.columns %}
-      <th{% if numeric %} class="num"{% endif %}>{{ label }}</th>
+      {%- set width = item.widths[loop.index0] if item.widths else none %}
+      <th{% if numeric %} class="num"{% endif %}{% if width %} style="width: {{ width }}"{% endif %}>{{ label }}</th>
       {% endfor %}
     </tr>
   </thead>

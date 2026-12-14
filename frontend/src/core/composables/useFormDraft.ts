@@ -78,23 +78,46 @@ export function useFormDraft(params: UseFormDraftParams) {
 
   // Debounced autosave - mirrors the deep-compare style `isDirty` already uses in useDocument.
   let timer: ReturnType<typeof setTimeout> | undefined
+  function writeNow(): void {
+    clearTimeout(timer)
+    timer = undefined
+    saveFormDraft(params.doctype, params.id, params.form.value)
+  }
   watch(
     () => (params.isDirty.value ? JSON.stringify(params.form.value) : null),
     (snapshot) => {
       clearTimeout(timer)
+      timer = undefined
       if (snapshot === null) return
-      timer = setTimeout(() => saveFormDraft(params.doctype, params.id, params.form.value), 800)
+      timer = setTimeout(writeNow, 800)
     },
   )
 
+  // The page may go away mid-typing (a reload, a closed tab, the browser
+  // dropping a background tab): edits still waiting for the pause are written
+  // at once, or they are lost with it.
+  function flushPending(): void {
+    if (timer !== undefined && params.isDirty.value) writeNow()
+  }
+  function onVisibilityChange(): void {
+    if (document.visibilityState === 'hidden') flushPending()
+  }
+
   function beforeUnloadHandler(e: BeforeUnloadEvent) {
     if (!params.isDirty.value) return
+    flushPending()
     e.preventDefault()
     e.returnValue = ''
   }
-  onMounted(() => window.addEventListener('beforeunload', beforeUnloadHandler))
+  onMounted(() => {
+    window.addEventListener('beforeunload', beforeUnloadHandler)
+    window.addEventListener('pagehide', flushPending)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+  })
   onUnmounted(() => {
     window.removeEventListener('beforeunload', beforeUnloadHandler)
+    window.removeEventListener('pagehide', flushPending)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     clearTimeout(timer)
   })
 

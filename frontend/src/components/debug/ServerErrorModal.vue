@@ -25,6 +25,7 @@ const { state, close } = useServerError()
 interface ErrorLogRecord { error_message?: string; traceback?: string }
 const record = ref<ErrorLogRecord | null>(null)
 const loadFailed = ref(false)
+const showFullTraceback = ref(false)
 
 watch(
   () => state.value.open && state.value.debug?.error_log,
@@ -46,8 +47,6 @@ const errorLogUrl = computed(() => {
   const name = state.value.debug?.error_log
   return name ? docUrl('ErrorLog', name) : ''
 })
-
-const showFullTraceback = ref(false)
 
 const tracebackLines = computed(() => (record.value?.traceback ?? '').split('\n').filter(Boolean))
 

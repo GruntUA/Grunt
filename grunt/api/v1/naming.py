@@ -11,7 +11,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.naming.service import naming_service
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def preview(
     doctype: str, pattern: str | None = None, doc: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -27,13 +27,13 @@ async def preview(
     )
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="GET", perm="grunt.manage_doctypes")
 async def counter(prefix: str) -> int:
     """The last number given out under *prefix* (0 - none yet)."""
     return await naming_service.current(_prefix(prefix), require_session())
 
 
-@whitelist(perm="grunt.manage_doctypes")
+@whitelist(method="POST", perm="grunt.manage_doctypes")
 async def set_counter(prefix: str, current: int) -> int:
     """Set the last number given out under *prefix*; the next document gets +1.
     A number already taken is skipped when it comes up."""

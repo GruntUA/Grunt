@@ -1,3 +1,4 @@
+import { call } from '@/core/api/call'
 import client from './client'
 
 export interface MfaSetupInfo {
@@ -23,54 +24,52 @@ export interface Passkey {
     created_at: string | null
 }
 
-const METHOD = '/api/v1/method/grunt.auth.user_api'
-const PASSKEY = '/api/v1/method/grunt.auth.doctypes.WebAuthnCredential.web_authn_credential'
 
 export const authApi = {
     async setupMfa(): Promise<MfaSetupInfo> {
-        const { data } = await client.post(`${METHOD}.setup_mfa`)
-        return data.data
+        const data = await call('grunt.auth.user_api.setup_mfa')
+        return data
     },
 
     async confirmMfa(code: string): Promise<string[]> {
-        const { data } = await client.post(`${METHOD}.confirm_mfa`, { code })
-        return data.data.backup_codes
+        const data = await call('grunt.auth.user_api.confirm_mfa', { code })
+        return data.backup_codes
     },
 
     async disableMfa(): Promise<void> {
-        await client.post(`${METHOD}.disable_mfa`)
+        await call('grunt.auth.user_api.disable_mfa')
     },
 
     async register(email: string, password: string, fullName: string): Promise<{ approval_pending: boolean }> {
-        const { data } = await client.post(`${METHOD}.register_full_name_api`, {
+        const data = await call('grunt.auth.user_api.register_full_name_api', {
             email,
             password,
             full_name: fullName,
         })
-        return { approval_pending: !!data.data?.approval_pending }
+        return { approval_pending: !!data.approval_pending }
     },
 
     /** Login-time MFA enrollment (role requires 2FA): fresh secret + QR. */
     async mfaEnrollBegin(mfaToken: string): Promise<MfaSetupInfo> {
-        const { data } = await client.post(`${METHOD}.mfa_enroll_begin`, { mfa_token: mfaToken })
-        return data.data
+        const data = await call('grunt.auth.user_api.mfa_enroll_begin', { mfa_token: mfaToken })
+        return data
     },
 
     /** Confirm the enrollment code - returns the login payload + `backup_codes`. */
     async mfaEnrollComplete(mfaToken: string, code: string) {
-        const { data } = await client.post(`${METHOD}.mfa_enroll_complete`, {
+        const data = await call('grunt.auth.user_api.mfa_enroll_complete', {
             mfa_token: mfaToken,
             code,
         })
-        return data.data
+        return data
     },
 
     async verifyMfaLogin(mfaToken: string, code: string) {
-        const { data } = await client.post(`${METHOD}.mfa_login_api`, {
+        const data = await call('grunt.auth.user_api.mfa_login_api', {
             mfa_token: mfaToken,
             code
         })
-        return data.data
+        return data
     },
 
     // Pluggable auth providers
@@ -103,15 +102,15 @@ export const authApi = {
     // Passkey management (signed-in user)
 
     async listPasskeys(): Promise<Passkey[]> {
-        const { data } = await client.get(`${PASSKEY}.list_my_passkeys`)
-        return data.data
+        const data = await call('grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.list_my_passkeys')
+        return data
     },
 
     async renamePasskey(name: string, label: string): Promise<void> {
-        await client.post(`${PASSKEY}.rename_passkey`, { name, label })
+        await call('grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.rename_passkey', { name, label })
     },
 
     async deletePasskey(name: string): Promise<void> {
-        await client.post(`${PASSKEY}.delete_passkey`, { name })
+        await call('grunt.auth.doctypes.WebAuthnCredential.web_authn_credential.delete_passkey', { name })
     }
 }

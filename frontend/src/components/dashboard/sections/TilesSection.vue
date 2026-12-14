@@ -12,6 +12,7 @@ import DocTypeCombobox from '@/components/DocTypeCombobox.vue'
 import IconPicker from '@/components/fields/Icon/Icon.vue'
 import { useWidgetPropertyEditor } from '@/core/composables/useWidgetPropertyEditor'
 import { WIDGET_COLORS, WIDGET_COLOR_LABEL_KEYS } from './widgetHelpers'
+import TileDocTypeOptions from './TileDocTypeOptions.vue'
 
 const { t } = useI18n()
 const dtStore = useDocTypeStore()
@@ -38,8 +39,22 @@ function removeTile(i: number) {
   setTiles(arr)
 }
 
-function updateTile(i: number, key: keyof ShortcutItem, value: string) {
-  setTiles(tiles.value.map((t, idx) => idx === i ? { ...t, [key]: value } : t))
+/** The list options a DocType tile opens with - fields of that DocType only. */
+const TARGET_OPTIONS = ['filters', 'view'] as const
+
+function updateTile<K extends keyof ShortcutItem>(i: number, key: K, value: ShortcutItem[K]) {
+  setTiles(tiles.value.map((tile, idx) => {
+    if (idx !== i) return tile
+    const next: ShortcutItem = { ...tile, [key]: value }
+    // Another target: filters and view of the previous DocType must not linger.
+    if ((key === 'link_to' || key === 'link_type') && value !== tile[key]) {
+      for (const option of TARGET_OPTIONS) delete next[option]
+    }
+    for (const option of TARGET_OPTIONS) {
+      if (next[option] === undefined) delete next[option]
+    }
+    return next
+  }))
 }
 </script>
 
@@ -84,7 +99,7 @@ function updateTile(i: number, key: keyof ShortcutItem, value: string) {
           size="sm"
           class="flex-1 flex-wrap"
           :model-value="tile.link_type"
-          @update:model-value="(v) => v && updateTile(i, 'link_type', String(v))"
+          @update:model-value="(v) => v && updateTile(i, 'link_type', String(v) as ShortcutItem['link_type'])"
         >
           <ToggleGroupItem value="DocType" class="flex-1">DocType</ToggleGroupItem>
           <ToggleGroupItem value="Report" class="flex-1">{{ t('Report') }}</ToggleGroupItem>
@@ -105,6 +120,13 @@ function updateTile(i: number, key: keyof ShortcutItem, value: string) {
         :placeholder="t('URL or name…')"
         class="w-full"
         @update:model-value="updateTile(i, 'link_to', String($event))"
+      />
+      <TileDocTypeOptions
+        v-if="tile.link_type === 'DocType' && tile.link_to"
+        :tile="tile"
+        :editor-key="`${widget.id}:${i}`"
+        @update:view="updateTile(i, 'view', $event)"
+        @update:filters="updateTile(i, 'filters', $event)"
       />
       <ToggleGroup
         type="single"
