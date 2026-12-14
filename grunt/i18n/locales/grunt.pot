@@ -6102,6 +6102,10 @@ msgid ""
 "Fields for full-text search in the list view (name is added automatically)"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
+msgid "Fields only this role may change (comma-separated)"
+msgstr ""
+
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid ""
 "Fields the report viewer can filter by (the operator and value are chosen in"
@@ -8799,6 +8803,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "May"
+msgstr ""
+
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "May change (closed to other roles): {fields}"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/UserGroup/UserGroup.json
@@ -11600,6 +11608,13 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "Read-only fields (comma-separated)"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
+msgid ""
+"Read-only for every role that doesn't list them here, the DocType's read-"
+"only fields included: this role may change them. Others can't set them on a "
+"new document either."
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
@@ -15338,6 +15353,10 @@ msgstr ""
 msgid "The rule for “%(role)s” grants no action."
 msgstr ""
 
+#: grunt/grunt/permissions/warnings.py
+msgid "The rule for “%(role)s” lets it change %(fields)s but grants no Edit."
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "The rule that made this assignment - it also cancels or closes it"
 msgstr ""
@@ -18173,6 +18192,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "online"
+msgstr ""
+
+#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
+msgid "only this role changes: {k}"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts

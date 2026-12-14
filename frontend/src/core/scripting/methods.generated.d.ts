@@ -221,7 +221,7 @@ interface GruntMethods {
   "grunt.api.v1.permission_layers.app_rules_diff": { http: "GET"; args: { doctype: string }; result: Record<string, any> }
   /** Put the app's rules back on *doctype* - saved like any edit of the DocType (its write permission, the Permission Log). Permission: grunt.manage_permissions. */
   "grunt.api.v1.permission_layers.restore_app_rules": { http: "POST"; args: { doctype: string }; result: Record<string, any> }
-  /** *role*'s rules on each of *doctypes*: ``{doctype, is_child, rules}``, a rule being ``{index, actions, match, hidden_fields, readonly_fields}``. */
+  /** *role*'s rules on each of *doctypes*: ``{doctype, is_child, rules}``, a rule being ``{index, actions, match, hidden_fields, readonly_fields, editable_fields}``. */
   "grunt.api.v1.permission_matrix.get_role_matrix": { http: "POST"; args: { role: string; doctypes: string[] }; result: Record<string, any>[] }
   /** Apply *changes* - ``{doctype, rules: [{index, match, original, actions}]}`` - to *role*'s rules, one ``save_doc`` per DocType; returns them as :func:`get_role_matrix` does. */
   "grunt.api.v1.permission_matrix.save_role_matrix": { http: "POST"; args: { role: string; changes: Record<string, any>[] }; result: Record<string, any>[] }

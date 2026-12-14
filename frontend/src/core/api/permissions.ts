@@ -45,6 +45,7 @@ export interface AccessTrace {
   followed: { field: string; doctype: string; name: string | null; allowed: boolean }[]
   hidden_fields: string[]
   readonly_fields: string[]
+  editable_fields: string[]
   /** `"<DocType>/<id>"` -> title of the scope records named above. */
   titles: Record<string, string>
 }
@@ -57,6 +58,7 @@ export interface MatrixRule {
   match: string | null
   hidden_fields: string[]
   readonly_fields: string[]
+  editable_fields: string[]
 }
 
 export interface MatrixRow {
