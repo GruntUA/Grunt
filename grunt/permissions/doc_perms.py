@@ -32,6 +32,10 @@ async def doc_permissions(doctype: str, doc: dict[str, Any]) -> dict[str, Any]:
     perms["readonly_fields"] = (
         sorted(await permission_checker.readonly_fields(dt, user=user)) if perms["write"] else []
     )
+    # Fields read-only for others (the DocType's own read_only included) this user may change.
+    perms["editable_fields"] = (
+        sorted(await permission_checker.editable_fields(dt, user=user)) if perms["write"] else []
+    )
     return perms
 
 

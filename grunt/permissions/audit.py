@@ -63,6 +63,7 @@ _ROW_KEYS: dict[tuple[str, str], tuple[str, ...]] = {
         "match",
         "hidden_fields",
         "readonly_fields",
+        "editable_fields",
     ),
 }
 

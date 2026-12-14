@@ -66,6 +66,7 @@ async def explain(
         "followed": [],
         "hidden_fields": sorted(access.hidden_fields),
         "readonly_fields": sorted(access.readonly_fields),
+        "editable_fields": sorted(access.editable_fields),
     }
     if query.is_child(meta):
         # A child row has no rules of its own: it follows its parent.

@@ -79,7 +79,9 @@ export function formPermissions(
 /**
  * Fields the form shows but doesn't let the user change: the server's
  * `__perms.readonly_fields`, or - without it - those every role row granting
- * write lists as read-only (or hidden). A new document takes their value.
+ * write lists as read-only (or hidden). A new document takes their value -
+ * except fields only some roles may change (`editable_fields`): read-only for
+ * everyone else, a new document included.
  */
 export function formReadonlyFields(
   dt: DocType | null | undefined,
@@ -87,14 +89,45 @@ export function formReadonlyFields(
   isNew: boolean,
   roles: string[],
 ): string[] {
-  if (!dt || isNew) return []
+  if (!dt) return []
+  const editable = new Set(formEditableFields(dt, isNew ? null : doc, roles))
+  const gated = (dt.permissions ?? []).flatMap((p) => p.editable_fields ?? []).filter((f) => !editable.has(f))
+  if (isNew) return [...new Set(gated)]
   const server = (doc?.[PERMS_KEY] as { readonly_fields?: string[] } | undefined)?.readonly_fields
   if (server) return server
   let locked = null as Set<string> | null
-  for (const p of dt.permissions ?? []) {
-    if (!p.actions?.includes('write') || (p.role !== 'All' && !roles.includes(p.role))) continue
+  for (const p of writeRules(dt, roles)) {
     const rule = new Set([...(p.readonly_fields ?? []), ...(p.hidden_fields ?? [])])
     locked = locked ? new Set([...locked].filter((f) => rule.has(f))) : rule
   }
-  return [...(locked ?? [])]
+  return [...new Set([...(locked ?? []), ...gated])]
+}
+
+/**
+ * Fields only some roles may change (`editable_fields`) that this user may: the
+ * form lifts their own `read_only`. The server's `__perms.editable_fields`, or -
+ * without it - those a role row granting write lists (and doesn't lock).
+ */
+export function formEditableFields(
+  dt: DocType | null | undefined,
+  doc: Record<string, unknown> | null | undefined,
+  roles: string[],
+): string[] {
+  if (!dt) return []
+  const server = (doc?.[PERMS_KEY] as { editable_fields?: string[] } | undefined)?.editable_fields
+  if (server) return server
+  const rules = writeRules(dt, roles)
+  let locked = null as Set<string> | null
+  for (const p of rules) {
+    const rule = new Set([...(p.readonly_fields ?? []), ...(p.hidden_fields ?? [])])
+    locked = locked ? new Set([...locked].filter((f) => rule.has(f))) : rule
+  }
+  const editable = new Set(rules.flatMap((p) => p.editable_fields ?? []))
+  return [...editable].filter((f) => !locked?.has(f))
+}
+
+function writeRules(dt: DocType, roles: string[]) {
+  return (dt.permissions ?? []).filter(
+    (p) => p.actions?.includes('write') && (p.role === 'All' || roles.includes(p.role)),
+  )
 }

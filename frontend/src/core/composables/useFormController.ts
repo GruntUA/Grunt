@@ -38,7 +38,7 @@ import { useActionShortcuts } from './useActionShortcuts'
 
 import type { DocType } from '@/types'
 import { docUrl } from '@/core/workspaceUrl'
-import { formPermissions, formReadonlyFields } from '@/core/permissions'
+import { formEditableFields, formPermissions, formReadonlyFields } from '@/core/permissions'
 import { docsApi } from '@/core/api/docs'
 import type { WorkflowTransition } from '@/core/scripting/executor'
 import { getLayoutTypeSet } from '@/core/fieldRegistry'
@@ -487,9 +487,16 @@ export function useFormController(
   }
 
   // Public surface
+  // Fields only some roles may change, this user among them: their own `read_only` lifts.
+  const editableFields = computed(() =>
+    formEditableFields(dt.value, id ? (document.value as Record<string, unknown> | null) : null, auth.user?.roles ?? []),
+  )
+
   // Client-script df overrides, with permission read-only fields on top.
   const fieldPropOverrides = computed(() => {
     const merged: Record<string, Record<string, unknown>> = { ...dfPropOverrides }
+    // A client script's own read_only stays.
+    for (const f of editableFields.value) merged[f] = { read_only: false, ...merged[f] }
     for (const f of readonlyFields.value) merged[f] = { ...merged[f], read_only: true }
     return merged
   })

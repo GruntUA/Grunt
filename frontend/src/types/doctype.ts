@@ -115,6 +115,8 @@ export interface DocPermission {
   hidden_fields?: string[]
   /** Shown but kept on an existing document (a new one takes the value). */
   readonly_fields?: string[]
+  /** Only roles listing a field here may change it - read-only for the rest; lifts the field's own `read_only`. */
+  editable_fields?: string[]
 }
 
 export interface CalendarSource {

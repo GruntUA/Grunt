@@ -63,6 +63,7 @@ async def doctype_warnings(doctype: Any) -> list[dict[str, str]]:
         )
     out += _fields_nobody_gets(meta, rules, "read", "hidden_fields")
     out += _fields_nobody_gets(meta, rules, "write", "readonly_fields")
+    out += _editable_without_write(meta, rules)
     return out
 
 
@@ -131,6 +132,24 @@ def _fields_nobody_gets(
     )
     code = "field_hidden_from_all" if action == "read" else "field_readonly_for_all"
     return [_warn(code, message % {"field": _(labels.get(name, name))}) for name in sorted(common)]
+
+
+def _editable_without_write(meta: Any, rules: list[Any]) -> list[dict[str, str]]:
+    """Rules listing ``editable_fields`` without granting ``write``: the fields
+    turn read-only for everyone else, yet the rule lets nobody change them."""
+    labels = {f.fieldname: f.label or f.fieldname for f in meta.fields}
+    return [
+        _warn(
+            "editable_without_write",
+            _("The rule for “%(role)s” lets it change %(fields)s but grants no Edit.")
+            % {
+                "role": rule.role,
+                "fields": ", ".join(_(labels.get(n, n)) for n in rule.editable_fields),
+            },
+        )
+        for rule in rules
+        if getattr(rule, "editable_fields", None) and not rule.grants("write")
+    ]
 
 
 async def _held_roles(roles: list[str]) -> set[str]:

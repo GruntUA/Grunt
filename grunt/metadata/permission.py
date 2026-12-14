@@ -100,6 +100,10 @@ class DocPermission(BaseModel):
     # Fields this role sees but may not change once the document exists (a new
     # document takes their value). Only rows that grant ``write`` count.
     readonly_fields: list[str] = []
+    # Fields only the roles listing them here may change: read-only for every
+    # other role - the DocType's ``read_only`` fields included, which this
+    # role may then change. Only rows that grant ``write`` count.
+    editable_fields: list[str] = []
 
     def grants(self, action: str) -> bool:
         """Whether this row grants *action* - ``read`` implies ``select``."""
@@ -120,7 +124,7 @@ class DocPermission(BaseModel):
                 )
         return data
 
-    @field_validator("hidden_fields", "readonly_fields", mode="before")
+    @field_validator("hidden_fields", "readonly_fields", "editable_fields", mode="before")
     @classmethod
     def _field_list(cls, value: Any) -> Any:
         # Studio edits them as text: "salary, bonus".

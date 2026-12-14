@@ -79,21 +79,27 @@ def apply(dt: DocType, rules: Rules) -> None:
 
 def drop_missing_fields(dt: DocType) -> list[str]:
     """Take field names *dt* no longer has out of its rules' ``hidden_fields`` /
-    ``readonly_fields`` - a site rule kept across a release that removed a field
-    would otherwise fail validation and block the whole DocType's update on
-    every migrate. Nothing opens up: the field is gone. Flags the DocType for
-    review when something was dropped; returns the dropped names."""
+    ``readonly_fields`` / ``editable_fields`` - a site rule kept across a
+    release that removed a field would otherwise fail validation and block the
+    whole DocType's update on every migrate. Nothing opens up: the field is
+    gone. Flags the DocType for review when something was dropped; returns the
+    dropped names."""
     known = {f.fieldname for f in dt.fields} | set(STANDARD_COLUMNS)
     dropped: list[str] = []
     rules: list[DocPermission] = []
     for rule in dt.permissions:
-        missing = [n for n in (*rule.hidden_fields, *rule.readonly_fields) if n not in known]
+        missing = [
+            n
+            for n in (*rule.hidden_fields, *rule.readonly_fields, *rule.editable_fields)
+            if n not in known
+        ]
         if missing:
             dropped += missing
             rule = rule.model_copy(
                 update={
                     "hidden_fields": [n for n in rule.hidden_fields if n in known],
                     "readonly_fields": [n for n in rule.readonly_fields if n in known],
+                    "editable_fields": [n for n in rule.editable_fields if n in known],
                 }
             )
         rules.append(rule)

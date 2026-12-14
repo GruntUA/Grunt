@@ -311,13 +311,14 @@ watch(
                   </Badge>
                 </div>
                 <div
-                  v-if="line.rule && (line.rule.hidden_fields.length || line.rule.readonly_fields.length)"
+                  v-if="line.rule && (line.rule.hidden_fields.length || line.rule.readonly_fields.length || line.rule.editable_fields?.length)"
                   class="mt-1 text-xs text-muted-foreground"
                 >
                   {{ t('Hidden fields: {n} · read-only: {m}', {
                     n: String(line.rule.hidden_fields.length),
                     m: String(line.rule.readonly_fields.length),
-                  }) }}
+                  }) }}<template v-if="line.rule.editable_fields?.length">
+                    · {{ t('only this role changes: {k}', { k: String(line.rule.editable_fields.length) }) }}</template>
                 </div>
               </TableCell>
               <TableCell

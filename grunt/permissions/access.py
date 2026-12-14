@@ -157,11 +157,33 @@ class RoleAccess:
         return self.hidden_fields | frozenset(masked)
 
     @property
-    def readonly_fields(self) -> frozenset[str]:
-        """Field names the user sees but may not change on an existing document:
-        every matching rule that grants ``write`` lists it as read-only (or
-        hidden). Any rule leaving it writable makes it writable. Empty when no
-        rule grants ``write`` (the write guard refuses then anyway)."""
+    def gated_fields(self) -> frozenset[str]:
+        """Field names some rule of the DocType lists in ``editable_fields``: only
+        the roles listing them may change them - for everyone else they are
+        read-only, the DocType's ``read_only`` fields included."""
+        return frozenset(
+            name
+            for perm in self.doctype.permissions
+            for name in getattr(perm, "editable_fields", None) or ()
+        )
+
+    @property
+    def editable_fields(self) -> frozenset[str]:
+        """The :attr:`gated_fields` the user may change: a matching rule that
+        grants ``write`` lists them in ``editable_fields``. The form lifts the
+        field's own ``read_only`` for them."""
+        if self.is_unrestricted:
+            return self.gated_fields
+        editable: set[str] = set()
+        for perm in self.matching_permissions():
+            if perm.grants("write"):
+                editable.update(getattr(perm, "editable_fields", None) or ())
+        return frozenset(editable - self.readonly_by_rule - self.hidden_fields)
+
+    @property
+    def readonly_by_rule(self) -> frozenset[str]:
+        """Field names every matching rule that grants ``write`` lists as
+        read-only (or hidden) - any rule leaving one writable makes it writable."""
         if self.is_unrestricted:
             return frozenset()
         locked: set[str] | None = None
@@ -172,10 +194,23 @@ class RoleAccess:
             locked = rule if locked is None else locked & rule
         return frozenset((locked or set()) - self.hidden_fields)
 
+    @property
+    def readonly_fields(self) -> frozenset[str]:
+        """Field names the user sees but may not change on an existing document:
+        every matching rule that grants ``write`` lists it as read-only (or
+        hidden) - any rule leaving it writable makes it writable - and the
+        :attr:`gated_fields` none of the user's rules lists as editable. Empty
+        for the system user."""
+        if self.is_unrestricted:
+            return frozenset()
+        gated = self.gated_fields - self.editable_fields - self.hidden_fields
+        return self.readonly_by_rule | gated
+
     def forbidden_changes(self, data: dict, existing: dict | None = None) -> set[str]:
         """Fields writing *data* would change that the user may not: hidden ones
         (:meth:`hidden_changes`) and, over *existing*, read-only ones - a new
-        document takes a read-only field's value."""
+        document takes a read-only field's value, except a gated one
+        (:attr:`gated_fields`) the user may not edit: only its default."""
         changed = self.hidden_changes(data, existing)
         if existing is not None:
             changed |= {
@@ -183,6 +218,9 @@ class RoleAccess:
                 for field in self.readonly_fields & data.keys()
                 if data[field] != existing.get(field)
             }
+        elif not self.is_unrestricted:
+            gated = self.gated_fields - self.editable_fields
+            changed |= self._past_default(gated, data)
         return changed
 
     def hidden_changes(self, data: dict, existing: dict | None = None) -> set[str]:
@@ -190,13 +228,16 @@ class RoleAccess:
         a new document past the field's default (a form may send defaults back).
         The user can't set what they can't see."""
         hidden = self.hidden_fields
+        if existing is None:
+            return self._past_default(hidden, data)
+        return {field for field in hidden & data.keys() if data[field] != existing.get(field)}
+
+    def _past_default(self, fields: frozenset[str], data: dict) -> set[str]:
+        """Of *fields*, those a new document's *data* sets past the field's
+        default (empty counts as the default)."""
         changed: set[str] = set()
-        for field in hidden & data.keys():
+        for field in fields & data.keys():
             value = data[field]
-            if existing is not None:
-                if value != existing.get(field):
-                    changed.add(field)
-                continue
             if value in (None, "", []):
                 continue
             meta_field = next((f for f in self.doctype.fields if f.fieldname == field), None)
