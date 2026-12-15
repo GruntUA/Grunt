@@ -228,14 +228,14 @@ async def apply_doctype_fixture(
             payload: dict[str, object] = dict(rec)
             payload["name"] = str(name_val)
 
-            for field in physical_fields:
-                if field.fieldname in payload:
-                    payload[field.fieldname] = _coerce_fixture_value(
-                        field.fieldtype,
-                        payload[field.fieldname],
+            for df in physical_fields:
+                if df.fieldname in payload:
+                    payload[df.fieldname] = _coerce_fixture_value(
+                        df.fieldtype,
+                        payload[df.fieldname],
                     )
-                elif field.default is not None:
-                    payload[field.fieldname] = field.default_value()
+                elif df.default is not None:
+                    payload[df.fieldname] = df.default_value()
 
             # A savepoint per record: an IntegrityError rolls back this insert
             # only, not everything the caller did earlier in the session.
