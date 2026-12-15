@@ -481,9 +481,11 @@ async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
 
 async def hide_target_fields(**kwargs: Any) -> None:
     """``after_read`` of ``ChangeSuggestion``: values of fields the reader may not
-    see on the target DocType never leave the server - a change to such a field
-    is read without its values, a create suggestion without those fields. (No
-    query can probe them either: they are the DocType's ``masked_fields``.)
+    see on the target DocType never leave the server. A change to such a field
+    is not even readable through its document (``access_from_fields``); one the
+    reader's own rules show (``access_from_roles``) is read without its values,
+    a create suggestion without those fields. (No query can probe them either:
+    they are the DocType's ``masked_fields``.)
 
     Fails closed: should a lookup fail, the rows are blanked (values and notes)
     and the error is raised - a read hook's error fails the read."""

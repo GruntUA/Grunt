@@ -62,6 +62,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "access_from_write",
         "access_from_roles",
         "access_from_doctype",
+        "access_from_fields",
         "masked_fields",
         "quick_entry",
         "show_preview_popup",

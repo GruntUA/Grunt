@@ -23,6 +23,7 @@
   "access_from": [["ref_doctype", "ref_name"]],
   "access_from_roles": ["System Manager"],
   "access_from_doctype": true,
+  "access_from_fields": "fields",
   "masked_fields": ["current_value", "proposed_value", "note"],
   "fields": [
     {

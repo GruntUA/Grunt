@@ -18918,6 +18918,10 @@ msgstr "мс"
 msgid "name is required"
 msgstr "name є обов'язковим"
 
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "names fields hidden from the user: {fields}"
+msgstr "називає приховані від користувача поля: {fields}"
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "new document"
 msgstr "новий документ"

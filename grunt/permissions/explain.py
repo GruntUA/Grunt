@@ -12,7 +12,8 @@ the facts it is made of, each evaluated the way the predicate evaluates it:
 * for reading: the documents access follows (``access_from``, a child row's
   parent) and whether the user may read them - a document that points at one
   follows its access instead of the rules' ``match`` (the user still needs a
-  rule granting the action at all);
+  rule granting the action at all); with ``access_from_fields``, the fields
+  the document names that are hidden from the user there (then not followed);
 * fields hidden from the user / read-only for them.
 """
 
@@ -178,8 +179,12 @@ async def _followed_docs(
     user: str, meta: Meta, doc: dict[str, Any], sources: list[query.Source]
 ) -> list[dict[str, Any]]:
     """The documents *doc* points at through *sources* and whether *user* may
-    read each - the access a comment, file or child row follows."""
+    read each - the access a comment, file or child row follows. With
+    ``access_from_fields``: the fields *doc* names that are hidden from *user*
+    on that DocType (``hidden_fields``) - any of them, and it isn't followed."""
     out: list[dict[str, Any]] = []
+    column = query.fields_column(meta)
+    named = {f for f in str(doc.get(column) or "").split(",") if f} if column else set()
     for dt_field, id_field in sources:
         ref_id = doc.get(id_field)
         ref_doctype = doc.get(dt_field) if dt_field else query.link_target(meta, id_field)
@@ -188,19 +193,25 @@ async def _followed_docs(
         target = await doctype_registry.get_meta(str(ref_doctype))
         if target is None:
             continue
+        hidden = sorted(named & (await role_access(target, user)).hidden_fields)
         if not ref_id:  # the DocType itself, no document: DocType level
             allowed = await permission_checker.check(target, "read", None, user=user)
-            out.append(
-                {"field": id_field, "doctype": target.name, "name": None, "allowed": allowed}
+            name = None
+        else:
+            lookup = target.name if target.is_singleton else str(ref_id)
+            parent = await store_for(target).get(lookup, expand=[])
+            allowed = parent is not None and await permission_checker.check(
+                target, "read", parent, user=user
             )
-            continue
-        lookup = target.name if target.is_singleton else str(ref_id)
-        parent = await store_for(target).get(lookup, expand=[])
-        allowed = parent is not None and await permission_checker.check(
-            target, "read", parent, user=user
-        )
+            name = str(ref_id)
         out.append(
-            {"field": id_field, "doctype": target.name, "name": str(ref_id), "allowed": allowed}
+            {
+                "field": id_field,
+                "doctype": target.name,
+                "name": name,
+                "allowed": allowed and not hidden,
+                "hidden_fields": hidden,
+            }
         )
     return out
 
