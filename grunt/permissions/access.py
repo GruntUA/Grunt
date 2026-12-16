@@ -213,15 +213,20 @@ class RoleAccess:
         (:attr:`gated_fields`) the user may not edit: only its default."""
         changed = self.hidden_changes(data, existing)
         if existing is not None:
-            changed |= {
-                field
-                for field in self.readonly_fields & data.keys()
-                if data[field] != existing.get(field)
-            }
+            changed |= self.readonly_changes(data, existing)
         elif not self.is_unrestricted:
             gated = self.gated_fields - self.editable_fields
             changed |= self._past_default(gated, data)
         return changed
+
+    def readonly_changes(self, data: dict, existing: dict) -> set[str]:
+        """Read-only fields (:attr:`readonly_fields`) whose value in *data*
+        differs from the stored one in *existing*."""
+        return {
+            field
+            for field in self.readonly_fields & data.keys()
+            if data[field] != existing.get(field)
+        }
 
     def hidden_changes(self, data: dict, existing: dict | None = None) -> set[str]:
         """Hidden fields that writing *data* would change - over *existing*, or on

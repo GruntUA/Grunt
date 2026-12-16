@@ -214,6 +214,27 @@ class DocumentLifecycleMixin:
                 % {"fields": ", ".join(sorted(dt.get_label(f) for f in changed))},
             )
 
+    @staticmethod
+    async def _drop_stale_readonly(
+        dt: Any, user: str | None, data: dict[str, Any], existing: dict[str, Any]
+    ) -> None:
+        """Keep the stored value of read-only fields the form sent back changed.
+
+        The form sends the whole document, read-only fields included - and one a
+        background job moves meanwhile (a view counter) no longer matches the
+        stored value. That is not an edit by the user: drop it from *data*, so
+        neither the workflow (``on_edit``) nor :meth:`_refuse_hidden_writes`
+        takes it for one. A write of nothing but such fields is left alone -
+        still refused."""
+        access = await role_access(dt, user)
+        stale = access.readonly_changes(data, existing) - access.hidden_fields
+        if not stale:
+            return
+        fieldnames = {f.fieldname for f in dt.fields}
+        if (fieldnames & data.keys()) - stale - access.readonly_fields:
+            for field in stale:
+                data.pop(field)
+
     async def _fire_write_hooks(
         self, primary_event: str, doc: dict[str, Any], before: dict[str, Any] | None = None
     ) -> None:
@@ -411,6 +432,7 @@ class DocumentLifecycleMixin:
         # Workflow: the state moves only by transitions; an edit may itself be
         # an `on_edit` transition (then *data* carries the new state).
         data = dict(data)
+        await self._drop_stale_readonly(dt, user, data, existing)
         scopes = await pipeline.begin_update(self.doctype, existing, data, user)
         await check_write("update", self.doctype, existing, data, user)
         await self._refuse_hidden_writes(dt, user, data, existing)
