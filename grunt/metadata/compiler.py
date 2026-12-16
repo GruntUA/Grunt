@@ -285,6 +285,8 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
     * ``modified_at`` - the default list order (``LIMIT 20`` over an index
       instead of sorting the whole table);
     * ``parent_name`` of a child table - every document load fetches its rows;
+    * the retention date field (``created_at`` unless set) of a DocType with
+      retention - log DocTypes always - the nightly purge deletes by it;
     * ``(<doctype field>, <field>)`` for each DynamicLink.
 
     Skipped when the primary key, a unique field or an explicit index already
@@ -308,6 +310,10 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
             leading.add(f.options)
 
     wanted = ["parent_name" if doctype.is_child else "modified_at"]
+    if not doctype.is_child and (doctype.is_log or doctype.retention_days):
+        # The nightly retention purge deletes by it (grunt.tasks.retention) -
+        # without an index every run scans the whole table under the write lock.
+        wanted.append(doctype.retention_date_field or "created_at")
     wanted += [f.fieldname for f in doctype.fields if f.has_trait("link") and not f.is_virtual]
     for col in dict.fromkeys(wanted):
         if col in physical and col not in leading:
