@@ -57,7 +57,39 @@ def _configure() -> None:
     load_validators()
 
 
+# A site that fails to come up (SQLite locked by another process starting at the
+# same time, beyond its busy timeout) is retried; if it still fails, boot fails.
+SITE_STARTUP_ATTEMPTS = 5
+SITE_STARTUP_RETRY_DELAY = 5.0  # seconds
+
+
+async def _bring_up_site(site: str) -> None:
+    eng = site_manager.get_engine(site)
+    maker = site_manager.get_session_maker(site)
+
+    # Full-text search index table (DDL, not Alembic). Filling an
+    # index found out of step is left to backfill_search_indexes().
+    from grunt.search.service import search_index_service
+
+    await search_index_service.ensure_table(eng, backfill=False)
+
+    async with maker() as session:
+        # Only names - for both core and user-created DocTypes. Full
+        # definitions load lazily on first `doctype_registry.get()`.
+        # All schema/definition merging (core JSON -> DB) happens
+        # exclusively via `grunt migrate`, never at boot.
+        await doctype_registry.prefetch_names(session)
+        await session.commit()
+
+
 async def _bring_up_sites() -> None:
+    """Bring every site up; raise when one still fails after the retries.
+
+    A process that goes on without a site's DocType names serves nothing of
+    it and fails every task ("DocType … not found") - it ran so for days once,
+    after a startup that met a locked database. Failing the boot lets the
+    supervisor (systemd ``Restart=always``) start the process again.
+    """
     sites = site_manager.get_sites()
     if not sites:
         log.warning("grunt.startup.no_sites")
@@ -66,24 +98,18 @@ async def _bring_up_sites() -> None:
         token = current_site.set(site)
         try:
             log.info("grunt.site.startup", site=site)
-            eng = site_manager.get_engine(site)
-            maker = site_manager.get_session_maker(site)
-
-            # Full-text search index table (DDL, not Alembic). Filling an
-            # index found out of step is left to backfill_search_indexes().
-            from grunt.search.service import search_index_service
-
-            await search_index_service.ensure_table(eng, backfill=False)
-
-            async with maker() as session:
-                # Only names - for both core and user-created DocTypes. Full
-                # definitions load lazily on first `doctype_registry.get()`.
-                # All schema/definition merging (core JSON -> DB) happens
-                # exclusively via `grunt migrate`, never at boot.
-                await doctype_registry.prefetch_names(session)
-                await session.commit()
-        except Exception as e:
-            log.error("grunt.site.startup_error", site=site, error=str(e))
+            for attempt in range(1, SITE_STARTUP_ATTEMPTS + 1):
+                try:
+                    await _bring_up_site(site)
+                    break
+                except Exception as e:
+                    if attempt == SITE_STARTUP_ATTEMPTS:
+                        log.error("grunt.site.startup_error", site=site, error=str(e))
+                        raise RuntimeError(f"site {site} failed to start: {e}") from e
+                    log.warning(
+                        "grunt.site.startup_retry", site=site, attempt=attempt, error=str(e)
+                    )
+                    await asyncio.sleep(SITE_STARTUP_RETRY_DELAY)
         finally:
             current_site.reset(token)
 
