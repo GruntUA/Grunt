@@ -154,7 +154,8 @@ function shareVia(s: { via: string; role: string | null; user_group: string | nu
               <Check v-if="f.allowed" class="size-4 text-success" />
               <X v-else class="size-4 text-destructive" />
               {{ f.doctype }} {{ f.name }}
-              <span class="text-muted-foreground">— {{ f.allowed ? t('can read') : t('cannot read') }}</span>
+              <span v-if="f.hidden_fields?.length" class="text-muted-foreground">— {{ t('names fields hidden from the user: {fields}', { fields: f.hidden_fields.join(', ') }) }}</span>
+              <span v-else class="text-muted-foreground">— {{ f.allowed ? t('can read') : t('cannot read') }}</span>
             </li>
           </ul>
           <p v-if="!trace.child && !trace.role_grants" class="text-sm text-muted-foreground">

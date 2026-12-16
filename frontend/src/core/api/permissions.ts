@@ -42,7 +42,8 @@ export interface AccessTrace {
   /** `access_from_roles`: these roles' rules decide every document, the followed access aside. */
   own_rule_roles?: string[]
   shares: { name: string; via: 'user' | 'role' | 'group' | 'everyone'; role: string | null; user_group: string | null; permission: string; can_reshare: boolean; valid_to: string | null }[]
-  followed: { field: string; doctype: string; name: string | null; allowed: boolean }[]
+  /** `hidden_fields` - with `access_from_fields`: fields the document names that are hidden from the user there (then not followed). */
+  followed: { field: string; doctype: string; name: string | null; allowed: boolean; hidden_fields?: string[] }[]
   hidden_fields: string[]
   readonly_fields: string[]
   editable_fields: string[]

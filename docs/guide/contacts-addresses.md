@@ -103,6 +103,13 @@ follow that DocType: whoever may read some of its documents reads it.
 Without it such a record points at nothing - a file uploaded from a new,
 unsaved form stays its owner's.
 
+`"access_from_fields": "fields"` names a column listing, comma-separated,
+fields of the document a record is about (a change suggestion's `fields`).
+A record naming a field the reader may not see there (`hidden_fields` of the
+target's rules) is not readable through that document at all - not listed,
+counted or opened, so not even the change itself is told. The roles of
+`access_from_roles` keep reading by their own rules.
+
 `"masked_fields": [...]` lists the fields an `after_read` hook masks row by
 row (a suggestion's values and note, by the fields its target hides from the
 reader - System Manager included). No role may filter, sort, group,
