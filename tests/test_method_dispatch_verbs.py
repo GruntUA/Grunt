@@ -159,3 +159,26 @@ async def test_optional_str_param_keeps_raw_json_text(client):
     r = await client.get(f"{_BASE}.raw_filters", params={"filters": '{"status": "Open"}'})
     assert r.status_code == 200
     assert r.json()["data"] == {"type": "str", "filters": '{"status": "Open"}'}
+
+
+async def test_unknown_query_params_are_dropped(client):
+    """A link gains parameters the method never asked for (utm_source, a
+    crawler's own): they used to end the call in a TypeError - 500."""
+    r = await client.get(
+        f"{_BASE}.echo_get", params={"names": '["a"]', "utm_source": "x", "label": "l"}
+    )
+    assert r.status_code == 200
+    assert r.json()["data"] == {"names": ["a"], "limit": 0, "label": "l"}
+
+
+async def test_twice_escaped_query_param_is_repaired(client):
+    """``&amp;limit=2`` in a link HTML-escaped twice arrives as ``amp;limit``."""
+    r = await client.get(f"{_BASE}.echo_get?names=%5B%22a%22%5D&amp;limit=2")
+    assert r.status_code == 200
+    assert r.json()["data"]["limit"] == 2
+
+
+async def test_unknown_body_params_are_422(client):
+    r = await client.post(f"{_BASE}.echo_post", json={"names": ["a"], "bogus": 1})
+    assert r.status_code == 422
+    assert "bogus" in r.text
