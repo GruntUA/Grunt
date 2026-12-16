@@ -303,7 +303,10 @@ def test_child_table_indexes_parent_name_not_modified_at():
 
 
 def test_retention_date_field_is_indexed():
-    """The nightly retention purge deletes by it - log DocTypes always, others with retention_days."""
+    """The nightly retention purge deletes by it.
+
+    Log DocTypes always, others with ``retention_days``.
+    """
     log_dt = DocType(name="IxLog", label="Log", module="test", is_log=True, fields=[])
     assert ("created_at",) in _index_columns(compile_doctype_to_table(log_dt)).values()
 

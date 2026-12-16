@@ -388,7 +388,7 @@ class SharedTimedRotatingFileHandler(logging.handlers.TimedRotatingFileHandler):
     serialised across processes with a lock file next to the log.
     """
 
-    def doRollover(self) -> None:
+    def doRollover(self) -> None:  # noqa: N802 - the stdlib's name
         import fcntl
 
         with open(self.baseFilename + ".lock", "a") as lock:

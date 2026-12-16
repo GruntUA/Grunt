@@ -34,7 +34,9 @@ def test_second_process_follows_the_rotation(tmp_path):
         web.flush()
         worker.flush()
 
-        rotated = [p for p in os.listdir(tmp_path) if p.startswith("grunt.log.") and p[-1].isdigit()]
+        rotated = [
+            p for p in os.listdir(tmp_path) if p.startswith("grunt.log.") and p[-1].isdigit()
+        ]
         assert len(rotated) == 1
         old = (tmp_path / rotated[0]).read_text()
         new = path.read_text()

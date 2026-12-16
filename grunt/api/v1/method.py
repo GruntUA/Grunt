@@ -88,13 +88,15 @@ def _process_params(params: dict[str, str], method: Any = None) -> dict[str, Any
     return args
 
 
-def _accepted_query_args(args: dict[str, Any], method: Any) -> dict[str, Any]:
-    """Of the query-string *args*, those *method* takes (all, if it takes ``**kwargs``).
+def _accepted_query_params(args: dict[str, str], method: Any) -> dict[str, str]:
+    """Of the raw query-string *args*, those *method* takes (all, if it takes ``**kwargs``).
 
     A link out in the world gains parameters the method never asked for -
     ``utm_source`` from a newsletter, a crawler's own - and they used to end
     the call in a ``TypeError`` (500). They are dropped. A link HTML-escaped
-    twice brings ``&amp;w=1`` here as ``amp;w``: that is ``w``.
+    twice brings ``&amp;w=1`` here as ``amp;w``: that is ``w``. Runs before
+    :func:`_process_params`, so a repaired name keeps the rules of its
+    parameter (a ``str`` one stays the raw text).
     """
     try:
         params = inspect.signature(method).parameters
@@ -102,7 +104,7 @@ def _accepted_query_args(args: dict[str, Any], method: Any) -> dict[str, Any]:
         return args
     if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
         return args
-    accepted: dict[str, Any] = {}
+    accepted: dict[str, str] = {}
     for key, value in args.items():
         if key not in params and key.startswith("amp;") and key[4:] in params:
             key = key[4:]
@@ -269,7 +271,8 @@ async def _invoke_with_context(
         # Supply the raw request for methods that ask for it (e.g. building
         # absolute links from the caller's real Host behind a proxy), and the
         # response for those that set cookies on it (the session endpoints).
-        if "request" in sig.parameters and "request" not in args:
+        # Always the server's own: ``?request=x`` must not replace them.
+        if "request" in sig.parameters:
             args["request"] = request
         if "response" in sig.parameters:
             args["response"] = response
@@ -325,7 +328,7 @@ def _check_verb(verb: str, declared: tuple[str, ...]) -> None:
 async def _request_args(request: Request, verb: str, method: Any) -> dict[str, Any]:
     """The call's arguments: the query string (complex values as JSON) and, for
     POST/PUT, the JSON or form body on top."""
-    args = _accepted_query_args(_process_params(dict(request.query_params), method), method)
+    args = _process_params(_accepted_query_params(dict(request.query_params), method), method)
     if verb not in ("POST", "PUT"):
         return args
     try:

@@ -301,6 +301,11 @@ class Dialect(ABC):
         """*exc* is a statement aborted by :meth:`statement_timeout`."""
         return False
 
+    def is_locked(self, exc: BaseException) -> bool:
+        """*exc* is a statement that gave up waiting for a lock another
+        connection holds - it may succeed once that is released."""
+        return False
+
     # ── Errors ──────────────────────────────────────────────────────────────
 
     @abstractmethod

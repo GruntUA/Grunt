@@ -187,6 +187,14 @@ class PostgresDialect(Dialect):
                 return True
         return False
 
+    def is_locked(self, exc: BaseException) -> bool:
+        orig = getattr(exc, "orig", None) or exc
+        for source in (orig, orig.__cause__):
+            code = getattr(source, "sqlstate", None) or getattr(source, "pgcode", None)
+            if code == "55P03":  # lock_not_available (lock_timeout)
+                return True
+        return False
+
     # ── Errors ──────────────────────────────────────────────────────────────
 
     def integrity_violation(self, exc: Exception) -> ConstraintViolation | None:

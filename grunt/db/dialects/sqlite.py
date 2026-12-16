@@ -369,6 +369,16 @@ class SqliteDialect(Dialect):
         orig = getattr(exc, "orig", None) or exc
         return isinstance(orig, sqlite3.OperationalError) and "interrupted" in str(orig)
 
+    def is_locked(self, exc: BaseException) -> bool:
+        orig = getattr(exc, "orig", None) or exc
+        if not isinstance(orig, sqlite3.OperationalError):
+            return False
+        # The primary result code (the low byte): SQLITE_BUSY / SQLITE_LOCKED.
+        code = getattr(orig, "sqlite_errorcode", None)
+        if code is not None:
+            return code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+        return "locked" in str(orig)
+
     # ── Maintenance ─────────────────────────────────────────────────────────
 
     async def server_version(self, session: Any) -> str:

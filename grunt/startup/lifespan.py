@@ -25,6 +25,7 @@ from grunt.auth.current import user_context
 from grunt.cache import bus
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.db.dialects import dialect_for
 from grunt.db.maintenance_guard import enable_guard_for_process
 from grunt.geo.doctypes.Language.language import Language
 from grunt.i18n import translation_service
@@ -57,8 +58,8 @@ def _configure() -> None:
     load_validators()
 
 
-# A site that fails to come up (SQLite locked by another process starting at the
-# same time, beyond its busy timeout) is retried; if it still fails, boot fails.
+# A site that meets a locked database at boot (SQLite: another process starting
+# at the same time, beyond its busy timeout) is retried; still locked, boot fails.
 SITE_STARTUP_ATTEMPTS = 5
 SITE_STARTUP_RETRY_DELAY = 5.0  # seconds
 
@@ -82,13 +83,24 @@ async def _bring_up_site(site: str) -> None:
         await session.commit()
 
 
+def _is_locked(site: str, exc: BaseException) -> bool:
+    """*exc* is the site's database refusing a lock (see ``Dialect.is_locked``)."""
+    try:
+        return dialect_for(site_manager.get_engine(site)).is_locked(exc)
+    except Exception:  # no engine / unknown backend - not a lock
+        return False
+
+
 async def _bring_up_sites() -> None:
-    """Bring every site up; raise when one still fails after the retries.
+    """Bring every site up; raise when one still meets a locked database.
 
     A process that goes on without a site's DocType names serves nothing of
     it and fails every task ("DocType … not found") - it ran so for days once,
-    after a startup that met a locked database. Failing the boot lets the
-    supervisor (systemd ``Restart=always``) start the process again.
+    after a startup that met a locked database. A lock passes: it is retried,
+    and if it outlasts the retries the boot fails, so the supervisor (systemd
+    ``Restart=always``) starts the process again. Any other error is the
+    site's own (a damaged database, a server down): it is logged and the other
+    sites come up - one broken site must not take them all down.
     """
     sites = site_manager.get_sites()
     if not sites:
@@ -103,6 +115,9 @@ async def _bring_up_sites() -> None:
                     await _bring_up_site(site)
                     break
                 except Exception as e:
+                    if not _is_locked(site, e):
+                        log.error("grunt.site.startup_error", site=site, error=str(e))
+                        break
                     if attempt == SITE_STARTUP_ATTEMPTS:
                         log.error("grunt.site.startup_error", site=site, error=str(e))
                         raise RuntimeError(f"site {site} failed to start: {e}") from e

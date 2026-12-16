@@ -238,7 +238,7 @@ class DocTypeRegistry:
         try:
             all_names = await store.names(session)
         except Exception as exc:
-            if "locked" in str(exc).lower():
+            if dialect_for(session).is_locked(exc):
                 raise
             log.info("registry.prefetch_names_table_missing", hint="run `grunt migrate` first")
             all_names = set()
