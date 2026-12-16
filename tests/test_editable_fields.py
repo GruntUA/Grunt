@@ -86,13 +86,22 @@ async def test_other_roles_may_not(page, db_session, engine):
     doc = await _as(AUTHOR, lambda g: g.get_doc("EfPage", page), db_session, engine)
     await _refused(
         AUTHOR,
-        lambda g: g.save_doc("EfPage", page, {**doc, "view_count": 999}),
+        lambda g: g.save_doc("EfPage", page, {"view_count": 999}),
         db_session,
         engine,
     )
     await _refused(
         AUTHOR, lambda g: g.set_value("EfPage", page, "view_count", 999), db_session, engine
     )
+    # Sent back with the rest of the document, it is ignored: the stored value stays.
+    saved = await _as(
+        AUTHOR,
+        lambda g: g.save_doc("EfPage", page, {**doc, "view_count": 999}),
+        db_session,
+        engine,
+    )
+    assert saved["view_count"] == 10
+    doc = await _as(AUTHOR, lambda g: g.get_doc("EfPage", page), db_session, engine)
     # The rest stays editable; the same value sent back is fine.
     saved = await _as(
         AUTHOR,
@@ -101,6 +110,21 @@ async def test_other_roles_may_not(page, db_session, engine):
         engine,
     )
     assert (saved["title"], saved["view_count"]) == ("Start", 10)
+
+
+@pytest.mark.asyncio
+async def test_a_form_saves_over_a_counter_moved_meanwhile(page, db_session, engine):
+    """The form loaded the page, then views were counted (a background job):
+    saving the stale copy keeps the new count instead of refusing."""
+    doc = await _as(AUTHOR, lambda g: g.get_doc("EfPage", page), db_session, engine)
+    await _as(EDITOR, lambda g: g.set_value("EfPage", page, "view_count", 15), db_session, engine)
+    saved = await _as(
+        AUTHOR,
+        lambda g: g.save_doc("EfPage", page, {**doc, "title": "Moved"}),
+        db_session,
+        engine,
+    )
+    assert (saved["title"], saved["view_count"]) == ("Moved", 15)
 
 
 @pytest.mark.asyncio
