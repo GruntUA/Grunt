@@ -1,5 +1,6 @@
 import { computed, type Ref } from 'vue'
 
+import type { FieldChange } from '@/core/scripting/executor'
 import type { DocType } from '@/types'
 import i18n from '@/plugins/i18n'
 
@@ -10,7 +11,7 @@ interface UseFormDocumentViewParams {
   dt: Ref<DocType | null>
   document: Ref<Record<string, unknown> | null>
   form: Ref<Record<string, unknown>>
-  runOnChange: (field: string) => void
+  runOnChange: (change: FieldChange) => void
 }
 
 export function useFormDocumentView(params: UseFormDocumentViewParams) {
@@ -34,6 +35,9 @@ export function useFormDocumentView(params: UseFormDocumentViewParams) {
     return (titleValue as string) || (nameValue as string) || t('New {doctype}', { doctype: params.dt.value?.label ?? '' })
   })
 
+  // A Button click never lands in the form: its previous click is kept here.
+  const lastClicks = new Map<string, unknown>()
+
   function onFormUpdate(updated: Record<string, unknown>) {
     // A Button field's "value" is just a click (a timestamp): it fires
     // on_change but never lands in the document - or the form would turn
@@ -41,22 +45,26 @@ export function useFormDocumentView(params: UseFormDocumentViewParams) {
     const buttons = new Set(
       (params.dt.value?.fields ?? []).filter((f) => f.fieldtype === 'Button').map((f) => f.fieldname),
     )
-    const changedFields: string[] = []
+    const changes: FieldChange[] = []
     const values: Record<string, unknown> = {}
     for (const key of Object.keys(updated)) {
+      const value = updated[key]
       if (buttons.has(key)) {
-        if (updated[key] !== undefined && updated[key] !== params.form.value[key]) changedFields.push(key)
+        const oldValue = lastClicks.get(key)
+        if (value !== undefined && value !== oldValue) {
+          lastClicks.set(key, value)
+          changes.push({ field: key, value, oldValue })
+        }
         continue
       }
-      values[key] = updated[key]
-      if (updated[key] !== params.form.value[key]) {
-        changedFields.push(key)
-      }
+      values[key] = value
+      const oldValue = params.form.value[key]
+      if (value !== oldValue) changes.push({ field: key, value, oldValue })
     }
 
     Object.assign(params.form.value, values)
-    for (const field of changedFields) {
-      params.runOnChange(field)
+    for (const change of changes) {
+      params.runOnChange(change)
     }
   }
 

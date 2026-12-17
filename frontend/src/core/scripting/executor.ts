@@ -656,6 +656,13 @@ async function runHandler(
   return false
 }
 
+/** A form field change, as `on_change` handlers receive it. */
+export interface FieldChange {
+  field: string
+  value: unknown
+  oldValue: unknown
+}
+
 /**
  * Execute all client scripts for a DocType, filtering by event.
  *
@@ -664,8 +671,11 @@ async function runHandler(
  * ```js
  * export function on_load(frm) { ... }
  * export function validate(frm) { return true; }
- * export function on_change(frm, fieldname) { ... }
+ * export function on_change(frm, fieldname, value, old_value) { ... }
  * ```
+ *
+ * `on_change` gets the field's new value and the one it held before the
+ * change (a Button field: the click timestamps).
  *
  * Returns false if any validate handler returns false.
  */
@@ -674,15 +684,23 @@ export async function executeClientScripts(
   event: ClientScriptEvent,
   frm: FormProxy,
   gruntProxy: GruntProxy,
-  changedField?: string,
+  change?: FieldChange,
 ): Promise<boolean> {
-  // The changed field rides in under a reserved name: a script's own top-level
+  // The change rides in under reserved names: a script's own top-level
   // `const fieldname` would clash with a parameter called that.
-  const args = event === 'on_change' ? ['cur_frm', '__changed_field'] : ['cur_frm']
+  const args = event === 'on_change'
+    ? ['cur_frm', '__changed_field', '__new_value', '__old_value']
+    : ['cur_frm']
   const cancelled = await runHandler(
     doctype,
     event,
-    { cur_frm: frm, frm, __changed_field: changedField ?? '' },
+    {
+      cur_frm: frm,
+      frm,
+      __changed_field: change?.field ?? '',
+      __new_value: change?.value,
+      __old_value: change?.oldValue,
+    },
     args,
     gruntProxy,
     (result) => event === 'validate' && result === false,

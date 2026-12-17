@@ -441,8 +441,8 @@ export function useFormController(
     dt,
     document: computed(() => (document.value as Record<string, unknown> | null)),
     form,
-    runOnChange: (field) => {
-      void runScriptEvent('on_change', field)
+    runOnChange: (change) => {
+      void runScriptEvent('on_change', change)
     },
   })
 

@@ -20,6 +20,8 @@ function frm(dirty: boolean) {
   return { is_dirty: dirty, save: vi.fn(async () => {}), doc: {} } as unknown as FormProxy & { save: ReturnType<typeof vi.fn> }
 }
 
+const click = (field: string) => ({ field, value: Date.now(), oldValue: undefined })
+
 describe('SystemSettings «Compress existing images»', () => {
   beforeEach(() => { request.mockClear(); clearScriptCache() })
 
@@ -27,7 +29,7 @@ describe('SystemSettings «Compress existing images»', () => {
     const alerts: string[] = []
     const proxy = createGruntProxy({ confirm: async () => true, showAlert: (m) => alerts.push(m) })
     const form = frm(true)
-    await executeClientScripts('SystemSettings', 'on_change', form, proxy, 'compress_existing_images')
+    await executeClientScripts('SystemSettings', 'on_change', form, proxy, click('compress_existing_images'))
     expect(request).toHaveBeenCalledWith({
       url: '/api/v1/method/grunt.storage.images.start_compression',
       method: 'POST',
@@ -38,8 +40,8 @@ describe('SystemSettings «Compress existing images»', () => {
 
   it('does nothing when not confirmed or for other fields', async () => {
     const proxy = createGruntProxy({ confirm: async () => false })
-    await executeClientScripts('SystemSettings', 'on_change', frm(false), proxy, 'compress_existing_images')
-    await executeClientScripts('SystemSettings', 'on_change', frm(false), createGruntProxy({ confirm: async () => true }), 'app_name')
+    await executeClientScripts('SystemSettings', 'on_change', frm(false), proxy, click('compress_existing_images'))
+    await executeClientScripts('SystemSettings', 'on_change', frm(false), createGruntProxy({ confirm: async () => true }), { field: 'app_name', value: 'X', oldValue: 'Y' })
     expect(request).not.toHaveBeenCalled()
   })
 })
