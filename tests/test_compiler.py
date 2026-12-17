@@ -325,6 +325,16 @@ def test_retention_date_field_is_indexed():
     plain = DocType(name="IxPlain", label="Plain", module="test", fields=[])
     assert ("created_at",) not in _index_columns(compile_doctype_to_table(plain)).values()
 
+    # A declared index on the system column is skipped - the implicit one stays.
+    declared = DocType(
+        name="IxDeclared",
+        label="Declared",
+        module="test",
+        is_log=True,
+        fields=[DocField(fieldname="created_at", label="At", fieldtype="Datetime", index=True)],
+    )
+    assert ("created_at",) in _index_columns(compile_doctype_to_table(declared)).values()
+
 
 def test_dynamic_link_gets_one_composite_index():
     dt = DocType(
