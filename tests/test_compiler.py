@@ -302,6 +302,30 @@ def test_child_table_indexes_parent_name_not_modified_at():
     assert ("modified_at",) not in indexes.values()
 
 
+def test_retention_date_field_is_indexed():
+    """The nightly retention purge deletes by it.
+
+    Log DocTypes always, others with ``retention_days``.
+    """
+    log_dt = DocType(name="IxLog", label="Log", module="test", is_log=True, fields=[])
+    assert ("created_at",) in _index_columns(compile_doctype_to_table(log_dt)).values()
+
+    kept = DocType(
+        name="IxKept",
+        label="Kept",
+        module="test",
+        retention_days=30,
+        retention_date_field="seen_at",
+        fields=[DocField(fieldname="seen_at", label="Seen", fieldtype="Datetime")],
+    )
+    indexes = _index_columns(compile_doctype_to_table(kept)).values()
+    assert ("seen_at",) in indexes
+    assert ("created_at",) not in indexes
+
+    plain = DocType(name="IxPlain", label="Plain", module="test", fields=[])
+    assert ("created_at",) not in _index_columns(compile_doctype_to_table(plain)).values()
+
+
 def test_dynamic_link_gets_one_composite_index():
     dt = DocType(
         name="IxNote",

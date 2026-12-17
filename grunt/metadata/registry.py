@@ -232,10 +232,14 @@ class DocTypeRegistry:
 
         Swallows a missing/not-yet-migrated DocType table so a
         brand-new site can still boot before its first ``grunt migrate``.
+        A locked database is raised, not swallowed: taken for a missing
+        table, it left the process running with no DocTypes at all.
         """
         try:
             all_names = await store.names(session)
-        except Exception:
+        except Exception as exc:
+            if dialect_for(session).is_locked(exc):
+                raise
             log.info("registry.prefetch_names_table_missing", hint="run `grunt migrate` first")
             all_names = set()
         self._known_names = all_names - set(self._doctypes)

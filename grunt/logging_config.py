@@ -13,8 +13,10 @@ After that, all structlog.get_logger(name) calls are routed automatically:
 import contextlib
 import logging
 import logging.handlers
+import os
 import re
 import sysconfig
+import time
 import traceback
 from collections.abc import MutableMapping
 from pathlib import Path
@@ -374,6 +376,53 @@ def _ensure_dirs(log_dir: Path, site_names: list[str], apps_dir: Path) -> None:
                 (log_dir / "apps" / app_dir.name).mkdir(parents=True, exist_ok=True)
 
 
+class SharedTimedRotatingFileHandler(logging.handlers.TimedRotatingFileHandler):
+    """A midnight-rotating file several processes write at once (the web
+    server and the task worker share every log file).
+
+    The stock handler, finding the dated file already made by the other
+    process, returns *without reopening its stream*: it goes on writing into
+    the renamed file (yesterday's) - for days - and at a later midnight
+    renames the other process's current file. Here a process that finds the
+    rotation done follows it: it reopens the base file. Rotations are
+    serialised across processes with a lock file next to the log.
+    """
+
+    def doRollover(self) -> None:  # noqa: N802 - the stdlib's name
+        import fcntl
+
+        with open(self.baseFilename + ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                if self._rotated_by_another():
+                    self.rolloverAt = self.computeRollover(int(time.time()))
+                    self._reopen()
+                    return
+                super().doRollover()
+                if self.stream is None and not self.delay:
+                    self.stream = self._open()
+                elif self._rotated_by_another():
+                    self._reopen()  # super() found the dated file there and returned
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+
+    def _rotated_by_another(self) -> bool:
+        """The base file is no longer the one this handler writes (renamed away)."""
+        if self.stream is None:
+            return False
+        try:
+            current = os.stat(self.baseFilename)
+        except FileNotFoundError:
+            return True
+        mine = os.fstat(self.stream.fileno())
+        return (current.st_dev, current.st_ino) != (mine.st_dev, mine.st_ino)
+
+    def _reopen(self) -> None:
+        if self.stream is not None:
+            self.stream.close()
+        self.stream = self._open()
+
+
 def _add_file_handler(
     logger_name: str,
     log_path: Path,
@@ -383,7 +432,7 @@ def _add_file_handler(
     propagate: bool,
 ) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    handler = logging.handlers.TimedRotatingFileHandler(
+    handler = SharedTimedRotatingFileHandler(
         log_path,
         when="midnight",
         backupCount=30,

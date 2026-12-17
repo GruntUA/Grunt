@@ -142,6 +142,10 @@ class MysqlDialect(Dialect):
         args = getattr(getattr(exc, "orig", None) or exc, "args", ())
         return bool(args) and args[0] == 3024  # ER_QUERY_TIMEOUT
 
+    def is_locked(self, exc: BaseException) -> bool:
+        args = getattr(getattr(exc, "orig", None) or exc, "args", ())
+        return bool(args) and args[0] == 1205  # ER_LOCK_WAIT_TIMEOUT
+
     # ── Errors ──────────────────────────────────────────────────────────────
 
     def integrity_violation(self, exc: Exception) -> ConstraintViolation | None:
