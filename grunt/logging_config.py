@@ -420,6 +420,7 @@ class SharedTimedRotatingFileHandler(logging.handlers.TimedRotatingFileHandler):
     def _reopen(self) -> None:
         if self.stream is not None:
             self.stream.close()
+            self.stream = None  # a failed open below must not leave a closed stream
         self.stream = self._open()
 
 
