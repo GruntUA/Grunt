@@ -4,6 +4,10 @@ const scripts = [
   { name: 'app:Exported.js', script: 'export function on_load(frm) { frm.calls.push("exported") }\nexport const X = 1' },
   { name: 'app:Plain.js', script: 'function on_load(frm) { frm.calls.push("plain") }' },
   { name: 'app:Async.js', script: 'export async function on_load(frm) { frm.calls.push("async") }' },
+  {
+    name: 'app:Change.js',
+    script: 'export function on_change(frm, fieldname, value, old_value) { frm.calls.push([fieldname, value, old_value]) }',
+  },
 ]
 
 vi.mock('@/core/api/client', () => ({
@@ -28,5 +32,11 @@ describe('client scripts written as modules', () => {
     const frm = { calls: [] as string[] } as unknown as FormProxy & { calls: string[] }
     await executeClientScripts('Note', 'on_load', frm, createGruntProxy({}))
     expect(frm.calls).toEqual(['exported', 'plain', 'async'])
+  })
+
+  it('passes on_change the field, its new value and the old one', async () => {
+    const frm = { calls: [] as unknown[] } as unknown as FormProxy & { calls: unknown[] }
+    await executeClientScripts('Note', 'on_change', frm, createGruntProxy({}), { field: 'status', value: 'Closed', oldValue: 'Open' })
+    expect(frm.calls).toEqual([['status', 'Closed', 'Open']])
   })
 })

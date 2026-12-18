@@ -40,6 +40,7 @@ import {
   type FormProxyUi,
   type GruntProxy,
   type ClientScriptEvent,
+  type FieldChange,
 } from '@/core/scripting/executor'
 import { FORM_DASHBOARD } from '@/core/scripting/formDashboard'
 
@@ -153,9 +154,9 @@ export function useClientScripts(doctype: string, options: UseClientScriptsOptio
           else if (type === 'warning') toast.warning(msg)
           else toast.info(msg)
         },
-        prompt: (labelOrOpts, title) => dialog.prompt(labelOrOpts as any, title),
-        form: (opts) => dialog.form(opts as any),
-        select: (opts) => dialog.select(opts as any),
+        prompt: (labelOrOpts, title) => dialog.prompt(labelOrOpts, title),
+        form: (opts) => dialog.form(opts),
+        select: (opts) => dialog.select(opts),
         component: (opts) => dialog.component(opts),
         navigateTo: (href, inNewTab) => {
           if (inNewTab) {
@@ -172,7 +173,7 @@ export function useClientScripts(doctype: string, options: UseClientScriptsOptio
   /**
    * Run a client script event. Returns false if validate returns false.
    */
-  async function runEvent(event: ClientScriptEvent, changedField?: string): Promise<boolean> {
+  async function runEvent(event: ClientScriptEvent, change?: FieldChange): Promise<boolean> {
     const grunt = ensureGrunt()
 
     // doc is live via Proxy - just update fields and is_new
@@ -181,7 +182,7 @@ export function useClientScripts(doctype: string, options: UseClientScriptsOptio
     // Like Frappe's refresh: each (re)load starts from an empty dashboard
     if (event === 'on_load') frm.dashboard.reset()
 
-    const result = await executeClientScripts(doctype, event, frm, grunt, changedField)
+    const result = await executeClientScripts(doctype, event, frm, grunt, change)
 
     // Apply overrides from scripts to reactive state
     Object.assign(displayOverrides, frm._display)
