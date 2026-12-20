@@ -9,6 +9,7 @@
 """
 
 import asyncio
+import functools
 import json
 from typing import Any
 
@@ -28,22 +29,23 @@ SYSTEM_MANAGER = "System Manager"
 
 _db = GruntDB()
 
-# Whether this process imported every task module already (_find_task).
-_discovered = False
-
 # Runs started by run_scheduled_job: a task nobody references may be collected.
 _running: set[asyncio.Task[Any]] = set()
+
+
+@functools.cache
+def _import_all_task_modules() -> None:
+    """Once per process: the bench's task modules, as the worker imports them."""
+    import_task_modules(site_manager.bench_dir / "apps")
 
 
 def _find_task(name: str) -> Any:
     """The task registered as *name*; the bench's task modules are imported
     first if it isn't yet - a module only the worker imports. Never the module
     the name points to: that comes from a stored row."""
-    global _discovered
     task = broker.find_task(name)
-    if task is None and not _discovered:
-        _discovered = True
-        import_task_modules(site_manager.bench_dir / "apps")
+    if task is None:
+        _import_all_task_modules()
         task = broker.find_task(name)
     return task
 

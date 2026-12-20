@@ -122,11 +122,12 @@ def test_a_task_only_the_worker_imports_is_found(monkeypatch):
 
     monkeypatch.setattr(retry.broker, "find_task", registered.get)
     monkeypatch.setattr(retry, "import_task_modules", import_task_modules)
-    monkeypatch.setattr(retry, "_discovered", False)
+    retry._import_all_task_modules.cache_clear()
 
     assert retry._find_task("app.tasks:late") is fake
     assert retry._find_task("os:system") is None
     assert len(imported) == 1
+    retry._import_all_task_modules.cache_clear()
 
 
 @pytest.mark.asyncio
