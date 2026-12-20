@@ -530,8 +530,8 @@ the folder with the app's code.
 ## Fixtures (shipping data records)
 
 Records that are part of the app's data — roles, home pages, seed rows — live
-in `my_crm/fixtures/*.json` and are applied on install/migrate, in filename
-order:
+in `my_crm/fixtures/*.json` (and in its sub-folders, see below) and are applied
+on install/migrate, in path order:
 
 ```json title="my_crm/fixtures/00_roles.json"
 {"doctype": "Role", "records": [{"name": "Sales Manager"}]}
@@ -554,15 +554,29 @@ declare them in `hooks.py` and export them from a site:
 
 ```python title="my_crm/hooks.py"
 fixtures = [
-    {"doctype": "Role", "filters": {"name__in": ["Sales Manager"]}, "file": "00_roles.json"},
-    {"doctype": "Workflow", "filters": {"document_type": "Deal"}, "file": "02_workflow.json"},
-    "LeadSource",  # every record, written to lead_source.json
+    {"doctype": "Role", "filters": {"name__in": ["Sales Manager"]}, "folder": "00_roles"},
+    {"doctype": "Workflow", "filters": {"document_type": "Deal"}, "folder": "02_workflow"},
+    "LeadSource",  # every record, written to lead_source/
 ]
 ```
 
 ```bash
 grunt fixtures export my_crm [--site mysite]
 ```
+
+Each entry is written to a folder of its own, one file per record named after
+it, so branches that change different records never conflict:
+
+```
+my_crm/fixtures/00_roles/sales_manager.json
+my_crm/fixtures/02_workflow/deal_approval.json
+my_crm/fixtures/lead_source/cold_call.json
+my_crm/fixtures/lead_source/referral.json
+```
+
+Exporting again rewrites only the files whose record changed and removes the
+files of records the site no longer has — so a folder belongs to its entry;
+keep hand-written seed files out of it. Two entries cannot share a folder.
 
 Exported files carry `"sync": true`: on migrate, existing records are updated
 to match the file (only when a value differs, fields absent from the file are

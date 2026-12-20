@@ -21,6 +21,11 @@ def bench(tmp_path, monkeypatch):
     (addon / "addon" / "fixtures" / "01_page.json").write_text(
         json.dumps({"doctype": "Page", "records": [{"name": "addon-fixture-page"}]})
     )
+    # An exported entry: a folder with a file per record.
+    (addon / "addon" / "fixtures" / "02_pages").mkdir()
+    (addon / "addon" / "fixtures" / "02_pages" / "addon_exported.json").write_text(
+        json.dumps({"doctype": "Page", "sync": True, "records": [{"name": "addon-exported"}]})
+    )
     return apps
 
 
@@ -36,10 +41,15 @@ async def test_uninstall_removes_shipped_pages_with_widgets(ctx, bench, monkeypa
 
     await _page(ctx, "addon-standard", app="addon", widgets=2)
     await _page(ctx, "addon-fixture-page")  # no app: known from the fixture file
+    await _page(ctx, "addon-exported")  # no app: known from the exported folder
     await _page(ctx, "base-home", app="base")
 
     shipped = await _shipped_records("addon", bench / "addon", skip=set())
-    assert sorted(shipped) == [("Page", "addon-fixture-page"), ("Page", "addon-standard")]
+    assert sorted(shipped) == [
+        ("Page", "addon-exported"),
+        ("Page", "addon-fixture-page"),
+        ("Page", "addon-standard"),
+    ]
 
     removed: list = []
     monkeypatch.setattr(settings, "debug", True)
@@ -48,7 +58,7 @@ async def test_uninstall_removes_shipped_pages_with_widgets(ctx, bench, monkeypa
 
     names = [p["name"] for p in await ctx.get_list("Page", fields=["name"], limit=100)]
     assert "base-home" in names
-    assert not {"addon-standard", "addon-fixture-page"} & set(names)
+    assert not {"addon-standard", "addon-fixture-page", "addon-exported"} & set(names)
     widgets = await ctx.get_list(
         "PageWidget", filters={"parent_name": "addon-standard"}, fields=["name"]
     )

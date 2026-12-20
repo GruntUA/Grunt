@@ -1,6 +1,7 @@
 """Fixture export (``grunt fixtures export``) and sync-mode loading.
 
-Export turns DB records into portable fixture JSON; a ``"sync": true`` file
+Export turns DB records into portable fixture JSON, a file per record; a
+``"sync": true`` file
 updates existing records on load, a plain seed file only inserts missing ones.
 """
 
@@ -63,15 +64,66 @@ def test_parse_fixture_specs():
     from grunt.fixtures import FixtureSpec, parse_fixture_specs
 
     specs = parse_fixture_specs(
-        ["Role", {"doctype": "Page", "filters": {"name": "x"}, "file": "01_page.json"}]
+        ["Role", {"doctype": "Page", "filters": {"name": "x"}, "folder": "01_page"}]
     )
     assert specs == [
         FixtureSpec("Role"),
-        FixtureSpec("Page", {"name": "x"}, "01_page.json"),
+        FixtureSpec("Page", {"name": "x"}, "01_page"),
     ]
-    assert specs[0].filename == "role.json"
+    assert specs[0].folder_name == "role"
+    assert FixtureSpec("Email Template").folder_name == "email_template"
     with pytest.raises(ValueError):
         parse_fixture_specs([{"filters": {}}])
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [
+        [{"doctype": "Role", "file": "00_roles.json"}],  # the old single-file key
+        ["Role", {"doctype": "Role", "filters": {"name": "x"}}],  # same default folder
+        [{"doctype": "Role", "folder": "x"}, {"doctype": "Page", "folder": "x"}],
+        [{"doctype": "Role", "folder": "../roles"}],
+        [{"doctype": "Role", "folder": ".."}],
+    ],
+)
+def test_parse_fixture_specs_rejects(entries):
+    from grunt.fixtures import parse_fixture_specs
+
+    with pytest.raises(ValueError):
+        parse_fixture_specs(entries)
+
+
+def test_record_filenames_are_unique_and_stable():
+    from grunt.fixtures import record_filenames
+
+    names = record_filenames(["Діловод", "Sales Manager", "a-b", "a b"])
+    assert names["Діловод"] == "dilovod.json"
+    assert names["Sales Manager"] == "sales_manager.json"
+    assert names["a-b"] != names["a b"]
+    assert names["a-b"].startswith("a_b-")
+    # A colliding pair is named the same whatever order it comes in.
+    assert record_filenames(["a b", "a-b"])["a b"] == names["a b"]
+
+
+def test_a_hashed_file_name_never_matches_a_plain_one():
+    """``-`` separates the hash; a slug never holds one."""
+    from grunt.fixtures import record_filenames
+
+    hashed = record_filenames(["a b", "a-b"])["a b"].removesuffix(".json")
+    plain = hashed.replace("-", "_")  # the record that slugs to what the hash looks like
+    files = record_filenames(["a b", "a-b", plain])
+    assert len(set(files.values())) == 3
+    assert files[plain] == f"{plain}.json"
+
+
+def test_a_long_name_is_cut_and_stays_distinct():
+    from grunt.fixtures import record_filenames
+
+    long_a, long_b = "x" * 250 + "a", "x" * 250 + "b"
+    files = record_filenames([long_a, long_b])
+    assert files[long_a] != files[long_b]
+    assert all(len(f.encode()) < 120 for f in files.values())
+    assert record_filenames([long_a])[long_a] == files[long_a]  # alone - the same name
 
 
 @pytest.mark.asyncio
@@ -79,10 +131,11 @@ async def test_export_strips_system_and_password_fields(ctx, fx_doctype, tmp_pat
     from grunt.fixtures import FixtureSpec, export_fixtures
 
     doc = await _make(ctx)
-    [(path, count)] = await export_fixtures([FixtureSpec("FxConfig")], tmp_path)
+    [(folder, count)] = await export_fixtures([FixtureSpec("FxConfig")], tmp_path)
 
     assert count == 1
-    data = json.loads(path.read_text())
+    assert folder == tmp_path / "fx_config"
+    data = json.loads((folder / "alpha.json").read_text())
     assert data["doctype"] == "FxConfig"
     assert data["sync"] is True
     [rec] = data["records"]
@@ -96,6 +149,58 @@ async def test_export_strips_system_and_password_fields(ctx, fx_doctype, tmp_pat
             {"doctype": "FxConfigRow", "label": "b", "amount": 2},
         ],
     }
+
+
+@pytest.mark.asyncio
+async def test_export_writes_a_file_per_record_and_removes_stale(ctx, fx_doctype, tmp_path):
+    from grunt.fixtures import FixtureSpec, export_fixtures
+
+    await _make(ctx, "alpha")
+    beta = await _make(ctx, "beta")
+    spec = FixtureSpec("FxConfig", folder="01_config")
+    [(folder, count)] = await export_fixtures([spec], tmp_path)
+    assert count == 2
+    assert sorted(p.name for p in folder.iterdir()) == ["alpha.json", "beta.json"]
+
+    alpha_mtime = (folder / "alpha.json").stat().st_mtime_ns
+    await ctx.delete_doc("FxConfig", beta["name"])
+    await ctx.db._session().commit()
+    await export_fixtures([spec], tmp_path)
+
+    assert [p.name for p in folder.iterdir()] == ["alpha.json"]
+    # An unchanged record's file is not rewritten.
+    assert (folder / "alpha.json").stat().st_mtime_ns == alpha_mtime
+
+
+def test_read_fixture_dir_merges_a_folder(tmp_path):
+    from grunt.fixtures import read_fixture_dir
+
+    def put(rel: str, payload) -> None:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload) if not isinstance(payload, str) else payload)
+
+    put("00_roles.json", {"doctype": "Role", "records": [{"name": "Seed"}]})
+    put("01_config/b.json", {"doctype": "Cfg", "sync": True, "records": [{"name": "b"}]})
+    put("01_config/a.json", {"doctype": "Cfg", "sync": True, "records": [{"name": "a"}]})
+    put("01_config/broken.json", "{not json")
+    put("02_page.json", {"doctype": "Page", "records": [{"name": "home"}]})
+    put("03_empty.json", {"doctype": "Page", "records": []})
+    put("deep/er/x.json", {"doctype": "Cfg", "records": [{"name": "x"}]})  # not read
+
+    put("04_more_pages.json", {"doctype": "Page", "records": [None, {"name": "about"}]})
+
+    batches = list(read_fixture_dir(tmp_path))
+    assert [(b.doctype, b.sync, [r["name"] for r in b.records]) for b in batches] == [
+        ("Role", False, ["Seed"]),
+        ("Cfg", True, ["a", "b"]),
+        ("Page", False, ["home"]),
+        # Top-level files are applied one by one - a bad one can't take its
+        # neighbour down; a record that is no object is dropped.
+        ("Page", False, ["about"]),
+    ]
+    assert batches[1].label == "01_config/ (2 files)"
+    assert batches[2].label == "02_page.json"
 
 
 @pytest.mark.asyncio

@@ -1,19 +1,22 @@
 """Fixtures - export configuration records from a site's database into an
-app's ``<module>/fixtures/*.json`` files, so they travel with the app's code.
+app's ``<module>/fixtures/`` folder, so they travel with the app's code.
 
 An app declares what to export in its ``hooks.py``::
 
     fixtures = [
         "Role",                                            # every record
-        {"doctype": "Role", "filters": {"name__in": ["Діловод"]}, "file": "00_roles.json"},
+        {"doctype": "Role", "filters": {"name__in": ["Діловод"]}, "folder": "00_roles"},
         {"doctype": "Page", "filters": {"name": "letter-home"}},
     ]
 
-``grunt fixtures export <app>`` writes one file per entry in the format the
-fixture loader already reads (``{"doctype", "records"}``) plus ``"sync": true``.
-On install/migrate a *sync* file updates existing records to match it, while a
-hand-written seed file (no ``sync``) only inserts records that are missing -
-see :func:`apply_doctype_fixture`.
+``grunt fixtures export <app>`` writes each entry to a folder of its own
+(``folder``, by default the DocType in snake case) holding one file per
+record, named after the record - so branches that change different records
+never touch the same file. A file has the format the fixture loader reads
+(``{"doctype", "records"}``) plus ``"sync": true``. Files of records the site
+no longer has are removed. On install/migrate a *sync* file updates existing
+records to match it, while a hand-written seed file (no ``sync``) only
+inserts records that are missing - see :func:`apply_doctype_fixture`.
 
 Only schema fields are exported: system columns (``id``, ``owner``,
 timestamps, …), virtual/layout fields and ``Password`` values never leave the
@@ -21,8 +24,10 @@ site. Child rows keep their ``doctype`` and data fields only - the parent
 re-creates them.
 """
 
+import hashlib
 import json
 import re as _re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC
 from datetime import date as _date
@@ -39,6 +44,7 @@ from grunt.document.serde import to_json, with_doctype
 from grunt.local import system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
+from grunt.utils.slug import slugify
 from grunt.utils.strings import to_snake_case
 lazy from grunt.document.api import documents
 lazy from grunt.document.meta import Meta
@@ -46,33 +52,58 @@ lazy from grunt.document.meta import Meta
 _db = GruntDB()  # stateless: reads through the context's session
 
 
+_SPEC_KEYS = {"doctype", "filters", "folder"}
+
+
 @dataclass(frozen=True, slots=True)
 class FixtureSpec:
     doctype: str
     filters: dict[str, Any] = field(default_factory=dict)
-    file: str = ""
+    folder: str = ""
 
     @property
-    def filename(self) -> str:
-        return self.file or f"{to_snake_case(self.doctype)}.json"
+    def folder_name(self) -> str:
+        return self.folder or to_snake_case(self.doctype.replace(" ", ""))
 
 
 def parse_fixture_specs(entries: list[str | dict[str, Any]]) -> list[FixtureSpec]:
-    """Normalise a ``hooks.py`` ``fixtures`` list into :class:`FixtureSpec` objects."""
+    """Normalise a ``hooks.py`` ``fixtures`` list into :class:`FixtureSpec` objects.
+
+    Each entry owns its folder: two entries writing to one folder would delete
+    each other's files, so that is an error.
+    """
     specs: list[FixtureSpec] = []
     for entry in entries:
         if isinstance(entry, str):
             specs.append(FixtureSpec(doctype=entry))
         elif isinstance(entry, dict) and entry.get("doctype"):
+            unknown = set(entry) - _SPEC_KEYS
+            if unknown:
+                raise ValueError(
+                    f"Unknown key(s) {sorted(unknown)} in fixtures entry {entry!r}; "
+                    f"allowed: {sorted(_SPEC_KEYS)}"
+                )
+            folder = str(entry.get("folder") or "")
+            if folder and (folder in {".", ".."} or "/" in folder or "\\" in folder):
+                raise ValueError(f"fixtures folder must be a plain folder name: {folder!r}")
             specs.append(
                 FixtureSpec(
                     doctype=entry["doctype"],
                     filters=dict(entry.get("filters") or {}),
-                    file=entry.get("file", ""),
+                    folder=folder,
                 )
             )
         else:
             raise ValueError(f"Invalid fixtures entry: {entry!r}")
+
+    seen: dict[str, str] = {}
+    for spec in specs:
+        if spec.folder_name in seen:
+            raise ValueError(
+                f"fixtures entries for {seen[spec.folder_name]} and {spec.doctype} share the "
+                f"folder “{spec.folder_name}”; give one of them its own `folder`"
+            )
+        seen[spec.folder_name] = spec.doctype
     return specs
 
 
@@ -136,19 +167,58 @@ async def export_records(spec: FixtureSpec) -> list[dict[str, Any]]:
     return [await clean_record(meta, await documents.get_doc(spec.doctype, name)) for name in names]
 
 
-async def export_fixtures(specs: list[FixtureSpec], fixtures_dir: Path) -> list[tuple[Path, int]]:
-    """Write one sync-fixture file per spec into *fixtures_dir*.
+_SLUG_MAX = 100  # well under a file system's 255-byte name limit
 
-    Returns ``(path, record_count)`` for each written file.
+
+def record_filenames(names: list[str]) -> dict[str, str]:
+    """A file name for each record name: its slug, unique within the folder.
+
+    A slug is ``[a-z0-9_]`` - never ``-`` - so a name whose slug is cut to
+    :data:`_SLUG_MAX`, or collides with another name's, gets ``-`` and a hash
+    of the name appended without ever matching a plain slug. (A plain name
+    gains the hash when a colliding one is added - the only case a record's
+    file changes without the record changing.)
     """
-    fixtures_dir.mkdir(parents=True, exist_ok=True)
+    slugs = {name: slugify(name).replace("-", "_") for name in names}
+    count: dict[str, int] = {}
+    for slug in slugs.values():
+        count[slug] = count.get(slug, 0) + 1
+    files: dict[str, str] = {}
+    for name, slug in slugs.items():
+        if len(slug) > _SLUG_MAX or count[slug] > 1:
+            slug = f"{slug[:_SLUG_MAX]}-{hashlib.sha1(name.encode()).hexdigest()[:8]}"
+        files[name] = f"{slug}.json"
+    if len(set(files.values())) != len(files):
+        raise ValueError("Two fixture records map to one file name; rename one of them")
+    return files
+
+
+def _write_if_changed(path: Path, text: str) -> None:
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8")
+
+
+async def export_fixtures(specs: list[FixtureSpec], fixtures_dir: Path) -> list[tuple[Path, int]]:
+    """Write each spec's records into its folder under *fixtures_dir*, one
+    sync-fixture file per record, and remove the files of records gone.
+
+    Returns ``(folder, record_count)`` for each spec.
+    """
     written: list[tuple[Path, int]] = []
     for spec in specs:
         records = await export_records(spec)
-        path = fixtures_dir / spec.filename
-        payload = {"doctype": spec.doctype, "sync": True, "records": records}
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
-        written.append((path, len(records)))
+        folder = fixtures_dir / spec.folder_name
+        folder.mkdir(parents=True, exist_ok=True)
+        filenames = record_filenames([str(rec["name"]) for rec in records])
+        for rec in records:
+            payload = {"doctype": spec.doctype, "sync": True, "records": [rec]}
+            text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            _write_if_changed(folder / filenames[str(rec["name"])], text)
+        keep = set(filenames.values())
+        for stale in folder.glob("*.json"):
+            if stale.name not in keep:
+                stale.unlink()
+        written.append((folder, len(records)))
     return written
 
 
@@ -186,6 +256,71 @@ def _coerce_fixture_value(fieldtype: str, value: object) -> object:
         except ValueError:
             return None
     return value
+
+
+@dataclass(slots=True)
+class FixtureBatch:
+    """Records of adjacent fixture files with the same DocType and mode."""
+
+    doctype: str
+    sync: bool
+    records: list[dict[str, Any]]
+    files: list[Path]
+
+    @property
+    def label(self) -> str:
+        first, last = self.files[0], self.files[-1]
+        if first == last:
+            return first.name
+        return f"{first.parent.name}/ ({len(self.files)} files)"
+
+
+def fixture_files(fixtures_dir: Path) -> list[Path]:
+    """The fixture files of *fixtures_dir* in load order: its own ``*.json``
+    and those of its sub-folders (one per exported entry), by path."""
+    files = [*fixtures_dir.glob("*.json"), *fixtures_dir.glob("*/*.json")]
+    return sorted(f for f in files if f.is_file())
+
+
+def read_fixture_dir(fixtures_dir: Path) -> Iterator[FixtureBatch]:
+    """Read *fixtures_dir* into batches to apply in order.
+
+    Adjacent files of one sub-folder (an exported entry) with the same DocType
+    and ``sync`` are merged, so its per-record files are applied in one go;
+    the top-level files stay apart, each applied on its own. An unreadable
+    file, and a record that is not an object, is logged and skipped.
+    """
+    batch: FixtureBatch | None = None
+    for path in fixture_files(fixtures_dir):
+        try:
+            fx = json.loads(path.read_text(encoding="utf-8"))
+            doctype = fx.get("doctype", "")
+            records = fx.get("records", [])
+            if not isinstance(records, list):
+                raise ValueError("'records' is not a list")
+        except (OSError, ValueError, AttributeError) as e:
+            log.warning("startup.fixture_unreadable", file=str(path), error=str(e))
+            continue
+        if not all(isinstance(rec, dict) for rec in records):
+            log.warning("startup.fixture_bad_record", file=str(path))
+            records = [rec for rec in records if isinstance(rec, dict)]
+        if not doctype or not records:
+            continue
+        sync = bool(fx.get("sync"))
+        if (
+            batch is not None
+            and (batch.doctype, batch.sync) == (doctype, sync)
+            and batch.files[-1].parent == path.parent
+            and path.parent != fixtures_dir
+        ):
+            batch.records.extend(records)
+            batch.files.append(path)
+            continue
+        if batch is not None:
+            yield batch
+        batch = FixtureBatch(doctype, sync, list(records), [path])
+    if batch is not None:
+        yield batch
 
 
 async def apply_doctype_fixture(
