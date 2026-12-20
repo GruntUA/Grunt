@@ -35,13 +35,13 @@ from grunt.auth.users import (
     is_account_locked,
     register_failed_attempt,
 )
-from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.email.service import PRIORITY_HIGH, email_service
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.log import log
+from grunt.site.env import secret_key
 from grunt.utils.templates import render as render_template_text
 lazy from grunt.document.api import documents
 
@@ -64,7 +64,7 @@ def _norm_email(raw: str | None) -> str:
 def _hash_code(email: str, code: str) -> str:
     """Keyed digest of the code - stored server-side, never sent to the client."""
     msg = f"{email}:{code}".encode()
-    return hmac.new(settings.secret_key.encode(), msg, hashlib.sha256).hexdigest()
+    return hmac.new(secret_key().encode(), msg, hashlib.sha256).hexdigest()
 
 
 class EmailLoginProvider(AuthProvider):

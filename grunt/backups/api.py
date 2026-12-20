@@ -17,9 +17,9 @@ from grunt.api.context import whitelist
 from grunt.api.results import Queued
 from grunt.backups import _NAME, backups_dir
 from grunt.backups.tasks import backup_now as task
-from grunt.config import settings
 from grunt.i18n import _
 from grunt.local import user_id
+from grunt.site.env import secret_key
 from grunt.site.manager import site_manager
 
 DOWNLOAD_TTL_SECONDS = 15 * 60
@@ -32,7 +32,7 @@ def _site() -> str:
 
 def _signature(site: str, name: str, exp: int) -> str:
     msg = f"backup:{site}:{name}:{exp}".encode()
-    return hmac.new(settings.secret_key.encode(), msg, hashlib.sha256).hexdigest()
+    return hmac.new(secret_key().encode(), msg, hashlib.sha256).hexdigest()
 
 
 def download_url(site: str, name: str, now: float | None = None) -> str:

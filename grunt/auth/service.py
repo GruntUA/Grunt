@@ -13,6 +13,7 @@ from grunt.auth.doctypes.UserSession.user_session import end_all_sessions, sessi
 from grunt.auth.passwords import hash_password
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.site.env import secret_key
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.login_policy import mark_password_changed
 lazy from grunt.document.api import documents
@@ -38,7 +39,7 @@ def decode_access_token(token: str) -> dict | None:
     signature.
     """
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(token, secret_key(), algorithms=[settings.algorithm])
     except jwt.PyJWTError:
         return None
     if payload.get("typ") != ACCESS_TOKEN_TYPE:
@@ -86,7 +87,7 @@ def create_access_token(
         payload["imp"] = impersonator.id
         payload["imp_email"] = impersonator.email
         payload["imp_name"] = impersonator.full_name
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, secret_key(), algorithm=settings.algorithm)
 
 
 def create_challenge_token(purpose: str, *, ttl_minutes: int = 5, **claims: object) -> str:
@@ -103,13 +104,13 @@ def create_challenge_token(purpose: str, *, ttl_minutes: int = 5, **claims: obje
         "purpose": purpose,
         "exp": datetime.now(UTC) + timedelta(minutes=ttl_minutes),
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, secret_key(), algorithm=settings.algorithm)
 
 
 def verify_challenge_token(token: str, purpose: str) -> dict | None:
     """Validate a :func:`create_challenge_token` token; return its claims or None."""
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(token, secret_key(), algorithms=[settings.algorithm])
     except jwt.PyJWTError:
         return None
     if payload.get("purpose") != purpose:

@@ -14012,8 +14012,8 @@ msgid "Sessions per user"
 msgstr "Сесій на користувача"
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY: with the default key, tokens can be forged."
-msgstr "Задайте SECRET_KEY — зі стандартним ключем токени можна підробити."
+msgid "Set SECRET_KEY in the site's .env: with the default key, tokens can be forged."
+msgstr "Задайте SECRET_KEY у .env сайту — зі стандартним ключем токени можна підробити."
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
 msgid "Set both the document type and the document"
@@ -20655,3 +20655,15 @@ msgstr "не задано"
 #: grunt/grunt/monitoring/health.py
 msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
 msgstr "Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, і всім доведеться скидати паролі."
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr "Файл .env сайту"
+
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr "використовується"
+
+#: grunt/grunt/monitoring/health.py
+msgid "The server does not use these values of the site's .env - they apply to every site of the process: set them in its environment (the .env it starts with)."
+msgstr "Сервер не використовує ці значення з .env сайту — вони спільні для всіх сайтів процесу: задайте їх у його середовищі (.env, з яким він запускається)."

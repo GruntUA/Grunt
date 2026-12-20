@@ -6,6 +6,7 @@ import pytest
 
 from grunt.auth import passwords
 from grunt.config import settings
+from grunt.site import env as site_env
 
 LONG_UA = "Довга українська фраза-пароль, яка займає понад сімдесят два байти"
 
@@ -13,7 +14,7 @@ LONG_UA = "Довга українська фраза-пароль, яка за�
 @pytest.fixture
 def no_site_pepper(monkeypatch):
     """The test site's .env holds no pepper; the process setting decides."""
-    monkeypatch.setattr(passwords, "_site_pepper", lambda site: None)
+    monkeypatch.setattr(passwords, "site_value", lambda name, site=None: None)
     monkeypatch.setattr(settings, "password_pepper", None)
 
 
@@ -59,7 +60,7 @@ async def test_older_hashes_still_verify_and_need_a_rehash(peppered):
 def test_the_site_env_pepper_wins(monkeypatch):
     from grunt.site.manager import site_manager
 
-    passwords._site_pepper.cache_clear()
+    site_env.clear_cache()
     monkeypatch.setattr(site_manager, "get_active_site", lambda: "s1.example")
     monkeypatch.setattr(
         site_manager, "read_site_env", lambda site: {"PASSWORD_PEPPER": f"pep-{site}"}
@@ -69,7 +70,7 @@ def test_the_site_env_pepper_wins(monkeypatch):
         assert passwords._pepper() == b"pep-s1.example"
         assert passwords.has_pepper()
     finally:
-        passwords._site_pepper.cache_clear()
+        site_env.clear_cache()
 
 
 @pytest.mark.asyncio
@@ -102,7 +103,7 @@ async def test_a_long_password_hashed_by_the_old_bcrypt_still_signs_in(peppered)
 def test_a_failed_env_read_is_not_cached_as_no_pepper(monkeypatch):
     from grunt.site.manager import site_manager
 
-    passwords._site_pepper.cache_clear()
+    site_env.clear_cache()
     monkeypatch.setattr(site_manager, "get_active_site", lambda: "s1.example")
     reads = iter([PermissionError("denied"), {"PASSWORD_PEPPER": "pep"}])
 
@@ -118,7 +119,7 @@ def test_a_failed_env_read_is_not_cached_as_no_pepper(monkeypatch):
             passwords._pepper()
         assert passwords._pepper() == b"pep"  # read again, not a cached miss
     finally:
-        passwords._site_pepper.cache_clear()
+        site_env.clear_cache()
 
 
 @pytest.mark.asyncio

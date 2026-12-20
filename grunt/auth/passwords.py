@@ -10,8 +10,8 @@ pepper when it has one - a leaked database without that key then gives nothing
 to guess passwords against - else a plain SHA-256.
 
 The pepper is ``PASSWORD_PEPPER`` in the site's own ``sites/<site>/.env``
-(``grunt site create`` writes one), read through ``site_manager`` for the
-request's site - so the server, the worker and the CLI agree whatever
+(``grunt site create`` writes one), read through :mod:`grunt.site.env` for
+the request's site - so the server, the worker and the CLI agree whatever
 ``.env`` the process was started with (#473); ``settings.password_pepper``
 (the process environment, a one-site container) is the fallback. It is read
 once per site per process: a pepper added later takes a restart. A site that
@@ -32,7 +32,6 @@ can only be reset) - keep it with the site's backups, like ``SECRET_KEY``.
 """
 
 import base64
-import functools
 import hashlib
 import hmac
 
@@ -40,26 +39,14 @@ import anyio.to_thread
 import bcrypt
 
 from grunt.config import settings
-lazy from grunt.site.manager import site_manager
+from grunt.site.env import site_value
 
 _PEPPERED = "hmac-sha256$"
 _DIGESTED = "sha256$"
 
 
-@functools.cache
-def _site_pepper(site: str) -> str | None:
-    # read_site_env raises on an unreadable file, so a failed read is not
-    # cached as "no pepper" - that would lock peppered passwords out until
-    # a restart and hash new ones without it.
-    return site_manager.read_site_env(site).get("PASSWORD_PEPPER") or None
-
-
 def _pepper() -> bytes | None:
-    try:
-        site = site_manager.get_active_site()
-    except ValueError:
-        site = None
-    pepper = (_site_pepper(site) if site else None) or settings.password_pepper
+    pepper = site_value("PASSWORD_PEPPER") or settings.password_pepper
     return pepper.encode() if pepper else None
 
 

@@ -40,6 +40,7 @@ from grunt.log import log
 from grunt.metadata.compiler import get_table_name
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring.rows import ERROR, INFO, OK, WARNING, Row, row
+from grunt.site.env import ignored_site_settings, secret_key
 from grunt.site.manager import current_site, site_manager
 from grunt.tasks import scheduler as cron
 from grunt.tasks.redis_introspect import DEAD_CONSUMER_IDLE_MS, redis_conn, s, stream_broker
@@ -398,13 +399,14 @@ async def check_config() -> list[Row]:
         row(
             cat,
             _("Secret key"),
-            ERROR if settings.secret_key == DEFAULT_SECRET_KEY else OK,
-            _("default") if settings.secret_key == DEFAULT_SECRET_KEY else _("custom"),
-            _("Set SECRET_KEY: with the default key, tokens can be forged.")
-            if settings.secret_key == DEFAULT_SECRET_KEY
+            ERROR if secret_key() == DEFAULT_SECRET_KEY else OK,
+            _("default") if secret_key() == DEFAULT_SECRET_KEY else _("custom"),
+            _("Set SECRET_KEY in the site's .env: with the default key, tokens can be forged.")
+            if secret_key() == DEFAULT_SECRET_KEY
             else "",
         ),
         _pepper_row(cat),
+        _ignored_settings_row(cat),
     ]
 
 
@@ -431,6 +433,27 @@ def _pepper_row(cat: str) -> Row:
             "database is enough to guess passwords. Keep it with the backups - "
             "losing it means resetting every password."
         ),
+    )
+
+
+def _ignored_settings_row(cat: str) -> Row:
+    """The site's .env keys this process never read - only DATABASE_URL,
+    SECRET_KEY and PASSWORD_PEPPER are per site (``grunt.site.env``)."""
+    try:
+        ignored = ignored_site_settings(site_manager.get_active_site())
+    except ValueError:
+        ignored = []
+    return row(
+        cat,
+        _("Site .env"),
+        WARNING if ignored else OK,
+        ", ".join(ignored) if ignored else _("in use"),
+        _(
+            "The server does not use these values of the site's .env - they apply to "
+            "every site of the process: set them in its environment (the .env it starts with)."
+        )
+        if ignored
+        else "",
     )
 
 
