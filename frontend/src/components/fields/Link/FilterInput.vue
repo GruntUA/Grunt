@@ -47,6 +47,11 @@ watch(() => [props.modelValue, props.displayValue] as const, ([ids, display]) =>
   idList.forEach((id, i) => { titles.value[id] ??= titleList[i] })
 }, { immediate: true })
 
+// A user field also offers "Me": `@me`, which the server reads as whoever applies the filter.
+const ME = '@me'
+const showMe = computed(() => props.field.options === 'User' && !query.value)
+titles.value[ME] = t('Me')
+
 const triggerLabel = computed(() => values.value.map(id => titles.value[id] ?? id).join(', '))
 
 const query = ref('')
@@ -75,10 +80,17 @@ watch(() => props.field.options, async (doctype) => {
   }
 }, { immediate: true })
 
-function transformNodes(nodes: any[]): TreeNode[] {
+interface RawTreeNode {
+  id: string
+  name?: string
+  children?: RawTreeNode[]
+  [field: string]: unknown
+}
+
+function transformNodes(nodes: RawTreeNode[]): TreeNode[] {
   return nodes.map(node => ({
     key: node.id,
-    label: node[titleField.value] || node.name || node.id,
+    label: String(node[titleField.value] || node.name || node.id),
     children: node.children?.length ? transformNodes(node.children) : undefined,
   }))
 }
@@ -230,6 +242,13 @@ onUnmounted(() => clearTimeout(debounceTimer))
         :display-value="() => ''"
         :placeholder="t('Search {doctype}…', { doctype: doctypeLabel })"
       />
+      <ComboboxGroup v-if="showMe">
+        <ComboboxItem :value="ME">
+          <span class="truncate">{{ t('Me') }}</span>
+          <span class="truncate text-xs text-muted-foreground">{{ t('whoever applies the filter') }}</span>
+          <ComboboxItemIndicator><Check /></ComboboxItemIndicator>
+        </ComboboxItem>
+      </ComboboxGroup>
       <div v-if="!results.length" class="flex items-center justify-center gap-2 py-6 text-center text-sm text-muted-foreground">
         <template v-if="isLoading"><Spinner /> {{ t('Searching…') }}</template>
         <template v-else-if="query">{{ t('Nothing found') }}</template>

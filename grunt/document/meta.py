@@ -19,6 +19,7 @@ from grunt.metadata.field import (
     get_storage_class,
 )
 from grunt.metadata.permission import DocPermission
+from grunt.query.parse import USER_COLUMNS
 lazy from grunt.db.dialects import dialect_for
 lazy from grunt.db.schema import DropColumn, diff, read_actual
 lazy from grunt.db.schema.apply import apply
@@ -56,6 +57,7 @@ class Meta:
     _numeric_fieldnames: set[str] | None = None
     _searchable_fields: list[DocField] | None = None
     _date_fields: dict[str, str] | None = None
+    _user_fields: frozenset[str] | None = None
 
     def __init__(self, doctype_obj: DocType) -> None:
         self.doc = doctype_obj
@@ -197,6 +199,19 @@ class Meta:
                     kinds[f.fieldname] = storage
             self._date_fields = kinds
         return self._date_fields
+
+    @property
+    def user_fields(self) -> frozenset[str]:
+        """The fields holding a user - Link and MultiLink fields to ``User`` and
+        the audit columns - where a filter's ``@me`` means the signed-in user."""
+        if self._user_fields is None:
+            links = {
+                f.fieldname
+                for f in [*self.get_physical_fields(), *self.get_multilink_fields()]
+                if (f.has_trait("link") or f.fieldtype == "MultiLink") and f.options == "User"
+            }
+            self._user_fields = frozenset(links | USER_COLUMNS)
+        return self._user_fields
 
     def get_valid_columns(self) -> list[str]:
         """Return all valid physical database columns - exactly the compiled table's."""

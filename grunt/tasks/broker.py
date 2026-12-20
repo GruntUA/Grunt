@@ -145,3 +145,17 @@ def retryable_task(
         )(func)
 
     return decorator
+
+
+def with_retry[**P, R](
+    task: AsyncTaskiqDecoratedTask[P, R],
+    max_retries: int = _DEFAULT_MAX_RETRIES,
+    delay: int = _DEFAULT_RETRY_DELAY,
+) -> AsyncKicker[P, R]:
+    """*task* retried on error for this one send - the policy of
+    :func:`retryable_task`, chosen by the caller::
+
+        await with_retry(import_rows, max_retries=5, delay=30).kiq(name)
+        grunt.enqueue(with_retry(send_report), report)
+    """
+    return task.kicker().with_labels(retry_on_error=True, max_retries=max_retries, delay=delay)

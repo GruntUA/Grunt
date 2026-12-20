@@ -1052,6 +1052,10 @@ msgstr ""
 msgid "Address (URL)"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid "Address lookup"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid "Address template"
 msgstr ""
@@ -2591,6 +2595,7 @@ msgid "Check access"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Check again"
 msgstr ""
 
@@ -2649,7 +2654,7 @@ msgid "Checking links…"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Checking the connection…"
 msgstr ""
 
@@ -2675,12 +2680,6 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "Checks of this browser"
-msgstr ""
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid ""
-"Checks the connection and sign-in to the SMTP server without sending an "
-"email."
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -3356,16 +3355,13 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Connection"
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
 msgid "Connection restored"
-msgstr ""
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Connection successful — signed in to the SMTP server."
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -5221,6 +5217,10 @@ msgstr ""
 msgid "Email Template"
 msgstr ""
 
+#: grunt/grunt/api/v1/email.py
+msgid "Email account not found"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Email address"
 msgstr ""
@@ -5450,6 +5450,7 @@ msgid "Encrypt before sending"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Encryption"
 msgstr ""
 
@@ -5518,10 +5519,6 @@ msgstr ""
 msgid "Enter the Client ID and secret of your app and save first"
 msgstr ""
 
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Enter the SMTP password (for Gmail — an app password)."
-msgstr ""
-
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Enter the city name manually if it is not in the directory"
 msgstr ""
@@ -5571,8 +5568,8 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/frontend/src/pages/auth/Login.vue
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5599,6 +5596,10 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Error log %(name)s not found"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
@@ -6407,6 +6408,7 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/File/File.json
 #: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Folder"
 msgstr ""
 
@@ -7555,6 +7557,7 @@ msgid "Incoming mail"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Incoming mail (IMAP)"
 msgstr ""
 
@@ -8831,6 +8834,10 @@ msgid ""
 "manager."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "Me"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Median, ms"
 msgstr ""
@@ -9380,6 +9387,14 @@ msgstr ""
 msgid "No Google Sheets link"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No IMAP server"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No SMTP server"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
 msgid "No TABLE fields in this DocType"
 msgstr ""
@@ -9429,6 +9444,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No activity yet"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No answer in %(n)s s"
 msgstr ""
 
 #: grunt/frontend/src/pages/DeskPage.vue
@@ -9670,6 +9689,10 @@ msgstr ""
 msgid "No total"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No user name or password"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "No users found"
 msgstr ""
@@ -9797,6 +9820,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Not earlier than"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "Not encrypted"
 msgstr ""
 
 #: grunt/grunt/backups/__init__.py
@@ -10334,6 +10361,10 @@ msgstr ""
 msgid "Only SELECT is allowed"
 msgstr ""
 
+#: grunt/grunt/tasks/retry.py
+msgid "Only a System Manager can change the task arguments"
+msgstr ""
+
 #: grunt/grunt/document/bulk_ops.py
 msgid "Only a superadmin can run a fast delete"
 msgstr ""
@@ -10702,6 +10733,7 @@ msgid "Outgoing letters"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Outgoing mail (SMTP)"
 msgstr ""
 
@@ -12347,11 +12379,16 @@ msgstr ""
 msgid "Retention, days"
 msgstr ""
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Retry with other arguments"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
@@ -12601,6 +12638,11 @@ msgstr ""
 msgid ""
 "Run in the browser this page is opened in: service worker, offline cache, "
 "queue of unsynced changes, storage."
+msgstr ""
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Run now"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
@@ -12938,6 +12980,10 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Scheduled delivery"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Scheduled job %(name)s not found"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
@@ -13333,6 +13379,10 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 msgid "Sent"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Sent again as task {id}"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -13848,6 +13898,7 @@ msgid "Sign up"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Sign-in"
 msgstr ""
 
@@ -13908,8 +13959,24 @@ msgstr ""
 msgid "Signed in at"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "Signed in with OAuth"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Signing in with an older password asks for a new one first; 0 - never"
+msgstr ""
+
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+msgid ""
+"Signs in to the SMTP and IMAP servers step by step and shows where it fails "
+"- nothing is sent or read."
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid ""
+"Signs in to the mail servers with the values in the form. Nothing is sent or"
+" read."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/user.py
@@ -14158,6 +14225,11 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Started at"
+msgstr ""
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Started: the result will be in Scheduled Job State"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
@@ -14599,6 +14671,18 @@ msgstr ""
 msgid "Task ID"
 msgstr ""
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid "Task arguments"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Task arguments (JSON: args and kwargs)"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Task arguments must be an object with args and kwargs"
+msgstr ""
+
 #: grunt/grunt/notification/events.py
 msgid "Task assigned"
 msgstr ""
@@ -14697,12 +14781,10 @@ msgid "Test"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 #: grunt/frontend/src/core/browserHealth.ts
-msgid "Test connection"
-msgstr ""
-
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid "Test connection (SMTP)"
+msgid "Test connection"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
@@ -15582,6 +15664,10 @@ msgstr ""
 msgid "The table is already compact — nothing to reclaim."
 msgstr ""
 
+#: grunt/grunt/tasks/retry.py
+msgid "The task arguments were not kept: it cannot be retried"
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 msgid "The task has already finished"
 msgstr ""
@@ -15755,6 +15841,10 @@ msgstr ""
 
 #: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
 msgid "This email is already used by another account"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "This error did not come from a background task"
 msgstr ""
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
@@ -16313,6 +16403,10 @@ msgstr ""
 
 #: grunt/grunt/auth/providers/registry.py
 msgid "Unknown auth provider: %(name)s"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Unknown background task %(name)s"
 msgstr ""
 
 #: grunt/grunt/notification/delivery.py grunt/grunt/api/v1/notifications.py
@@ -17128,6 +17222,12 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "What needs to be done?"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid ""
+"What the failed background task was called with - Retry sends it again with "
+"these."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
@@ -18609,6 +18709,10 @@ msgstr ""
 msgid "was {n}"
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "whoever applies the filter"
+msgstr ""
+
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "with everyone"
 msgstr ""
@@ -19265,7 +19369,15 @@ msgstr ""
 #~ msgid "Backup not found"
 #~ msgstr ""
 
+#~ msgid ""
+#~ "Checks the connection and sign-in to the SMTP server without sending an "
+#~ "email."
+#~ msgstr ""
+
 #~ msgid "Compaction is not supported for the “%(dialect)s” database"
+#~ msgstr ""
+
+#~ msgid "Connection successful — signed in to the SMTP server."
 #~ msgstr ""
 
 #~ msgid "Copy ID"
@@ -19285,6 +19397,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "Empty — all notification emails, including the digest."
+#~ msgstr ""
+
+#~ msgid "Enter the SMTP password (for Gmail — an app password)."
 #~ msgstr ""
 
 #~ msgid "Field picker"
@@ -19400,6 +19515,9 @@ msgstr ""
 #~ msgid "SqlProfilerRequest '%(doc_id)s' not found"
 #~ msgstr ""
 
+#~ msgid "Started: see the Scheduled Job Log"
+#~ msgstr ""
+
 #~ msgid ""
 #~ "Starts the first time a user opens the form; afterwards - from the form's "
 #~ "menu"
@@ -19415,6 +19533,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "System Manager rights are required."
+#~ msgstr ""
+
+#~ msgid "Test connection (SMTP)"
 #~ msgstr ""
 
 #~ msgid "The allowed record. The user will see only documents linked to it."

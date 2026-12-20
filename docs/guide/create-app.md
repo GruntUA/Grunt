@@ -611,3 +611,18 @@ The **Scheduled Job Log** keeps every run only of jobs that fire at most
 hourly; a job that fires more often (`* * * * *`, `*/5 * * * *`) leaves a
 row there only when it fails. Set `"log_runs": True` (every run) or `False`
 (failures only) in the item to override this.
+
+To retry a plain `@task` only for one send, choose the policy when you enqueue it:
+
+```python
+from grunt.tasks.broker import with_retry
+
+await with_retry(sync_customers_from_crm, max_retries=5, delay=30).kiq()
+```
+
+A failed job can be run again from the desk. The **Error Log** row of a
+failed background task has **Retry**: the same task with the same arguments
+(a System Manager may edit them first). A scheduled job has **Run now** in
+**Scheduled Job State** and **Scheduled Job Log**. A task whose arguments
+are not plain JSON or exceed 64 KiB is logged without them and cannot be
+retried.

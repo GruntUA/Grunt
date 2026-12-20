@@ -66,6 +66,7 @@
   "grunt.api.v1.documents.new_doc": "POST",
   "grunt.api.v1.documents.rename_doc": "POST",
   "grunt.api.v1.documents.save_doc": "PUT",
+  "grunt.api.v1.email.check_email_account": "POST",
   "grunt.api.v1.email.compose_context": "GET",
   "grunt.api.v1.email.get_account": "GET",
   "grunt.api.v1.email.list_accounts": "GET",
@@ -74,7 +75,6 @@
   "grunt.api.v1.email.retry_item": "POST",
   "grunt.api.v1.email.send_email": "POST",
   "grunt.api.v1.email.send_test_email": "POST",
-  "grunt.api.v1.email.test_smtp_connection": "POST",
   "grunt.api.v1.meta.compact_table": "POST",
   "grunt.api.v1.meta.delete_doctype": "DELETE",
   "grunt.api.v1.meta.get_doctype": "GET",
@@ -238,5 +238,7 @@
   "grunt.storage.doctypes.StorageRemote.storage_remote.test_connection": "POST",
   "grunt.storage.doctypes.StorageRemote.storage_remote.upload_latest": "POST",
   "grunt.storage.images.start_compression": "POST",
+  "grunt.tasks.retry.retry_failed_task": "POST",
+  "grunt.tasks.retry.run_scheduled_job": "POST",
   "grunt.website.views.record_view": "POST"
 }

@@ -147,6 +147,8 @@ interface GruntMethods {
   "grunt.api.v1.documents.rename_doc": { http: "POST"; args: { doctype: string; name: string; new_name: string }; result: Record<string, any> }
   /** Update an existing document. */
   "grunt.api.v1.documents.save_doc": { http: "PUT"; args: { doctype: string; name: string; data: Record<string, any> }; result: Record<string, any> }
+  /** Sign in to the account's SMTP and IMAP servers with the form's *values* (saved or not) and report each step with the server's replies - nothing is sent or read (:func:`grunt.email.diagnostics.check_account`). Permission: grunt.manage_email. */
+  "grunt.api.v1.email.check_email_account": { http: "POST"; args: { values: Record<string, any>; account_id?: string | null }; result: Record<string, any>[] }
   /** What the "Write an email" dialog starts with: the mailboxes, the one to send from, the addressee and subject (a reply - to the answered letter's correspondent), the signature, the document's files and the templates. */
   "grunt.api.v1.email.compose_context": { http: "GET"; args: { doctype: string; doc_id: string; reply_to?: string | null }; result: Record<string, any> }
   /** Permission: grunt.manage_email. */
@@ -163,8 +165,6 @@ interface GruntMethods {
   "grunt.api.v1.email.send_email": { http: "POST"; args: { doctype: string; doc_id: string; to: string; subject: string; content: string; cc?: string | null; bcc?: string | null; email_account?: string | null; reply_to?: string | null; attach_print?: boolean; files?: string[] | null; send_after?: string | null }; result: Record<string, any> }
   /** Send a short test message through a saved EmailAccount. Permission: grunt.manage_email. */
   "grunt.api.v1.email.send_test_email": { http: "POST"; args: { account_id: string; recipient: string }; result: GruntApi.grunt.Outcome }
-  /** Attempt SMTP connect+login without sending a message. Permission: grunt.manage_email. */
-  "grunt.api.v1.email.test_smtp_connection": { http: "POST"; args: { smtp_server: string; smtp_port?: number; use_tls?: boolean; smtp_user?: string | null; smtp_password?: string | null; account_id?: string | null }; result: GruntApi.grunt.Outcome }
   /** Compact a DocType's backing table and report how much space was freed. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.meta.compact_table": { http: "POST"; args: { name: string }; result: Record<string, any> }
   /** Delete a DocType definition. Admin only. Permission: grunt.manage_doctypes. */
@@ -490,6 +490,10 @@ interface GruntMethods {
   "grunt.storage.doctypes.StorageRemote.storage_remote.upload_latest": { http: "POST"; args: { name: string }; result: Record<string, boolean> }
   /** Queue :func:`compress_existing` for the whole site (System Settings → Files); whoever started it follows it in the task panel. Permission: grunt.manage_storage. */
   "grunt.storage.images.start_compression": { http: "POST"; args: {}; result: GruntApi.grunt.Queued }
+  /** Send the task of the failed run *error_log* again; returns its task id. Permission: grunt.system_monitor. */
+  "grunt.tasks.retry.retry_failed_task": { http: "POST"; args: { error_log: string; arguments?: string | Record<string, any> | null }; result: Record<string, string> }
+  /** Fire the scheduled job *job_name* now. Its run is logged as usual (ScheduledJobLog/State); a job of the inline kind runs after the reply. Permission: grunt.system_monitor. */
+  "grunt.tasks.retry.run_scheduled_job": { http: "POST"; args: { job_name: string }; result: boolean }
   /** A page view - the beacon a public page sends after it loads. Allowed for guests. */
   "grunt.website.views.record_view": { http: "POST"; args: { doctype: string; name: string }; result: null }
 }

@@ -14,6 +14,8 @@ lazy from grunt.site import maintenance
 # broker imports this module.
 
 _ARGS_PREVIEW_MAX = 2000
+# Bigger arguments are not kept whole: such a job can't be retried from the desk.
+_ARGS_STORE_MAX = 64 * 1024
 
 
 def _retry_info(message: TaskiqMessage) -> tuple[bool, int, int, float]:
@@ -79,6 +81,7 @@ class BackgroundTaskLoggingMiddleware(TaskiqMiddleware):
                 args_str = args_str[:_ARGS_PREVIEW_MAX] + "... [TRUNCATED]"
         except Exception:
             args_str = ""
+        arguments = _arguments(message)
 
         try:
             from grunt.monitoring.error_log import record_error
@@ -93,6 +96,7 @@ class BackgroundTaskLoggingMiddleware(TaskiqMiddleware):
                     message=f"{exception}\n\nAttempt: {attempt}\nArguments: {args_str}",
                     context="Background Task",
                     method=message.task_name,
+                    task_arguments=arguments,
                     session=session,
                 )
                 await session.commit()
@@ -104,6 +108,17 @@ class BackgroundTaskLoggingMiddleware(TaskiqMiddleware):
                 task=message.task_name,
                 exc_info=True,
             )
+
+
+def _arguments(message: TaskiqMessage) -> str | None:
+    """The task's arguments as JSON to send again (grunt.tasks.retry), or None
+    when they are too big or not plain JSON - ``default=str`` would retry
+    with strings in place of the values."""
+    try:
+        text = json.dumps({"args": message.args, "kwargs": message.kwargs}, ensure_ascii=False)
+    except TypeError, ValueError:
+        return None
+    return text if len(text.encode()) <= _ARGS_STORE_MAX else None
 
 
 class TaskPerfMiddleware(TaskiqMiddleware):

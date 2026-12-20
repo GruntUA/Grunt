@@ -402,7 +402,9 @@ async def approve_order(order_id: str) -> dict:
   the current user, returns (or awaits to) a bool:
 
   ```python
-  @grunt.whitelist(method="POST", require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users"))
+  @grunt.whitelist(
+      method="POST", require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users")
+  )
   async def reset_own_or_admin(target_id: str) -> None: ...
   ```
 

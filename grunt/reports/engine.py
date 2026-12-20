@@ -438,7 +438,9 @@ class ReportEngine:
             }
             if any(k.endswith("__child_of") for k in filter_dict):
                 filter_dict = await expand_child_of_filters(session, dt.doc, filter_dict)
-            stmt = await where(stmt, filter_expr(filter_dict, source.c.keys(), dt), source, dt.name)
+            stmt = await where(
+                stmt, filter_expr(filter_dict, source.c.keys(), dt, user=user), source, dt.name
+            )
 
         await add_filters(filters)
 

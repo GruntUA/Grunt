@@ -127,8 +127,12 @@ field_sources = {
 
 ```python
 await grunt.sync_values(
-    "Employee", name, {"birth_date": d, "position": "…"},
-    source="idoc", source_key=login, notes={"position": "…"},
+    "Employee",
+    name,
+    {"birth_date": d, "position": "…"},
+    source="idoc",
+    source_key=login,
+    notes={"position": "…"},
 )
 ```
 

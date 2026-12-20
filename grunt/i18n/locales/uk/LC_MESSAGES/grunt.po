@@ -1138,6 +1138,10 @@ msgstr "Адреса"
 msgid "Address (URL)"
 msgstr "Адреса (URL)"
 
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid "Address lookup"
+msgstr "Пошук адреси"
+
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid "Address template"
 msgstr "Шаблон адреси"
@@ -2737,6 +2741,7 @@ msgid "Check access"
 msgstr "Перевірити доступ"
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Check again"
 msgstr "Перевірити знову"
 
@@ -2796,7 +2801,7 @@ msgid "Checking links…"
 msgstr "Перевірка посилань…"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Checking the connection…"
 msgstr "Перевіряємо з'єднання…"
 
@@ -2823,12 +2828,6 @@ msgstr "Перевірки"
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "Checks of this browser"
 msgstr "Перевірки цього браузера"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid ""
-"Checks the connection and sign-in to the SMTP server without sending an "
-"email."
-msgstr "Перевіряє підключення та вхід на SMTP-сервер без надсилання листа."
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Child (Child Table)"
@@ -3513,6 +3512,7 @@ msgstr "Підключення до камери…"
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Connection"
 msgstr "З'єднання"
@@ -3520,10 +3520,6 @@ msgstr "З'єднання"
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
 msgid "Connection restored"
 msgstr "Зв'язок відновлено"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Connection successful — signed in to the SMTP server."
-msgstr "З'єднання успішне — вхід на SMTP-сервер пройшов."
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Connection type"
@@ -5431,6 +5427,10 @@ msgstr "Черга листів"
 msgid "Email Template"
 msgstr "Шаблон листа"
 
+#: grunt/grunt/api/v1/email.py
+msgid "Email account not found"
+msgstr "Обліковий запис пошти не знайдено"
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Email address"
 msgstr "Email адреса"
@@ -5668,6 +5668,7 @@ msgid "Encrypt before sending"
 msgstr "Шифрувати перед відправкою"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Encryption"
 msgstr "Шифрування"
 
@@ -5738,10 +5739,6 @@ msgstr "Спершу вкажіть Client ID і секрет підключен
 msgid "Enter the Client ID and secret of your app and save first"
 msgstr "Спершу введіть Client ID і секрет свого додатка та збережіть"
 
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Enter the SMTP password (for Gmail — an app password)."
-msgstr "Вкажіть пароль SMTP (для Gmail — пароль додатка)."
-
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Enter the city name manually if it is not in the directory"
 msgstr "Введіть назву міста вручну, якщо немає в довіднику"
@@ -5791,8 +5788,8 @@ msgstr "Дорівнює"
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/frontend/src/pages/auth/Login.vue
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5820,6 +5817,10 @@ msgstr "Повідомлення про помилку"
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
 msgstr "Журнал помилок"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Error log %(name)s not found"
+msgstr "Запис журналу помилок %(name)s не знайдено"
 
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Error message"
@@ -6666,6 +6667,7 @@ msgstr "Float/Int/Percent — заповнення смуги"
 #: grunt/grunt/storage/doctypes/File/File.json
 #: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Folder"
 msgstr "Тека"
 
@@ -7866,6 +7868,7 @@ msgid "Incoming mail"
 msgstr "Вхідна пошта"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Incoming mail (IMAP)"
 msgstr "Вхідна пошта (IMAP)"
 
@@ -9193,6 +9196,10 @@ msgstr ""
 "Може змінювати склад групи. Відповідального призначають лише адміністратори "
 "користувачів."
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "Me"
+msgstr "Я"
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Median, ms"
 msgstr "Медіана, мс"
@@ -9760,6 +9767,14 @@ msgstr "Ні"
 msgid "No Google Sheets link"
 msgstr "Немає посилання на Google Sheets"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No IMAP server"
+msgstr "Не вказано сервер IMAP"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No SMTP server"
+msgstr "Не вказано сервер SMTP"
+
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
 msgid "No TABLE fields in this DocType"
 msgstr "Немає TABLE-полів у цьому DocType"
@@ -9810,6 +9825,10 @@ msgstr "Немає активності"
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No activity yet"
 msgstr "Поки що немає активності"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No answer in %(n)s s"
+msgstr "Немає відповіді за %(n)s с"
 
 #: grunt/frontend/src/pages/DeskPage.vue
 msgid "No apps installed"
@@ -10058,6 +10077,10 @@ msgstr "Немає плиток — натисніть «Додати»"
 msgid "No total"
 msgstr "Без підсумку"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No user name or password"
+msgstr "Не вказано ім’я користувача або пароль"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "No users found"
 msgstr "Користувачів не знайдено"
@@ -10192,6 +10215,10 @@ msgstr "Не доставлено"
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Not earlier than"
 msgstr "Не раніше"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "Not encrypted"
+msgstr "Без шифрування"
 
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
@@ -10763,6 +10790,10 @@ msgstr ""
 msgid "Only SELECT is allowed"
 msgstr "Дозволено тільки SELECT"
 
+#: grunt/grunt/tasks/retry.py
+msgid "Only a System Manager can change the task arguments"
+msgstr "Змінити аргументи задачі може лише System Manager"
+
 #: grunt/grunt/document/bulk_ops.py
 msgid "Only a superadmin can run a fast delete"
 msgstr "Тільки суперадмін може виконати швидке видалення"
@@ -11161,6 +11192,7 @@ msgid "Outgoing letters"
 msgstr "Вихідні листи"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Outgoing mail (SMTP)"
 msgstr "Вихідна пошта (SMTP)"
 
@@ -12694,7 +12726,9 @@ msgstr ""
 msgid ""
 "Requests without a valid signature are rejected; without a secret every "
 "request is refused - unless the signature algorithm is “none”"
-msgstr "Запити без дійсного підпису відхиляються; без секрету відхиляється кожен запит — хіба що алгоритм підпису «none»"
+msgstr ""
+"Запити без дійсного підпису відхиляються; без секрету відхиляється кожен "
+"запит — хіба що алгоритм підпису «none»"
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Require two-factor authentication"
@@ -12883,12 +12917,17 @@ msgstr "Поле дати для терміну"
 msgid "Retention, days"
 msgstr "Термін зберігання, днів"
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
 msgstr "Повторити"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Retry with other arguments"
+msgstr "Повторити з іншими аргументами"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Return all files to the server"
@@ -13147,6 +13186,11 @@ msgid ""
 msgstr ""
 "Виконуються в браузері, з якого відкрито сторінку: service worker, офлайн-"
 "кеш, черга несинхронізованих змін, сховище."
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Run now"
+msgstr "Запустити зараз"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run the data import?"
@@ -13503,6 +13547,10 @@ msgstr "Резервні копії за розкладом"
 #: grunt/grunt/reports/doctypes/Report/Report.json
 msgid "Scheduled delivery"
 msgstr "Розсилка за розкладом"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Scheduled job %(name)s not found"
+msgstr "Задачу за розкладом %(name)s не знайдено"
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 msgid ""
@@ -13914,6 +13962,10 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 msgid "Sent"
 msgstr "Надіслано"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Sent again as task {id}"
+msgstr "Надіслано повторно як задачу {id}"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Sent by the mailbox's auto-reply - not counted as an answer"
@@ -14453,6 +14505,7 @@ msgid "Sign up"
 msgstr "Зареєструватися"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Sign-in"
 msgstr "Вхід"
 
@@ -14514,9 +14567,25 @@ msgstr "Заголовок підпису"
 msgid "Signed in at"
 msgstr "Час входу"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "Signed in with OAuth"
+msgstr "Вхід через OAuth"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Signing in with an older password asks for a new one first; 0 - never"
 msgstr "Вхід зі старішим паролем спершу вимагає новий; 0 — ніколи"
+
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+msgid ""
+"Signs in to the SMTP and IMAP servers step by step and shows where it fails "
+"- nothing is sent or read."
+msgstr "Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — нічого не надсилає й не читає."
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid ""
+"Signs in to the mail servers with the values in the form. Nothing is sent or"
+" read."
+msgstr "Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й не читається."
 
 #: grunt/grunt/auth/doctypes/User/user.py
 msgid "Signup state"
@@ -14770,6 +14839,11 @@ msgstr "Розпочато"
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Started at"
 msgstr "Розпочато о"
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Started: the result will be in Scheduled Job State"
+msgstr "Запущено: результат буде в стані задач за розкладом"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Starting…"
@@ -15217,6 +15291,18 @@ msgstr "Задача"
 msgid "Task ID"
 msgstr "ID задачі"
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid "Task arguments"
+msgstr "Аргументи задачі"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Task arguments (JSON: args and kwargs)"
+msgstr "Аргументи задачі (JSON: args і kwargs)"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Task arguments must be an object with args and kwargs"
+msgstr "Аргументи задачі мають бути об’єктом з args і kwargs"
+
 #: grunt/grunt/notification/events.py
 msgid "Task assigned"
 msgstr "Задачу призначено"
@@ -15321,13 +15407,11 @@ msgid "Test"
 msgstr "Тест"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 #: grunt/frontend/src/core/browserHealth.ts
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Test connection"
 msgstr "Перевірити з'єднання"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid "Test connection (SMTP)"
-msgstr "Перевірити з'єднання (SMTP)"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Test email"
@@ -16282,6 +16366,10 @@ msgstr "Таблиця ще не створена в базі даних"
 msgid "The table is already compact — nothing to reclaim."
 msgstr "Таблиця вже щільно упакована — вивільняти нічого."
 
+#: grunt/grunt/tasks/retry.py
+msgid "The task arguments were not kept: it cannot be retried"
+msgstr "Аргументи задачі не збережено: повторити її не можна"
+
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 msgid "The task has already finished"
 msgstr "Задача вже завершилась"
@@ -16469,6 +16557,10 @@ msgstr "Цей документ створено не за пропозиціє�
 #: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
 msgid "This email is already used by another account"
 msgstr "Ця адреса вже використовується іншим обліковим записом"
+
+#: grunt/grunt/tasks/retry.py
+msgid "This error did not come from a background task"
+msgstr "Ця помилка не з фонової задачі"
 
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "This folder is empty"
@@ -17050,6 +17142,10 @@ msgstr "Невідома дія «%(action)s»"
 #: grunt/grunt/auth/providers/registry.py
 msgid "Unknown auth provider: %(name)s"
 msgstr "Невідомий провайдер автентифікації: %(name)s"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Unknown background task %(name)s"
+msgstr "Невідома фонова задача %(name)s"
 
 #: grunt/grunt/notification/delivery.py grunt/grunt/api/v1/notifications.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
@@ -17896,6 +17992,12 @@ msgstr "Що плануєте зробити сьогодні?"
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "What needs to be done?"
 msgstr "Що потрібно зробити?"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid ""
+"What the failed background task was called with - Retry sends it again with "
+"these."
+msgstr "З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з цими аргументами."
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid "What the key may do"
@@ -19446,6 +19548,10 @@ msgstr "переглядати"
 msgid "was {n}"
 msgstr "було {n}"
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "whoever applies the filter"
+msgstr "той, хто застосовує фільтр"
+
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "with everyone"
 msgstr "з усіма"
@@ -20440,8 +20546,16 @@ msgstr "Система"
 #~ msgid "Backup not found"
 #~ msgstr "Резервну копію не знайдено"
 
+#~ msgid ""
+#~ "Checks the connection and sign-in to the SMTP server without sending an "
+#~ "email."
+#~ msgstr "Перевіряє підключення та вхід на SMTP-сервер без надсилання листа."
+
 #~ msgid "Compaction is not supported for the “%(dialect)s” database"
 #~ msgstr "Стиснення не підтримується для СКБД «%(dialect)s»"
+
+#~ msgid "Connection successful — signed in to the SMTP server."
+#~ msgstr "З'єднання успішне — вхід на SMTP-сервер пройшов."
 
 #~ msgid "Copy ID"
 #~ msgstr "Скопіювати ідентифікатор"
@@ -20461,6 +20575,9 @@ msgstr "Система"
 
 #~ msgid "Empty — all notification emails, including the digest."
 #~ msgstr "Порожньо — усі листи-сповіщення, зокрема дайджест."
+
+#~ msgid "Enter the SMTP password (for Gmail — an app password)."
+#~ msgstr "Вкажіть пароль SMTP (для Gmail — пароль додатка)."
 
 #~ msgid ""
 #~ "Every signed-in user holds it - a rule for All applies to everyone. Not "
@@ -20612,6 +20729,9 @@ msgstr "Система"
 
 #~ msgid "System Manager rights are required."
 #~ msgstr "Потрібні права System Manager."
+
+#~ msgid "Test connection (SMTP)"
+#~ msgstr "Перевірити з'єднання (SMTP)"
 
 #~ msgid "The allowed record. The user will see only documents linked to it."
 #~ msgstr ""

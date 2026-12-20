@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Table
 
 from grunt.errors import unprocessable
+from grunt.local import session_user, stamp_user
 from grunt.metadata.registry import doctype_registry
 from grunt.query.compile_sql import to_sql
 from grunt.query.nodes import TRUE, Expr, linked_doctypes
@@ -22,19 +23,34 @@ from grunt.query.parse import parse_filters
 
 
 def filter_expr(
-    filters: str | dict[str, Any] | None, columns: Collection[str], meta: Any = None
+    filters: str | dict[str, Any] | None,
+    columns: Collection[str],
+    meta: Any = None,
+    *,
+    user: str | None = None,
 ) -> Expr:
     """*filters* (a dict, or a bare string - the ``name``) as an expression on
     rows with *columns* (``meta.columns``, or a selectable's ``c.keys()``).
     A filter on an unknown column, or with an operator its field doesn't
     take, raises a 422 - it is never dropped, which would widen the result.
     ``meta`` (the DocType's :class:`~grunt.document.meta.Meta`) enables
-    MultiLink filters and relative days (``today-30``) on its date fields."""
+    MultiLink filters and relative days (``today-30``) on its date fields.
+    ``@me`` is *user* - one running as the system for someone (a prepared or
+    scheduled report) - else the context's user."""
+    user = user or session_user()
+    me = stamp_user(user) if user else None
     try:
         if meta is None:
-            return parse_filters(filters, fields=columns)
+            return parse_filters(filters, fields=columns, me=me)
         multilinks = {f.fieldname for f in meta.get_multilink_fields()}
-        return parse_filters(filters, fields=columns, multilinks=multilinks, dates=meta.date_fields)
+        return parse_filters(
+            filters,
+            fields=columns,
+            multilinks=multilinks,
+            dates=meta.date_fields,
+            users=meta.user_fields,
+            me=me,
+        )
     except ValueError as e:
         raise unprocessable(str(e)) from None
 
