@@ -30,15 +30,13 @@ from typing import Any
 from sqlalchemy import bindparam, event, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.write_intent import set_write_intent
 from grunt.local import bound_session, require_session
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.site import maintenance
 from grunt.site.manager import current_site, site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 KINDS = ("HTTP", "RPC", "Page", "Document", "Task", "Span")
 
@@ -315,7 +313,7 @@ async def _write_site(site: str, stats: dict[Key, Stat]) -> None:
         set_write_intent(True)
         async with maker() as session:
             with bound_session(session, engine):
-                if await _db.get_single_value("SystemSettings", "perf_monitoring_enabled", True):
+                if await db.get_single_value("SystemSettings", "perf_monitoring_enabled", True):
                     await persist(stats)
                     await session.commit()
     finally:

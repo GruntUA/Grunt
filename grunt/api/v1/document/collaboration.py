@@ -17,7 +17,7 @@ from fastapi import HTTPException, status
 from grunt.api.context import whitelist
 from grunt.auth.addresses import users_for_addresses
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import user_id
 from grunt.notification.events import trigger
@@ -25,8 +25,6 @@ from grunt.permissions.groups import MAX_GROUP_NAME, group_members, group_users
 from grunt.permissions.guards import doc_guard
 from grunt.permissions.perms import has_perm
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @whitelist(method="GET")
@@ -100,7 +98,7 @@ async def add_comment(
     # Reply: tell the author of the thread's root (unless already @mentioned).
     root = comment.parent_comment
     if root:
-        root_author = await _db.get_value("Comment", root, "owner")
+        root_author = await db.get_value("Comment", root, "owner")
         if root_author and root_author != user_id() and root_author not in mentions:
             await _comment_event("grunt.comment.replied", comment, [root_author])
 
@@ -115,13 +113,13 @@ async def assign_to_group(
     as if assigned one by one (needs creating ToDos); members it is already
     openly assigned to are skipped. Returns ``{"assigned": [User ids]}``."""
     await doc_guard(doctype, doc_id)
-    if not await _db.exists("UserGroup", group):
+    if not await db.exists("UserGroup", group):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             detail=_("User group “%(group)s” not found") % {"group": group},
         )
     taken = set(
-        await _db.get_all(
+        await db.get_all(
             "ToDo",
             filters={
                 "reference_doctype": doctype,

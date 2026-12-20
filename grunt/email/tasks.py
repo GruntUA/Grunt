@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.auth.constants import SYSTEM_USER_ID
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.inbound import apply_report, pull_emails
 from grunt.email.routing import file_inbound
 from grunt.email.service import (
@@ -31,8 +31,6 @@ lazy from grunt.document.api import documents
 lazy from grunt.events import fire
 lazy from grunt.notification.service import notification_service
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 async def due_emails(limit: int) -> list[dict]:
     """Pending letters whose time has come, higher priority first, older first
@@ -47,7 +45,7 @@ async def due_emails(limit: int) -> list[dict]:
         levels: dict = {"priority": level}
         if level == PRIORITY_NORMAL:
             levels["priority__isnull"] = True
-        rows += await _db.get_all(
+        rows += await db.get_all(
             "EmailQueue",
             filters=where,
             or_filters=levels,
@@ -69,7 +67,7 @@ async def process_email_queue():
         try:
             # Reopen rows a crashed run left mid-flight (claimed "Sending" but
             # never marked Sent/Error) so they get retried, not stranded.
-            reopened = await _db.bulk_update(
+            reopened = await db.bulk_update(
                 "EmailQueue",
                 {
                     "status": "Sending",
@@ -97,7 +95,7 @@ async def process_email_queue():
                 # Atomically claim the row: flip Pending -> Sending and bail if a
                 # concurrent run (on-commit kick overlapping the */5 cron tick)
                 # already took it. Without this both runs would send the mail.
-                claimed = await _db.bulk_update(
+                claimed = await db.bulk_update(
                     "EmailQueue",
                     {"name": item["name"], "status": "Pending"},
                     {"status": "Sending", "modified_at": datetime.now(UTC)},
@@ -168,7 +166,7 @@ async def pull_from_accounts():
                     await _file_one(session, account, email_data)
                 # Where this run stopped - saved after the letters are filed,
                 # so a crash re-reads them (Message-ID dedup keeps them single).
-                await _db.set_value("EmailAccount", account["name"], "imap_state", imap_state)
+                await db.set_value("EmailAccount", account["name"], "imap_state", imap_state)
                 await session.commit()
 
         except Exception as e:
@@ -219,7 +217,7 @@ UNREPLIED_LOOKBACK = timedelta(days=1)
 async def unreplied_recipients(account: dict, doctype: str, name: str) -> list[str]:
     """Who hears of an unanswered letter: the document's assignees, else the
     mailbox's group."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "ToDo",
         filters={
             "reference_doctype": doctype,
@@ -241,11 +239,11 @@ async def process_unreplied(session: AsyncSession, now: datetime | None = None) 
     once (``unreplied_checked``); only the last letter of a document counts,
     and an auto-reply is no answer. Returns the notifications sent."""
     now = now or datetime.now(UTC)
-    accounts = await _db.get_all("EmailAccount", filters={"notify_if_unreplied": True}, limit=None)
+    accounts = await db.get_all("EmailAccount", filters={"notify_if_unreplied": True}, limit=None)
     sent = 0
     for account in accounts:
         due = now - timedelta(minutes=max(1, int(account.unreplied_minutes or 30)))
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "EmailMessage",
             filters={
                 "direction": "Incoming",
@@ -267,12 +265,12 @@ async def process_unreplied(session: AsyncSession, now: datetime | None = None) 
                 "ref_name": name,
                 "created_at__gt": row.created_at,
             }
-            newer = await _db.exists("EmailMessage", {**later, "direction": "Incoming"})
-            answered = await _db.exists(
+            newer = await db.exists("EmailMessage", {**later, "direction": "Incoming"})
+            answered = await db.exists(
                 "EmailMessage",
                 {**later, "direction": "Outgoing", "is_auto_reply": False, "status__ne": "Error"},
             )
-            if not newer and not answered and name and await _db.exists(doctype, name):
+            if not newer and not answered and name and await db.exists(doctype, name):
                 for user in await unreplied_recipients(account, doctype, name):
                     await notification_service.notify(
                         session,
@@ -286,7 +284,7 @@ async def process_unreplied(session: AsyncSession, now: datetime | None = None) 
                         email=True,
                     )
                     sent += 1
-            await _db.set_value("EmailMessage", row.name, "unreplied_checked", True)
+            await db.set_value("EmailMessage", row.name, "unreplied_checked", True)
     return sent
 
 
@@ -353,11 +351,11 @@ async def send_notification_digest(period: str = "daily") -> None:
         sent = 0
         async with system_context(session):
             default = (
-                await _db.get_single_value("SystemSettings", "default_notification_digest", "Never")
+                await db.get_single_value("SystemSettings", "default_notification_digest", "Never")
                 or "Never"
             )
             wanted = "Daily" if period == "daily" else "Weekly"
-            user_rows = await _db.get_all(
+            user_rows = await db.get_all(
                 "User",
                 filters={"is_active": True},
                 fields=["name", "email", "language", "notification_digest"],
@@ -373,7 +371,7 @@ async def send_notification_digest(period: str = "daily") -> None:
                 if await is_unsubscribed(address):
                     continue
                 # Fetch unread notifications for this user since cutoff
-                rows = await _db.get_all(
+                rows = await db.get_all(
                     "NotificationLog",
                     filters={
                         "user": user,

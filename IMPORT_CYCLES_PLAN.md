@@ -475,3 +475,12 @@
   inventory, tsnap, letter, hromada_it, cms); `from grunt.store import …` →
   `grunt.store.base` / `virtual` (translate); так само решта пакетів вище.
 - Результат: 2265 passed, 2 skipped; pyright 0; ruff чисто.
+
+### 2026-12-20 — один екземпляр `db`
+
+- `grunt/db/api.py` задає `db = GruntDB()` — єдиний екземпляр; `DocumentAPI.db` (а отже фасад
+  `grunt.db`) — той самий об'єкт. Модульні `_db = GruntDB()` (≈120 файлів ядра), `self._db =
+  GruntDB()` і інлайнові `GruntDB().…` прибрано: ядро імпортує `from grunt.db.api import db`.
+- Тести патчать `grunt.db` (`patch.object(grunt.db, …)` / `monkeypatch.setattr(grunt.db, …)`)
+  замість `module._db`.
+- Результат: 3468 passed, 5 skipped; pyright 0; ruff чисто.

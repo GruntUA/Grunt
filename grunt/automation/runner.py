@@ -41,7 +41,7 @@ from grunt.automation.steps import (
     wait_delta,
 )
 from grunt.claims import claim
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import ApplicationError
 from grunt.i18n import _
 from grunt.local import require_engine, require_session, system_context
@@ -50,8 +50,6 @@ from grunt.utils.dates import site_timezone
 lazy from grunt.auth.current import user_context
 lazy from grunt.auth.users import get_user_by_id
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 SUCCESS, FAILED, SKIPPED = "Success", "Failed", "Skipped"
 WAITING, CANCELLED, RUNNING = "Waiting", "Cancelled", "Running"
@@ -465,7 +463,7 @@ async def resume_automation(message: dict[str, Any]) -> None:
         # Waiting -> Running in one UPDATE: of this and a cancel (the same
         # UPDATE from Waiting) only one finds the run still waiting - the other
         # waits for its commit (the row's lock) and changes nothing.
-        if logged is not None and not await _db.bulk_update(
+        if logged is not None and not await db.bulk_update(
             "AutomationRun", {"name": run, "status": WAITING}, {"status": RUNNING}
         ):
             return  # cancelled meanwhile
@@ -550,7 +548,7 @@ async def cancel_run(name: str, by: str) -> bool:
         logged = await _get("AutomationRun", name)
         # Only from Waiting - a run going on right now has made it Running
         # (resume_automation): it is not cancelled half-way.
-        if logged is None or not await _db.bulk_update(
+        if logged is None or not await db.bulk_update(
             "AutomationRun", {"name": name, "status": WAITING}, {"status": CANCELLED}
         ):
             return False

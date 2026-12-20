@@ -580,3 +580,8 @@ class GruntDB:
             order=order,
         )
         return await run.aggregate(query, ignore_permissions=True, session=self._session())
+
+
+db = GruntDB()
+"""The one :class:`GruntDB` - stateless, it reads through the context's session.
+App code reaches it as ``grunt.db``; the core imports it from here."""

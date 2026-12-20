@@ -15,7 +15,7 @@ Used by the ``Previous actor`` / ``Next actors`` recipient rows of a
 from typing import Any
 
 from grunt.activity.doctypes.ActivityLog.activity_log import ActivityLog
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import N_
 from grunt.local import require_session, system_context
 from grunt.metadata.registry import doctype_registry
@@ -26,8 +26,6 @@ lazy from grunt.permissions.rbac import permission_checker
 lazy from grunt.permissions.roles import role_holders
 lazy from grunt.permissions.scopes import doc_in_scopes
 lazy from grunt.workflow.registry import get_active_workflow
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # The text of a transition notification (migration 0024 writes it into the rules
 # it makes; apps ship it in their standard rules) - marked here so the core's
@@ -101,14 +99,14 @@ async def stored_owner(doctype: str, doc: dict[str, Any], transitions: list[Any]
         return None
     if not doc.get("name"):
         return doc.get("owner")
-    return await _db.get_value(doctype, doc["name"], "owner")
+    return await db.get_value(doctype, doc["name"], "owner")
 
 
 async def previous_actor(doctype: str, doc_id: str) -> str | None:
     """Who performed the latest workflow action on the document (before the current one)."""
     session = require_session()
     async with system_context(session):
-        rows = await _db.get_all(
+        rows = await db.get_all(
             ActivityLog,
             filters={"ref_doctype": doctype, "doc_id": doc_id, "action": "Workflow"},
             fields=["user"],

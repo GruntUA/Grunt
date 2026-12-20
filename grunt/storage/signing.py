@@ -19,12 +19,10 @@ import re
 import time
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.metadata.registry import doctype_registry
 from grunt.site.env import secret_key
 lazy from grunt.permissions.rbac import permission_checker
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # How long a signed URL stays usable (plus up to one hour of rounding).
 SIGNED_URL_TTL_SECONDS = 12 * 3600
@@ -135,7 +133,7 @@ async def _authorized_file_ids(ids: set[str], user: str | None) -> set[str]:
     """
 
     authorized: set[str] = set()
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "File",
         filters={"name__in": list(ids)},
         fields=[

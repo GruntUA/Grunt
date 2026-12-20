@@ -7,13 +7,11 @@ from fastapi import HTTPException, Request
 from grunt.api.context import whitelist
 from grunt.api.router import GruntRouter
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session
 from grunt.webhook.incoming_service import incoming_webhook_service
 from grunt.webhook.service import webhook_service
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 router = GruntRouter(optional_auth=True)
 
@@ -54,5 +52,5 @@ async def list_incoming_logs(webhook_id: str, page: int = 1, per_page: int = 20)
         limit=int(per_page),
         page=int(page),
     )
-    total = await _db.count("IncomingWebhookLog", filters={"webhook": webhook_id})
+    total = await db.count("IncomingWebhookLog", filters={"webhook": webhook_id})
     return {"items": logs, "total": total, "page": int(page), "per_page": int(per_page)}

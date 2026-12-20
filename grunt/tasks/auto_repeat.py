@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from grunt.auth.current import user_context
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_engine, require_session, system_context
 from grunt.log import log
@@ -27,8 +27,6 @@ lazy from grunt.document.api import documents
 lazy from grunt.notification.events import trigger
 lazy from grunt.site.manager import site_manager
 lazy from grunt.workflow.registry import get_active_workflow
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 MAX_CATCH_UP = 12
 
@@ -130,7 +128,7 @@ async def process_rule(name: str, today: date) -> int:
         created_count=int(rule.created_count or 0) + created,
         last_error=error,
     )
-    await _db.set_value("AutoRepeat", name, updates)
+    await db.set_value("AutoRepeat", name, updates)
     await session.commit()
     return created
 
@@ -145,7 +143,7 @@ async def run_auto_repeats(today: str | None = None) -> int:
     engine = site_manager.get_engine(site)
     total = 0
     async with maker() as session, system_context(session, engine):
-        due = await _db.get_all(
+        due = await db.get_all(
             "AutoRepeat",
             filters={"status": "Active", "next_schedule_date__lte": run_date},
             fields=["name"],

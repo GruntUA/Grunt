@@ -28,15 +28,13 @@ import time
 from typing import Any
 
 from grunt.auth.constants import SYSTEM_USER_ID
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.scripting.server_script import ServerScriptRunner
 lazy from grunt.document.api import documents
 lazy from grunt.scripting.doctypes.ServerScript.server_script import ServerScript
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _MAX_PAYLOAD = 5 * 1024 * 1024  # 5 MB
 
@@ -259,7 +257,7 @@ class IncomingWebhookService:
         if await doctype_registry.get_or_none("IncomingWebhook") is None:
             return None
 
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "IncomingWebhook",
             filters={"slug": slug},
             limit=1,

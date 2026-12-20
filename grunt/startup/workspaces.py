@@ -10,14 +10,12 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 from grunt.log import log
 from grunt.version import framework_version
 lazy from grunt.document.api import documents
 lazy from grunt.site.doctypes.AppMenu.app_menu import AppMenu, default_color
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _FIXTURES_DIR = __import__("pathlib").Path(__file__).parent.parent / "fixtures"
 
@@ -98,7 +96,7 @@ async def _replace_rows(
     """Replace *source_app*'s rows of the menu's *field* table with *rows*."""
     doctype = _CHILD_DOCTYPE[field]
     owner = {"source_app": source_app} if source_app else {"source_app__is": "not set"}
-    await _db.delete(doctype, {"parent_name": ws_id, **owner})
+    await db.delete(doctype, {"parent_name": ws_id, **owner})
     if rows:
         await documents.bulk_insert(
             doctype,
@@ -322,10 +320,10 @@ async def drop_app_menus(app_name: str) -> list[str]:
     list: nothing else removes it. Rows other apps contributed to such a menu go with
     it. Returns the names of the removed menus.
     """
-    names = await _db.get_all("AppMenu", filters={"app": app_name}, pluck="name", limit=None)
+    names = await db.get_all("AppMenu", filters={"app": app_name}, pluck="name", limit=None)
     for name in names:
         for child in _CHILD_DOCTYPE.values():
-            await _db.delete(child, {"parent_name": name})
+            await db.delete(child, {"parent_name": name})
         await documents.delete_doc("AppMenu", name)
         log.info("startup.app_menu_removed", app=app_name, workspace=name)
     return names

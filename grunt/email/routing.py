@@ -18,7 +18,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.compose import reply_subject, send_on_document, thread_headers, with_signature
 from grunt.email.doctypes.EmailMessage.email_message import EmailMessage
 from grunt.email.inbound import sender_address
@@ -28,8 +28,6 @@ from grunt.local import system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 def _thread_ids(email_data: dict[str, Any]) -> list[str]:
@@ -45,7 +43,7 @@ async def thread_document(email_data: dict[str, Any]) -> tuple[str, str] | None:
     ids = _thread_ids(email_data)
     if not ids:
         return None
-    rows = await _db.get_all(
+    rows = await db.get_all(
         EmailMessage,
         filters={"message_id__in": ids, "ref_doctype__is": "set", "ref_name__is": "set"},
         fields=["ref_doctype", "ref_name"],
@@ -55,7 +53,7 @@ async def thread_document(email_data: dict[str, Any]) -> tuple[str, str] | None:
     )
     for row in rows:
         doctype, name = str(row.ref_doctype), str(row.ref_name)
-        if await doctype_registry.get_meta(doctype) and await _db.exists(doctype, name):
+        if await doctype_registry.get_meta(doctype) and await db.exists(doctype, name):
             return doctype, name
     return None
 
@@ -178,7 +176,7 @@ async def file_inbound(
     already filed (same Message-ID)."""
     async with system_context(session):
         mid = (email_data.get("message_id") or "").strip()
-        if mid and await _db.exists("EmailMessage", {"message_id": mid}):
+        if mid and await db.exists("EmailMessage", {"message_id": mid}):
             return None
 
         ref = await thread_document(email_data)

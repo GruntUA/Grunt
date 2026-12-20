@@ -18,14 +18,14 @@ from grunt.api.context import (
     set_session,
 )
 from grunt.api.messages import msgprint
-from grunt.app import GruntDB
+from grunt.db.api import GruntDB
 from grunt.errors import ApplicationError, throw
 from grunt.local import _user_ctx, clear_context
 from grunt.metadata.doctype import DocType
 from grunt.metadata.permission import DocPermission
 from grunt.utils.attr_dict import AttrDict
 
-db = GruntDB()
+db = grunt.db
 
 
 @pytest.fixture(autouse=True)

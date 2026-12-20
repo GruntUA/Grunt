@@ -12,12 +12,10 @@ import time
 from typing import Any
 
 from grunt.cache.bus import fanout
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import _session_ctx
 from grunt.log import log
 from grunt.site.manager import current_site
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _TTL_SECONDS = 60.0
 
@@ -50,7 +48,7 @@ def invalidate_on_change(**_kwargs: object) -> None:
 async def _load() -> dict[tuple[str, str], list[dict[str, Any]]] | None:
     if _session_ctx.get() is None:
         return None
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "Automation",
         filters={"is_enabled": True, "trigger__in": list(TRIGGER_EVENTS)},
         order_by="name",

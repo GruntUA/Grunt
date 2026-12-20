@@ -14,7 +14,7 @@ import json
 from typing import Any
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import forbidden, not_found, unprocessable
 from grunt.i18n import _
 from grunt.log import log
@@ -26,8 +26,6 @@ from grunt.tasks.scheduler import scheduler
 
 BACKGROUND_TASK = "Background Task"
 SYSTEM_MANAGER = "System Manager"
-
-_db = GruntDB()
 
 # Runs started by run_scheduled_job: a task nobody references may be collected.
 _running: set[asyncio.Task[Any]] = set()
@@ -73,7 +71,7 @@ async def retry_failed_task(
     System Manager only. Only a task the broker knows is sent: the name comes
     from the log row, but the worker would import any ``module:function``.
     """
-    row = await _db.get_value(
+    row = await db.get_value(
         "ErrorLog", error_log, ["context", "method", "task_arguments"], as_dict=True
     )
     if row is None:

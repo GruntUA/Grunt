@@ -31,13 +31,11 @@ from grunt.auth.current import acting_user
 from grunt.auth.doctypes.UserSessionLogin.user_session_login import UserSessionLogin
 from grunt.auth.ip_policy import CLOUDFLARE_RANGES, ip_allowed
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 DEVICE_COOKIE = "grunt_device"
 
@@ -45,7 +43,7 @@ DEVICE_COOKIE = "grunt_device"
 async def session_ttl_minutes() -> int:
     """Idle timeout of a UserSession, from ``SystemSettings.session_timeout``."""
 
-    minutes = await _db.get_single_value(
+    minutes = await db.get_single_value(
         "SystemSettings", "session_timeout", settings.access_token_expire_minutes
     )
     try:
@@ -132,14 +130,14 @@ async def deactivate_expired(user_id: str | None, ttl_minutes: int) -> int:
     filters: dict[str, Any] = {"is_active": True}
     if user_id is not None:
         filters["user"] = user_id
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession", filters=filters, fields=["name", "last_active_at"], limit=None
     )
     closed = 0
     for row in rows:
         last = _as_utc(row.last_active_at)
         if last is None or last < cutoff:
-            await _db.set_value("UserSession", row.name, "is_active", False)
+            await db.set_value("UserSession", row.name, "is_active", False)
             closed += 1
     return closed
 
@@ -179,7 +177,7 @@ async def open_session(
     await deactivate_expired(user_id, await session_ttl_minutes())
     rows = []
     if device_id:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "UserSession",
             filters={"user": user_id, "device_id": device_id},
             fields=["name"],
@@ -203,7 +201,7 @@ async def open_session(
         return sid, refresh_token
 
     sid = rows[0].name
-    keep = await _db.get_single_value(
+    keep = await db.get_single_value(
         "SystemSettings", "session_login_history", DEFAULT_LOGIN_HISTORY
     )
     doc = await UserSession.get_doc(sid, ignore_permissions=True)
@@ -235,12 +233,12 @@ async def rotate_session(
     token_hash = _hash(refresh_token)
     fields = ["name", "user", "last_active_at", "refresh_token_hash", "rotated_at"]
     now = datetime.now(UTC)
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession",
         filters={"refresh_token_hash": token_hash, "is_active": True},
         fields=fields,
         limit=1,
-    ) or await _db.get_all(
+    ) or await db.get_all(
         "UserSession",
         filters={"previous_token_hash": token_hash, "is_active": True},
         fields=fields,
@@ -269,7 +267,7 @@ async def rotate_session(
         rotated = _as_utc(row.rotated_at)
         if rotated is None or rotated + timedelta(seconds=ROTATION_GRACE_SECONDS) < now:
             return None
-    await _db.set_value("UserSession", row.name, values)
+    await db.set_value("UserSession", row.name, values)
     return row.name, new_token, row.user
 
 
@@ -277,7 +275,7 @@ async def session_user(refresh_token: str) -> str | None:
     """The user of the active, not idle session holding *refresh_token* - read
     only, the token is not rotated."""
 
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession",
         filters={"refresh_token_hash": _hash(refresh_token), "is_active": True},
         fields=["user", "last_active_at"],
@@ -294,26 +292,26 @@ async def session_user(refresh_token: str) -> str | None:
 async def end_session(sid: str) -> None:
     """Revoke one session (its refresh token stops working)."""
 
-    await _db.set_value("UserSession", sid, "is_active", False)
+    await db.set_value("UserSession", sid, "is_active", False)
 
 
 async def end_session_by_token(refresh_token: str) -> None:
     """Revoke the session holding *refresh_token* (sign-out by the session cookie)."""
 
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession",
         filters={"refresh_token_hash": _hash(refresh_token), "is_active": True},
         pluck="name",
         limit=1,
     )
     for sid in rows:
-        await _db.set_value("UserSession", sid, "is_active", False)
+        await db.set_value("UserSession", sid, "is_active", False)
 
 
 async def end_all_sessions(user_id: str, keep_sid: str | None = None) -> int:
     """Revoke every active session of a user, optionally sparing ``keep_sid``."""
 
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession",
         filters={"user": user_id, "is_active": True},
         fields=["name"],
@@ -321,7 +319,7 @@ async def end_all_sessions(user_id: str, keep_sid: str | None = None) -> int:
     )
     ended = [row.name for row in rows if row.name != keep_sid]
     for sid in ended:
-        await _db.set_value("UserSession", sid, "is_active", False)
+        await db.set_value("UserSession", sid, "is_active", False)
     return len(ended)
 
 
@@ -331,7 +329,7 @@ async def list_my_sessions() -> list[dict[str, Any]]:
     current = acting_user()
     assert current.id is not None
     await deactivate_expired(current.id, await session_ttl_minutes())
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserSession",
         filters={"user": current.id, "is_active": True},
         fields=["name", "ip_address", "user_agent", "last_active_at", "created_at"],
@@ -348,7 +346,7 @@ async def revoke_my_session(session_id: str) -> bool:
     """Sign out one of the current user's devices."""
 
     current = acting_user()
-    owner = await _db.get_value("UserSession", session_id, "user")
+    owner = await db.get_value("UserSession", session_id, "user")
     if owner is None or owner != current.id:
         throw(_("Session not found"), "NOT_FOUND")
     await end_session(session_id)

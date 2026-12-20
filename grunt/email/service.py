@@ -10,7 +10,7 @@ from typing import Any
 import aiosmtplib
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.i18n import _
 from grunt.local import require_session, system_context
@@ -19,8 +19,6 @@ from grunt.storage.files import store
 from grunt.tasks.broker import by_name
 lazy from grunt.document.api import documents
 lazy from grunt.integrations.oauth import OAuthError, get_access_token
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Placeholder returned instead of a stored SMTP password on every read by a
 # non-System-Manager (see grunt.email.hooks.mask_smtp_password). Saving the
@@ -338,12 +336,12 @@ class EmailService:
         try:
             async with system_context(sess):
                 if mid:
-                    existing = await _db.get_value(
+                    existing = await db.get_value(
                         "EmailMessage", {"message_id": mid}, ["name", "status"], as_dict=True
                     )
                     if existing:
                         if direction == "Outgoing" and existing.get("status") in PENDING_STATUSES:
-                            await _db.set_value(
+                            await db.set_value(
                                 "EmailMessage",
                                 existing["name"],
                                 {
@@ -412,10 +410,10 @@ class EmailService:
         otherwise the first ``EmailAccount`` with ``enable_outgoing=True``.
         """
         async with system_context(session):
-            configured = await _db.get_single_value("SystemSettings", "default_email_account")
-            if configured and await _db.exists("EmailAccount", {"name": configured}):
+            configured = await db.get_single_value("SystemSettings", "default_email_account")
+            if configured and await db.exists("EmailAccount", {"name": configured}):
                 return str(configured)
-            accounts = await _db.get_all(
+            accounts = await db.get_all(
                 "EmailAccount",
                 filters={"enable_outgoing": True},
                 fields=["name"],
@@ -475,7 +473,7 @@ class EmailService:
             )
             async with system_context(session):
                 raw_footer = (
-                    await _db.get_single_value("SystemSettings", "email_footer") or ""
+                    await db.get_single_value("SystemSettings", "email_footer") or ""
                 ).strip()
                 # Ignore markup-only footers like "<p></p>" that a rich-text
                 # editor leaves behind when the field is "empty".
@@ -502,7 +500,7 @@ class EmailService:
 
         try:
             async with system_context(session):
-                await _db.insert_one(
+                await db.insert_one(
                     "EmailQueue",
                     {
                         "name": record_id,

@@ -35,7 +35,7 @@ from grunt.auth.users import (
     is_account_locked,
     register_failed_attempt,
 )
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.service import PRIORITY_HIGH, email_service
 from grunt.errors import throw
 from grunt.i18n import _
@@ -44,8 +44,6 @@ from grunt.log import log
 from grunt.site.env import secret_key
 from grunt.utils.templates import render as render_template_text
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _CODE_PURPOSE = "email-login-code"
 _LINK_PURPOSE = "email-login-link"
@@ -148,8 +146,8 @@ class EmailLoginProvider(AuthProvider):
     async def _new_token(self, email: str, code_hash: str, ip: str | None) -> str:
         now = datetime.now(UTC)
         # One live token per address, and opportunistically sweep expired rows.
-        await _db.delete(_TOKEN_DT, {"email": email})
-        await _db.delete(_TOKEN_DT, {"expires_at__lt": now})
+        await db.delete(_TOKEN_DT, {"email": email})
+        await db.delete(_TOKEN_DT, {"expires_at__lt": now})
         doc = await documents.new_doc(
             _TOKEN_DT,
             {
@@ -187,7 +185,7 @@ class EmailLoginProvider(AuthProvider):
         return row
 
     async def _mark_consumed(self, tid: str) -> None:
-        await _db.set_value(_TOKEN_DT, tid, {"consumed_at": datetime.now(UTC)})
+        await db.set_value(_TOKEN_DT, tid, {"consumed_at": datetime.now(UTC)})
 
     async def _consume(self, tid: str, error: str) -> None:
         """Load-and-burn in one step (magic-link path, no extra factor)."""

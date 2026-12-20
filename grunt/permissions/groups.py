@@ -6,11 +6,8 @@ groups a user is in. Below the permission layer: shares to a group
 from collections.abc import Iterable
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import _session_ctx
-
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 # Longest group name - as long as a ``@[Group name]`` comment mention carries
 # (UserGroup.validate, grunt.api.v1.document.collaboration).
@@ -23,7 +20,7 @@ async def group_members(groups: Iterable[str]) -> list[dict[str, Any]]:
     wanted = [g for g in dict.fromkeys(groups) if g]
     if not wanted:
         return []
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserGroupMember",
         filters={"parent_name__in": wanted, "parent_doctype": "UserGroup"},
         fields=["parent_name", "user"],
@@ -34,7 +31,7 @@ async def group_members(groups: Iterable[str]) -> list[dict[str, Any]]:
     names = list(dict.fromkeys(r.user for g in wanted for r in rows if r.parent_name == g))
     if not names:
         return []
-    users = await _db.get_all(
+    users = await db.get_all(
         "User",
         filters={"name__in": names, "is_active": True},
         fields=["name", "email"],
@@ -53,7 +50,7 @@ async def user_groups(user: str | None) -> list[str]:
     """Names of the groups *user* (a ``User`` id) is a member of."""
     if not user or _session_ctx.get() is None:
         return []
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserGroupMember",
         filters={"user": user, "parent_doctype": "UserGroup"},
         pluck="parent_name",
@@ -67,4 +64,4 @@ async def rename_group(**kwargs: Any) -> None:
     (Link fields to it are repointed by the rename itself)."""
     new_id = kwargs.get("new_id")
     if new_id:
-        await _db.set_value("UserGroup", str(new_id), "group_name", str(new_id))
+        await db.set_value("UserGroup", str(new_id), "group_name", str(new_id))

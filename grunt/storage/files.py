@@ -11,7 +11,7 @@ from pathlib import PurePath
 from typing import Any, BinaryIO
 
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -21,8 +21,6 @@ from grunt.storage.thumbnails import THUMB_WIDTH, WEB_WIDTHS, can_thumbnail, mak
 lazy from grunt.document.api import documents
 lazy from grunt.local import _user_ctx
 lazy from grunt.storage.cloud.files import read_blob
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 CONTENT_URL = "/api/v1/method/grunt.storage.doctypes.File.file.get_content?file_id={}"
 
@@ -48,7 +46,7 @@ def parse_file_types(value: str | None) -> set[str]:
 async def allowed_file_types() -> set[str]:
     """``SystemSettings.allowed_file_types``, parsed; the field's default
     until the settings row has a value."""
-    value = await _db.get_single_value("SystemSettings", "allowed_file_types")
+    value = await db.get_single_value("SystemSettings", "allowed_file_types")
     if value is None:
         meta = await doctype_registry.get_meta("SystemSettings")
         field = meta.get_field("allowed_file_types") if meta else None
@@ -176,7 +174,7 @@ async def create_file(
         "file_url": CONTENT_URL.format(file_id),
         "thumbnail_url": thumbnail_url(file_id, key, content_type),
     }
-    await _db.set_value("File", file_id, values)
+    await db.set_value("File", file_id, values)
     doc.update(values)
     return doc
 
@@ -261,7 +259,7 @@ async def store(
 
 async def read(file_id: str) -> bytes:
     """Bytes of the ``File`` *file_id* (no permission check - callers gate access)."""
-    key = await _db.get_value("File", file_id, "content_hash")
+    key = await db.get_value("File", file_id, "content_hash")
     if not key:
         raise FileNotFoundError(f"File not found: {file_id}")
 

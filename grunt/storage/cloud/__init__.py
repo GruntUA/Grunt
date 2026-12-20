@@ -19,7 +19,7 @@ Backend code reads rows with :func:`load_remote` (``grunt.db``, no hooks).
 from datetime import UTC, datetime
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.events import fire
 from grunt.i18n import _
 from grunt.local import require_session
@@ -31,7 +31,6 @@ from grunt.utils.attr_dict import AttrDict
 # Fired when a remote turns from OK to Error: doctype, doc_id, message, session.
 REMOTE_FAILED = "storage_remote_failed"
 
-_db = GruntDB()  # stateless: reads through the context's session
 
 __all__ = [
     "MASK",
@@ -58,7 +57,7 @@ SECRET_FIELDS = (
 
 async def load_remote(name: str) -> dict[str, Any]:
     """The ``StorageRemote`` row with its real secrets; RemoteError when there is none."""
-    row = await _db.get_doc("StorageRemote", name)
+    row = await db.get_doc("StorageRemote", name)
     if not row:
         raise RemoteError(_("Storage “%(name)s” not found") % {"name": name})
     return dict(row)
@@ -66,7 +65,7 @@ async def load_remote(name: str) -> dict[str, Any]:
 
 async def backup_remotes() -> list[AttrDict]:
     """Enabled remotes that receive backups."""
-    return await _db.get_all(
+    return await db.get_all(
         "StorageRemote",
         filters={"enabled": True, "use_for_backups": True},
         fields=["*"],
@@ -76,7 +75,7 @@ async def backup_remotes() -> list[AttrDict]:
 
 async def files_remote() -> dict[str, Any] | None:
     """The enabled remote old files are moved to, if any (there is at most one)."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "StorageRemote", filters={"enabled": True, "use_for_files": True}, fields=["*"], limit=1
     )
     return rows[0] if rows else None
@@ -131,6 +130,6 @@ async def record_status(
                 message=message,
                 session=require_session(),
             )
-    await _db.set_value("StorageRemote", name, values)
+    await db.set_value("StorageRemote", name, values)
     remote.update(values)
     await require_session().commit()

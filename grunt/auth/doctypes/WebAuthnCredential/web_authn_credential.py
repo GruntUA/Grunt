@@ -11,14 +11,12 @@ from typing import Any
 
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class WebAuthnCredential(Document):
@@ -94,9 +92,7 @@ async def rename_passkey(name: str, label: str) -> bool:
     # Ownership is checked by _owned_passkey; the role grants no `write`
     # (credentials change only through these endpoints), so the field is set
     # past the role rules.
-    await _db.set_value(
-        "WebAuthnCredential", await _owned_passkey(name, current.id), "label", label
-    )
+    await db.set_value("WebAuthnCredential", await _owned_passkey(name, current.id), "label", label)
     return True
 
 
@@ -116,7 +112,7 @@ async def touch_passkey(name: str) -> bool:
     """Update ``last_used_at`` (used by the frontend after a successful ceremony)."""
     current = acting_user()
     assert current.id is not None
-    await _db.set_value(  # ownership checked; see rename_passkey
+    await db.set_value(  # ownership checked; see rename_passkey
         "WebAuthnCredential",
         await _owned_passkey(name, current.id),
         "last_used_at",

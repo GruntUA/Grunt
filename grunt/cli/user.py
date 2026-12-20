@@ -4,15 +4,13 @@ import click
 
 from grunt.auth.current import user_context
 from grunt.cli.utils import _site_session
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 lazy from grunt.auth.passwords import hash_password
 lazy from grunt.auth.user_id_migration import migrate_user_ids, summary
 lazy from grunt.auth.user_refs import count_user_refs, user_references
 lazy from grunt.auth.users import create_user, get_user_by_email, list_users
 lazy from grunt.cache.site import drop_site_caches
 lazy from grunt.cli.utils import resolve_site
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @click.group("users")
@@ -103,7 +101,7 @@ def users_set_password(email, password, site):
                 raise SystemExit(1)
 
             assert user.id
-            await _db.set_value("User", user.id, {"hashed_password": await hash_password(password)})
+            await db.set_value("User", user.id, {"hashed_password": await hash_password(password)})
             await session.commit()
 
         click.echo(f"Password changed for {email}.")

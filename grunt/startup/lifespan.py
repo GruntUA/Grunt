@@ -24,7 +24,7 @@ from grunt.apps.loader import load_external_apps
 from grunt.auth.current import user_context
 from grunt.cache import bus
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.db.maintenance_guard import enable_guard_for_process
 from grunt.geo.doctypes.Language.language import Language
@@ -42,8 +42,6 @@ from grunt.tasks.scheduler import start_scheduler, stop_scheduler
 from grunt.utils.aio import cancel_and_wait
 from grunt.utils.redis import shared
 lazy from grunt.site.maintenance_api import watch_maintenance
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 def _configure() -> None:
@@ -179,9 +177,9 @@ async def _seed_supported_languages() -> None:
             maker = site_manager.get_session_maker(site)
             async with maker() as session, user_context(session):
                 translation_service.set_default(
-                    await _db.get_single_value("SystemSettings", "language")
+                    await db.get_single_value("SystemSettings", "language")
                 )
-                rows = await _db.get_all(
+                rows = await db.get_all(
                     Language,
                     filters={"is_active": True},
                     fields=["code", "native_name"],

@@ -74,7 +74,7 @@ from grunt.auth.users import (
     register_failed_attempt,
     site_apps,
 )
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _, translation_service
 from grunt.local import require_session, session_user
@@ -88,8 +88,6 @@ lazy from grunt.auth.mfa import disable_mfa as _disable_mfa
 lazy from grunt.document.api import documents
 lazy from grunt.email.service import PRIORITY_HIGH, email_service
 lazy from grunt.i18n import use_language
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @whitelist(method="POST", allow_guest=True)
@@ -183,7 +181,7 @@ async def change_expired_password_api(
     await enforce_password_policy(new_password)
     if user.hashed_password and await user.check_password(new_password):
         throw(_("Choose a password different from the old one"), "VALIDATION_ERROR")
-    await _db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
+    await db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
     await mark_password_changed(user.id)
     await end_all_sessions(user.id)
     user = await get_user_by_id(user.id)
@@ -428,7 +426,7 @@ async def stop_impersonation_api() -> bool:
 async def list_colleagues_api() -> list[dict[str, Any]]:
     """The people directory for any signed-in user: active accounts with just
     what a picker shows (sharing, assigning) - no roles, no account state."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User",
         filters={"is_active": True},
         fields=["name", "email", "full_name", "avatar"],
@@ -540,7 +538,7 @@ async def set_user_password_api(
     await enforce_password_policy(new_password)
     # Authorised above (self + current password, or an admin): the hash is a
     # field hidden from its owner, so it is written past the field rules.
-    await _db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
+    await db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
     await mark_password_changed(user.id)
     # The old password may be what someone else signed in with: end the other
     # sessions - all of them when an admin set it, all but this one for the user.

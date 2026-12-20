@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -19,8 +19,6 @@ from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm
 lazy from grunt.document.api import documents
 lazy from grunt.document.portable import from_portable
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class DeletedDocument(Document):
@@ -93,7 +91,7 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
     payload = _snapshot_payload(snap)
     orig_name = str(snap.deleted_name)
 
-    if await _db.exists(target_dt, orig_name):
+    if await db.exists(target_dt, orig_name):
         if not allow_rename:
             throw(
                 _("Document “%(name)s” already exists. Restore with a new ID?")

@@ -8,12 +8,10 @@ linked to ``scope_value`` of ``scope_doctype`` - see
 from datetime import date
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.local import active_role_rows
 from grunt.permissions.role_props import without_disabled
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: What an assignment row carries besides the role.
 ROLE_ROW_FIELDS = ["role_name", "scope_doctype", "scope_value", "valid_from", "valid_to"]
@@ -49,7 +47,7 @@ async def get_user_role_rows(user_id: str) -> list[dict[str, Any]]:
     """Every role assignment of a user, in force or not (see
     :func:`grunt.local.active_role_rows`), but for disabled roles. Caller must
     have an active context."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserRole",
         filters={"parent_name": user_id, "parent_doctype": "User"},
         fields=ROLE_ROW_FIELDS,

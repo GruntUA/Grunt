@@ -16,13 +16,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from grunt.cache.bus import fanout
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.log import log
 from grunt.site.manager import current_site
 lazy from grunt.activity.doctypes.Milestone.milestone import Milestone
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 TRACKER = "MilestoneTracker"
 MILESTONE = "Milestone"
@@ -46,7 +44,7 @@ async def tracked_fields(doctype: str) -> list[str]:
     site = current_site.get()
     hit = _trackers.get(site)
     if hit is None or time.monotonic() - hit[0] > _CACHE_TTL:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             TRACKER,
             filters={"disabled": False},
             fields=["ref_doctype", "track_field"],
@@ -73,7 +71,7 @@ def _hours(start: Any, end: datetime) -> float:
 
 
 async def _open_row(doctype: str, name: str, field: str) -> dict[str, Any] | None:
-    rows = await _db.get_all(
+    rows = await db.get_all(
         MILESTONE,
         filters={
             "ref_doctype": doctype,
@@ -104,7 +102,7 @@ async def record(
     if current is not None:
         if current["value"] == value:
             return False
-        await _db.set_value(
+        await db.set_value(
             MILESTONE,
             current["name"],
             {"left_at": now, "duration_hours": _hours(current["entered_at"], now)},
@@ -150,7 +148,7 @@ async def on_document_deleted(**kwargs: Any) -> None:
     name = doc.get("name") if isinstance(doc, dict) else kwargs.get("doc_id")
     if not doctype or not name or not await tracked_fields(doctype):
         return
-    await _db.delete(MILESTONE, {"ref_doctype": doctype, "ref_name": name})
+    await db.delete(MILESTONE, {"ref_doctype": doctype, "ref_name": name})
 
 
 async def seed(doctype: str, field: str) -> int:
@@ -160,7 +158,7 @@ async def seed(doctype: str, field: str) -> int:
     used and the row is marked ``approximate``. Returns rows created.
     """
     created = 0
-    rows = await _db.get_all(doctype, fields=["name", field, "modified_at"], limit=MAX_SEED)
+    rows = await db.get_all(doctype, fields=["name", field, "modified_at"], limit=MAX_SEED)
     for row in rows:
         if await _open_row(doctype, str(row.name), field) is not None:
             continue

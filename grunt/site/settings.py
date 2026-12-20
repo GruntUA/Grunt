@@ -7,14 +7,12 @@ are read like any document: ``await SystemSettings.get_cached()`` or
 ``await grunt.db.get_single_value("SystemSettings", field, default)``.
 """
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.site.manager import current_site
 from grunt.utils.numbers import set_site_rounding
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def load_site_rounding() -> None:
     """Remember the current site's ``rounding_method`` (from the cached settings)."""
-    method = await _db.get_single_value("SystemSettings", "rounding_method")
+    method = await db.get_single_value("SystemSettings", "rounding_method")
     set_site_rounding(current_site.get(), method)

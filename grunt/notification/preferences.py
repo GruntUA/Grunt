@@ -16,7 +16,7 @@ without a rule is covered only by the "all notifications" rows.
 from collections.abc import Iterable
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -28,7 +28,6 @@ lazy from grunt.permissions.rbac import permission_checker
 DOCTYPE = "NotificationPreference"
 WEBHOOK = "webhook"  # goes to a URL, not to a person - nothing to turn off
 
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: ``(email, channel)`` pairs that are off; channel None - every channel.
 Muted = set[tuple[str, str | None]]
@@ -49,7 +48,7 @@ async def muted(recipients: Iterable[str], notification: str | None, session: An
     if notification:
         either["notification"] = notification
     async with system_context(session if session is not None else require_session()):
-        rows = await _db.get_all(
+        rows = await db.get_all(
             DOCTYPE,
             filters={"email__in": emails},
             or_filters=either,
@@ -76,7 +75,7 @@ async def _rows(email: str, notification: str | None) -> list[AttrDict]:
         filters["notification"] = notification
     else:
         filters["notification__isnull"] = True
-    return await _db.get_all(DOCTYPE, filters=filters, fields=["name", "channel"], limit=None)
+    return await db.get_all(DOCTYPE, filters=filters, fields=["name", "channel"], limit=None)
 
 
 async def set_enabled(
@@ -107,10 +106,10 @@ async def set_enabled(
             log.info("notification.muted", notification=notification or "*", channel=channel)
         return
     for row in exact:
-        await _db.delete(DOCTYPE, row.name)
+        await db.delete(DOCTYPE, row.name)
     if every:
         for row in every:
-            await _db.delete(DOCTYPE, row.name)
+            await db.delete(DOCTYPE, row.name)
         kept = {r.channel for r in rows}
         for other in channels:
             if other not in (channel, WEBHOOK) and other not in kept:
@@ -129,7 +128,7 @@ async def mute_everywhere(email: str, notification: str) -> None:
     if not address or not notification:
         return
     for row in await _rows(address, notification):
-        await _db.delete(DOCTYPE, row.name)
+        await db.delete(DOCTYPE, row.name)
     await documents.new_doc(
         DOCTYPE,
         {"email": address, "notification": notification, "channel": None},
@@ -154,7 +153,7 @@ async def overview(email: str, channels: list[dict[str, Any]]) -> dict[str, Any]
     A rule shows when it is enabled, sends to a person (not only a webhook) and
     is about a DocType the current user can read (or about none - an event
     from code)."""
-    rules = await _db.get_all(
+    rules = await db.get_all(
         "Notification",
         filters={"is_enabled": True},
         fields=["name", "ref_doctype", "is_mandatory"],
@@ -162,13 +161,13 @@ async def overview(email: str, channels: list[dict[str, Any]]) -> dict[str, Any]
         order="asc",
         limit=None,
     )
-    channel_rows = await _db.get_all(
+    channel_rows = await db.get_all(
         "NotificationChannel",
         filters={"parent_doctype": "Notification"},
         fields=["parent_name", "channel"],
         limit=None,
     )
-    rows = await _db.get_all(
+    rows = await db.get_all(
         DOCTYPE,
         filters={"email": normal(email)},
         fields=["notification", "channel"],

@@ -4,9 +4,7 @@ Kept out of :mod:`grunt.i18n`, which only knows catalogs: this reads the
 ``User`` row.
 """
 
-from grunt.db.api import GruntDB
-
-_db = GruntDB()  # stateless: reads through the context's session
+from grunt.db.api import db
 
 
 async def language_of(user: str | None) -> str | None:
@@ -18,6 +16,6 @@ async def language_of(user: str | None) -> str | None:
     if not user:
         return None
     try:
-        return await _db.get_value("User", user, "language")
+        return await db.get_value("User", user, "language")
     except Exception:  # noqa: BLE001 - a missing user must not break delivery
         return None

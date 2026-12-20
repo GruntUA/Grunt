@@ -18,13 +18,11 @@ lazy import pywebpush
 lazy from py_vapid import Vapid
 
 from grunt.auth.addresses import user_for_address
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.log import log
 from grunt.notification import delivery_log
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _VAPID_PRIVATE_KEY_FIELD = "webpush_vapid_private"
 _VAPID_PUBLIC_KEY_FIELD = "webpush_vapid_public"
@@ -95,10 +93,10 @@ class WebPushService:
 
             # Since SystemSettings is a Singleton, it's stored as KV in Singles table
             # We can use grunt.db.set_value which works beautifully for Singletons
-            await _db.set_value(
+            await db.set_value(
                 "SystemSettings", "SystemSettings", _VAPID_PRIVATE_KEY_FIELD, private_pem
             )
-            await _db.set_value(
+            await db.set_value(
                 "SystemSettings", "SystemSettings", _VAPID_PUBLIC_KEY_FIELD, public_b64
             )
 
@@ -118,7 +116,7 @@ class WebPushService:
     ) -> None:
         """Upsert a push subscription for a user (one per endpoint)."""
         # Remove old subscription at this endpoint if any using db.delete for performance
-        await _db.delete("PushSubscription", filters={"endpoint": endpoint})
+        await db.delete("PushSubscription", filters={"endpoint": endpoint})
 
         # Create new subscription document
         await documents.new_doc(
@@ -134,7 +132,7 @@ class WebPushService:
 
     async def remove_subscription(self, endpoint: str, user: str) -> None:
         """Delete a push subscription by endpoint URL - only if it belongs to `user`."""
-        await _db.delete("PushSubscription", filters={"endpoint": endpoint, "user": user})
+        await db.delete("PushSubscription", filters={"endpoint": endpoint, "user": user})
 
     async def _vapid(self) -> Vapid | None:
         """Load the stored VAPID private key; ``None`` if keys aren't generated yet.
@@ -192,7 +190,7 @@ class WebPushService:
             expired = status in (404, 410)
             if expired:
                 # Browser dropped the subscription - forget it.
-                await _db.delete("PushSubscription", filters={"endpoint": sub["endpoint"]})
+                await db.delete("PushSubscription", filters={"endpoint": sub["endpoint"]})
             detail = getattr(exc.response, "text", "") or str(exc)
             return PushResult(ok=False, status=status, error=detail[:500], expired=expired)
         except Exception as exc:
@@ -200,7 +198,7 @@ class WebPushService:
 
     async def _ready_vapid(self) -> Vapid:
         """Return the signing key, or raise :class:`PushUnavailableError` with the reason."""
-        if not await _db.get_single_value("SystemSettings", "enable_web_push", False):
+        if not await db.get_single_value("SystemSettings", "enable_web_push", False):
             raise PushUnavailableError(_("Web Push is disabled in the system settings"))
         if importlib.util.find_spec("pywebpush") is None:
             raise PushUnavailableError(_("The pywebpush package is not installed"))
@@ -231,7 +229,7 @@ class WebPushService:
         # Raw read: the caller is usually the *sender* (whoever triggered the
         # notification), and PushSubscription is row-matched to its owner - a
         # guarded read would see none of the recipient's subscriptions.
-        subs = await _db.get_all(
+        subs = await db.get_all(
             "PushSubscription",
             filters={"user": user},
             fields=["endpoint", "p256dh", "auth"],

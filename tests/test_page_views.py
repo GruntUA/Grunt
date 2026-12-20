@@ -3,6 +3,7 @@
 import pytest
 import pytest_asyncio
 
+import grunt
 from grunt.website import views
 
 BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"
@@ -109,7 +110,7 @@ async def test_beacon_respects_the_setting(client, ctx, page, monkeypatch):
     async def off(doctype, field, default=None):
         return False if field == "count_page_views" else default
 
-    monkeypatch.setattr(views._db, "get_single_value", off)
+    monkeypatch.setattr(grunt.db, "get_single_value", off)
     assert (await client.post(url, headers=headers)).status_code == 200
     await ctx.db._session().rollback()
     assert await ctx.db.get_value("ViewedPage", page, "view_count") == 1

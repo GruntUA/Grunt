@@ -23,7 +23,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from grunt.auth.addresses import email_taken, is_valid_email, normalize_email
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session
@@ -35,8 +35,6 @@ lazy from grunt.auth.users import get_user_by_id
 lazy from grunt.document.api import documents
 lazy from grunt.email.service import PRIORITY_HIGH, email_service
 lazy from grunt.i18n import use_language
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # How long the confirmation link stays valid.
 EMAIL_CHANGE_HOURS = 24
@@ -79,7 +77,7 @@ async def request_email_change(user_id: str, new_email: str, base_url: str) -> s
         throw(_("This email is already used by another account"), "CONFLICT")
 
     token = secrets.token_hex(32)
-    await _db.set_value(
+    await db.set_value(
         "User",
         user.name,
         {
@@ -121,13 +119,13 @@ def pending_email(user: User) -> str | None:
 
 async def cancel_email_change(user_id: str) -> None:
     """Forget the pending address of *user_id* - its link stops working."""
-    await _db.set_value("User", user_id, dict.fromkeys(_PENDING_FIELDS))
+    await db.set_value("User", user_id, dict.fromkeys(_PENDING_FIELDS))
 
 
 async def confirm_email_change(token: str) -> User:
     """Apply the change the link with *token* was mailed for; the user as it is
     now. A wrong, used, replaced or expired link - a validation error."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User",
         filters={"email_change_token": _token_hash(token or "")},
         fields=["name", "pending_email", "email_change_expires_at", "email_change_token"],
@@ -175,12 +173,12 @@ async def email_changed(user: User | AttrDict, old_email: str) -> None:
     """*user*'s address changed from *old_email*: void what was mailed to the
     old address and tell its owner (they may not be the one who changed it)."""
     # A pending request was made for the old address: it goes too.
-    await _db.set_value(
+    await db.set_value(
         "User",
         user.name,
         {"reset_token": None, "reset_token_expires_at": None, **dict.fromkeys(_PENDING_FIELDS)},
     )
-    await _db.delete("EmailLoginToken", {"email": normalize_email(old_email)})
+    await db.delete("EmailLoginToken", {"email": normalize_email(old_email)})
     if not is_valid_email(old_email):
         return
     if not await _send(

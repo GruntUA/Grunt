@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.auth.constants import SYSTEM_USER_ID
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.titles import resolve_reference_titles
 from grunt.i18n import _
 from grunt.local import notifications_muted, system_context
@@ -21,8 +21,6 @@ from grunt.log import log
 from grunt.notification.events import trigger
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.registry import doctype_registry
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # How many changed field labels a notification spells out before "і ще N".
 _MAX_FIELDS = 5
@@ -32,13 +30,13 @@ async def _followers(doctype: str, doc_id: str, actor_email: str | None) -> list
     filters: dict[str, Any] = {"reference_doctype": doctype, "reference_id": str(doc_id)}
     if actor_email:
         filters["user__ne"] = actor_email
-    return await _db.get_all("DocFollow", filters=filters, pluck="user", limit=None)
+    return await db.get_all("DocFollow", filters=filters, pluck="user", limit=None)
 
 
 async def _doc(doctype: str, doc_id: str) -> dict[str, Any]:
     """The followed document's fields - the rule's recipients and conditions read them."""
     try:
-        return dict(await _db.get_doc(doctype, str(doc_id)) or {"name": str(doc_id)})
+        return dict(await db.get_doc(doctype, str(doc_id)) or {"name": str(doc_id)})
     except Exception:  # noqa: BLE001 - a virtual / odd DocType: the name is enough
         return {"name": str(doc_id)}
 
@@ -131,7 +129,7 @@ async def drop_follows(
     if not doctype or not ref or session is None or doctype == "DocFollow":
         return
     async with system_context(session):
-        await _db.delete("DocFollow", {"reference_doctype": doctype, "reference_id": str(ref)})
+        await db.delete("DocFollow", {"reference_doctype": doctype, "reference_id": str(ref)})
 
 
 # Auto-follow - the profile's "Follow documents I create / comment on / that are
@@ -144,7 +142,7 @@ _NOT_FOLLOWED = frozenset({"DocFollow", "Comment", "ToDo", "SharedWith"})
 async def _wants(user: str | None, flag: str) -> bool:
     if not user:
         return False
-    return bool(await _db.get_value("User", {"name": user, "is_active": True}, flag))
+    return bool(await db.get_value("User", {"name": user, "is_active": True}, flag))
 
 
 async def _followable(doctype: str | None) -> bool:
@@ -160,7 +158,7 @@ async def follow(user: str, doctype: str, doc_id: str) -> bool:
     if not user or not doc_id or not await _followable(doctype):
         return False
     filters = {"reference_doctype": doctype, "reference_id": str(doc_id), "user": user}
-    if await _db.exists("DocFollow", filters):
+    if await db.exists("DocFollow", filters):
         return False
     await documents.new_doc("DocFollow", filters)
     return True

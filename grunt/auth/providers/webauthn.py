@@ -28,15 +28,13 @@ from grunt.auth.providers.base import AuthFlowContext, AuthProvider
 from grunt.auth.service import create_challenge_token, verify_challenge_token
 from grunt.auth.users import get_user_by_email, get_user_by_id
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
 from grunt.utils.attr_dict import AttrDict
 lazy from grunt.document.api import documents
 lazy from grunt.utils.http import public_base_url
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _AUTH_PURPOSE = "webauthn-auth"
 _REG_PURPOSE = "webauthn-reg"
@@ -214,7 +212,7 @@ class WebAuthnProvider(AuthProvider):
             log.warning("webauthn.verify_failed", error=str(exc))
             throw(_("Passkey verification failed"), "UNAUTHORIZED")
 
-        await _db.set_value(
+        await db.set_value(
             _CRED,
             cred["name"],
             {
