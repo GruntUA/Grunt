@@ -26,7 +26,7 @@ lazy from grunt.apps.manifest import is_app, module_names, read_manifest
 lazy from grunt.apps.required import ensure_site_dependencies
 lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
-lazy from grunt.fixtures import apply_doctype_fixture
+lazy from grunt.fixtures import apply_doctype_fixture, read_fixture_dir
 lazy from grunt.integrations import field_sources
 lazy from grunt.metadata import permission_layers
 lazy from grunt.metadata.compiler import get_table_name
@@ -301,40 +301,35 @@ async def _apply_app_fixtures(
     """
 
     workspace_from_fixture = False
-    deferred_menus: list[tuple[Any, list]] = []
+    deferred_menus: list[tuple[str, list]] = []
     for module in app_modules:
         fixtures_dir = app_dir / module / "fixtures"
         if not fixtures_dir.exists():
             continue
-        for fx_file in sorted(fixtures_dir.glob("*.json")):
+        for batch in read_fixture_dir(fixtures_dir):
+            if batch.doctype == "AppMenu":
+                deferred_menus.append((batch.label, batch.records))
+                continue
             try:
-                fx = json.loads(fx_file.read_text())
-                fx_doctype = fx.get("doctype", "")
-                records = fx.get("records", [])
-
-                if fx_doctype == "AppMenu":
-                    deferred_menus.append((fx_file, records))
-                    continue
-
                 written = await apply_doctype_fixture(
-                    fx_doctype, records, session, eng, sync=bool(fx.get("sync"))
+                    batch.doctype, batch.records, session, eng, sync=batch.sync
                 )
                 if written:
                     log.info(
-                        "startup.fixture_applied", app=app_name, file=fx_file.name, count=written
+                        "startup.fixture_applied", app=app_name, file=batch.label, count=written
                     )
             except Exception as e:
-                log.warning("startup.fixture_failed", app=app_name, file=fx_file.name, error=str(e))
+                log.warning("startup.fixture_failed", app=app_name, file=batch.label, error=str(e))
 
     count = await apply_records(app_name, session, eng)
     if count:
         log.info("startup.standard_records_applied", app=app_name, count=count)
 
-    for fx_file, records in deferred_menus:
+    for label, records in deferred_menus:
         try:
             workspace_from_fixture = await _apply_workspace_fixture(records, app_name, app_meta)
         except Exception as e:
-            log.warning("startup.fixture_failed", app=app_name, file=fx_file.name, error=str(e))
+            log.warning("startup.fixture_failed", app=app_name, file=label, error=str(e))
 
     return workspace_from_fixture
 

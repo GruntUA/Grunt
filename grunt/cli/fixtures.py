@@ -25,7 +25,9 @@ def fixtures_group():
 def fixtures_export(app: str, site: str | None):
     """Export the records declared in `fixtures` in the app's hooks.py to <module>/fixtures/.
 
-    Files are written with `"sync": true`, so migrate updates existing records.
+    Each entry gets a folder with one file per record; files of records the
+    site no longer has are removed. Files are written with `"sync": true`, so
+    migrate updates existing records.
     """
 
     async def _run():
@@ -50,7 +52,7 @@ def fixtures_export(app: str, site: str | None):
         async with _site_session(site) as (session, eng), system_context(session, eng):
             for fixtures_dir, specs in targets:
                 for path, count in await export_fixtures(specs, fixtures_dir):
-                    click.echo(f"  {path.relative_to(app_dir)}: {count} records")
+                    click.echo(f"  {path.relative_to(app_dir)}/: {count} records")
 
     asyncio.run(_run())
 
