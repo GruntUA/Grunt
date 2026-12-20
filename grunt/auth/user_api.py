@@ -77,7 +77,7 @@ from grunt.auth.users import (
 from grunt.db.api import GruntDB
 from grunt.errors import throw
 from grunt.i18n import _, translation_service
-from grunt.local import require_session
+from grunt.local import require_session, session_user
 from grunt.log import log
 from grunt.permissions.perms import has_perm, user_landing, user_perms
 from grunt.utils.attr_dict import AttrDict
@@ -691,7 +691,7 @@ async def reset_password_api(token: str, new_password: str) -> bool:
     """Reset password using a valid reset token."""
     await enforce_password_policy(new_password)
 
-    reset_ok = await consume_password_reset_token(token, new_password)
+    reset_ok = await consume_password_reset_token(token, new_password, signed_in=session_user())
     if not reset_ok:
         throw(_("Invalid or expired reset token"), "VALIDATION_ERROR")
     return True

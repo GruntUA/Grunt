@@ -19155,6 +19155,18 @@ msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked d
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Other users of the server can read the site's .env (its SECRET_KEY and PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
 msgid "Site .env"
 msgstr ""
 

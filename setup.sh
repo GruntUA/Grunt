@@ -89,6 +89,7 @@ step "2/6" "Налаштування .env"
 
 if [[ ! -f .env ]]; then
     cp .env.example .env
+    chmod 600 .env  # ключ підпису, перець паролів, доступ до БД
     info "Створено .env з .env.example"
 
     # Генеруємо SECRET_KEY
