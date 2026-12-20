@@ -407,6 +407,7 @@ async def check_config() -> list[Row]:
         ),
         _pepper_row(cat),
         _ignored_settings_row(cat),
+        *_env_mode_row(cat),
     ]
 
 
@@ -434,6 +435,29 @@ def _pepper_row(cat: str) -> Row:
             "losing it means resetting every password."
         ),
     )
+
+
+def _env_mode_row(cat: str) -> list[Row]:
+    """A site .env others may read gives away its signing key and pepper."""
+    try:
+        env = site_manager.sites_dir / site_manager.get_active_site() / ".env"
+        mode = env.stat().st_mode
+    except OSError, ValueError:
+        return []
+    if not mode & 0o077:
+        return []
+    return [
+        row(
+            cat,
+            _("Site .env permissions"),
+            WARNING,
+            oct(mode & 0o777)[2:],
+            _(
+                "Other users of the server can read the site's .env (its SECRET_KEY and "
+                "PASSWORD_PEPPER): run chmod 600 on it."
+            ),
+        )
+    ]
 
 
 def _ignored_settings_row(cat: str) -> Row:

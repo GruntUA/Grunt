@@ -10659,6 +10659,12 @@ msgstr ""
 msgid "Other records link to this document"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -13915,6 +13921,10 @@ msgstr ""
 msgid "Site .env"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr ""
+
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
@@ -15748,6 +15758,10 @@ msgstr ""
 msgid ""
 "This is not an rclone token: paste the whole {…} line printed by rclone "
 "authorize"
+msgstr ""
+
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
 msgstr ""
 
 #: grunt/grunt/email/service.py

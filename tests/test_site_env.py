@@ -95,3 +95,18 @@ def test_the_placeholder_is_refused_outside_debug_only_where_it_would_sign(sites
 
     monkeypatch.setattr(settings, "debug", True)
     assert site_env.secret_key("plain.example") == DEFAULT_SECRET_KEY
+
+
+def test_health_warns_of_a_site_env_others_can_read(tmp_path, monkeypatch):
+    from grunt.monitoring import health
+
+    (tmp_path / "a.example").mkdir()
+    env = tmp_path / "a.example" / ".env"
+    env.write_text("SECRET_KEY=x\n")
+    monkeypatch.setattr(site_manager, "_sites_dir", tmp_path)
+    with _as("a.example"):
+        env.chmod(0o644)
+        [warning] = health._env_mode_row("Configuration")
+        assert warning["value"] == "644"
+        env.chmod(0o600)
+        assert health._env_mode_row("Configuration") == []

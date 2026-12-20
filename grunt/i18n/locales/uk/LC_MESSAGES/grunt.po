@@ -11124,6 +11124,14 @@ msgstr "На виділені записи посилаються інші до�
 msgid "Other records link to this document"
 msgstr "На цей документ посилаються інші записи"
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+"Інші користувачі сервера можуть прочитати .env сайту (його SECRET_KEY і "
+"PASSWORD_PEPPER): виконайте для нього chmod 600."
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -14530,6 +14538,10 @@ msgstr ""
 msgid "Site .env"
 msgstr "Файл .env сайту"
 
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr "Права на .env сайту"
+
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
@@ -16472,6 +16484,12 @@ msgid ""
 "authorize"
 msgstr ""
 "Це не токен rclone: вставте весь рядок {…}, який виводить rclone authorize"
+
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+"Це посилання для іншого облікового запису. Спершу вийдіть, потім відкрийте "
+"його знову."
 
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
