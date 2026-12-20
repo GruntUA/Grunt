@@ -10,8 +10,6 @@ from grunt.integrations import field_sources as fs
 from grunt.integrations import suggestions as sg
 from tests.support import make_user
 
-pytestmark = pytest.mark.asyncio
-
 SRC = "tst"
 CLERK = "Sx Clerk"
 CARD = {
