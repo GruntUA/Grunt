@@ -28,8 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.document.portable import to_portable
 from grunt.document.serde import to_json, with_doctype
-from grunt.fixtures import apply_doctype_fixture, clean_record
+from grunt.fixtures import apply_doctype_fixture
 from grunt.local import require_engine, require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -142,7 +143,7 @@ async def export_record(meta: Meta, doc: dict[str, Any]) -> Path | None:
         log.warning("standard_records.no_app_dir", doctype=meta.doc.name, app=app)
         return None
 
-    record = with_doctype(meta.doc.name, await clean_record(meta, doc))
+    record = with_doctype(meta.doc.name, await to_portable(meta, doc))
     folder = _folder_for(doctype_dir, meta, doc)
     folder.mkdir(parents=True, exist_ok=True)
 
