@@ -34,6 +34,7 @@ lazy from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL, zstd_optio
 lazy from grunt.db.schema import column_drops, read_actual
 lazy from grunt.db.schema.apply import apply as apply_schema
 lazy from grunt.document.api import documents
+lazy from grunt.fixtures import fixture_files
 lazy from grunt.metadata.compiler import SA_METADATA, compile_doctype_to_table
 lazy from grunt.metadata.extensions import extensions_for_site, revert_properties
 lazy from grunt.metadata.field import is_physical_fieldtype
@@ -453,7 +454,7 @@ async def _shipped_records(name: str, app_dir: Path, skip: set[str]) -> list[tup
         found += [(doctype, str(r.name)) for r in rows]
     if app_dir.is_dir():
         for module in read_manifest(app_dir)["modules"]:
-            for fx_file in sorted((app_dir / module / "fixtures").glob("*.json")):
+            for fx_file in fixture_files(app_dir / module / "fixtures"):
                 try:
                     fx = json.loads(fx_file.read_text())
                 except OSError, ValueError:
@@ -461,6 +462,8 @@ async def _shipped_records(name: str, app_dir: Path, skip: set[str]) -> list[tup
                 if fx.get("doctype") not in doctypes:
                     continue
                 for rec in fx.get("records", []):
+                    if not isinstance(rec, dict):
+                        continue
                     key = (fx["doctype"], str(rec.get("name") or ""))
                     if key[1] and key not in found and await documents.exists(*key):
                         found.append(key)

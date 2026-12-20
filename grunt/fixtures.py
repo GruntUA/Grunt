@@ -167,24 +167,30 @@ async def export_records(spec: FixtureSpec) -> list[dict[str, Any]]:
     return [await clean_record(meta, await documents.get_doc(spec.doctype, name)) for name in names]
 
 
+_SLUG_MAX = 100  # well under a file system's 255-byte name limit
+
+
 def record_filenames(names: list[str]) -> dict[str, str]:
     """A file name for each record name: its slug, unique within the folder.
 
-    Names whose slugs collide all get a short hash of the name appended, so a
-    record's file does not depend on which other records exist.
+    A slug is ``[a-z0-9_]`` - never ``-`` - so a name whose slug is cut to
+    :data:`_SLUG_MAX`, or collides with another name's, gets ``-`` and a hash
+    of the name appended without ever matching a plain slug. (A plain name
+    gains the hash when a colliding one is added - the only case a record's
+    file changes without the record changing.)
     """
     slugs = {name: slugify(name).replace("-", "_") for name in names}
-    taken: dict[str, int] = {}
+    count: dict[str, int] = {}
     for slug in slugs.values():
-        taken[slug] = taken.get(slug, 0) + 1
-    return {
-        name: (
-            f"{slug}_{hashlib.sha1(name.encode()).hexdigest()[:6]}.json"
-            if taken[slug] > 1
-            else f"{slug}.json"
-        )
-        for name, slug in slugs.items()
-    }
+        count[slug] = count.get(slug, 0) + 1
+    files: dict[str, str] = {}
+    for name, slug in slugs.items():
+        if len(slug) > _SLUG_MAX or count[slug] > 1:
+            slug = f"{slug[:_SLUG_MAX]}-{hashlib.sha1(name.encode()).hexdigest()[:8]}"
+        files[name] = f"{slug}.json"
+    if len(set(files.values())) != len(files):
+        raise ValueError("Two fixture records map to one file name; rename one of them")
+    return files
 
 
 def _write_if_changed(path: Path, text: str) -> None:
@@ -269,7 +275,7 @@ class FixtureBatch:
         return f"{first.parent.name}/ ({len(self.files)} files)"
 
 
-def _fixture_files(fixtures_dir: Path) -> list[Path]:
+def fixture_files(fixtures_dir: Path) -> list[Path]:
     """The fixture files of *fixtures_dir* in load order: its own ``*.json``
     and those of its sub-folders (one per exported entry), by path."""
     files = [*fixtures_dir.glob("*.json"), *fixtures_dir.glob("*/*.json")]
@@ -279,12 +285,13 @@ def _fixture_files(fixtures_dir: Path) -> list[Path]:
 def read_fixture_dir(fixtures_dir: Path) -> Iterator[FixtureBatch]:
     """Read *fixtures_dir* into batches to apply in order.
 
-    Adjacent files of one folder with the same DocType and ``sync`` are merged,
-    so a folder of per-record files is applied in one go. An unreadable file
-    is logged and skipped.
+    Adjacent files of one sub-folder (an exported entry) with the same DocType
+    and ``sync`` are merged, so its per-record files are applied in one go;
+    the top-level files stay apart, each applied on its own. An unreadable
+    file, and a record that is not an object, is logged and skipped.
     """
     batch: FixtureBatch | None = None
-    for path in _fixture_files(fixtures_dir):
+    for path in fixture_files(fixtures_dir):
         try:
             fx = json.loads(path.read_text(encoding="utf-8"))
             doctype = fx.get("doctype", "")
@@ -294,6 +301,9 @@ def read_fixture_dir(fixtures_dir: Path) -> Iterator[FixtureBatch]:
         except (OSError, ValueError, AttributeError) as e:
             log.warning("startup.fixture_unreadable", file=str(path), error=str(e))
             continue
+        if not all(isinstance(rec, dict) for rec in records):
+            log.warning("startup.fixture_bad_record", file=str(path))
+            records = [rec for rec in records if isinstance(rec, dict)]
         if not doctype or not records:
             continue
         sync = bool(fx.get("sync"))
@@ -301,6 +311,7 @@ def read_fixture_dir(fixtures_dir: Path) -> Iterator[FixtureBatch]:
             batch is not None
             and (batch.doctype, batch.sync) == (doctype, sync)
             and batch.files[-1].parent == path.parent
+            and path.parent != fixtures_dir
         ):
             batch.records.extend(records)
             batch.files.append(path)

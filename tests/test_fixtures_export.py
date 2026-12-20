@@ -100,9 +100,30 @@ def test_record_filenames_are_unique_and_stable():
     assert names["Діловод"] == "dilovod.json"
     assert names["Sales Manager"] == "sales_manager.json"
     assert names["a-b"] != names["a b"]
-    assert names["a-b"].startswith("a_b_")
-    # A colliding pair is named the same whatever else is exported with it.
+    assert names["a-b"].startswith("a_b-")
+    # A colliding pair is named the same whatever order it comes in.
     assert record_filenames(["a b", "a-b"])["a b"] == names["a b"]
+
+
+def test_a_hashed_file_name_never_matches_a_plain_one():
+    """``-`` separates the hash; a slug never holds one."""
+    from grunt.fixtures import record_filenames
+
+    hashed = record_filenames(["a b", "a-b"])["a b"].removesuffix(".json")
+    plain = hashed.replace("-", "_")  # the record that slugs to what the hash looks like
+    files = record_filenames(["a b", "a-b", plain])
+    assert len(set(files.values())) == 3
+    assert files[plain] == f"{plain}.json"
+
+
+def test_a_long_name_is_cut_and_stays_distinct():
+    from grunt.fixtures import record_filenames
+
+    long_a, long_b = "x" * 250 + "a", "x" * 250 + "b"
+    files = record_filenames([long_a, long_b])
+    assert files[long_a] != files[long_b]
+    assert all(len(f.encode()) < 120 for f in files.values())
+    assert record_filenames([long_a])[long_a] == files[long_a]  # alone - the same name
 
 
 @pytest.mark.asyncio
@@ -167,11 +188,16 @@ def test_read_fixture_dir_merges_a_folder(tmp_path):
     put("03_empty.json", {"doctype": "Page", "records": []})
     put("deep/er/x.json", {"doctype": "Cfg", "records": [{"name": "x"}]})  # not read
 
+    put("04_more_pages.json", {"doctype": "Page", "records": [None, {"name": "about"}]})
+
     batches = list(read_fixture_dir(tmp_path))
     assert [(b.doctype, b.sync, [r["name"] for r in b.records]) for b in batches] == [
         ("Role", False, ["Seed"]),
         ("Cfg", True, ["a", "b"]),
         ("Page", False, ["home"]),
+        # Top-level files are applied one by one - a bad one can't take its
+        # neighbour down; a record that is no object is dropped.
+        ("Page", False, ["about"]),
     ]
     assert batches[1].label == "01_config/ (2 files)"
     assert batches[2].label == "02_page.json"
