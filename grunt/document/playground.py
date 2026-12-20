@@ -26,10 +26,8 @@ lazy import grunt.outbox as outbox
 lazy from grunt.api.v1.docs.utils import default_sort
 lazy from grunt.automation.trial import _jsonable, delivery, describe
 lazy from grunt.document.api import documents
-lazy from grunt.document.base import SYS_FIELDS
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.notification import delivery_log
-lazy from grunt.query.parse import split_key
 
 MAX_LIMIT = 100
 _FIELD_ERROR = re.compile(r"^([a-zA-Z0-9_]+):\s*(.+)$", re.DOTALL)
@@ -122,15 +120,4 @@ async def _list(doctype: str, query: dict[str, Any], fieldnames: set[str]) -> di
     except (ApplicationError, HTTPException) as exc:
         await point.rollback()
         return {"error": _refusal(exc, fieldnames)}
-    return {"result": _jsonable(result.to_dict()), "ignored": _ignored(filters, fieldnames)}
-
-
-def _ignored(filters: Any, fieldnames: set[str]) -> list[str]:
-    """The filter keys on no field of the DocType - the list skips them
-    without a word, which is what the playground is there to show."""
-    if not isinstance(filters, dict):
-        return []
-    known = fieldnames | SYS_FIELDS
-    return [
-        key for key in filters if (field := split_key(key)[0]) not in known and "." not in field
-    ]
+    return {"result": _jsonable(result.to_dict())}

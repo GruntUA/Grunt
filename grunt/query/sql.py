@@ -1,8 +1,8 @@
 """Query predicates on a SQL statement - the one way filters and row-level
 permissions reach a ``WHERE``.
 
-``filter_expr`` turns a filter dict into an expression for a table (unknown
-columns skipped, MultiLink fields through the DocType's meta); ``where`` ANDs
+``filter_expr`` turns a filter dict into an expression for a table (an
+unknown column is a 422, MultiLink fields through the DocType's meta); ``where`` ANDs
 an expression onto a statement, loading the table of every DocType a
 ``Linked`` node reads. Permissions come in as an expression too
 (``grunt.permissions.query.read_predicate``) - ANDed like any filter, so there
@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, Table
 
+from grunt.errors import unprocessable
 from grunt.metadata.registry import doctype_registry
 from grunt.query.compile_sql import to_sql
 from grunt.query.nodes import TRUE, Expr, linked_doctypes
@@ -25,13 +26,17 @@ def filter_expr(
 ) -> Expr:
     """*filters* (a dict, or a bare string - the ``name``) as an expression on
     rows with *columns* (``meta.columns``, or a selectable's ``c.keys()``).
-    Unknown columns are skipped; ``meta`` (the DocType's
-    :class:`~grunt.document.meta.Meta`) enables MultiLink filters and relative
-    days (``today-30``) on its date fields."""
-    if meta is None:
-        return parse_filters(filters, fields=columns)
-    multilinks = {f.fieldname for f in meta.get_multilink_fields()}
-    return parse_filters(filters, fields=columns, multilinks=multilinks, dates=meta.date_fields)
+    A filter on an unknown column, or with an operator its field doesn't
+    take, raises a 422 - it is never dropped, which would widen the result.
+    ``meta`` (the DocType's :class:`~grunt.document.meta.Meta`) enables
+    MultiLink filters and relative days (``today-30``) on its date fields."""
+    try:
+        if meta is None:
+            return parse_filters(filters, fields=columns)
+        multilinks = {f.fieldname for f in meta.get_multilink_fields()}
+        return parse_filters(filters, fields=columns, multilinks=multilinks, dates=meta.date_fields)
+    except ValueError as e:
+        raise unprocessable(str(e)) from None
 
 
 async def linked_tables(expr: Expr) -> dict[str, Table]:

@@ -6319,10 +6319,6 @@ msgstr ""
 msgid "Filters hash"
 msgstr ""
 
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
-msgid "Filters on no field of the DocType are skipped"
-msgstr ""
-
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Final"
 msgstr ""

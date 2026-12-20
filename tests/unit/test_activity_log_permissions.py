@@ -100,7 +100,7 @@ async def test_record_activity_still_works_for_a_plain_user(ctx, db_session, eng
     async with grunt.context(db_session, engine, _system_manager()):
         rows = await grunt.get_list(
             "ActivityLog",
-            filters={"doctype": "User", "doc_id": "some-id"},
+            filters={"ref_doctype": "User", "doc_id": "some-id"},
         )
     assert any(r["user"] == "nobody@example.com" and r["action"] == "Create" for r in rows)
 
@@ -127,6 +127,6 @@ async def test_record_activity_skips_unknown_doctype(ctx, db_session, engine):
     async with grunt.context(db_session, engine, _system_manager()):
         rows = await grunt.get_list(
             "ActivityLog",
-            filters={"doctype": "NotARealDoctype", "doc_id": "some-id"},
+            filters={"ref_doctype": "NotARealDoctype", "doc_id": "some-id"},
         )
     assert rows == []

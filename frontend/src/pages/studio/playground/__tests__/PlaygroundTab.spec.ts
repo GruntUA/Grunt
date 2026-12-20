@@ -91,10 +91,10 @@ describe('DocType playground tab', () => {
     expect(w.text()).toContain('POST /api/v1/docs/PlayItem')
   })
 
-  it('runs the list request with the trial document and shows what is skipped', async () => {
+  it('runs the list request with the trial document', async () => {
     state.report = {
       created: { doc: { name: 'p1', code: 'x' } },
-      list: { result: { data: [{ name: 'p1' }], meta: { total: 1 } }, ignored: ['nope'] },
+      list: { result: { data: [{ name: 'p1' }], meta: { total: 1 } } },
       effects: [{ kind: 'webhook', text: 'Webhook “w”: POST https://hooks.example.com' }],
     }
     const w = mountIt(SAVED)
@@ -106,7 +106,6 @@ describe('DocType playground tab', () => {
     const [, body] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>]
     expect(body.doc).toEqual({})
     expect(body.query).toMatchObject({ filters: null, fields: [], limit: 20 })
-    expect(w.text()).toContain('nope')
     expect(w.text()).toContain('hooks.example.com')
     expect(w.text()).toContain('Created document')
     expect(w.text()).toContain('GET /api/v1/docs/PlayItem?per_page=20')

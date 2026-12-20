@@ -64,20 +64,27 @@ async def test_creates_and_lists_then_keeps_nothing(ctx, item, admin):
     assert doc["code"] == "trial" and doc["qty"] == 5 and doc["owner"] != "system"
     rows = report["list"]["result"]["data"]
     assert [r["code"] for r in rows] == ["trial"]  # the trial document, filtered
-    assert report["list"]["ignored"] == []
     assert await _count(ctx, "PlayItem") == 1
 
 
 async def test_a_refused_document_names_its_fields_and_the_list_still_runs(item, admin):
     async with admin:
         with use_language("en"):
-            report = await playground.run("PlayItem", {"qty": 1}, {"filters": {"nope": 1}})
+            report = await playground.run("PlayItem", {"qty": 1}, {"filters": {"code": "x"}})
 
     error = report["created"]["error"]
     assert error["status"] == 422
     assert list(error["fields"]) == ["code"]
     assert report["list"]["result"]["data"] == []
-    assert report["list"]["ignored"] == ["nope"]  # the list skips it silently
+
+
+async def test_a_filter_on_no_field_is_refused(item, admin):
+    async with admin:
+        report = await playground.run("PlayItem", {"code": "trial"}, {"filters": {"nope": 1}})
+
+    assert "doc" in report["created"]  # the document is still tried out
+    assert report["list"]["error"]["status"] == 422
+    assert "nope" in report["list"]["error"]["message"]
 
 
 async def test_a_bad_list_query_is_reported(ctx, item):
