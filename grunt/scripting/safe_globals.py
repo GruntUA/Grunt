@@ -37,6 +37,9 @@ the old sandbox used for *those* names - the difference here is attribute
 traversal, not name lookup, was always the real gap).
 """
 
+import base64
+import hashlib
+import hmac
 import json
 import math
 import re
@@ -64,6 +67,7 @@ _EXTRA_SAFE_BUILTINS: dict[str, Any] = {
     "tuple": tuple,
     "set": set,
     "frozenset": frozenset,
+    "bytes": bytes,
     "bytearray": bytearray,
     "enumerate": enumerate,
     "filter": filter,
@@ -90,7 +94,7 @@ _EXTRA_SAFE_BUILTINS: dict[str, Any] = {
     "time": time,
     "timedelta": timedelta,
     "timezone": timezone,
-    # Math / json / re: a LIVE module object is NOT safe to expose here -
+    # Math / json / re / base64 / hashlib / hmac: a LIVE module object is NOT safe to expose here -
     # ``safer_getattr`` only blocks ``_``-prefixed names, so a chain of public
     # module attributes reaches other modules (``re.enum.sys.modules[...]`` ->
     # ``os`` -> process/filesystem). Expose narrow facades carrying only the
@@ -168,6 +172,22 @@ _EXTRA_SAFE_BUILTINS: dict[str, Any] = {
         ASCII=re.ASCII,
         A=re.ASCII,
     ),
+    # Integrations: Basic auth headers, webhook signatures, payload checksums.
+    # The constructors return hash / HMAC objects whose public attributes are
+    # methods and sizes only.
+    "base64": SimpleNamespace(
+        b64encode=base64.b64encode,
+        b64decode=base64.b64decode,
+        urlsafe_b64encode=base64.urlsafe_b64encode,
+        urlsafe_b64decode=base64.urlsafe_b64decode,
+    ),
+    "hashlib": SimpleNamespace(
+        sha256=hashlib.sha256,
+        sha512=hashlib.sha512,
+        sha1=hashlib.sha1,
+        md5=hashlib.md5,
+    ),
+    "hmac": SimpleNamespace(new=hmac.new, digest=hmac.digest, compare_digest=hmac.compare_digest),
 }
 
 
