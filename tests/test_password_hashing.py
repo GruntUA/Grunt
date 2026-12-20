@@ -89,3 +89,11 @@ async def test_sign_in_rewrites_an_older_hash(ctx, peppered):
         assert stored.startswith("hmac-sha256$")
         assert await authenticate(email, "Str0ngPass") is not None  # and it still works
         assert await authenticate(email, "wrong") is None
+
+
+@pytest.mark.asyncio
+async def test_a_long_password_hashed_by_the_old_bcrypt_still_signs_in(peppered):
+    """bcrypt before 5 kept the first 72 bytes; bcrypt 5 refuses more."""
+    legacy = bcrypt.hashpw(LONG_UA.encode()[:72], bcrypt.gensalt()).decode()
+    assert await passwords.verify_password(LONG_UA, legacy)
+    assert passwords.needs_rehash(legacy)

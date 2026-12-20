@@ -20,7 +20,8 @@ The scheme is the stored hash's prefix:
 
 * ``hmac-sha256$<bcrypt>`` - peppered;
 * ``sha256$<bcrypt>`` - no pepper on the site;
-* ``$2b$…`` - the hashes written before, bcrypt of the raw password.
+* ``$2b$…`` - the hashes written before, bcrypt of the raw password (cut to
+  72 bytes, as bcrypt did then).
 
 Every scheme still verifies; :func:`needs_rehash` tells sign-in when a stored
 hash is not the site's current scheme, so it is rewritten with the password
@@ -77,7 +78,10 @@ def _verify_password_sync(plain: str, hashed: str, pepper: bytes | None) -> bool
         elif hashed.startswith(_DIGESTED):
             secret, stored = _digest(plain, None), hashed.removeprefix(_DIGESTED)
         else:
-            secret, stored = plain.encode(), hashed
+            # bcrypt before 5 cut the password to 72 bytes when it hashed it -
+            # cut it the same way, or a long password could never sign in
+            # (bcrypt 5 refuses it) to have the hash rewritten.
+            secret, stored = plain.encode()[:72], hashed
         return bcrypt.checkpw(secret, stored.encode())
     except AttributeError, ValueError:
         return False
