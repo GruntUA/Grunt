@@ -3,8 +3,9 @@
 Коли документ видаляється, ядро (:mod:`~grunt.document.mixins.lifecycle`)
 робить повний ``load_document`` знімок (скаляри + дочірні таблиці + MultiLink) і
 проганяє його через ``fire("after_delete", doc=existing, ...)``. Тут ми ловимо
-цей знімок і кладемо його у DocType ``DeletedDocument``, звідки документ можна
-відновити методом :func:`restore`.
+цей знімок і кладемо його у DocType ``DeletedDocument`` у переносній формі
+(:mod:`grunt.document.portable`: без системних полів і секретів), звідки
+документ можна відновити методом :func:`restore`.
 
 Реєстрація хука - у :mod:`grunt.main` (wildcard ``after_delete``), поряд із
 ``grunt.activity.log_activity``.
@@ -18,6 +19,7 @@ from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
+lazy from grunt.document.portable import to_portable
 
 
 def _title_of(dt: Any, doc: dict[str, Any]) -> str:
@@ -34,26 +36,6 @@ def _title_of(dt: Any, doc: dict[str, Any]) -> str:
                 val = doc[cand]
                 break
     return str(val or doc.get("name") or "")[:255]
-
-
-async def _without_secrets(meta: Any, doc: dict[str, Any]) -> dict[str, Any]:
-    """*doc* without its secrets: secret fields (``Field.is_secret``), the
-    DocType's ``masked_fields``, the same in child rows. The trash is readable
-    without the masking the original DocType applies; a restored document asks
-    for its secrets again."""
-    drop = {f.fieldname for f in meta.doc.fields if f.is_secret}
-    drop.update(getattr(meta.doc, "masked_fields", None) or ())
-    out = {k: v for k, v in doc.items() if k not in drop}
-    for f in meta.get_table_fields():
-        rows = out.get(f.fieldname)
-        if not rows:
-            continue
-        child = await doctype_registry.get_meta(f.options or "")
-        if child is not None:
-            out[f.fieldname] = [
-                await _without_secrets(child, row) if isinstance(row, dict) else row for row in rows
-            ]
-    return out
 
 
 async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
@@ -98,7 +80,7 @@ async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
                     "title": _title_of(dt, doc),
                     "deleted_by": deleted_by,
                     "deleted_at": datetime.now(UTC),
-                    "data": await _without_secrets(dt, doc),
+                    "data": await to_portable(dt, doc),
                 },
             )
     except Exception as e:  # noqa: BLE001

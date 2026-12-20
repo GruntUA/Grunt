@@ -18,12 +18,9 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm
 lazy from grunt.document.api import documents
+lazy from grunt.document.portable import from_portable
 
 _db = GruntDB()  # stateless: reads through the context's session
-
-# Ключі знімка, які не можна передавати в insert відновлюваного документа:
-# per-user "seen" стан і аудит-поля (ядро проставляє власні).
-_STRIP_ON_RESTORE = frozenset({"_seen", "owner", "created_at", "modified_at", "modified_by"})
 
 
 class DeletedDocument(Document):
@@ -61,7 +58,7 @@ def _snapshot_payload(snap: DeletedDocument) -> dict[str, Any]:
             throw(_("The snapshot is corrupted: invalid JSON"), code="INVALID_SNAPSHOT")
     if not isinstance(raw, dict):
         throw(_("The snapshot is empty"), code="INVALID_SNAPSHOT")
-    return {k: v for k, v in raw.items() if k not in _STRIP_ON_RESTORE}
+    return raw
 
 
 @whitelist(method="POST")
@@ -105,11 +102,13 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
             )
         payload.pop("name", None)
 
-    # The snapshot keeps no secrets: a required one (ConnectedApp.client_secret)
-    # is entered again on the next save of the restored document.
-    created = await documents.new_doc(
-        target_dt, payload, ignore_permissions=True, ignore_required=True
-    )
+    # Snapshots older than the portable form also hold system columns:
+    # from_portable keeps the schema fields only. The snapshot keeps no
+    # secrets: a required one (ConnectedApp.client_secret) is entered again on
+    # the next save of the restored document.
+    created = (
+        await from_portable(target_dt, payload, ignore_permissions=True, ignore_required=True)
+    )[1]
     await documents.set_value(
         "DeletedDocument",
         name,
