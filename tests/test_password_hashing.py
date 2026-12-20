@@ -62,7 +62,7 @@ def test_the_site_env_pepper_wins(monkeypatch):
     passwords._site_pepper.cache_clear()
     monkeypatch.setattr(site_manager, "get_active_site", lambda: "s1.example")
     monkeypatch.setattr(
-        site_manager, "get_site_env", lambda site: {"PASSWORD_PEPPER": f"pep-{site}"}
+        site_manager, "read_site_env", lambda site: {"PASSWORD_PEPPER": f"pep-{site}"}
     )
     monkeypatch.setattr(settings, "password_pepper", "process-pepper")
     try:
@@ -97,3 +97,50 @@ async def test_a_long_password_hashed_by_the_old_bcrypt_still_signs_in(peppered)
     legacy = bcrypt.hashpw(LONG_UA.encode()[:72], bcrypt.gensalt()).decode()
     assert await passwords.verify_password(LONG_UA, legacy)
     assert passwords.needs_rehash(legacy)
+
+
+def test_a_failed_env_read_is_not_cached_as_no_pepper(monkeypatch):
+    from grunt.site.manager import site_manager
+
+    passwords._site_pepper.cache_clear()
+    monkeypatch.setattr(site_manager, "get_active_site", lambda: "s1.example")
+    reads = iter([PermissionError("denied"), {"PASSWORD_PEPPER": "pep"}])
+
+    def read(site):
+        result = next(reads)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(site_manager, "read_site_env", read)
+    try:
+        with pytest.raises(PermissionError):
+            passwords._pepper()
+        assert passwords._pepper() == b"pep"  # read again, not a cached miss
+    finally:
+        passwords._site_pepper.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_a_rehash_does_not_undo_a_password_changed_meanwhile(ctx, peppered, monkeypatch):
+    from grunt.auth import users
+
+    email = "rehash-race@grunt.example.com"
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        user = await users.create_user(email, "Str0ngPass", "Re", "Hash", None)
+        legacy = bcrypt.hashpw(b"Str0ngPass", bcrypt.gensalt()).decode()
+        await ctx.db.set_value("User", user.id, "hashed_password", legacy)
+        await ctx.db._session().commit()
+
+        changed = await passwords.hash_password("N3wPassword")
+        real_hash = users.hash_password
+
+        async def hash_while_changed(plain):
+            # The password is changed while sign-in is still hashing the old one.
+            await ctx.db.set_value("User", user.id, "hashed_password", changed)
+            return await real_hash(plain)
+
+        monkeypatch.setattr(users, "hash_password", hash_while_changed)
+        assert await users.authenticate(email, "Str0ngPass") is not None
+        await ctx.db._session().commit()
+        assert await ctx.db.get_value("User", user.id, "hashed_password") == changed

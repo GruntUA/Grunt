@@ -115,6 +115,10 @@ rclone --config rclone.conf copy remote:<root>/backups/<site>/ ./restore/
 ```
 
 Put the files into `sites/<site>/backups/` and run `grunt db restore <id>`.
+Keep the set's `-config.env` with it: it holds the site's `PASSWORD_PEPPER`,
+which `grunt db restore` puts back into the new site's `.env` (the rest of
+that `.env`, its database first, stays). Without it no restored password
+verifies, and every user has to reset theirs.
 
 ## Old files
 

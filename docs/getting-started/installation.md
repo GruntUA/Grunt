@@ -50,8 +50,10 @@ Copy `.env.example` to `.env` and configure:
 # Required
 DATABASE_URL=postgresql+asyncpg://user:pass@localhost/grunt
 SECRET_KEY=change-me-to-a-random-64-char-string
-# Keys password hashes; keep it with the backups (losing it = resetting every password)
-PASSWORD_PEPPER=change-me-to-another-random-string
+# Keys password hashes; keep it with the backups (losing it = resetting every password).
+# Generate it: python -c "import secrets; print(secrets.token_hex(32))"
+# (setup.sh does). Sites made by `grunt site create` get their own in sites/<site>/.env.
+PASSWORD_PEPPER=
 
 # Optional
 REDIS_URL=redis://localhost:6379

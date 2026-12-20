@@ -14,7 +14,9 @@ The pepper is ``PASSWORD_PEPPER`` in the site's own ``sites/<site>/.env``
 request's site - so the server, the worker and the CLI agree whatever
 ``.env`` the process was started with (#473); ``settings.password_pepper``
 (the process environment, a one-site container) is the fallback. It is read
-once per site per process: a pepper added later takes a restart.
+once per site per process: a pepper added later takes a restart. A site that
+already used the fallback must keep that same value when it moves into its
+own ``.env``: another value no longer verifies the stored hashes.
 
 The scheme is the stored hash's prefix:
 
@@ -46,7 +48,10 @@ _DIGESTED = "sha256$"
 
 @functools.cache
 def _site_pepper(site: str) -> str | None:
-    return site_manager.get_site_env(site).get("PASSWORD_PEPPER") or None
+    # read_site_env raises on an unreadable file, so a failed read is not
+    # cached as "no pepper" - that would lock peppered passwords out until
+    # a restart and hash new ones without it.
+    return site_manager.read_site_env(site).get("PASSWORD_PEPPER") or None
 
 
 def _pepper() -> bytes | None:

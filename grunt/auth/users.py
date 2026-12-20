@@ -279,9 +279,15 @@ async def authenticate(email: str, password: str) -> User | None:
     if needs_rehash(user.hashed_password):
         # An older scheme (or written before the site had its pepper): the
         # password is at hand only now - store it in the current one.
+        # Only over the hash just verified: a password changed meanwhile
+        # must not be put back to the old one.
         hashed = await hash_password(password)
-        await _db.set_value("User", user.name, "hashed_password", hashed)
-        user.hashed_password = hashed
+        if await _db.bulk_update(
+            "User",
+            {"name": user.name, "hashed_password": user.hashed_password},
+            {"hashed_password": hashed},
+        ):
+            user.hashed_password = hashed
 
     # NB: the counter is cleared in issue_login (full-login completion), not
     # here - a password success that still owes an MFA code must not reset the

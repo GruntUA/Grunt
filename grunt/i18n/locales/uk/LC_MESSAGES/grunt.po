@@ -20645,6 +20645,14 @@ msgid "set"
 msgstr "задано"
 
 #: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr "не читається"
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr "Не вдається прочитати .env сайту: %(error)s"
+
+#: grunt/grunt/monitoring/health.py
 msgid "not set"
 msgstr "не задано"
 

@@ -19108,6 +19108,14 @@ msgid "set"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
 msgid "not set"
 msgstr ""
 
