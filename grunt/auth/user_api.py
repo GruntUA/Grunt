@@ -283,7 +283,7 @@ async def mfa_enroll_complete(
     return {**payload, "backup_codes": backup_codes}
 
 
-@whitelist(method="GET")
+@whitelist(method="GET", portal=True)
 async def whoami() -> dict[str, Any]:
     """Return the currently authenticated user.
 
@@ -311,7 +311,7 @@ async def whoami() -> dict[str, Any]:
     }
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def update_me_api(
     theme: str | None = None,
     language: str | None = None,
@@ -406,7 +406,7 @@ async def start_impersonation_api(user_id: str) -> dict[str, Any]:
     return await start_impersonation(actor, user_id)
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def stop_impersonation_api() -> bool:
     """Log the end of an impersonation session.
 
@@ -506,7 +506,7 @@ async def reject_user_api(user_id: str) -> bool:
     return await _set_signup_state(user_id, "rejected")
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def set_user_password_api(
     user_id: str, new_password: str, current_password: str | None = None
 ) -> bool:
@@ -568,7 +568,7 @@ async def _email_change_target(user_id: str | None, current_password: str | None
     return user
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def request_email_change_api(
     new_email: str,
     user_id: str | None = None,
@@ -582,7 +582,7 @@ async def request_email_change_api(
     return {"pending_email": pending}
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def cancel_email_change_api(user_id: str | None = None) -> bool:
     """Forget a requested email change - its link stops working."""
     current = acting_user()
@@ -613,26 +613,26 @@ async def _current_user_doc() -> User:
     return user
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def setup_mfa() -> MfaSetup:
     """Start MFA setup for the current user."""
     return await begin_mfa_setup(await _current_user_doc())
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def confirm_mfa(code: str) -> MfaConfirmed:
     """Confirm MFA setup for the current user."""
     return {"backup_codes": await confirm_mfa_setup(await _current_user_doc(), code)}
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def verify_mfa(code: str) -> bool:
     """Verify a TOTP or backup code for the current user."""
     await check_mfa_code(await _current_user_doc(), code)
     return True
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def disable_mfa() -> bool:
     """Disable MFA for the current user."""
     await _disable_mfa(await _current_user_doc())

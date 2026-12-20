@@ -20631,3 +20631,7 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
+msgstr "Цей метод недоступний користувачам сайту"
