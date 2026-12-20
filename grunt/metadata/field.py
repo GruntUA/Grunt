@@ -378,6 +378,10 @@ class DocField(BaseModel):
     # Not carried over when a document is duplicated (form "Duplicate",
     # grunt.copy_doc) - registration numbers, dates, unique codes.
     no_copy: bool = False
+    # A secret (token, key, password hash) kept in a plain column: like a
+    # Password field it never leaves the system - not in the trash, fixture
+    # export, print, previews or dashboards. See is_secret.
+    secret: bool = False
     # Once saved with a value, it can't be changed (checked on the server too).
     set_only_once: bool = False
 
@@ -611,6 +615,12 @@ class DocField(BaseModel):
     def is_date(self) -> bool:
         """Return True if this field stores a calendar date (Date or Datetime)."""
         return is_date_fieldtype(self.fieldtype)
+
+    @property
+    def is_secret(self) -> bool:
+        """Return True if the value is a secret: the ``secret`` flag or a
+        ``sensitive`` field type (``Password``)."""
+        return self.secret or self.has_trait("sensitive")
 
     @property
     def is_physical(self) -> bool:

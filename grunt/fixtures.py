@@ -111,7 +111,7 @@ async def clean_record(meta: Meta, data: dict[str, Any], *, child: bool = False)
     """Reduce a loaded document to its portable fixture form (schema order).
 
     Keeps ``name`` for top-level records (it is the identity the loader
-    matches on), every physical non-``Password`` field, MultiLink lists and
+    matches on), every physical non-secret field (``Field.is_secret``), MultiLink lists and
     child tables (recursively cleaned). ``None`` values are dropped.
     """
     out: dict[str, Any] = {}
@@ -136,7 +136,7 @@ async def clean_record(meta: Meta, data: dict[str, Any], *, child: bool = False)
         elif f.fieldname in multilink_fieldnames:
             if value:
                 out[f.fieldname] = list(value)
-        elif f.is_physical and not f.has_trait("sensitive"):
+        elif f.is_physical and not f.is_secret:
             out[f.fieldname] = value
 
     return to_json_compatible(out)

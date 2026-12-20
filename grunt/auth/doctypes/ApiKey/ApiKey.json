@@ -31,6 +31,7 @@
       "fieldname": "key_hash",
       "label": "Key hash",
       "fieldtype": "Data",
+      "secret": true,
       "hidden": true
     },
     {

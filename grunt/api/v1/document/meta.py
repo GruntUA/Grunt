@@ -130,9 +130,7 @@ async def get_preview(doctype: str, doc_id: str) -> dict[str, Any] | None:
     hidden: frozenset[str] = guard[2]
     # Only what the reader may see is asked for, so the row holds every field named.
     physical = [
-        f
-        for f in meta.get_physical_fields()
-        if not f.has_trait("sensitive") and f.fieldname not in hidden
+        f for f in meta.get_physical_fields() if not f.is_secret and f.fieldname not in hidden
     ]
     fields = [f for f in physical if f.in_preview] or [f for f in physical if f.required]
     title_field = meta.get_title_field()

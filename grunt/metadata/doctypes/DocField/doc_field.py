@@ -20,6 +20,7 @@ class DocField(Document):
     no_history: bool | None = None  # No history
     read_only: bool | None = None  # Read-only
     no_copy: bool | None = None  # Don't copy
+    secret: bool | None = None  # Secret
     set_only_once: bool | None = None  # Set only once
     in_list_view: bool | None = None  # In list view
     in_filter: bool | None = None  # In filters
