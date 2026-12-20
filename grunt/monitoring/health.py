@@ -28,6 +28,7 @@ from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
 from grunt.apps.deps import app_packages
 from grunt.apps.manifest import is_app
+from grunt.auth.passwords import has_pepper
 from grunt.backups import list_backups
 from grunt.db.api import GruntDB
 from grunt.db.dialects import dialect_for
@@ -402,6 +403,19 @@ async def check_config() -> list[Row]:
             _("Set SECRET_KEY: with the default key, tokens can be forged.")
             if settings.secret_key == DEFAULT_SECRET_KEY
             else "",
+        ),
+        row(
+            cat,
+            _("Password pepper"),
+            OK if has_pepper() else WARNING,
+            _("set") if has_pepper() else _("not set"),
+            ""
+            if has_pepper()
+            else _(
+                "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+                "database is enough to guess passwords. Keep it with the backups - "
+                "losing it means resetting every password."
+            ),
         ),
     ]
 

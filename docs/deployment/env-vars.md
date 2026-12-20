@@ -8,6 +8,7 @@ All configuration is via environment variables (or a `.env` file in the project 
 |----------|---------|-------------|
 | `DATABASE_URL` | `sqlite+aiosqlite:///./grunt.db` | SQLAlchemy async DB URL |
 | `SECRET_KEY` | `change-me-...` | JWT signing key — **must be changed in production** |
+| `PASSWORD_PEPPER` | — | Keys the password hashes (HMAC before bcrypt): a leaked database alone is not enough to guess passwords. Put it in the site's `sites/<site>/.env` — `grunt site create` writes one; this process-wide value is only the fallback. **Keep it with the backups: losing it means resetting every password.** Added to an existing site, it applies after a restart; each user's hash is rewritten at their next sign-in |
 | `DEBUG` | `false` | Enable debug mode |
 | `APP_NAME` | `Grunt` | Application name shown in the UI |
 | `APP_URL` | `http://localhost:5173` | Public base URL (used in password reset emails) |

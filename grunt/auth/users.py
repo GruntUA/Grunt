@@ -10,7 +10,7 @@ from typing import Any
 
 from grunt.auth.addresses import normalize_email
 from grunt.auth.doctypes.UserRole.user_role import UserRole, get_user_role_rows
-from grunt.auth.passwords import verify_password
+from grunt.auth.passwords import hash_password, needs_rehash, verify_password
 from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.errors import throw
@@ -275,6 +275,13 @@ async def authenticate(email: str, password: str) -> User | None:
     if not valid:
         await register_failed_attempt(user)
         return None
+
+    if needs_rehash(user.hashed_password):
+        # An older scheme (or written before the site had its pepper): the
+        # password is at hand only now - store it in the current one.
+        hashed = await hash_password(password)
+        await _db.set_value("User", user.name, "hashed_password", hashed)
+        user.hashed_password = hashed
 
     # NB: the counter is cleared in issue_login (full-login completion), not
     # here - a password success that still owes an MFA code must not reset the

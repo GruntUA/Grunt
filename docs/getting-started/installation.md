@@ -50,6 +50,8 @@ Copy `.env.example` to `.env` and configure:
 # Required
 DATABASE_URL=postgresql+asyncpg://user:pass@localhost/grunt
 SECRET_KEY=change-me-to-a-random-64-char-string
+# Keys password hashes; keep it with the backups (losing it = resetting every password)
+PASSWORD_PEPPER=change-me-to-another-random-string
 
 # Optional
 REDIS_URL=redis://localhost:6379
