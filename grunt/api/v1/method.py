@@ -22,6 +22,7 @@ lazy from grunt.api.v1.scripting import load_api_script, run_server_script
 lazy from grunt.auth.session_cookie import cookie_user
 lazy from grunt.document.base import Document
 lazy from grunt.errors import APIError, forbidden, not_found
+lazy from grunt.permissions.perms import user_landing
 lazy from grunt.storage.signing import sign_authorized_file_urls
 
 router = APIRouter()
@@ -252,6 +253,15 @@ async def _invoke_with_context(
 
     # Activate context
     async with user_context(session, engine, user):
+        # A website (site-only) user reaches only the methods meant for them.
+        if (
+            user is not None
+            and not allow_guest
+            and not getattr(method, "_portal", False)
+            and (await user_landing(user.name)).site_only
+        ):
+            raise forbidden(_("This method is not available to website users"))
+
         # Validate required parameters
         # (@whitelist(roles=..., require=...) enforcement happens inside
         # `method` itself now - see grunt.api.context.whitelist - so it applies
@@ -351,6 +361,7 @@ def _script_method(path: str, script: dict[str, Any]) -> Any:
     async def run(**params: Any) -> dict[str, Any]:
         return await run_server_script(path, params, script=script)
 
+    run._portal = bool(script.get("portal"))  # type: ignore[attr-defined]  # its "Website users" box
     return run
 
 

@@ -499,7 +499,7 @@ class ServerScriptRunner:
             rows = await GruntDB().get_all(
                 "ServerScript",
                 filters={"script_type": "API", "api_method": method, "is_enabled": True},
-                fields=["name", "script", "rate_limit", "http_method"],
+                fields=["name", "script", "rate_limit", "http_method", "portal"],
                 limit=1,
             )
         finally:
@@ -512,6 +512,7 @@ class ServerScriptRunner:
                 "script": row.script,
                 "rate_limit": int(row.rate_limit or 0),
                 "http_method": row.http_method or "POST",
+                "portal": bool(row.portal),
             }
 
         # Check file-based scripts

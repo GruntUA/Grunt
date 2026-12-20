@@ -440,6 +440,22 @@ One function answers to one verb. Pick it by what the call does:
   also POST to (one-click unsubscribe). The first verb is the one the client
   sends.
 
+**Website users.** A user whose roles are all site-only (`Role.site_only`)
+gets a 403 from every method that needs a sign-in, unless it is marked
+`portal=True` or takes guests (`allow_guest=True`). Mark what your website
+pages call for a signed-in visitor — their own account, profile, requests:
+
+```python
+@grunt.whitelist(method="POST", portal=True)
+async def submit_request(subject: str, text: str) -> str: ...
+```
+
+The check is made at the HTTP boundary only: a portal method may call any
+other function in Python. The core marks the user's own account methods
+(`whoami`, profile, password, e-mail change, two-factor, sessions, passkeys).
+A Server Script of type *API* opens to website users with its **Website
+users** box; a script file, with a `# Portal: true` header line.
+
 A **Server Script** of type *API* has the same choice in its **HTTP Method**
 field (default `POST`); a script file sets it with a `# HTTP Method: GET`
 header line.

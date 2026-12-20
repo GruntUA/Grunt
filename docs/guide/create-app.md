@@ -540,7 +540,7 @@ on install/migrate, in path order:
 Besides permissions, a role can carry:
 
 - `home_page`: where its users land after signing in (`/app/my_crm`, or a website path such as `/cabinet`).
-- `site_only`: a portal role. Users whose roles are all site-only stay on the website and never get `/app`.
+- `site_only`: a portal role. Users whose roles are all site-only stay on the website and never get `/app`; over HTTP they may call only methods marked `@grunt.whitelist(..., portal=True)` or open to guests.
 - `disabled`: switches the role off without taking it away from users.
 
 A `RoleProfile` is a set of roles handed out together. A user's profiles add

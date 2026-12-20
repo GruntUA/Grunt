@@ -11937,6 +11937,14 @@ msgid "Request sent"
 msgstr ""
 
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Requests per minute"
 msgstr ""
 
@@ -19094,6 +19102,10 @@ msgstr ""
 
 #~ msgid "“%(name)s” not found"
 #~ msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
+msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 msgid "Password pepper"
