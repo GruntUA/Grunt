@@ -5,6 +5,7 @@ import asyncio
 
 import pytest
 
+import grunt
 from grunt.site import maintenance
 from grunt.site.manager import current_site, site_manager
 
@@ -32,7 +33,7 @@ async def test_api_key_last_used_skipped_in_maintenance(ctx, db_session, active,
     async def spy(*args, **kwargs):
         calls.append(args)
 
-    monkeypatch.setattr(svc._db, "set_value", spy)
+    monkeypatch.setattr(grunt.db, "set_value", spy)
     assert await svc.authenticate_api_key(full_key, db_session) is not None
     assert calls == []
 

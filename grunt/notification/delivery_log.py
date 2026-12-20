@@ -14,11 +14,9 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 DOCTYPE = "NotificationDelivery"
 
@@ -60,7 +58,7 @@ async def record(row: dict[str, Any], *, session: AsyncSession | None = None) ->
         captured.append(dict(row))
     now = datetime.now(UTC)
     async with system_context(session or require_session()):
-        await _db.insert_one(
+        await db.insert_one(
             DOCTYPE,
             {
                 "owner": "system",
@@ -94,7 +92,7 @@ async def settle(
         **{k: v for k, v in links.items() if v},
     }
     try:
-        return await _db.bulk_update(DOCTYPE, filters, values)
+        return await db.bulk_update(DOCTYPE, filters, values)
     except Exception:
         log.exception("notification.delivery_settle_failed", filters=filters)
         return 0

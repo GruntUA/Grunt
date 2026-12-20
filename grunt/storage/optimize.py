@@ -27,10 +27,8 @@ from pathlib import PurePath
 
 lazy from PIL import Image, ImageOps
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.log import log
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 OPTIMIZABLE = frozenset({"image/jpeg", "image/png", "image/webp"})
 # Re-encoding an image of the right size must save at least this share.
@@ -57,14 +55,14 @@ class Optimized:
 
 async def image_options() -> ImageOptions | None:
     """The site's settings, or None when compression is off."""
-    if not await _db.get_single_value("SystemSettings", "optimize_images", True):
+    if not await db.get_single_value("SystemSettings", "optimize_images", True):
         return None
     return ImageOptions(
-        max_size=max(0, int(await _db.get_single_value("SystemSettings", "image_max_size", 2560))),
+        max_size=max(0, int(await db.get_single_value("SystemSettings", "image_max_size", 2560))),
         quality=min(
-            100, max(1, int(await _db.get_single_value("SystemSettings", "image_quality", 85)))
+            100, max(1, int(await db.get_single_value("SystemSettings", "image_quality", 85)))
         ),
-        webp=await _db.get_single_value("SystemSettings", "image_format", "WebP") == "WebP",
+        webp=await db.get_single_value("SystemSettings", "image_format", "WebP") == "WebP",
     )
 
 

@@ -22,7 +22,7 @@ from grunt.automation.steps import (
     automation_step,
     wait_delta,
 )
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import N_, _
 from grunt.local import require_session, session_roles
 from grunt.metadata.registry import doctype_registry
@@ -34,8 +34,6 @@ lazy from grunt.notification import rules as notification_rules
 lazy from grunt.scripting.server_script import server_script_runner
 lazy from grunt.webhook.doctypes.OutgoingWebhook.outgoing_webhook import OutgoingWebhook
 lazy from grunt.webhook.service import webhook_service
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 AUTOMATION_EVENT = "automation"
 NUMERIC = ("Int", "Float", "Currency", "Percent")
@@ -196,7 +194,7 @@ async def increment(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _check_notification(params: dict[str, Any], doctype: str | None) -> None:
-    rule = await _db.get_value(
+    rule = await db.get_value(
         "Notification",
         str(params.get("notification") or ""),
         ["event", "ref_doctype"],
@@ -232,7 +230,7 @@ async def _check_notification(params: dict[str, Any], doctype: str | None) -> No
 )
 async def notify(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
     doc = _doc_of(ctx)
-    rows = await _db.get_all("Notification", filters={"name": params["notification"]}, limit=1)
+    rows = await db.get_all("Notification", filters={"name": params["notification"]}, limit=1)
     if not rows:
         raise StepError(_("Notification “%(name)s” not found") % {"name": params["notification"]})
     rule = rows[0]
@@ -257,7 +255,7 @@ async def notify(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _check_webhook(params: dict[str, Any], doctype: str | None) -> None:
-    wh = await _db.get_value(
+    wh = await db.get_value(
         "OutgoingWebhook", str(params.get("webhook") or ""), ["event", "doctype_name"], as_dict=True
     )
     if wh is None:
@@ -288,7 +286,7 @@ async def _check_webhook(params: dict[str, Any], doctype: str | None) -> None:
 )
 async def call_webhook(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
     doc = _doc_of(ctx)
-    rows = await _db.get_all(OutgoingWebhook, filters={"name": params["webhook"]}, limit=1)
+    rows = await db.get_all(OutgoingWebhook, filters={"name": params["webhook"]}, limit=1)
     if not rows:
         raise StepError(_("Webhook “%(name)s” not found") % {"name": params["webhook"]})
     wh = rows[0]
@@ -403,7 +401,7 @@ async def assign(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _check_script(params: dict[str, Any], doctype: str | None) -> None:
-    script = await _db.get_value("ServerScript", str(params.get("script") or ""), "script_type")
+    script = await db.get_value("ServerScript", str(params.get("script") or ""), "script_type")
     if script is None:
         raise StepError(_("Server script “%(name)s” not found") % {"name": params.get("script")})
     if script != "Automation":
@@ -430,7 +428,7 @@ async def _check_script(params: dict[str, Any], doctype: str | None) -> None:
     validate=_check_script,
 )
 async def run_script(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
-    rows = await _db.get_all("ServerScript", filters={"name": params["script"]}, limit=1)
+    rows = await db.get_all("ServerScript", filters={"name": params["script"]}, limit=1)
     if not rows:
         raise StepError(_("Server script “%(name)s” not found") % {"name": params["script"]})
     script = rows[0]

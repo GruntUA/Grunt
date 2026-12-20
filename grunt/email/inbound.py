@@ -16,14 +16,11 @@ from typing import Any
 import aioimaplib
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 lazy from grunt.document.api import documents
 lazy from grunt.email.service import oauth_token, oauth_user, uses_oauth
-
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 # One run reads at most this many letters per folder; the rest wait for the next.
 FETCH_LIMIT = 200
@@ -398,7 +395,7 @@ async def apply_report(report: dict[str, Any], session: AsyncSession | None = No
         return
 
     async with system_context(sess):
-        row = await _db.get_value(
+        row = await db.get_value(
             "EmailMessage",
             {"message_id": orig, "direction": "Outgoing"},
             ["name", "status"],

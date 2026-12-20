@@ -13,11 +13,9 @@ A field with ``fetch_if_empty`` is only ever filled while empty.
 
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.metadata.doctype import DocType
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def apply_fetch_from(
@@ -51,7 +49,7 @@ async def apply_fetch_from(
         target = await doctype_registry.get_meta(str(link_field.options))
         if target is None or not target.has_table:
             continue
-        row = await _db.get_value(
+        row = await db.get_value(
             str(link_field.options), str(value), [src for _, src in wanted], as_dict=True
         )
         if row is None:

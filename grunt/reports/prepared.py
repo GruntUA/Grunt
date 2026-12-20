@@ -20,7 +20,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import ApplicationError
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -33,8 +33,6 @@ from grunt.storage.files import read as read_file
 from grunt.tasks.broker import task
 from grunt.tasks.enqueue import enqueue
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: Realtime event a user gets when their prepared report is done (or failed).
 EVENT = "prepared_report"
@@ -70,7 +68,7 @@ async def latest(
     report_id: str, user: str, filters: dict[str, Any] | None
 ) -> dict[str, Any] | None:
     """The newest ``PreparedReport`` of *user* for *report_id* and *filters* - any status."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "PreparedReport",
         filters={"report": report_id, "user": user, "filters_hash": filters_hash(filters)},
         fields=_FIELDS,
@@ -90,7 +88,7 @@ async def prepare(
     if current and current["status"] in PENDING:
         if not _stale(current, report):
             return current
-        await _db.set_value(
+        await db.set_value(
             "PreparedReport",
             current["name"],
             {"status": "Error", "error": "Interrupted: the background run didn't finish"},
@@ -108,7 +106,7 @@ async def prepare(
         "filters": filters or {},
         "filters_hash": filters_hash(filters),
     }
-    await _db.insert_one("PreparedReport", row)
+    await db.insert_one("PreparedReport", row)
     enqueue(generate, site=site_manager.get_active_site(), prepared_id=row["name"])
     log.info("reports.prepared_queued", report=report.get("report_name"), user=user)
     return {k: row.get(k) for k in _FIELDS}
@@ -158,7 +156,7 @@ async def _store_result(prepared_id: str, user: str, result: dict[str, Any]) -> 
 
 async def _drop_older(prepared: dict[str, Any]) -> None:
     """Remove the finished runs this one replaces (with their files)."""
-    older = await _db.get_all(
+    older = await db.get_all(
         "PreparedReport",
         filters={
             "report": prepared["report"],
@@ -179,7 +177,7 @@ async def _drop_older(prepared: dict[str, Any]) -> None:
 async def run_prepared(prepared_id: str) -> None:
     """Calculate the ``PreparedReport`` *prepared_id* - inside a system context."""
     session = require_session()
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "PreparedReport",
         filters={"name": prepared_id},
         fields=["name", "report", "user", "status", "filters", "filters_hash", "created_at"],
@@ -189,7 +187,7 @@ async def run_prepared(prepared_id: str) -> None:
         return  # deleted meanwhile, or already picked up
     prepared = rows[0]
     user = prepared.user
-    await _db.set_value(
+    await db.set_value(
         "PreparedReport", prepared_id, {"status": "Started", "started_at": datetime.now(UTC)}
     )
     await session.commit()
@@ -198,7 +196,7 @@ async def run_prepared(prepared_id: str) -> None:
     start = time.monotonic()
     values: dict[str, Any]
     try:  # from here on every way out records a terminal status
-        report_name = await _db.get_value("Report", prepared["report"], "report_name")
+        report_name = await db.get_value("Report", prepared["report"], "report_name")
         if not report_name:
             raise ApplicationError("Report not found", code="NOT_FOUND")
         report = await report_engine.load(report_name, user, session)
@@ -217,7 +215,7 @@ async def run_prepared(prepared_id: str) -> None:
         values = {"status": "Error", "error": _error_text(exc)}
     values["finished_at"] = datetime.now(UTC)
     values["time_ms"] = int((time.monotonic() - start) * 1000)
-    await _db.set_value("PreparedReport", prepared_id, values)
+    await db.set_value("PreparedReport", prepared_id, values)
     if values["status"] == "Completed":
         await _drop_older(prepared)
     await publish(

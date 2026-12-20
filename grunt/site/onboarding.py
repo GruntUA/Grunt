@@ -17,7 +17,7 @@ from grunt.api.context import whitelist
 from grunt.api.v1.dashboard import page_visible
 from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.i18n.meta import translate_record
@@ -26,8 +26,6 @@ from grunt.permissions.perms import has_perm
 from grunt.site.doctypes.ModuleOnboarding.module_onboarding import ModuleOnboarding
 from grunt.site.doctypes.OnboardingProgress.onboarding_progress import OnboardingProgress
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 AUTO_ACTIONS = ("Create Entry", "Update Settings", "Take a Tour")
 TOUR_VIEWS = ("Form", "List")  # FormTour.view - where a tour runs
@@ -47,7 +45,7 @@ def _scope_user(onboarding: dict[str, Any], user: str) -> str:
 async def _progress(onboarding: dict[str, Any], user: str) -> tuple[dict[str, str], bool]:
     """``({step_id: status}, hidden)`` for *user*."""
     me = user
-    rows = await _db.get_all(
+    rows = await db.get_all(
         OnboardingProgress,
         filters={
             "onboarding": onboarding["name"],
@@ -70,7 +68,7 @@ async def _fact(step: dict[str, Any], user: str) -> bool:
     if step.get("action") == "Take a Tour":
         taken = {"form_tour": step.get("form_tour") or "", "status": "Completed"}
         return (
-            await _db.count("OnboardingProgress", {**taken, **({"user": user} if user else {})}) > 0
+            await db.count("OnboardingProgress", {**taken, **({"user": user} if user else {})}) > 0
         )
     doctype = step.get("reference_doctype") or ""
     meta = await doctype_registry.get_meta(doctype) if doctype else None
@@ -78,9 +76,9 @@ async def _fact(step: dict[str, Any], user: str) -> bool:
         return False
     if step.get("action") == "Create Entry":
         owner = {"owner": user} if user else {"owner__ne": SYSTEM_USER_ID}
-        return await _db.count(doctype, owner) > 0
+        return await db.count(doctype, owner) > 0
     fieldname = step.get("field") or ""
-    rows = await _db.get_all(doctype, fields=None, limit=1)
+    rows = await db.get_all(doctype, fields=None, limit=1)
     value = rows[0].get(fieldname) if rows else None
     expected = (step.get("value_to_validate") or "").strip()
     if expected in ("", "%"):
@@ -95,7 +93,7 @@ async def _target(step: dict[str, Any]) -> dict[str, Any] | None:
     action = step.get("action")
     if action == "Take a Tour":
         tour = step.get("form_tour") or ""
-        row = await _db.get_value("FormTour", tour, ["reference_doctype", "view"], as_dict=True)
+        row = await db.get_value("FormTour", tour, ["reference_doctype", "view"], as_dict=True)
         doctype = (row or {}).get("reference_doctype")
         meta = await doctype_registry.get_meta(doctype) if doctype else None
         if meta is None:
@@ -118,7 +116,7 @@ async def _visible(app: str | None, roles: list[str], manager: bool) -> list[dic
     filters: dict[str, Any] = {"is_published": True}
     if app:
         filters["app"] = app
-    rows = await _db.get_all(
+    rows = await db.get_all(
         ModuleOnboarding, filters=filters, fields=["name"], order_by="name", limit=None
     )
     docs = [
@@ -182,7 +180,7 @@ async def _require(onboarding: str, roles: list[str]) -> dict[str, Any]:
 
 
 async def _set(key: dict[str, str], status: str | None) -> None:
-    for name in await _db.get_all("OnboardingProgress", filters=key, pluck="name"):
+    for name in await db.get_all("OnboardingProgress", filters=key, pluck="name"):
         await documents.delete_doc("OnboardingProgress", name, ignore_permissions=True)
     if status:
         await documents.new_doc(
@@ -218,7 +216,7 @@ async def hide_onboarding(onboarding: str) -> None:
 
 
 async def _tours(doctype: str, roles: list[str], view: str, manager: bool) -> list[dict[str, Any]]:
-    names = await _db.get_all(
+    names = await db.get_all(
         "FormTour",
         filters={"is_published": True, "reference_doctype": doctype},
         pluck="name",
@@ -244,7 +242,7 @@ async def get_form_tours(doctype: str, view: str = "Form") -> list[dict[str, Any
     manager = await has_perm("grunt.manage_desk")  # before the system context
     tours = await _tours(doctype, user.role_names, view, manager)
     taken = set(
-        await _db.get_all(
+        await db.get_all(
             "OnboardingProgress",
             filters={"user": user.name, "form_tour__in": [t["name"] for t in tours]},
             pluck="form_tour",
@@ -280,7 +278,7 @@ async def complete_form_tour(tour: str) -> None:
     """Note that the user has taken *tour* (finished or closed it)."""
     user = acting_user()
     manager = await has_perm("grunt.manage_desk")  # before the system context
-    row = await _db.get_value("FormTour", tour, ["reference_doctype", "view"], as_dict=True)
+    row = await db.get_value("FormTour", tour, ["reference_doctype", "view"], as_dict=True)
     doctype = (row or {}).get("reference_doctype")
     view = (row or {}).get("view") or "Form"
     visible = bool(doctype) and any(

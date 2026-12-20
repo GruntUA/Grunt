@@ -15,12 +15,10 @@ from collections.abc import Iterable
 from typing import Any
 
 from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import _session_ctx, active_role_rows, session_role_rows, session_user
 from grunt.permissions.access import RoleAccess, Scope, Target
 from grunt.permissions.role_props import without_disabled
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: Principals rules may name besides Role documents: every user, the anonymous one.
 #: They ship as standard Role records too, so the role picker offers them.
@@ -44,7 +42,7 @@ async def get_role_rows(user: str | None = None) -> list[dict[str, Any]]:
         return [{"role_name": r} for r in _BUILT_IN[user]]
     if _session_ctx.get() is None:
         return []  # no database in context (a bare unit test): no roles to load
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserRole",
         filters={"parent_name": user, "parent_doctype": "User"},
         fields=_ROW_FIELDS,
@@ -101,7 +99,7 @@ async def role_holders(roles: Iterable[str], *, active_only: bool = True) -> lis
     wanted = sorted({r for r in roles if r})
     if not wanted:
         return []
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserRole",
         filters={"role_name__in": wanted, "parent_doctype": "User"},
         fields=["parent_name", *_ROW_FIELDS],
@@ -115,7 +113,7 @@ async def role_holders(roles: Iterable[str], *, active_only: bool = True) -> lis
     filters: dict[str, Any] = {"name__in": sorted(by_user)}
     if active_only:
         filters["is_active"] = True
-    users = await _db.get_all("User", filters=filters, fields=["name", "email"], limit=None)
+    users = await db.get_all("User", filters=filters, fields=["name", "email"], limit=None)
     out: list[dict[str, Any]] = []
     for u in sorted(users, key=lambda u: u.name):
         assigned = by_user[u.name]
@@ -130,5 +128,5 @@ async def missing_roles(roles: Iterable[str]) -> list[str]:
     wanted = sorted({r for r in roles if r and r not in BUILT_IN_ROLES})
     if not wanted:
         return []
-    found = set(await _db.get_all("Role", filters={"name__in": wanted}, pluck="name", limit=None))
+    found = set(await db.get_all("Role", filters={"name__in": wanted}, pluck="name", limit=None))
     return [r for r in wanted if r not in found]

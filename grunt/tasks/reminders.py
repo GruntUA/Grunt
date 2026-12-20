@@ -7,15 +7,13 @@ notification goes out, so overlapping runs never remind twice.
 from datetime import UTC, datetime
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.tasks.broker import retryable_task
 lazy from grunt.document.titles import resolve_reference_titles
 lazy from grunt.notification.events import trigger
 lazy from grunt.site.manager import site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def _title(row: dict[str, Any]) -> str:
@@ -31,7 +29,7 @@ async def deliver(row: dict[str, Any]) -> bool:
     """Claim and send one reminder; False when another run already took it,
     or when its notification reached nobody (it is retried)."""
 
-    claimed = await _db.bulk_update(
+    claimed = await db.bulk_update(
         "Reminder", {"name": row["name"], "notified": False}, {"notified": True}
     )
     if not claimed:
@@ -50,7 +48,7 @@ async def deliver(row: dict[str, Any]) -> bool:
         # A rule ran but no channel reached anyone (e.g. an email-only rule
         # with the queue failing) - leave it unsent, the next run retries.
         # No enabled rule at all is a choice, not a failure.
-        await _db.bulk_update("Reminder", {"name": row["name"]}, {"notified": False})
+        await db.bulk_update("Reminder", {"name": row["name"]}, {"notified": False})
         return False
     return True
 
@@ -58,7 +56,7 @@ async def deliver(row: dict[str, Any]) -> bool:
 async def process_due(now: datetime | None = None) -> int:
     """Send every unsent reminder due by *now*; runs inside a system context."""
     now = now or datetime.now(UTC)
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "Reminder",
         filters={"notified": False, "remind_at__lte": now},
         fields=["name", "owner", "remind_at", "description", "reference_doctype", "reference_name"],

@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _, pgettext
@@ -15,8 +15,6 @@ from grunt.permissions.trees import expand_tree_values
 from grunt.storage import files, quota
 lazy from grunt.document.api import documents
 lazy from grunt.permissions.rbac import permission_checker
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class FileFolder(Document):
@@ -43,7 +41,7 @@ class FileFolder(Document):
 
     async def before_save(self) -> None:
         if self.id and self._prev is None:
-            self._prev = await _db.get_value(
+            self._prev = await db.get_value(
                 "FileFolder", self.id, ["parent_folder", "space_user", "is_home"], as_dict=True
             )
         prev = self._prev or {}
@@ -57,7 +55,7 @@ class FileFolder(Document):
         if prev and prev.get("parent_folder") == self.parent_folder:
             self.space_user = prev.get("space_user")
             return
-        parent = await _db.get_doc("FileFolder", self.parent_folder)
+        parent = await db.get_doc("FileFolder", self.parent_folder)
         if parent is None:
             throw(_("Folder “%(folder)s” not found") % {"folder": self.parent_folder})
         await require_folder_write(parent)
@@ -77,7 +75,7 @@ class FileFolder(Document):
             self.space_user = user.name
         if self.space_user != user.name and not await has_perm("grunt.manage_storage"):
             throw(_("You can only create your own home folder"), "PERMISSION_DENIED")
-        if await _db.exists("FileFolder", {"space_user": self.space_user, "is_home": True}):
+        if await db.exists("FileFolder", {"space_user": self.space_user, "is_home": True}):
             throw(_("This user already has a home folder"))
 
     async def after_save(self) -> None:
@@ -118,9 +116,9 @@ class FileFolder(Document):
         """Only an empty folder can go - files and subfolders are moved out first."""
         if self.is_home:
             throw(_("A home folder can't be deleted"))
-        if await _db.count("File", {"folder": self.name}):
+        if await db.count("File", {"folder": self.name}):
             throw(_("The folder is not empty: move or delete its files first"))
-        if await _db.count("FileFolder", {"parent_folder": self.name}):
+        if await db.count("FileFolder", {"parent_folder": self.name}):
             throw(_("The folder has subfolders: move or delete them first"))
 
 
@@ -151,7 +149,7 @@ async def _subtree_size(folder: str) -> int:
 async def get_home_folder() -> dict[str, Any]:
     """Whitelisted method: the current user's home folder, created on first use."""
     user = acting_user()
-    row = await _db.get_value(
+    row = await db.get_value(
         "FileFolder",
         {"space_user": user.name, "is_home": True},
         ["name", "folder_name"],
@@ -159,7 +157,7 @@ async def get_home_folder() -> dict[str, Any]:
     )
     if row:
         return row
-    title = await _db.get_value("User", user.name, "full_name") or user.email or user.name
+    title = await db.get_value("User", user.name, "full_name") or user.email or user.name
     doc = await documents.new_doc(
         "FileFolder", {"folder_name": title, "is_home": True, "space_user": user.name}
     )
@@ -193,7 +191,7 @@ async def copy_items(
     but it counts against the target space's quota. Names already taken in
     *target* get « (копія)», « (копія 2)»…
     """
-    folder = await _db.get_doc("FileFolder", target)
+    folder = await db.get_doc("FileFolder", target)
     if folder is None:
         throw(_("Folder “%(folder)s” not found") % {"folder": target})
     await require_folder_write(folder)
@@ -212,7 +210,7 @@ async def _copy_file(row: dict[str, Any], target: str) -> None:
 
     taken = {
         r.file_name
-        for r in await _db.get_all(
+        for r in await db.get_all(
             "File", filters={"folder": target}, fields=["file_name"], limit=_MANY
         )
     }
@@ -229,7 +227,7 @@ async def _copy_file(row: dict[str, Any], target: str) -> None:
 async def _copy_folder(row: dict[str, Any], target: str) -> int:
     taken = {
         r.folder_name
-        for r in await _db.get_all(
+        for r in await db.get_all(
             "FileFolder", filters={"parent_folder": target}, fields=["folder_name"], limit=_MANY
         )
     }
@@ -303,11 +301,11 @@ async def delete_items(
 async def _delete_folder(name: str) -> int:
     await FileFolder.get_doc(name)  # 403 / 404 before touching anything inside
     deleted = 0
-    for sub in await _db.get_all(
+    for sub in await db.get_all(
         "FileFolder", filters={"parent_folder": name}, fields=["name"], limit=_MANY
     ):
         deleted += await _delete_folder(sub.name)
-    for file in await _db.get_all("File", filters={"folder": name}, fields=["name"], limit=_MANY):
+    for file in await db.get_all("File", filters={"folder": name}, fields=["name"], limit=_MANY):
         await documents.delete_doc("File", file.name)
         deleted += 1
     await documents.delete_doc("FileFolder", name)

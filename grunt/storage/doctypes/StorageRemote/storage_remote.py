@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -20,8 +20,6 @@ lazy from grunt.storage.cloud.backups import forget_remote, list_remote_backups
 lazy from grunt.storage.cloud.providers import get_provider
 lazy from grunt.storage.cloud.tasks import upload_latest_backup
 lazy from grunt.utils.sizes import human_size
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Changing any of these makes what is already in the storage unreachable
 # (another place, another key) - not while files live there.
@@ -90,12 +88,12 @@ class StorageRemote(Document):
     # end: auto-generated types
 
     async def before_save(self) -> None:
-        stored = await _db.get_doc("StorageRemote", self.name) if self.name else None
+        stored = await db.get_doc("StorageRemote", self.name) if self.name else None
         self._keep_masked_secrets(stored)
         if stored:
             await self._guard_location(stored)
         if self.use_for_files and self.enabled:
-            other = await _db.get_all(
+            other = await db.get_all(
                 "StorageRemote",
                 filters={"use_for_files": True, "enabled": True, "name__ne": self.name or ""},
                 pluck="title",
@@ -116,7 +114,7 @@ class StorageRemote(Document):
 
     async def _guard_location(self, stored: dict[str, Any]) -> None:
         changed = [f for f in _LOCATION_FIELDS if (self.get(f) or None) != (stored.get(f) or None)]
-        if changed and await _db.count("File", {"storage_remote": self.name}):
+        if changed and await db.count("File", {"storage_remote": self.name}):
             throw(
                 _(
                     "Files are kept in this storage: return them to the server first "
@@ -125,7 +123,7 @@ class StorageRemote(Document):
             )
 
     async def before_delete(self) -> None:
-        if await _db.count("File", {"storage_remote": self.name}):
+        if await db.count("File", {"storage_remote": self.name}):
             throw(_("Files are kept in this storage: return them to the server before deleting it"))
 
     async def after_delete(self) -> None:

@@ -22,7 +22,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from grunt.claims import claim, release
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -31,8 +31,6 @@ from grunt.utils.attr_dict import AttrDict
 from grunt.utils.dates import local_day_start, local_today, site_timezone
 lazy from grunt.notification.service import notification_service
 lazy from grunt.site.manager import site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 DATE_EVENTS = ("days_before", "days_after")
 MINUTE_EVENTS = ("minutes_before", "minutes_after")
@@ -92,7 +90,7 @@ async def due_documents(rule: dict[str, Any], today: date) -> list[AttrDict]:
     target = target_date(rule, today)
 
     if rule.get("every_year"):
-        rows = await _db.get_all(
+        rows = await db.get_all(
             doctype, filters={f"{field}__isnull": False}, limit=MAX_DOCS_PER_RULE
         )
         return [
@@ -104,7 +102,7 @@ async def due_documents(rule: dict[str, Any], today: date) -> list[AttrDict]:
     else:
         start, end = _day_bounds(target)
         filters = {f"{field}__gte": start, f"{field}__lt": end}
-    return await _db.get_all(doctype, filters=filters, limit=MAX_DOCS_PER_RULE)
+    return await db.get_all(doctype, filters=filters, limit=MAX_DOCS_PER_RULE)
 
 
 async def run_rule(rule: dict[str, Any], today: date) -> int:
@@ -115,7 +113,7 @@ async def run_rule(rule: dict[str, Any], today: date) -> int:
     sent = 0
     for doc in await due_documents(rule, today):
         # The delivery log, not the bell: an email-only rule leaves no bell row.
-        already = await _db.exists(
+        already = await db.exists(
             "NotificationDelivery",
             {
                 "notification": rule["name"],
@@ -147,7 +145,7 @@ async def check_date_rules(today: str | None = None) -> int:
     maker = site_manager.get_session_maker(site)
     total = 0
     async with maker() as session, system_context(session, site_manager.get_engine(site)):
-        rules = await _db.get_all(
+        rules = await db.get_all(
             "Notification",
             filters={"event__in": list(DATE_EVENTS), "is_enabled": True},
             limit=1000,
@@ -183,7 +181,7 @@ async def run_minute_rule(rule: dict[str, Any], now: datetime) -> int:
     """Notify about every document due by a minute rule, once each."""
     doctype, field = rule["ref_doctype"], rule["date_field"]
     start, end = moment_window(rule, now)
-    docs = await _db.get_all(
+    docs = await db.get_all(
         doctype, filters={f"{field}__gt": start, f"{field}__lte": end}, limit=MAX_DOCS_PER_RULE
     )
     session = require_session()
@@ -194,7 +192,7 @@ async def run_minute_rule(rule: dict[str, Any], now: datetime) -> int:
     for doc in docs:
         # Once per moment: a document moved to another time is notified again.
         moment = _as_utc(doc[field]) + shift
-        already = await _db.exists(
+        already = await db.exists(
             "NotificationDelivery",
             {
                 "notification": rule["name"],
@@ -225,7 +223,7 @@ async def check_minute_rules(now: str | None = None) -> int:
     maker = site_manager.get_session_maker(site)
     total = 0
     async with maker() as session, system_context(session, site_manager.get_engine(site)):
-        rules = await _db.get_all(
+        rules = await db.get_all(
             "Notification",
             filters={"event__in": list(MINUTE_EVENTS), "is_enabled": True},
             limit=1000,

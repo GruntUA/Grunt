@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 import pytest
 from fastapi import HTTPException
 
+import grunt
 from grunt.errors import ApplicationError
 from grunt.notification import date_rules
 from tests.support import add_users
@@ -107,7 +108,7 @@ async def test_overlapping_runs_notify_once(ctx, contracts, monkeypatch):
     async def nothing_logged(*_args, **_kwargs):
         return None
 
-    monkeypatch.setattr(date_rules._db, "exists", nothing_logged)
+    monkeypatch.setattr(grunt.db, "exists", nothing_logged)
     assert await date_rules.run_rule(rule, today) == 1
     assert await date_rules.run_rule(rule, today) == 0
     assert await _subjects(ctx) == ["Due"]

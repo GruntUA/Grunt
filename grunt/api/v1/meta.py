@@ -6,7 +6,7 @@ import sqlalchemy as sa
 
 from grunt.actions import enrich_doctype_actions
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.db.schema.apply import DuplicateDataError
 from grunt.document import playground
@@ -25,8 +25,6 @@ from grunt.permissions import audit
 from grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app import GruntInstalledApp
 lazy from grunt.integrations.suggestions import source_titles
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 async def _dump_doctype(dt: DocType, *, translate: bool = False) -> dict[str, Any]:
     """:func:`dump_doctype` with the ``actions`` bindings enriched from the code
@@ -38,7 +36,7 @@ async def _dump_doctype(dt: DocType, *, translate: bool = False) -> dict[str, An
 
 async def _get_app_name_for_module(module: str) -> str | None:
     """Return the installed app name that owns *module*, or None."""
-    rows = await _db.get_all(GruntInstalledApp, fields=["name", "modules"])
+    rows = await db.get_all(GruntInstalledApp, fields=["name", "modules"])
     for row in rows:
         if module in (row.modules or []):
             return row.name

@@ -33,7 +33,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.portable import from_portable, json_compatible, to_portable
 from grunt.local import system_context
 from grunt.log import log
@@ -42,9 +42,6 @@ from grunt.utils.slug import slugify
 from grunt.utils.strings import to_snake_case
 lazy from grunt.document.api import documents
 lazy from grunt.document.meta import Meta
-
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 _SPEC_KEYS = {"doctype", "filters", "folder"}
 
@@ -110,7 +107,7 @@ async def export_records(spec: FixtureSpec) -> list[dict[str, Any]]:
     if meta is None:
         raise ValueError(f"DocType “{spec.doctype}” not found")
 
-    names = await _db.get_all(
+    names = await db.get_all(
         spec.doctype,
         filters=spec.filters or None,
         pluck="name",
@@ -301,7 +298,7 @@ async def _existing_names(doctype: str, names: list[str]) -> set[str]:
     for i in range(0, len(unique), _NAMES_PER_QUERY):
         chunk = unique[i : i + _NAMES_PER_QUERY]
         found.update(
-            await _db.get_all(doctype, filters={"name__in": chunk}, pluck="name", limit=None)
+            await db.get_all(doctype, filters={"name__in": chunk}, pluck="name", limit=None)
         )
     return found
 

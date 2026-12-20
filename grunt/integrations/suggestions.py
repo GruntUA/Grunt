@@ -34,7 +34,7 @@ from typing import Any
 
 from grunt.api.context import whitelist
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import forbidden
 from grunt.i18n import _
 from grunt.integrations.field_sources import field_mode, has_sources
@@ -48,8 +48,6 @@ lazy from grunt.permissions.rbac import permission_checker
 
 DOCTYPE = "ChangeSuggestion"
 OPEN, ACCEPTED, REJECTED, OUTDATED = "Open", "Accepted", "Rejected", "Outdated"
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @dataclass
@@ -148,7 +146,7 @@ def _now() -> datetime:
 
 
 async def _rows(**filters: Any) -> list[Any]:
-    return await _db.get_all(
+    return await db.get_all(
         DOCTYPE,
         filters=filters,
         fields=["*"],
@@ -452,7 +450,7 @@ async def _hide_in(row: dict[str, Any], user: str, cache: dict) -> None:
     if missing:
         # A list asked for values but not for what they are about: look it up.
         stored = (
-            await _db.get_value(DOCTYPE, row["name"], missing, as_dict=True)
+            await db.get_value(DOCTYPE, row["name"], missing, as_dict=True)
             if row.get("name")
             else None
         )
@@ -528,7 +526,7 @@ async def source_titles(sources: Iterable[str | None]) -> dict[str, str]:
     names = sorted({s for s in sources if s})
     if not names:
         return {}
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "GruntInstalledApp", filters={"name__in": names}, fields=["name", "title"], limit=None
     )
     titles = {r.name: r.title for r in rows if r.title}
@@ -581,7 +579,7 @@ async def accept(names: list[str]) -> dict[str, Any]:
     errors: dict[str, str] = {}
     by_doc: dict[tuple[str, str, str], list[Any]] = {}
     for name in names:
-        row = await _db.get_doc(DOCTYPE, name)
+        row = await db.get_doc(DOCTYPE, name)
         if row is None or row.get("status") != OPEN:
             errors[name] = _("The suggestion is no longer open")
         elif row.get("kind") == "Create":
@@ -654,7 +652,7 @@ async def reject(names: list[str]) -> int:
     me = user_id()
     done = 0
     for name in names:
-        row = await _db.get_doc(DOCTYPE, name)
+        row = await db.get_doc(DOCTYPE, name)
         if row is None or row.get("status") != OPEN:
             continue
         action = "create" if row.get("kind") == "Create" else "write"
@@ -668,13 +666,13 @@ async def reject(names: list[str]) -> int:
 @whitelist(method="POST")
 async def mark_created(name: str, doc_name: str) -> None:
     """A create suggestion was carried out: *doc_name* is the new document."""
-    row = await _db.get_doc(DOCTYPE, name)
+    row = await db.get_doc(DOCTYPE, name)
     if row is None or row.get("kind") != "Create" or row.get("status") != OPEN:
         return
     if not await _may(row["ref_doctype"], "create"):
         raise forbidden(_("You may not create this document"))
     await doc_guard(row["ref_doctype"], doc_name, "read")
-    created = await _db.get_doc(row["ref_doctype"], doc_name)
+    created = await db.get_doc(row["ref_doctype"], doc_name)
     if not (
         created is not None
         and created.get("created_at")

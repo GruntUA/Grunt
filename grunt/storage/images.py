@@ -4,7 +4,7 @@ System Settings → Files). How an image is compressed: grunt/storage/optimize.p
 
 from grunt.api.context import whitelist
 from grunt.api.results import Queued
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session, user_id
@@ -14,8 +14,6 @@ from grunt.storage.cloud.files import read_blob
 from grunt.storage.optimize import OPTIMIZABLE, optimize_image, renamed
 from grunt.tasks.broker import by_name
 lazy from grunt.progress import Progress
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def compress_existing(
@@ -36,7 +34,7 @@ async def compress_existing(
     opts = await optimize.image_options()
     if opts is None:
         return report
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "File",
         filters={"content_type__in": sorted(OPTIMIZABLE)},
         fields=["name", "file_name", "content_hash", "content_type", "file_size", "is_compressed"],
@@ -75,7 +73,7 @@ async def compress_existing(
         await files.ensure_thumbnail(new_key, optimized.content_type)
         # Re-read: while the image was encoded, its files may have been
         # renamed, deleted or joined by new ones.
-        group = await _db.get_all(
+        group = await db.get_all(
             "File",
             filters={"content_hash": key, "content_type": content_type},
             fields=["name", "file_name", "file_size", "is_compressed"],
@@ -85,7 +83,7 @@ async def compress_existing(
             if row.is_compressed:
                 continue
             file_id = str(row.name)
-            await _db.set_value(
+            await db.set_value(
                 "File",
                 file_id,
                 {

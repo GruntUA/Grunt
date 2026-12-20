@@ -18,15 +18,13 @@ from apscheduler.triggers.cron import CronTrigger
 from grunt.automation.dispatch import queue_run
 from grunt.automation.expressions import condition_holds
 from grunt.claims import claim
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.tasks.broker import retryable_task
 from grunt.utils.dates import local_day_start, local_today, site_timezone
 lazy from grunt.notification.date_rules import due_documents
 lazy from grunt.site.manager import site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 DATE_TRIGGERS = {"Days before date": "days_before", "Days after date": "days_after"}
 
@@ -51,7 +49,7 @@ def _as_utc(value: Any) -> datetime | None:
 
 async def queue_due(now: datetime) -> int:
     """Queue every scheduled automation due at *now*; returns how many."""
-    rules = await _db.get_all(
+    rules = await db.get_all(
         "Automation",
         filters={"trigger": "Schedule", "is_enabled": True},
         fields=["name", "trigger", "cron", "next_run", "condition"],
@@ -71,7 +69,7 @@ async def queue_due(now: datetime) -> int:
                 await queue_run(rule.name, doctype=None, doc=None, trigger="Schedule", error=error)
                 queued += 1
         if due is None or due <= now:
-            await _db.set_value("Automation", rule.name, "next_run", following)
+            await db.set_value("Automation", rule.name, "next_run", following)
     return queued
 
 
@@ -95,7 +93,7 @@ async def queue_dated(rule: dict[str, Any], today: date) -> int:
     shaped = {**rule, "event": DATE_TRIGGERS[rule["trigger"]]}
     queued = 0
     for doc in await due_documents(shaped, today):
-        already = await _db.exists(
+        already = await db.exists(
             "AutomationRun",
             {"automation": rule["name"], "doc_name": str(doc.name), "created_at__gte": since},
         )
@@ -130,7 +128,7 @@ async def run_date_automations(today: str | None = None) -> int:
         site_manager.get_session_maker(site)() as session,
         system_context(session, site_manager.get_engine(site)),
     ):
-        rules = await _db.get_all(
+        rules = await db.get_all(
             "Automation",
             filters={"trigger__in": list(DATE_TRIGGERS), "is_enabled": True},
             limit=None,

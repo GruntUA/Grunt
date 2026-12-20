@@ -39,12 +39,12 @@ from typing import Any, NoReturn, TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.log import log
 from grunt.scripting.doctypes.ServerScript.server_script import ServerScript
 from grunt.scripting.safe_globals import build_safe_globals, compile_script, validate_script
 from grunt.utils.attr_dict import AttrDict
-lazy from grunt.db.api import GruntDB
 lazy from grunt.document.api import documents
 lazy from grunt.local import _session_ctx
 lazy from grunt.publish import notify as _notify
@@ -141,21 +141,19 @@ class _DBProxy:
     async def get_value(self, doctype: str, filters: str | dict[str, Any], fieldname: str) -> Any:
         """Get a single field value from a document."""
 
-        return await self._run_with_session(
-            lambda: GruntDB().get_value(doctype, filters, fieldname)
-        )
+        return await self._run_with_session(lambda: db.get_value(doctype, filters, fieldname))
 
     @_bridged
     async def set_value(self, doctype: str, doc_id: str, fieldname: str, value: Any) -> None:
         """Update a single field value on a document."""
 
-        await self._run_with_session(lambda: GruntDB().set_value(doctype, doc_id, fieldname, value))
+        await self._run_with_session(lambda: db.set_value(doctype, doc_id, fieldname, value))
 
     @_bridged
     async def exists(self, doctype: str, filters: str | dict[str, Any]) -> str | None:
         """Return document name if it exists, else None."""
 
-        return await self._run_with_session(lambda: GruntDB().exists(doctype, filters))
+        return await self._run_with_session(lambda: db.exists(doctype, filters))
 
     @_bridged
     async def get_all(
@@ -171,7 +169,7 @@ class _DBProxy:
         """Fetch a list of documents as plain dicts."""
 
         return await self._run_with_session(
-            lambda: GruntDB().get_all(
+            lambda: db.get_all(
                 doctype,
                 filters=filters,
                 fields=fields,
@@ -289,7 +287,6 @@ class ScriptContext:
     ) -> dict[str, Any] | None:
 
         async def _action() -> dict[str, Any] | None:
-            db = GruntDB()
             rows: list[AttrDict]
             if isinstance(filters_or_id, str):
                 rows = await db.get_all(doctype, filters={"name": filters_or_id}, limit=1)
@@ -325,7 +322,7 @@ class ScriptContext:
     ) -> list[AttrDict]:
 
         return await self._run_with_session(
-            lambda: GruntDB().get_all(
+            lambda: db.get_all(
                 doctype,
                 filters=filters,
                 fields=fields,
@@ -387,7 +384,7 @@ class ScriptContext:
 
     async def _count_impl(self, doctype: str, filters: dict[str, Any] | None) -> int:
 
-        return await self._run_with_session(lambda: GruntDB().count(doctype, filters=filters))
+        return await self._run_with_session(lambda: db.count(doctype, filters=filters))
 
     def notify(
         self,
@@ -456,7 +453,7 @@ class ServerScriptRunner:
 
         token = _session_ctx.set(session)
         try:
-            rows = await GruntDB().get_all(
+            rows = await db.get_all(
                 ServerScript,
                 filters={
                     "script_type": "DocType Event",
@@ -496,7 +493,7 @@ class ServerScriptRunner:
 
         token = _session_ctx.set(session)
         try:
-            rows = await GruntDB().get_all(
+            rows = await db.get_all(
                 "ServerScript",
                 filters={"script_type": "API", "api_method": method, "is_enabled": True},
                 fields=["name", "script", "rate_limit", "http_method", "portal"],
@@ -528,7 +525,7 @@ class ServerScriptRunner:
 
         token = _session_ctx.set(session)
         try:
-            rows = await GruntDB().get_all(
+            rows = await db.get_all(
                 ServerScript,
                 filters={"script_type": "Scheduler Event", "is_enabled": True},
                 fields=["name", "script", "cron"],

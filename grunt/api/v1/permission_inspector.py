@@ -5,7 +5,7 @@ desk ("Check access" on a form or a list)."""
 from typing import Any
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.titles import resolve_reference_titles
 from grunt.errors import not_found, throw
 from grunt.i18n import _
@@ -13,8 +13,6 @@ from grunt.metadata.permission import ACTIONS
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.explain import explain
 lazy from grunt.store.lookup import store_for
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @whitelist(method="GET", perm="grunt.manage_permissions")
@@ -30,8 +28,8 @@ async def explain_access(
     if meta is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
     fields = ["name", "email", "full_name"]
-    found = await _db.get_value("User", user, fields, as_dict=True)
-    found = found or await _db.get_value("User", {"email": user}, fields, as_dict=True)
+    found = await db.get_value("User", user, fields, as_dict=True)
+    found = found or await db.get_value("User", {"email": user}, fields, as_dict=True)
     if not found:
         raise not_found(_("User “%(user)s” not found") % {"user": user})
     doc = None

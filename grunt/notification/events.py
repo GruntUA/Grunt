@@ -32,14 +32,12 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import N_, _
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.dynamic_options import register_option_provider
 from grunt.notification import rules
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +114,7 @@ async def trigger(
     try:
         session = session or require_session()
         async with session.begin_nested(), system_context(session):
-            found = await _db.get_all(
+            found = await db.get_all(
                 "Notification",
                 filters={"event": "code", "event_key": key, "is_enabled": True},
                 limit=None,

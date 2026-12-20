@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -10,8 +10,6 @@ from grunt.local import session_user
 from grunt.permissions.perms import has_perm
 from grunt.utils.attr_dict import AttrDict
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class Comment(Document):
@@ -38,7 +36,7 @@ class Comment(Document):
             return
         if parent_id == self.id:
             throw(_("A comment cannot reply to itself"))
-        parent = await _db.get_value(
+        parent = await db.get_value(
             "Comment",
             parent_id,
             ["reference_doctype", "reference_id", "parent_comment"],
@@ -59,7 +57,7 @@ class Comment(Document):
         if session_user() and not is_admin and self.owner != session_user():
             throw(_("Only the author or an administrator can delete a comment"))
 
-        replies = await _db.get_all(
+        replies = await db.get_all(
             "Comment", filters={"parent_comment": self.id}, fields=["name", "owner"], limit=10_000
         )
         if not replies:
