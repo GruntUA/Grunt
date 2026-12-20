@@ -18,6 +18,8 @@ producing real shell command output. This test must always fail loudly
 succeeding), the sandbox has regressed.
 """
 
+from types import ModuleType
+
 import pytest
 
 from grunt.scripting.safe_globals import build_safe_globals, compile_script, validate_script
@@ -107,3 +109,76 @@ class TestSafeGlobalsNoDangerousNames:
         g = build_safe_globals()
         assert "getattr" not in g["__builtins__"]
         assert "hasattr" not in g["__builtins__"]
+
+
+def _run(source: str) -> dict:
+    result = compile_script(source)
+    assert not result.errors, result.errors
+    assert result.code is not None
+    g = build_safe_globals()
+    exec(result.code, g)  # noqa: S102 - restricted code under the sandbox globals
+    return g
+
+
+class TestEncodingAndHashingFacades:
+    """``base64`` / ``hashlib`` / ``hmac`` for integrations (Basic auth,
+    signatures, payload checksums) - narrow facades, never the live modules."""
+
+    def test_base64_round_trip(self):
+        g = _run(
+            "token = base64.b64encode('user:pass'.encode()).decode()\n"
+            "back = base64.b64decode(token).decode()\n"
+            "url = base64.urlsafe_b64encode(bytes([251, 255])).decode()\n"
+            "url_back = list(base64.urlsafe_b64decode(url))\n"
+        )
+        assert g["token"] == "dXNlcjpwYXNz"
+        assert g["back"] == "user:pass"
+        assert g["url"] == "-_8="
+        assert g["url_back"] == [251, 255]
+
+    def test_hash_digests(self):
+        g = _run(
+            "a = hashlib.sha256(b'abc').hexdigest()\n"
+            "h = hashlib.sha1()\n"
+            "h.update(b'abc')\n"
+            "b = h.hexdigest()\n"
+            "c = hashlib.md5(b'abc').hexdigest()\n"
+            "d = len(hashlib.sha512(b'abc').digest())\n"
+        )
+        assert g["a"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        assert g["b"] == "a9993e364706816aba3e25717850c26c9cd0d89d"
+        assert g["c"] == "900150983cd24fb0d6963f7d28e17f72"
+        assert g["d"] == 64
+
+    def test_hmac_signature(self):
+        g = _run(
+            "sig = hmac.new(b'key', b'msg', hashlib.sha256).hexdigest()\n"
+            "by_name = hmac.new(b'key', b'msg', 'sha256').hexdigest()\n"
+            "same = hmac.compare_digest(sig, by_name)\n"
+            "raw = hmac.digest(b'key', b'msg', 'sha256').hex()\n"
+        )
+        expected = "2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628"
+        assert g["sig"] == g["by_name"] == g["raw"] == expected
+        assert g["same"] is True
+
+    @pytest.mark.parametrize("name", ["base64", "hashlib", "hmac"])
+    def test_facade_is_not_the_module(self, name):
+        """A live module's public attributes reach other modules
+        (``hmac._hashlib`` is blocked, but ``base64.binascii`` / ``hmac.warnings``
+        are public) - only plain callables may be exposed."""
+        facade = build_safe_globals()["__builtins__"][name]
+        for attr, value in vars(facade).items():
+            assert not isinstance(value, ModuleType), f"{name}.{attr} is a module"
+        for module_attr in ("binascii", "struct", "warnings", "_hashlib"):
+            assert not hasattr(facade, module_attr)
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "x = base64.b64encode.__globals__",
+            "x = hashlib.sha256.__self__",
+            "x = hmac.new(b'k', b'm', 'sha256')._inner",
+        ],
+    )
+    def test_underscore_escapes_rejected(self, source):
+        assert validate_script(source)
