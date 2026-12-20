@@ -54,6 +54,14 @@ REPORT_FIELDS = [
 DEFAULT_REPORT_TIMEOUT = 120
 
 
+def _filter_field(key: str) -> str:
+    """The field a filter key is on - ``__child_of`` too, which is no query
+    operator (expanded to ``__in`` before the query) and ``split_key`` keeps."""
+    if key.endswith("__child_of"):
+        return key.removesuffix("__child_of")
+    return split_key(key)[0]
+
+
 class ReportEngine:
     async def load(self, report_name: str, user: str, session: AsyncSession) -> dict[str, Any]:
         """The ``Report`` *report_name* (:data:`REPORT_FIELDS`) - if *user* may run it."""
@@ -370,7 +378,7 @@ class ReportEngine:
         # through a Link (``customer.region``) joined with the target's rules.
         filters = {k: v for k, v in filters.items() if v not in (None, "", [])}
         referenced = {c["fieldname"] for c in col_defs}
-        referenced |= {split_key(k)[0] for f in (filters, *conditions) for k in f}
+        referenced |= {_filter_field(k) for f in (filters, *conditions) for k in f}
         source = await report_source(dt, user, referenced)
 
         for col_def in col_defs:
@@ -426,7 +434,7 @@ class ReportEngine:
             # A field the viewer may not read is skipped (a shared report still
             # runs for them, and tells nothing about it); an unknown one is a 422.
             filter_dict = {
-                k: v for k, v in filter_dict.items() if split_key(k)[0] not in source.withheld
+                k: v for k, v in filter_dict.items() if _filter_field(k) not in source.withheld
             }
             if any(k.endswith("__child_of") for k in filter_dict):
                 filter_dict = await expand_child_of_filters(session, dt.doc, filter_dict)

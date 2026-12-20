@@ -148,6 +148,9 @@ async def test_hidden_fields_are_left_out(ctx, invoices):
     # a filter on a field the viewer can't see is skipped, not used as an oracle
     probe = await _run(ctx, SELLER, filters={"margin__gt": 1}, columns=[_col("amount")])
     assert len(probe["data"]) == len(INVOICES)
+    # ``__child_of`` too - it is expanded later, but skipped first
+    probe = await _run(ctx, SELLER, filters={"margin__child_of": 1}, columns=[_col("amount")])
+    assert len(probe["data"]) == len(INVOICES)
 
     admin = await _run(ctx, columns=columns)
     assert [c["fieldname"] for c in admin["columns"]] == [c["fieldname"] for c in columns]
