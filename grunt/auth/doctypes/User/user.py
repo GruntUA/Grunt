@@ -327,6 +327,10 @@ class User(Document):
             self.hashed_password = await hash_password(str(raw))
             self.password_changed_at = datetime.now(UTC)
             self.data.pop("password", None)
+        # Restored from the trash, which keeps no secrets: MFA without its
+        # secret would lock the user out - they set it up again.
+        if self.mfa_enabled and not self.mfa_secret:
+            self.mfa_enabled = False
 
     async def check_password(self, plain: str) -> bool:
         """Return True if plain matches the stored hashed password."""
