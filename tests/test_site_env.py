@@ -1,0 +1,76 @@
+"""Per-site settings (``grunt.site.env``): each site signs with its own key,
+whatever ``.env`` the process started with."""
+
+import pytest
+
+from grunt.config import settings
+from grunt.site import env as site_env
+from grunt.site.manager import current_site, site_manager
+
+ENVS = {
+    "a.example": {
+        "SECRET_KEY": "key-of-site-a-long-enough-for-hmac-256",
+        "DEBUG": "false",
+        "REDIS_URL": "",
+    },
+    "b.example": {"SECRET_KEY": "key-of-site-b-long-enough-for-hmac-256"},
+    "plain.example": {},
+}
+
+
+@pytest.fixture
+def sites(monkeypatch):
+    monkeypatch.setattr(site_manager, "get_site_env", lambda site: ENVS.get(site, {}))
+    site_env.clear_cache()
+    yield
+    site_env.clear_cache()
+
+
+def _as(site: str):
+    class _Ctx:
+        def __enter__(self):
+            self.token = current_site.set(site)
+
+        def __exit__(self, *exc):
+            current_site.reset(self.token)
+
+    return _Ctx()
+
+
+def test_each_site_has_its_key_and_the_process_key_is_the_fallback(sites):
+    with _as("a.example"):
+        assert site_env.secret_key() == "key-of-site-a-long-enough-for-hmac-256"
+    with _as("b.example"):
+        assert site_env.secret_key() == "key-of-site-b-long-enough-for-hmac-256"
+    with _as("plain.example"):
+        assert site_env.secret_key() == settings.secret_key
+    assert site_env.secret_key("b.example") == "key-of-site-b-long-enough-for-hmac-256"
+
+
+def test_a_token_of_one_site_is_refused_by_another(sites):
+    from grunt.auth.service import create_challenge_token, verify_challenge_token
+
+    with _as("a.example"):
+        token = create_challenge_token("mfa", uid="u1")
+        assert verify_challenge_token(token, "mfa") is not None
+    with _as("b.example"):
+        assert verify_challenge_token(token, "mfa") is None
+
+
+def test_signed_file_links_are_per_site(sites):
+    from grunt.storage.signing import _signature
+
+    with _as("a.example"):
+        first = _signature("f1", 100)
+    with _as("b.example"):
+        assert _signature("f1", 100) != first
+
+
+def test_ignored_site_settings(sites, monkeypatch):
+    monkeypatch.setattr(settings, "debug", True)
+    # DEBUG differs from the process's, an empty value counts as unset;
+    # per-site keys are never "ignored".
+    assert site_env.ignored_site_settings("a.example") == ["DEBUG"]
+    monkeypatch.setattr(settings, "debug", False)
+    assert site_env.ignored_site_settings("a.example") == []
+    assert site_env.ignored_site_settings("b.example") == []

@@ -26,6 +26,7 @@ from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.i18n import _
 from grunt.local import require_session
+from grunt.site.env import secret_key
 lazy from grunt.notification import preferences
 lazy from grunt.site.manager import current_site
 
@@ -40,7 +41,7 @@ def _normal(email: str | None) -> str:
 
 def make_token(email: str) -> str:
     return hmac.new(
-        settings.secret_key.encode(), f"unsubscribe:{_normal(email)}".encode(), hashlib.sha256
+        secret_key().encode(), f"unsubscribe:{_normal(email)}".encode(), hashlib.sha256
     ).hexdigest()[:32]
 
 

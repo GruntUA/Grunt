@@ -34,7 +34,6 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 
 from grunt.api.context import whitelist
-from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.errors import ApplicationError, unprocessable
 from grunt.i18n import _
@@ -42,6 +41,7 @@ from grunt.local import require_session, system_context, user_id
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
+from grunt.site.env import secret_key
 from grunt.utils.http import public_base_url
 lazy from grunt.document.api import documents
 
@@ -117,7 +117,7 @@ def _merge_scopes(*groups: Any) -> str:
 
 def _sign(payload: str) -> str:
     return hmac.new(
-        settings.secret_key.encode(), f"connected-app:{payload}".encode(), hashlib.sha256
+        secret_key().encode(), f"connected-app:{payload}".encode(), hashlib.sha256
     ).hexdigest()
 
 

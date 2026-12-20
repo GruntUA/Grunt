@@ -19,9 +19,9 @@ import re
 import time
 from typing import Any
 
-from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.metadata.registry import doctype_registry
+from grunt.site.env import secret_key
 lazy from grunt.permissions.rbac import permission_checker
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -38,7 +38,7 @@ _SIGNATURE = re.compile(
 
 def _signature(file_id: str, exp: int) -> str:
     msg = f"file:{file_id}:{exp}".encode()
-    return hmac.new(settings.secret_key.encode(), msg, hashlib.sha256).hexdigest()[:32]
+    return hmac.new(secret_key().encode(), msg, hashlib.sha256).hexdigest()[:32]
 
 
 def _expiry(now: float | None = None) -> int:

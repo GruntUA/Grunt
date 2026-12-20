@@ -13232,7 +13232,7 @@ msgid "Sessions per user"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY: with the default key, tokens can be forged."
+msgid "Set SECRET_KEY in the site's .env: with the default key, tokens can be forged."
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
@@ -19117,4 +19117,16 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "The server does not use these values of the site's .env - they apply to every site of the process: set them in its environment (the .env it starts with)."
 msgstr ""
