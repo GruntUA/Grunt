@@ -13,6 +13,8 @@ from grunt.auth.doctypes.UserSession.user_session import end_all_sessions, sessi
 from grunt.auth.passwords import hash_password
 from grunt.config import settings
 from grunt.db.api import GruntDB
+from grunt.errors import throw
+from grunt.i18n import _
 from grunt.site.env import secret_key
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.login_policy import mark_password_changed
@@ -152,7 +154,7 @@ def verify_mfa_setup_token(token: str) -> dict | None:
 
 
 async def _find_and_invalidate_token(
-    token_field: str, expires_field: str, token: str
+    token_field: str, expires_field: str, token: str, *, signed_in: str | None = None
 ) -> dict | None:
     """Find the User row holding *token* in *token_field*, check expiry, clear it.
 
@@ -160,7 +162,9 @@ async def _find_and_invalidate_token(
     single-use token, reject if expired, invalidate it".
 
     Returns the matched row (with at least ``"name"``), or None if the token
-    doesn't exist or has expired.
+    doesn't exist or has expired. With *signed_in* (the user of the request)
+    a token of another account is refused - and kept, so the link still works
+    after signing out.
     """
 
     now = datetime.now(UTC)
@@ -182,6 +186,11 @@ async def _find_and_invalidate_token(
 
     if not expires_at or expires_at.replace(tzinfo=UTC) < now:
         return None
+    if signed_in is not None and user_data["name"] != signed_in:
+        throw(
+            _("This link is for another account. Sign out first, then open it again."),
+            "PERMISSION_DENIED",
+        )
 
     await _db.set_value("User", user_data["name"], token_field, None)
     await _db.set_value("User", user_data["name"], expires_field, None)
@@ -201,9 +210,17 @@ async def create_password_reset_token(user_id: str) -> str:
     return token
 
 
-async def consume_password_reset_token(token: str, new_password: str) -> bool:
-    """Verify token and update the user's password. Returns True on success."""
-    user_data = await _find_and_invalidate_token("reset_token", "reset_token_expires_at", token)
+async def consume_password_reset_token(
+    token: str, new_password: str, *, signed_in: str | None = None
+) -> bool:
+    """Verify token and update the user's password. Returns True on success.
+
+    *signed_in* - the user the request runs as: a link of another account is
+    refused while someone is signed in (it would reset that account inside
+    their session)."""
+    user_data = await _find_and_invalidate_token(
+        "reset_token", "reset_token_expires_at", token, signed_in=signed_in
+    )
     if user_data is None:
         return False
 

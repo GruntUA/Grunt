@@ -214,6 +214,8 @@ def site_create(
         f"DATABASE_URL={resolved_db_url}\nSECRET_KEY={secret_key}\n"
         f"PASSWORD_PEPPER={secrets.token_hex(32)}\n"
     )
+    # Created private: it holds the signing key, the pepper and DB credentials.
+    (site_path / ".env").touch(mode=0o600)
     (site_path / ".env").write_text(env_content)
 
     click.echo(f"✓ Site '{name}' created: {site_path}")

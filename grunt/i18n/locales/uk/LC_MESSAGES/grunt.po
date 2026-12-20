@@ -20669,6 +20669,18 @@ msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked d
 msgstr "Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, і всім доведеться скидати паролі."
 
 #: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr "Права на .env сайту"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Other users of the server can read the site's .env (its SECRET_KEY and PASSWORD_PEPPER): run chmod 600 on it."
+msgstr "Інші користувачі сервера можуть прочитати .env сайту (його SECRET_KEY і PASSWORD_PEPPER): виконайте для нього chmod 600."
+
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr "Це посилання для іншого облікового запису. Спершу вийдіть, потім відкрийте його знову."
+
+#: grunt/grunt/monitoring/health.py
 msgid "Site .env"
 msgstr "Файл .env сайту"
 
