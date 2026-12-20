@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import String, Table, func, text
+from sqlalchemy import DateTime, String, Table, cast, extract, func, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -132,6 +132,11 @@ class PostgresDialect(Dialect):
     def date_bucket(self, column: Any, bucket: str) -> Any:
         fmt = {"day": "YYYY-MM-DD", "month": "YYYY-MM", "quarter": 'YYYY-"Q"Q', "year": "YYYY"}
         return func.to_char(column, fmt[bucket])
+
+    def days_between(self, end: Any, start: Any) -> Any:
+        # date - date is an integer, timestamp - timestamp an interval: as timestamps both.
+        span = cast(end, DateTime) - cast(start, DateTime)
+        return extract("epoch", span) / 86400
 
     async def database_size(self, session: Any) -> int | None:
         return (await session.execute(text("select pg_database_size(current_database())"))).scalar()
