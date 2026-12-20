@@ -200,3 +200,78 @@ async def test_track_deletions_false_skips_snapshot(ctx, setup_trash_doctype):
         "DeletedDocument", filters={"deleted_doctype": "TrashItem", "deleted_name": name}
     )
     assert snaps == []
+
+
+_SECRET_DOCTYPE = {
+    "name": "TrashSecret",
+    "label": "Trash Secret",
+    "module": "core",
+    "masked_fields": ["pin"],
+    "fields": [
+        {"fieldname": "title", "label": "Title", "fieldtype": "Data", "required": True},
+        {"fieldname": "api_password", "label": "API Password", "fieldtype": "Password"},
+        {"fieldname": "pin", "label": "PIN", "fieldtype": "Data"},
+        {"fieldname": "key_hash", "label": "Key hash", "fieldtype": "Data", "secret": True},
+        {"fieldname": "rows", "label": "Rows", "fieldtype": "Table", "options": "TrashSecretRow"},
+    ],
+}
+
+_SECRET_CHILD_DOCTYPE = {
+    "name": "TrashSecretRow",
+    "label": "Trash Secret Row",
+    "module": "core",
+    "is_child": True,
+    "fields": [
+        {"fieldname": "label", "label": "Label", "fieldtype": "Data"},
+        {"fieldname": "token", "label": "Token", "fieldtype": "Password"},
+    ],
+}
+
+
+@pytest.mark.asyncio
+async def test_snapshot_leaves_out_secrets(ctx):
+    """#462: secret fields (Password or `secret`, child rows too) and masked_fields never reach the
+    trash; the restored document comes back without them."""
+    from grunt.activity.doctypes.DeletedDocument.deleted_document import restore
+    from grunt.api.v1.meta import save_doctype
+
+    await save_doctype(doctype_data={**_SECRET_CHILD_DOCTYPE, "__is_new": True})
+    await save_doctype(doctype_data={**_SECRET_DOCTYPE, "__is_new": True})
+    await ctx.db._session().commit()
+
+    doc = await ctx.new_doc(
+        "TrashSecret",
+        {
+            "title": "Vault",
+            "api_password": "s3cret",
+            "pin": "1234",
+            "key_hash": "scrypt$abc",
+            "rows": [{"label": "a", "token": "tok-a"}],
+        },
+    )
+    name = doc["name"]
+    await ctx.db._session().commit()
+    await ctx.delete_doc("TrashSecret", name)
+    await ctx.db._session().commit()
+
+    snaps = await ctx.get_list(
+        "DeletedDocument",
+        filters={"deleted_doctype": "TrashSecret", "deleted_name": name},
+        fields=["name", "data"],
+    )
+    data = snaps[0]["data"]
+    assert data["title"] == "Vault"
+    assert "api_password" not in data
+    assert "pin" not in data
+    assert "key_hash" not in data
+    assert data["rows"][0]["label"] == "a"
+    assert "token" not in data["rows"][0]
+
+    await restore(snaps[0]["name"])
+    await ctx.db._session().commit()
+    restored = await ctx.db.get_value(
+        "TrashSecret", name, ["title", "api_password", "pin"], as_dict=True
+    )
+    assert restored["title"] == "Vault"
+    assert not restored["api_password"]
+    assert not restored["pin"]

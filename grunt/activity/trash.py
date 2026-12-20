@@ -36,6 +36,26 @@ def _title_of(dt: Any, doc: dict[str, Any]) -> str:
     return str(val or doc.get("name") or "")[:255]
 
 
+async def _without_secrets(meta: Any, doc: dict[str, Any]) -> dict[str, Any]:
+    """*doc* without its secrets: secret fields (``Field.is_secret``), the
+    DocType's ``masked_fields``, the same in child rows. The trash is readable
+    without the masking the original DocType applies; a restored document asks
+    for its secrets again."""
+    drop = {f.fieldname for f in meta.doc.fields if f.is_secret}
+    drop.update(getattr(meta.doc, "masked_fields", None) or ())
+    out = {k: v for k, v in doc.items() if k not in drop}
+    for f in meta.get_table_fields():
+        rows = out.get(f.fieldname)
+        if not rows:
+            continue
+        child = await doctype_registry.get_meta(f.options or "")
+        if child is not None:
+            out[f.fieldname] = [
+                await _without_secrets(child, row) if isinstance(row, dict) else row for row in rows
+            ]
+    return out
+
+
 async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
     """``after_delete`` wildcard hook: stash a restorable JSON snapshot.
 
@@ -78,7 +98,7 @@ async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
                     "title": _title_of(dt, doc),
                     "deleted_by": deleted_by,
                     "deleted_at": datetime.now(UTC),
-                    "data": doc,
+                    "data": await _without_secrets(dt, doc),
                 },
             )
     except Exception as e:  # noqa: BLE001
