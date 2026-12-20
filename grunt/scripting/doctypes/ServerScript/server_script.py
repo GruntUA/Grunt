@@ -13,7 +13,9 @@ class ServerScript(Document):
     ref_doctype: str | None = None  # Document type
     event: str | None = None  # Event
     api_method: str | None = None  # API method
+    http_method: str | None = None  # HTTP method
     rate_limit: int | None = None  # Requests per minute
+    portal: bool | None = None  # Website users
     cron: str | None = None  # Cron expression
     script: str  # Script (Python)
     is_enabled: bool | None = None  # Active

@@ -12653,6 +12653,14 @@ msgid "Request sent"
 msgstr "Заявку надіслано"
 
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
+msgstr "Користувачі сайту"
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr "Його можуть викликати й користувачі сайту (порталу); інакше — лише користувачі робочого простору"
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Requests per minute"
 msgstr "Запитів за хвилину"
 

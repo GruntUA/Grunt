@@ -361,6 +361,7 @@ def _script_method(path: str, script: dict[str, Any]) -> Any:
     async def run(**params: Any) -> dict[str, Any]:
         return await run_server_script(path, params, script=script)
 
+    run._portal = bool(script.get("portal"))  # type: ignore[attr-defined]  # its "Website users" box
     return run
 
 

@@ -67,3 +67,34 @@ async def test_a_portal_user_can_still_sign_in_and_see_who_they_are(client, toke
 async def test_a_workspace_user_is_not_gated(client, tokens):
     r = await client.get(f"{_BASE}.workspace_only", headers=tokens[STAFF])
     assert r.status_code == 200
+
+
+async def test_a_server_script_opens_to_portal_users_with_its_box(ctx, client, tokens):
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        for method, portal in (("gate_script_desk", 0), ("gate_script_portal", 1)):
+            await ctx.new_doc(
+                "ServerScript",
+                {
+                    "script_type": "API",
+                    "api_method": method,
+                    "http_method": "GET",
+                    "portal": portal,
+                    "script": "grunt.response = 'ok'",
+                },
+            )
+        await ctx.db._session().commit()
+
+    r = await client.get("/api/v1/method/gate_script_desk", headers=tokens[PORTAL])
+    assert r.status_code == 403
+    r = await client.get("/api/v1/method/gate_script_portal", headers=tokens[PORTAL])
+    assert r.status_code == 200, r.text
+    r = await client.get("/api/v1/method/gate_script_desk", headers=tokens[STAFF])
+    assert r.status_code == 200, r.text
+
+
+def test_a_script_file_opens_to_portal_users_with_a_header():
+    from grunt.scripting.file_scripts import _flag, _parse_script_meta
+
+    meta = _parse_script_meta("# Script Type: API\n# Portal: true\ngrunt.response = 1\n")
+    assert _flag(meta.get("portal"))
+    assert not _flag(_parse_script_meta("# Script Type: API\n").get("portal"))

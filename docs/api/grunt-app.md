@@ -453,6 +453,8 @@ async def submit_request(subject: str, text: str) -> str: ...
 The check is made at the HTTP boundary only: a portal method may call any
 other function in Python. The core marks the user's own account methods
 (`whoami`, profile, password, e-mail change, two-factor, sessions, passkeys).
+A Server Script of type *API* opens to website users with its **Website
+users** box; a script file, with a `# Portal: true` header line.
 
 A **Server Script** of type *API* has the same choice in its **HTTP Method**
 field (default `POST`); a script file sets it with a `# HTTP Method: GET`
