@@ -2168,6 +2168,13 @@ msgstr ""
 msgid "Browser storage"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Browsers only report what the extra directives would block (Content-"
+"Security-Policy-Report-Only) - try a policy before enforcing it. Add report-"
+"uri to collect the reports."
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 msgid "Buffer cleared"
 msgstr ""
@@ -3418,6 +3425,10 @@ msgstr ""
 msgid "Content (HTML/text)"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Content Security Policy"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid "Content hash (SHA-256)"
 msgstr ""
@@ -4580,6 +4591,14 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Direction"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Directives added to the default policy (object-src 'none'; base-uri 'self'):"
+" one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A "
+"directive here replaces the default one of the same name; frame-ancestors "
+"follows X-Frame-Options and cannot be set."
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
@@ -5823,6 +5842,10 @@ msgstr ""
 msgid ""
 "Extra backend options, one «key = value» per line; they override the "
 "generated ones. Option names — in the backend's page on rclone.org."
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Extra directives"
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
@@ -12060,6 +12083,10 @@ msgstr ""
 msgid "Report name"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Report only"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid "Report queued for %(count)s recipients"
 msgstr ""
@@ -16294,6 +16321,10 @@ msgstr ""
 msgid "Unit of the stored number"
 msgstr ""
 
+#: grunt/grunt/middleware/security.py
+msgid "Unknown CSP directive “%(name)s”"
+msgstr ""
+
 #: grunt/grunt/api/v1/permission_inspector.py
 msgid "Unknown action “%(action)s”"
 msgstr ""
@@ -18968,8 +18999,16 @@ msgstr ""
 msgid "“%(fields)s” can't be changed once set"
 msgstr ""
 
+#: grunt/grunt/middleware/security.py
+msgid "“%(name)s” follows X-Frame-Options and cannot be set here"
+msgstr ""
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "“%(name)s” letters"
+msgstr ""
+
+#: grunt/grunt/middleware/security.py
+msgid "“%(source)s” is not a valid source in %(name)s"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py

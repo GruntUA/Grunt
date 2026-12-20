@@ -409,6 +409,25 @@
       "mandatory_depends_on": "eval: doc.captcha_provider"
     },
     {
+      "fieldname": "sec_csp",
+      "label": "Content Security Policy",
+      "fieldtype": "Section",
+      "description": "Directives added to the default policy (object-src 'none'; base-uri 'self'): one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A directive here replaces the default one of the same name; frame-ancestors follows X-Frame-Options and cannot be set."
+    },
+    {
+      "fieldname": "csp_directives",
+      "label": "Extra directives",
+      "fieldtype": "Code",
+      "columns": 12
+    },
+    {
+      "fieldname": "csp_report_only",
+      "label": "Report only",
+      "fieldtype": "Check",
+      "default": 0,
+      "description": "Browsers only report what the extra directives would block (Content-Security-Policy-Report-Only) - try a policy before enforcing it. Add report-uri to collect the reports."
+    },
+    {
       "fieldname": "tab_email",
       "label": "Email",
       "fieldtype": "Tab",
