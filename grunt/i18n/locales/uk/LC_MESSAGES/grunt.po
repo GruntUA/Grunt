@@ -20631,3 +20631,27 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
+msgstr "Перець паролів"
+
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr "задано"
+
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr "не читається"
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr "Не вдається прочитати .env сайту: %(error)s"
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
+msgstr "не задано"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
+msgstr "Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, і всім доведеться скидати паролі."

@@ -31,6 +31,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
+import dotenv
+
 from grunt.db.dialects import dialect_for
 from grunt.db.dialects.archive import (
     DEFAULT_COMPRESSION_LEVEL,
@@ -383,6 +385,8 @@ def restore_backup(
     The current database (and uploads, with *with_files*) are moved aside to
     ``backups/pre-restore-<time>/`` first, so a restore can itself be undone.
     Returns that directory. *progress* follows each part in bytes of its archive.
+    The backup's ``PASSWORD_PEPPER`` goes back into the site's ``.env`` (the
+    previous file is kept aside too): the restored password hashes need it.
     """
     if "database" not in backup.files:
         raise BackupError(_("This backup has no database"))
@@ -406,5 +410,26 @@ def restore_backup(
             tarfile.open(fileobj=CountingReader(raw, progress), mode="r|zst") as tar,
         ):
             tar.extractall(site_dir(site), filter="data")
+    if "config" in backup.files:
+        _restore_pepper(site, backup.files["config"], aside)
     log.info("backup.restored", site=site, id=backup.id, aside=str(aside))
     return aside
+
+
+def _restore_pepper(site: str, config: Path, aside: Path) -> None:
+    """Put the backup's ``PASSWORD_PEPPER`` into the site's ``.env``.
+
+    The restored password hashes are keyed with it: a site created anew (a
+    lost server) has a fresh pepper, and no restored password would verify.
+    The rest of the site's ``.env`` - its own DATABASE_URL first - stays; the
+    previous file goes to *aside*, like the database.
+    """
+    pepper = dotenv.dotenv_values(config).get("PASSWORD_PEPPER")
+    env = site_dir(site) / ".env"
+    if not pepper or (env.exists() and dotenv.dotenv_values(env).get("PASSWORD_PEPPER") == pepper):
+        return
+    if env.exists():
+        shutil.copy2(env, aside / ".env")
+    dotenv.set_key(env, "PASSWORD_PEPPER", pepper, quote_mode="never")
+    env.chmod(0o600)
+    log.info("backup.pepper_restored", site=site)

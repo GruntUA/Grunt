@@ -134,6 +134,21 @@ async def test_restore_brings_back_database_and_files_and_keeps_the_old_state(si
     assert (aside / "uploads" / "2026" / "scan.pdf").read_bytes() == b"overwritten"
 
 
+@pytest.mark.asyncio
+async def test_restore_brings_back_the_password_pepper(site):
+    """A site created anew has another pepper: the restored hashes need the old one."""
+    (site / ".env").write_text("SECRET_KEY=abc\nPASSWORD_PEPPER=old-pepper\n")
+    backup = await backups.create_backup(SITE)
+    (site / ".env").write_text("DATABASE_URL=sqlite:///x\nPASSWORD_PEPPER=new-pepper\n")
+
+    aside = backups.restore_backup(SITE, backup)
+
+    env = (site / ".env").read_text()
+    assert "PASSWORD_PEPPER=old-pepper" in env
+    assert "DATABASE_URL=sqlite:///x" in env  # the site's own config stays
+    assert "PASSWORD_PEPPER=new-pepper" in (aside / ".env").read_text()
+
+
 def test_restore_refuses_a_corrupt_copy(site):
     out = backups.backups_dir(SITE)
     (out / "20260901-020000-database.sqlite.zst").write_bytes(zstd.compress(b"not a database"))

@@ -108,6 +108,24 @@ if [[ ! -f .env ]]; then
     fi
     ok "SECRET_KEY згенеровано"
 
+    # Генеруємо PASSWORD_PEPPER (ключ хешів паролів) — випадковий, не з шаблону
+    if command -v openssl &>/dev/null; then
+        PEPPER=$(openssl rand -hex 32)
+    elif command -v python3 &>/dev/null; then
+        PEPPER=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+    else
+        PEPPER=""
+        warn "Не вдалося згенерувати PASSWORD_PEPPER, задай його в .env вручну"
+    fi
+    if [[ -n "$PEPPER" ]]; then
+        if [[ "$(uname)" == "Darwin" ]]; then
+            sed -i '' "s/^PASSWORD_PEPPER=$/PASSWORD_PEPPER=$PEPPER/" .env
+        else
+            sed -i "s/^PASSWORD_PEPPER=$/PASSWORD_PEPPER=$PEPPER/" .env
+        fi
+        ok "PASSWORD_PEPPER згенеровано"
+    fi
+
     if [[ "$MODE" == "prod" ]]; then
         warn "Для production налаштуй DATABASE_URL (PostgreSQL) і REDIS_URL у .env"
     fi
