@@ -3,8 +3,9 @@
 Коли документ видаляється, ядро (:mod:`~grunt.document.mixins.lifecycle`)
 робить повний ``load_document`` знімок (скаляри + дочірні таблиці + MultiLink) і
 проганяє його через ``fire("after_delete", doc=existing, ...)``. Тут ми ловимо
-цей знімок і кладемо його у DocType ``DeletedDocument``, звідки документ можна
-відновити методом :func:`restore`.
+цей знімок і кладемо його у DocType ``DeletedDocument`` у переносній формі
+(:mod:`grunt.document.portable`: без системних полів і секретів), звідки
+документ можна відновити методом :func:`restore`.
 
 Реєстрація хука - у :mod:`grunt.main` (wildcard ``after_delete``), поряд із
 ``grunt.activity.log_activity``.
@@ -18,6 +19,7 @@ from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
+lazy from grunt.document.portable import to_portable
 
 
 def _title_of(dt: Any, doc: dict[str, Any]) -> str:
@@ -78,7 +80,7 @@ async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
                     "title": _title_of(dt, doc),
                     "deleted_by": deleted_by,
                     "deleted_at": datetime.now(UTC),
-                    "data": doc,
+                    "data": await to_portable(dt, doc),
                 },
             )
     except Exception as e:  # noqa: BLE001

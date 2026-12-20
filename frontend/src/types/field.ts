@@ -36,6 +36,7 @@ export interface DocField {
   precision?: number
   /** Not carried over by "Duplicate" / grunt.copy_doc. */
   no_copy?: boolean
+  secret?: boolean
   /** Left out of the standard print. */
   print_hide?: boolean
   /** Not printed when zero / unchecked (an empty value never is). */

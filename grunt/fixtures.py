@@ -18,21 +18,15 @@ no longer has are removed. On install/migrate a *sync* file updates existing
 records to match it, while a hand-written seed file (no ``sync``) only
 inserts records that are missing - see :func:`apply_doctype_fixture`.
 
-Only schema fields are exported: system columns (``id``, ``owner``,
-timestamps, …), virtual/layout fields and ``Password`` values never leave the
-site. Child rows keep their ``doctype`` and data fields only - the parent
-re-creates them.
+Records are written in portable form (:mod:`grunt.document.portable`): schema
+fields only - no system columns, virtual/layout fields or secrets. Child rows
+keep their ``doctype`` and data fields only - the parent re-creates them.
 """
 
 import hashlib
 import json
-import re as _re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import UTC
-from datetime import date as _date
-from datetime import datetime as _datetime
-from datetime import time as _time
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.db.api import GruntDB
-from grunt.document.serde import to_json, with_doctype
+from grunt.document.portable import from_portable, json_compatible, to_portable
 from grunt.local import system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -107,46 +101,6 @@ def parse_fixture_specs(entries: list[str | dict[str, Any]]) -> list[FixtureSpec
     return specs
 
 
-async def clean_record(meta: Meta, data: dict[str, Any], *, child: bool = False) -> dict[str, Any]:
-    """Reduce a loaded document to its portable fixture form (schema order).
-
-    Keeps ``name`` for top-level records (it is the identity the loader
-    matches on), every physical non-``Password`` field, MultiLink lists and
-    child tables (recursively cleaned). ``None`` values are dropped.
-    """
-    out: dict[str, Any] = {}
-    if not child and data.get("name") is not None:
-        out["name"] = data["name"]
-
-    table_fieldnames = meta.get_table_fieldnames()
-    multilink_fieldnames = {f.fieldname for f in meta.get_multilink_fields()}
-
-    for f in meta.doc.fields:
-        value = data.get(f.fieldname)
-        if value is None or f.fieldname == "name":
-            continue
-        if f.fieldname in table_fieldnames:
-            child_meta = await doctype_registry.get_meta(f.options or "")
-            if child_meta is None or not value:
-                continue
-            out[f.fieldname] = [
-                with_doctype(child_meta.doc.name, await clean_record(child_meta, row, child=True))
-                for row in value
-            ]
-        elif f.fieldname in multilink_fieldnames:
-            if value:
-                out[f.fieldname] = list(value)
-        elif f.is_physical and not f.has_trait("sensitive"):
-            out[f.fieldname] = value
-
-    return to_json_compatible(out)
-
-
-def to_json_compatible(value: Any) -> Any:
-    """Round-trip through JSON so dates/decimals compare equal to a fixture file."""
-    return json.loads(to_json(value))
-
-
 async def export_records(spec: FixtureSpec) -> list[dict[str, Any]]:
     """Load every record matching *spec* (with child tables) in fixture form.
 
@@ -164,7 +118,7 @@ async def export_records(spec: FixtureSpec) -> list[dict[str, Any]]:
         order_by="name",
         order="asc",
     )
-    return [await clean_record(meta, await documents.get_doc(spec.doctype, name)) for name in names]
+    return [await to_portable(meta, await documents.get_doc(spec.doctype, name)) for name in names]
 
 
 _SLUG_MAX = 100  # well under a file system's 255-byte name limit
@@ -223,39 +177,6 @@ async def export_fixtures(specs: list[FixtureSpec], fixtures_dir: Path) -> list[
 
 
 # Loading records back (install / migrate)
-
-
-def _coerce_fixture_value(fieldtype: str, value: object) -> object:
-    """Coerce a JSON fixture value to the Python type expected by SQLAlchemy.
-
-    JSON has no native date/time/datetime types - everything arrives as str.
-    SQLite (and other backends) reject raw strings for Time/Date/Datetime columns.
-    """
-    if value is None:
-        return None
-    if fieldtype == "Time" and isinstance(value, str):
-        parts = value.split(":")
-        try:
-            h, m = int(parts[0]), int(parts[1])
-            s = int(parts[2]) if len(parts) > 2 else 0
-            return _time(h, m, s)
-        except ValueError, IndexError:
-            return None
-    if fieldtype == "Date" and isinstance(value, str) and _re.match(r"^\d{4}-\d{2}-\d{2}$", value):
-        try:
-            y, mo, d = value.split("-")
-            return _date(int(y), int(mo), int(d))
-        except ValueError:
-            return None
-    if fieldtype == "Datetime" and isinstance(value, str):
-        try:
-            dt = _datetime.fromisoformat(value.replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=UTC)
-            return dt
-        except ValueError:
-            return None
-    return value
 
 
 @dataclass(slots=True)
@@ -345,44 +266,44 @@ async def apply_doctype_fixture(
         return 0
 
     written = 0
-
-    physical_fields = dt.get_physical_fields()
-
     async with system_context(session, eng):
-        for rec in records:
-            name_val = rec.get("name") or rec.get(dt.title_field or "")
-            if not name_val:
+        named = [
+            (rec, str(rec.get("name") or rec.get(dt.title_field or "") or "")) for rec in records
+        ]
+        existing = await _existing_names(doctype_name, [name for _, name in named if name])
+        for rec, name in named:
+            if not name:
                 continue
-
-            existing_id = await documents.exists(doctype_name, {"name": name_val})
-            if existing_id:
-                if sync and await _sync_fixture_record(dt, doctype_name, existing_id, rec):
+            if name in existing:
+                if sync and await _sync_fixture_record(dt, doctype_name, name, rec):
                     written += 1
                 continue
-
-            payload: dict[str, object] = dict(rec)
-            payload["name"] = str(name_val)
-
-            for df in physical_fields:
-                if df.fieldname in payload:
-                    payload[df.fieldname] = _coerce_fixture_value(
-                        df.fieldtype,
-                        payload[df.fieldname],
-                    )
-                elif df.default is not None:
-                    payload[df.fieldname] = df.default_value()
-
             # A savepoint per record: an IntegrityError rolls back this insert
             # only, not everything the caller did earlier in the session.
             try:
                 async with session.begin_nested():
-                    await documents.new_doc(doctype_name, payload)
+                    await from_portable(doctype_name, {**rec, "name": name})
                 written += 1
             except IntegrityError:
-                log.warning("startup.fixture_record_conflict", doctype=doctype_name, name=name_val)
+                log.warning("startup.fixture_record_conflict", doctype=doctype_name, name=name)
 
     await session.flush()
     return written
+
+
+_NAMES_PER_QUERY = 500  # well under any database's bound-parameter limit
+
+
+async def _existing_names(doctype: str, names: list[str]) -> set[str]:
+    """Which of *names* exist - one query per few hundred, not one per record."""
+    found: set[str] = set()
+    unique = list(dict.fromkeys(names))
+    for i in range(0, len(unique), _NAMES_PER_QUERY):
+        chunk = unique[i : i + _NAMES_PER_QUERY]
+        found.update(
+            await _db.get_all(doctype, filters={"name__in": chunk}, pluck="name", limit=None)
+        )
+    return found
 
 
 def _without_doctype(value: Any) -> Any:
@@ -408,28 +329,53 @@ def _matches(current: Any, desired: Any) -> bool:
     return current == desired
 
 
+async def _put_secrets(
+    meta: Meta, target: dict[str, Any], stored: dict[str, Any], *, compare: bool
+) -> None:
+    """Copy *stored*'s secret values into *target*. *compare*: every secret,
+    child rows by position (a comparison copy - never written or exported);
+    otherwise only into child rows, where *target*'s row leaves one out (a
+    child table is saved whole - a missing value would be wiped)."""
+    tables = meta.get_table_fieldnames()
+    for f in meta.doc.fields:
+        if f.fieldname in tables:
+            rows, old = target.get(f.fieldname), stored.get(f.fieldname) or []
+            child = await doctype_registry.get_meta(f.options or "") if rows else None
+            if child is None or not isinstance(rows, list):
+                continue
+            for row, old_row in zip(rows, old, strict=False):
+                if isinstance(row, dict) and isinstance(old_row, dict):
+                    await _put_secrets(child, row, old_row, compare=compare)
+                    if not compare:
+                        for cf in child.doc.fields:
+                            if cf.is_secret and cf.fieldname not in row and cf.fieldname in old_row:
+                                row[cf.fieldname] = old_row[cf.fieldname]
+        elif compare and f.is_secret and f.fieldname in stored:
+            target[f.fieldname] = stored[f.fieldname]
+
+
 async def _sync_fixture_record(dt: Meta, doctype_name: str, doc_id: str, rec: dict) -> bool:
     """Update an existing record to the fixture's values - only if they differ.
 
-    Compared in exported form (:func:`clean_record`), so an
+    Compared in portable form (:func:`~grunt.document.portable.to_portable`), so an
     unchanged record is never re-saved (no DocVersion/ActivityLog noise on
     every migrate). Fields absent from the fixture - in child rows too - are
     left untouched.
     """
-    current = _without_doctype(
-        await clean_record(dt, await documents.get_doc(doctype_name, doc_id))
-    )
-    desired = _without_doctype(to_json_compatible(rec))
+    stored = await documents.get_doc(doctype_name, doc_id)
+    current = _without_doctype(await to_portable(dt, stored))
+    # A fixture may provision a secret: compare it with the stored one.
+    await _put_secrets(dt, current, stored, compare=True)
+    desired = _without_doctype(json_compatible(rec))
     changed = {k: v for k, v in desired.items() if k != "name" and not _matches(current.get(k), v)}
     if not changed:
         return False
 
-    fieldtypes = {f.fieldname: f.fieldtype for f in dt.get_physical_fields()}
-    payload = {
-        k: _coerce_fixture_value(fieldtypes[k], v) if k in fieldtypes else v
-        for k, v in changed.items()
-    }
-    await documents.save_doc(doctype_name, doc_id, payload)
+    payload = {**changed, "name": doc_id}
+    # Child rows are replaced as a whole: keep the stored secrets the fixture's
+    # rows leave out (matched by position, as the rows are saved).
+    await _put_secrets(dt, payload, stored, compare=False)
+    await from_portable(doctype_name, payload, mode="update")
     log.info(
         "startup.fixture_synced", doctype=doctype_name, name=rec.get("name"), fields=sorted(changed)
     )

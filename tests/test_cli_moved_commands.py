@@ -196,3 +196,4 @@ def test_fixtures_load_rejects_a_file_without_records(tmp_path):
 
     assert result.exit_code == 1
     assert "'doctype' and 'records'" in result.output
+

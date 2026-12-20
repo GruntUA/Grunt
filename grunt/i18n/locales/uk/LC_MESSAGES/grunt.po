@@ -669,6 +669,14 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr "Потрібні назва й хоча б один фільтр"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+"Токен, ключ або хеш пароля: ніколи не залишає систему — ні в кошику, ні в "
+"експорті фікстур, ні в друку, прев’ю чи дашбордах"
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
@@ -7641,10 +7649,6 @@ msgstr ""
 "Якщо вказано, перед переходом відкриється діалог для заповнення цих полів "
 "документа."
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr "Якщо задано — запити без валідного підпису відхиляються"
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -12718,6 +12722,14 @@ msgstr ""
 "Запити з цим ключем можуть лише читати: інші методи отримують 403, жоден "
 "документ не створюється, не змінюється й не видаляється."
 
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
+msgstr ""
+"Запити без дійсного підпису відхиляються; без секрету відхиляється кожен "
+"запит — хіба що алгоритм підпису «none»"
+
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Require two-factor authentication"
 msgstr "Вимагати двофакторну автентифікацію"
@@ -13699,6 +13711,10 @@ msgstr "Другий пароль (сіль)"
 msgid "Seconds"
 msgstr "Секунди"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
+msgstr "Секрет"
+
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 msgid "Secret (HMAC)"
@@ -14563,17 +14579,13 @@ msgstr "Вхід зі старішим паролем спершу вимага�
 msgid ""
 "Signs in to the SMTP and IMAP servers step by step and shows where it fails "
 "- nothing is sent or read."
-msgstr ""
-"Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — "
-"нічого не надсилає й не читає."
+msgstr "Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — нічого не надсилає й не читає."
 
 #: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid ""
 "Signs in to the mail servers with the values in the form. Nothing is sent or"
 " read."
-msgstr ""
-"Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й "
-"не читається."
+msgstr "Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й не читається."
 
 #: grunt/grunt/auth/doctypes/User/user.py
 msgid "Signup state"
@@ -17174,7 +17186,7 @@ msgstr "Невідома періодичність: %(f)s"
 
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
-msgstr ""
+msgstr "Невідомі параметри: %(items)s"
 
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
@@ -17985,9 +17997,7 @@ msgstr "Що потрібно зробити?"
 msgid ""
 "What the failed background task was called with - Retry sends it again with "
 "these."
-msgstr ""
-"З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з "
-"цими аргументами."
+msgstr "З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з цими аргументами."
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid "What the key may do"
@@ -20610,6 +20620,9 @@ msgstr "Система"
 #~ msgid "ID"
 #~ msgstr "ID"
 
+#~ msgid "If set, requests without a valid signature are rejected"
+#~ msgstr "Якщо задано — запити без валідного підпису відхиляються"
+
 #~ msgid ""
 #~ "Lets a user search Link-field values (name, title, search fields) without "
 #~ "access to the list or the full document. Granted automatically together with"
@@ -20698,9 +20711,6 @@ msgstr "Система"
 
 #~ msgid "SqlProfilerRequest '%(doc_id)s' not found"
 #~ msgstr "SqlProfilerRequest «%(doc_id)s» не знайдено"
-
-#~ msgid "Started: see the Scheduled Job Log"
-#~ msgstr "Запущено: див. журнал задач за розкладом"
 
 #~ msgid ""
 #~ "Starts the first time a user opens the form; afterwards - from the form's "

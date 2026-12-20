@@ -107,11 +107,18 @@ def content_signature(dt: DocType) -> str:
     """A hash of the settings an index entry of *dt* is built from - entries
     built under another signature may hold what the DocType no longer allows."""
     payload = {
-        "title": dt.title_field or "name",
+        "title": _title_field(dt),
         "fields": sorted(f.fieldname for f in Meta(dt).get_searchable_fields()),
         "hidden": sorted(hidden_somewhere(dt)),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def _title_field(dt: DocType) -> str:
+    """The field an entry's title comes from - ``name`` for a secret one."""
+    name = dt.title_field or "name"
+    field = next((f for f in dt.fields if f.fieldname == name), None)
+    return "name" if field is not None and field.is_secret else name
 
 
 def _build_content(dt: DocType, doc: dict[str, Any]) -> str:
@@ -126,7 +133,7 @@ def _build_content(dt: DocType, doc: dict[str, Any]) -> str:
         parts.append(str(name))
 
     # Title field
-    title_field = dt.title_field or "name"
+    title_field = _title_field(dt)
     title = "" if title_field in hidden else doc.get(title_field) or ""
     if title and str(title) not in parts:
         parts.append(str(title))
@@ -214,7 +221,7 @@ class SearchIndexService:
         if not doc_id:
             return
 
-        title_field = dt.title_field or "name"
+        title_field = _title_field(dt)
         if title_field in hidden_somewhere(dt):
             title_field = "name"  # results show the title to every reader
         row = {
@@ -321,7 +328,8 @@ class SearchIndexService:
             known = stored.get(dt.name)
             if known == signature:
                 continue
-            if known is not None or hidden_somewhere(dt):
+            # Entries from before secret fields left the index may hold them.
+            if known is not None or hidden_somewhere(dt) or any(f.secret for f in dt.fields):
                 await self.reindex_doctype(session, dt)
                 reindexed.append(dt.name)
             else:

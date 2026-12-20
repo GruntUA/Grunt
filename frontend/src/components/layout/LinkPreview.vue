@@ -8,7 +8,7 @@
  * when the target DocType has `show_preview_popup` on.
  */
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { docsApi, type DocPreview } from '@/core/api/docs'
 import { useDocTypeStore } from '@/stores/doctype'
 import { getListCell } from '@/core/listCellRegistry'
@@ -24,6 +24,7 @@ const GAP = 6
 
 const doctypeStore = useDocTypeStore()
 const router = useRouter()
+const route = useRoute()
 
 const preview = shallowRef<DocPreview | null>(null)
 const doctype = ref('')
@@ -168,7 +169,7 @@ onBeforeUnmount(() => {
         <div v-else class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-base font-medium text-primary">
           {{ initials(preview.title) }}
         </div>
-        <RouterLink :to="docUrl(doctype, preview.name)" class="text-sm font-semibold hover:underline" @click="hide">
+        <RouterLink :to="docUrl(doctype, preview.name, route.params.workspaceName as string | undefined)" class="text-sm font-semibold hover:underline" @click="hide">
           {{ preview.title }}
         </RouterLink>
         <span v-if="preview.title !== preview.name" class="text-muted-foreground">{{ preview.name }}</span>

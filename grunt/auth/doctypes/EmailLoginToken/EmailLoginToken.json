@@ -20,6 +20,7 @@
       "fieldname": "code_hash",
       "label": "Code hash",
       "fieldtype": "Data",
+      "secret": true,
       "read_only": true
     },
     {

@@ -75,7 +75,8 @@
     {
       "fieldname": "secret",
       "label": "Secret (HMAC)",
-      "fieldtype": "Data"
+      "fieldtype": "Data",
+      "secret": true
     },
     {
       "fieldname": "headers",

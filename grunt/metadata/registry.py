@@ -95,6 +95,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
 _CORE_SYNCED_FIELD_ATTRS = frozenset(
     {
         "fieldtype",
+        "secret",
         "options",
         "options_source",
         "label",

@@ -150,7 +150,7 @@ def _captions(dt: Any) -> dict[str, dict[str, Any]]:
 
 
 def _printable(f: DocField) -> bool:
-    if f.is_layout or f.hidden or f.print_hide or f.has_trait("sensitive"):
+    if f.is_layout or f.hidden or f.print_hide or f.is_secret:
         return False
     if f.has_trait("table") or f.fieldtype == "MultiLink":
         return True
