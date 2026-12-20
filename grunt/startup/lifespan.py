@@ -34,6 +34,7 @@ from grunt.logging_config import configure_logging
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring import perf
 from grunt.site import maintenance
+from grunt.site.env import check_secret_keys
 from grunt.site.manager import current_site, site_manager
 from grunt.startup.validators import load_validators
 from grunt.tasks.broker import broker
@@ -204,6 +205,7 @@ async def boot(app: FastAPI | None = None) -> None:
     sites, the DocType registry, installed apps. Shared by the web server
     (``lifespan``) and the task worker (``grunt.tasks.worker``)."""
     _configure()
+    check_secret_keys()
     await _bring_up_sites()
 
     # Only apps installed on at least one site are loaded - an app present in

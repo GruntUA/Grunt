@@ -20,7 +20,7 @@ ENVS = {
 
 @pytest.fixture
 def sites(monkeypatch):
-    monkeypatch.setattr(site_manager, "get_site_env", lambda site: ENVS.get(site, {}))
+    monkeypatch.setattr(site_manager, "read_site_env", lambda site: ENVS.get(site, {}))
     site_env.clear_cache()
     yield
     site_env.clear_cache()
@@ -74,3 +74,24 @@ def test_ignored_site_settings(sites, monkeypatch):
     monkeypatch.setattr(settings, "debug", False)
     assert site_env.ignored_site_settings("a.example") == []
     assert site_env.ignored_site_settings("b.example") == []
+
+
+def test_the_placeholder_is_refused_outside_debug_only_where_it_would_sign(sites, monkeypatch):
+    from grunt.config import DEFAULT_SECRET_KEY
+
+    monkeypatch.setattr(settings, "secret_key", DEFAULT_SECRET_KEY)
+    monkeypatch.setattr(settings, "debug", False)
+    # Sites with their own key need no process-wide one.
+    assert site_env.secret_key("a.example") == ENVS["a.example"]["SECRET_KEY"]
+    monkeypatch.setattr(site_manager, "get_sites", lambda: ["a.example", "b.example"])
+    site_env.check_secret_keys()
+
+    # A site without one would sign with the placeholder.
+    with pytest.raises(RuntimeError, match="plain.example"):
+        site_env.secret_key("plain.example")
+    monkeypatch.setattr(site_manager, "get_sites", lambda: ["a.example", "plain.example"])
+    with pytest.raises(RuntimeError, match="plain.example"):
+        site_env.check_secret_keys()
+
+    monkeypatch.setattr(settings, "debug", True)
+    assert site_env.secret_key("plain.example") == DEFAULT_SECRET_KEY
