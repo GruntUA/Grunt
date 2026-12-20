@@ -1,17 +1,22 @@
 """Scheduled report delivery - email a ``Report`` as XLSX on a schedule.
 
 A report opts in with ``schedule_frequency`` (Daily / Weekly / Monthly) and
-``schedule_recipients``. The daily framework job (see
-``grunt.tasks.scheduler._register_framework_jobs``) sends every report that is
-due; the ``report.send_now`` form action sends one immediately.
+``schedule_recipients``; ``schedule_time`` (site time zone), ``schedule_weekday``
+and ``schedule_day_of_month`` say when. A per-minute framework job (see
+``grunt.tasks.scheduler._register_framework_jobs``) sends every report whose
+latest send time has passed since it was last sent, so a run the server missed
+goes out on its next start; the ``report.send_now`` form action sends one
+immediately.
 
 The report runs as its owner, so row-level permissions apply exactly as they
 would for that user in the UI (falls back to the system user when the owner is
 not a real, active account - e.g. fixture-created reports).
 """
 
+import calendar
 import re
-from datetime import UTC, date, datetime
+from collections.abc import Mapping
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +31,7 @@ from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.reports.engine import report_engine
 from grunt.site.manager import site_manager
+from grunt.site.settings import site_now
 from grunt.tasks.broker import retryable_task
 
 _db = GruntDB()  # stateless: reads through the context's session
@@ -38,23 +44,83 @@ def parse_recipients(raw: str | None) -> list[str]:
     return [r for r in (p.strip() for p in re.split(r"[,;\n]", raw or "")) if r]
 
 
-def is_due(frequency: str | None, last_sent_at: datetime | str | None, today: date) -> bool:
-    """Daily - not yet sent today; Weekly - 7+ days since the last send;
-    Monthly - not yet sent this calendar month. Never sent -> due."""
-    if not frequency:
-        return False
-    if last_sent_at is None or last_sent_at == "":
-        return True
-    if isinstance(last_sent_at, str):
-        last_sent_at = datetime.fromisoformat(last_sent_at.replace("Z", "+00:00"))
-    last = last_sent_at.date()
+DEFAULT_SEND_TIME = time(7, 0)
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _as_time(value: Any) -> time:
+    if isinstance(value, time):
+        return value
+    try:
+        return time.fromisoformat(str(value)) if value else DEFAULT_SEND_TIME
+    except ValueError:
+        return DEFAULT_SEND_TIME
+
+
+def _as_datetime(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    # Stored timestamps are UTC; a naive one comes from a driver that drops the zone.
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _month_day(year: int, month: int, day: int) -> date:
+    """*day* of the month, or its last day when the month is shorter (31 -> Feb 28)."""
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def last_slot(
+    frequency: str | None,
+    at: time,
+    weekday: str | None,
+    day_of_month: int | None,
+    now: datetime,
+) -> datetime | None:
+    """The latest scheduled send moment at or before *now* (aware, site time zone).
+
+    Daily - every day at *at*; Weekly - on *weekday* (Monday by default);
+    Monthly - on *day_of_month* (the 1st by default; the last day of a shorter
+    month). ``None`` when the report isn't scheduled.
+    """
+    tz, today = now.tzinfo, now.date()
+
+    def moment(d: date) -> datetime:
+        return datetime.combine(d, at, tzinfo=tz)
+
     if frequency == "Daily":
-        return last < today
-    if frequency == "Weekly":
-        return (today - last).days >= 7
-    if frequency == "Monthly":
-        return (last.year, last.month) < (today.year, today.month)
-    return False
+        d = today if moment(today) <= now else today - timedelta(days=1)
+    elif frequency == "Weekly":
+        wd = WEEKDAYS.index(weekday) if weekday in WEEKDAYS else 0
+        d = today - timedelta(days=(today.weekday() - wd) % 7)
+        if moment(d) > now:
+            d -= timedelta(days=7)
+    elif frequency == "Monthly":
+        day = min(max(int(day_of_month or 1), 1), 31)
+        d = _month_day(today.year, today.month, day)
+        if moment(d) > now:
+            prev = today.replace(day=1) - timedelta(days=1)
+            d = _month_day(prev.year, prev.month, day)
+    else:
+        return None
+    return moment(d)
+
+
+def is_due(report: Mapping[str, Any], now: datetime) -> bool:
+    """The report's latest send time has passed since it was last sent - or,
+    never sent, since it was created (a new report waits for its first slot)."""
+    slot = last_slot(
+        report.get("schedule_frequency"),
+        _as_time(report.get("schedule_time")),
+        report.get("schedule_weekday"),
+        report.get("schedule_day_of_month"),
+        now,
+    )
+    if slot is None:
+        return False
+    since = _as_datetime(report.get("last_sent_at")) or _as_datetime(report.get("created_at"))
+    return since is None or since < slot
 
 
 async def _run_as(report: dict[str, Any]) -> str:
@@ -101,22 +167,26 @@ _REPORT_FIELDS = [
     "owner",
     "report_name",
     "schedule_frequency",
+    "schedule_time",
+    "schedule_weekday",
+    "schedule_day_of_month",
     "schedule_recipients",
     "schedule_filters",
     "last_sent_at",
+    "created_at",
     "disabled",
 ]
 
 
 @retryable_task()
 async def send_scheduled_reports() -> None:
-    """Send every report whose schedule is due today."""
+    """Send every report whose send time has come (runs every minute)."""
     site = site_manager.get_active_site()
     maker = site_manager.get_session_maker(site)
     eng = site_manager.get_engine(site)
-    today = datetime.now(UTC).date()
 
     async with maker() as session, system_context(session, eng):
+        now = await site_now()
         reports = await _db.get_all(
             "Report",
             filters={"schedule_frequency__in": ["Daily", "Weekly", "Monthly"]},
@@ -124,7 +194,7 @@ async def send_scheduled_reports() -> None:
             limit=None,
         )
         for report in reports:
-            if report.disabled or not is_due(report.schedule_frequency, report.last_sent_at, today):
+            if report.disabled or not is_due(report, now):
                 continue
             try:
                 await send_report(report, session)

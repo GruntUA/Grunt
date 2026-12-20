@@ -5496,12 +5496,6 @@ msgstr "Тема листа"
 msgid "Email template “%(name)s” not found or disabled"
 msgstr "Email-шаблон «%(name)s» не знайдено або вимкнено"
 
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule (daily at 07:00). Empty — off."
-msgstr ""
-"Надсилати звіт у форматі XLSX за розкладом (щодня о 07:00). Порожньо — "
-"вимкнено."
-
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid ""
 "Email: the document printed with the print format below (the default one "
@@ -20858,3 +20852,23 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Email the report as XLSX on a schedule. Empty — off."
+msgstr "Надсилати звіт у форматі XLSX за розкладом. Порожньо — вимкнено."
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr "День тижня"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr "День місяця"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Site time zone. If the server was down at that time, the report goes out as soon as it is up."
+msgstr "Часовий пояс сайту. Якщо сервер у цей час не працював, звіт піде, щойно він запрацює."
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr "1–31; у коротшому місяці — його останній день."

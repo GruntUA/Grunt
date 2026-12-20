@@ -5286,10 +5286,6 @@ msgstr ""
 msgid "Email template “%(name)s” not found or disabled"
 msgstr ""
 
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule (daily at 07:00). Empty — off."
-msgstr ""
-
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid ""
 "Email: the document printed with the print format below (the default one "
@@ -19628,3 +19624,23 @@ msgstr ""
 
 #~ msgid "“%(name)s” not found"
 #~ msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Email the report as XLSX on a schedule. Empty — off."
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Site time zone. If the server was down at that time, the report goes out as soon as it is up."
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr ""

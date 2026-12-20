@@ -268,7 +268,8 @@ def _register_framework_jobs() -> None:
     # Old files into cloud storage (no-op without a StorageRemote «Move old files here»).
     _add_scheduled_job("grunt.storage.cloud.tasks.offload_files", "0 4 * * *")  # daily 04:00
     _add_scheduled_job("grunt.tasks.todo_reminders.send_due_reminders", "0 8 * * *")  # daily 08:00
-    _add_scheduled_job("grunt.reports.delivery.send_scheduled_reports", "0 7 * * *")  # daily 07:00
+    # Each report's own send time (Report.schedule_time, site time zone).
+    _add_scheduled_job("grunt.reports.delivery.send_scheduled_reports", "* * * * *")
 
     log.info("scheduler.framework_jobs_registered")
 

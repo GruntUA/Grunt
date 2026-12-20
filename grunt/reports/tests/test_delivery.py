@@ -1,40 +1,92 @@
 """Scheduled report delivery: due-date rules and the queued XLSX email."""
 
 import io
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from grunt.reports.delivery import is_due, parse_recipients, send_report_now
+from grunt.reports.delivery import is_due, last_slot, parse_recipients, send_report_now
 
-TODAY = date(2026, 9, 23)  # a Wednesday
+KYIV = ZoneInfo("Europe/Kyiv")
+NOW = datetime(2026, 9, 23, 9, 30, tzinfo=KYIV)  # a Wednesday, 09:30 site time
+SEVEN = time(7, 0)
 
 
-def _at(d: date) -> datetime:
-    return datetime(d.year, d.month, d.day, 7, tzinfo=UTC)
+def _kyiv(d: date, hour: int = 7, minute: int = 0) -> datetime:
+    return datetime(d.year, d.month, d.day, hour, minute, tzinfo=KYIV)
 
 
 @pytest.mark.parametrize(
-    ("frequency", "last", "due"),
+    ("frequency", "at", "weekday", "day", "slot"),
     [
-        (None, None, False),
-        ("", None, False),
-        ("Daily", None, True),
-        ("Daily", date(2026, 9, 22), True),
-        ("Daily", date(2026, 9, 23), False),
-        ("Weekly", date(2026, 9, 17), False),
-        ("Weekly", date(2026, 9, 16), True),
-        ("Monthly", date(2026, 9, 1), False),
-        ("Monthly", date(2026, 8, 31), True),
+        (None, SEVEN, None, None, None),
+        ("", SEVEN, None, None, None),
+        ("Daily", SEVEN, None, None, _kyiv(date(2026, 9, 23))),
+        ("Daily", time(10, 0), None, None, _kyiv(date(2026, 9, 22), 10)),
+        ("Daily", time(9, 30), None, None, _kyiv(date(2026, 9, 23), 9, 30)),
+        ("Weekly", SEVEN, "Wednesday", None, _kyiv(date(2026, 9, 23))),
+        ("Weekly", time(12, 0), "Wednesday", None, _kyiv(date(2026, 9, 16), 12)),
+        ("Weekly", SEVEN, "Monday", None, _kyiv(date(2026, 9, 21))),
+        ("Weekly", SEVEN, "Friday", None, _kyiv(date(2026, 9, 18))),
+        ("Weekly", SEVEN, None, None, _kyiv(date(2026, 9, 21))),  # Monday by default
+        ("Monthly", SEVEN, None, 23, _kyiv(date(2026, 9, 23))),
+        ("Monthly", SEVEN, None, 25, _kyiv(date(2026, 8, 25))),
+        ("Monthly", SEVEN, None, None, _kyiv(date(2026, 9, 1))),  # the 1st by default
+        ("Monthly", SEVEN, None, 31, _kyiv(date(2026, 8, 31))),
     ],
 )
-def test_is_due(frequency, last, due):
-    assert is_due(frequency, _at(last) if last else None, TODAY) is due
+def test_last_slot(frequency, at, weekday, day, slot):
+    assert last_slot(frequency, at, weekday, day, NOW) == slot
 
 
-def test_is_due_accepts_iso_string():
-    assert is_due("Daily", "2026-09-22T07:00:00Z", TODAY) is True
-    assert is_due("Daily", "2026-09-23T07:00:00+00:00", TODAY) is False
+def test_last_slot_short_month_takes_its_last_day():
+    march = datetime(2026, 3, 2, 8, 0, tzinfo=KYIV)
+    assert last_slot("Monthly", SEVEN, None, 31, march) == _kyiv(date(2026, 2, 28))
+    assert last_slot("Monthly", SEVEN, None, 30, datetime(2026, 2, 28, 8, tzinfo=KYIV)) == _kyiv(
+        date(2026, 2, 28)
+    )
+
+
+def _report(**values):
+    return {"schedule_frequency": "Daily", "created_at": datetime(2026, 1, 1, tzinfo=UTC), **values}
+
+
+def test_is_due_after_the_send_time_until_sent():
+    assert is_due(_report(), NOW) is True
+    assert is_due(_report(last_sent_at=_kyiv(date(2026, 9, 22))), NOW) is True
+    assert is_due(_report(last_sent_at=_kyiv(date(2026, 9, 23), 7, 1)), NOW) is False
+
+
+def test_is_due_waits_for_the_send_time():
+    sent_yesterday = _kyiv(date(2026, 9, 22), 10)
+    assert is_due(_report(schedule_time="10:00:00", last_sent_at=sent_yesterday), NOW) is False
+    later = datetime(2026, 9, 23, 10, 0, tzinfo=KYIV)
+    assert is_due(_report(schedule_time="10:00:00", last_sent_at=sent_yesterday), later) is True
+
+
+def test_is_due_catches_up_a_missed_slot():
+    """The server was down on Monday 07:00 - the weekly report goes out on its next run."""
+    report = _report(
+        schedule_frequency="Weekly",
+        schedule_weekday="Monday",
+        last_sent_at=_kyiv(date(2026, 9, 14)),
+    )
+    assert is_due(report, NOW) is True
+
+
+def test_is_due_new_report_waits_for_its_first_slot():
+    """A report scheduled after today's send time doesn't go out at once."""
+    created = datetime(2026, 9, 23, 8, 0, tzinfo=KYIV)
+    assert is_due(_report(created_at=created), NOW) is False
+    assert is_due(_report(created_at=created), datetime(2026, 9, 24, 7, 0, tzinfo=KYIV)) is True
+
+
+def test_is_due_accepts_iso_strings_and_utc():
+    assert is_due(_report(last_sent_at="2026-09-22T07:00:00Z"), NOW) is True
+    # 04:30 UTC is 07:30 in Kyiv - after today's slot.
+    assert is_due(_report(last_sent_at="2026-09-23T04:30:00+00:00"), NOW) is False
+    assert is_due(_report(schedule_frequency=None), NOW) is False
 
 
 def test_parse_recipients():

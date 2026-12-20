@@ -22,27 +22,18 @@ and by the password endpoints:
 
 from datetime import UTC, datetime, time
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
-from grunt.config import settings
 from grunt.db.api import GruntDB
 from grunt.local import require_session
 from grunt.metadata.registry import doctype_registry
+from grunt.site.settings import site_now
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.ip_policy import ip_allowed, parse_ip_list
 lazy from grunt.permissions.perms import ALL, user_perms
 
 _db = GruntDB()  # stateless: reads through the context's session
-
-
-async def _site_now() -> datetime:
-    tz = await _db.get_single_value("SystemSettings", "timezone") or settings.default_timezone
-    try:
-        return datetime.now(ZoneInfo(str(tz)))
-    except Exception:  # noqa: BLE001 - an unknown zone name falls back to the default
-        return datetime.now(ZoneInfo(settings.default_timezone))
 
 
 def _as_time(value: Any) -> time | None:
@@ -62,7 +53,7 @@ async def within_login_hours(user: User) -> bool:
     start, end = _as_time(user.login_after), _as_time(user.login_before)
     if start is None and end is None:
         return True
-    now = (await _site_now()).time().replace(tzinfo=None)
+    now = (await site_now()).time().replace(tzinfo=None)
     if start is not None and end is not None and start > end:  # across midnight
         return now >= start or now < end
     return (start is None or now >= start) and (end is None or now < end)
