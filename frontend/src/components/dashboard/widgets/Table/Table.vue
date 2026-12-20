@@ -95,9 +95,9 @@ function barWidth(value: number): number {
 function open(row: Row) {
   const { widget } = props
   const data = tableData.value
-  if (row.doc) return router.push(docUrl(widget.ref_doctype, row.doc))
+  if (row.doc) return router.push(docUrl(widget.ref_doctype, row.doc, props.workspaceName))
   const isNull = row.key === null || row.key === undefined
-  if (data?.link_doctype && !isNull) return router.push(docUrl(data.link_doctype, row.key))
+  if (data?.link_doctype && !isNull) return router.push(docUrl(data.link_doctype, row.key, props.workspaceName))
   if (!widget.group_by || !data?.filters) return
   router.push(filteredListUrl(
     widget.ref_doctype, { ...data.filters, ...groupFilter(widget.group_by, row.key) }, props.workspaceName,

@@ -539,6 +539,7 @@
       "fieldname": "webpush_vapid_private",
       "label": "VAPID Private Key",
       "fieldtype": "LongText",
+      "secret": true,
       "hidden": true
     }
   ],

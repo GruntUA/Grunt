@@ -89,7 +89,7 @@ step "2/6" "Налаштування .env"
 
 if [[ ! -f .env ]]; then
     cp .env.example .env
-    chmod 600 .env  # ключ підпису, перець паролів, доступ до БД
+    chmod 600 .env  # before the secrets below are written into it
     info "Створено .env з .env.example"
 
     # Генеруємо SECRET_KEY
@@ -133,6 +133,8 @@ if [[ ! -f .env ]]; then
 else
     ok ".env вже існує, пропускаю"
 fi
+# Ключ підпису, перець паролів, доступ до БД: лише власнику, і для .env зі старих встановлень
+chmod 600 .env
 
 # ─── 3. Python залежності ─────────────────────────────────────────────────────
 step "3/6" "Встановлення Python залежностей"

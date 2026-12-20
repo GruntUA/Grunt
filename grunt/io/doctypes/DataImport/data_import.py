@@ -516,7 +516,7 @@ class DataImport(Document):
         dt = await doctype_registry.get_meta(doctype)
         if dt is None:
             raise ValueError(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
-        exportable = dt.get_physical_fields()
+        exportable = [f for f in dt.get_physical_fields() if not f.is_secret]
         if fields:
             exportable = [f for f in exportable if f.fieldname in fields]
 

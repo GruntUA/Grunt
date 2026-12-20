@@ -596,6 +596,12 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr ""
@@ -895,6 +901,13 @@ msgstr ""
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Add"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+"database is enough to guess passwords. Keep it with the backups - losing it "
+"means resetting every password."
 msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
@@ -7319,10 +7332,6 @@ msgid ""
 "fields."
 msgstr ""
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr ""
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -10646,6 +10655,12 @@ msgstr ""
 msgid "Other records link to this document"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -10863,6 +10878,10 @@ msgstr ""
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Password must be at least 8 characters"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -12116,14 +12135,6 @@ msgid "Request sent"
 msgstr ""
 
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website users"
-msgstr ""
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website (portal) users may call it too; otherwise only desk users"
-msgstr ""
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Requests per minute"
 msgstr ""
 
@@ -12131,6 +12142,12 @@ msgstr ""
 msgid ""
 "Requests with this key may only read: any other method gets 403, and no "
 "document is created, changed or deleted."
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
@@ -13065,6 +13082,10 @@ msgstr ""
 msgid "Seconds"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
+msgstr ""
+
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 msgid "Secret (HMAC)"
@@ -13431,7 +13452,9 @@ msgid "Sessions per user"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY in the site's .env: with the default key, tokens can be forged."
+msgid ""
+"Set SECRET_KEY in the site's .env: with the default key, tokens can be "
+"forged."
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
@@ -13894,6 +13917,14 @@ msgstr ""
 msgid ""
 "Site - one shared checklist (system setup). User - everyone goes through it "
 "on their own (a step counts their own records)"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
 msgstr ""
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
@@ -15395,6 +15426,13 @@ msgid ""
 "access."
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"The server does not use these values of the site's .env - they apply to "
+"every site of the process: set them in its environment (the .env it starts "
+"with)."
+msgstr ""
+
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
 msgstr ""
@@ -15473,6 +15511,10 @@ msgstr ""
 
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
@@ -15720,8 +15762,16 @@ msgid ""
 "authorize"
 msgstr ""
 
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
 msgstr ""
 
 #: grunt/grunt/api/v1/notifications.py
@@ -16287,6 +16337,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "Unknown parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/auth/providers/webauthn.py
@@ -17011,9 +17065,17 @@ msgstr ""
 msgid "Website"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Website images are better kept on the server: they are read all the time."
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Heatmap/Heatmap.vue
@@ -17984,6 +18046,10 @@ msgstr ""
 msgid "in Safari"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr ""
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "in {doctype}"
@@ -18162,6 +18228,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not requested"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -18373,6 +18443,10 @@ msgstr ""
 msgid "sent an auto-reply"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "share"
 msgstr ""
@@ -18478,6 +18552,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/background_worker.py
 msgid "unknown task"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
 msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -19136,56 +19214,4 @@ msgstr ""
 #: grunt/grunt/auth/user_display.py
 msgctxt "user"
 msgid "System"
-msgstr ""
-
-#: grunt/grunt/api/v1/method.py
-msgid "This method is not available to website users"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Password pepper"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "set"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "unreadable"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "The site's .env cannot be read: %(error)s"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "not set"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env permissions"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Other users of the server can read the site's .env (its SECRET_KEY and PASSWORD_PEPPER): run chmod 600 on it."
-msgstr ""
-
-#: grunt/grunt/auth/service.py
-msgid "This link is for another account. Sign out first, then open it again."
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "in use"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "The server does not use these values of the site's .env - they apply to every site of the process: set them in its environment (the .env it starts with)."
 msgstr ""

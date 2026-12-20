@@ -116,6 +116,7 @@
       "fieldname": "oauth_token",
       "label": "OAuth token",
       "fieldtype": "LongText",
+      "secret": true,
       "hidden": true
     },
     {
@@ -218,6 +219,7 @@
       "fieldname": "ssh_private_key",
       "label": "SSH private key",
       "fieldtype": "LongText",
+      "secret": true,
       "depends_on": "eval: ['SFTP'].includes(doc.provider)",
       "description": "Instead of a password: the PEM key (-----BEGIN OPENSSH PRIVATE KEY----- …). Not shown again after saving."
     },

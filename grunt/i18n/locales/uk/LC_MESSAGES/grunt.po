@@ -669,6 +669,14 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr "Потрібні назва й хоча б один фільтр"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+"Токен, ключ або хеш пароля: ніколи не залишає систему — ні в кошику, ні в "
+"експорті фікстур, ні в друку, прев’ю чи дашбордах"
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
@@ -983,6 +991,16 @@ msgstr "Фактична"
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Add"
 msgstr "Додати"
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+"database is enough to guess passwords. Keep it with the backups - losing it "
+"means resetting every password."
+msgstr ""
+"Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази "
+"досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, "
+"і всім доведеться скидати паролі."
 
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
@@ -7629,10 +7647,6 @@ msgstr ""
 "Якщо вказано, перед переходом відкриється діалог для заповнення цих полів "
 "документа."
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr "Якщо задано — запити без валідного підпису відхиляються"
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -11108,6 +11122,14 @@ msgstr "На виділені записи посилаються інші до�
 msgid "Other records link to this document"
 msgstr "На цей документ посилаються інші записи"
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+"Інші користувачі сервера можуть прочитати .env сайту (його SECRET_KEY і "
+"PASSWORD_PEPPER): виконайте для нього chmod 600."
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -11332,6 +11354,10 @@ msgstr "Хешований пароль"
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Password must be at least 8 characters"
 msgstr "Пароль має бути не менше 8 символів"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
+msgstr "Перець паролів"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Password policy"
@@ -12125,8 +12151,8 @@ msgid ""
 "new document either."
 msgstr ""
 "Для ролей, які не вказали їх тут, поля лише для читання (зокрема ті, що в "
-"DocType «Лише для читання»): ця роль може їх змінювати. Інші не "
-"можуть задати їх і в новому документі."
+"DocType «Лише для читання»): ця роль може їх змінювати. Інші не можуть "
+"задати їх і в новому документі."
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid ""
@@ -12653,14 +12679,6 @@ msgid "Request sent"
 msgstr "Заявку надіслано"
 
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website users"
-msgstr "Користувачі сайту"
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website (portal) users may call it too; otherwise only desk users"
-msgstr "Його можуть викликати й користувачі сайту (порталу); інакше — лише користувачі робочого простору"
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Requests per minute"
 msgstr "Запитів за хвилину"
 
@@ -12671,6 +12689,12 @@ msgid ""
 msgstr ""
 "Запити з цим ключем можуть лише читати: інші методи отримують 403, жоден "
 "документ не створюється, не змінюється й не видаляється."
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
+msgstr "Запити без дійсного підпису відхиляються; без секрету відхиляється кожен запит — хіба що алгоритм підпису «none»"
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Require two-factor authentication"
@@ -13639,6 +13663,10 @@ msgstr "Другий пароль (сіль)"
 msgid "Seconds"
 msgstr "Секунди"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
+msgstr "Секрет"
+
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
 msgid "Secret (HMAC)"
@@ -14020,8 +14048,12 @@ msgid "Sessions per user"
 msgstr "Сесій на користувача"
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY in the site's .env: with the default key, tokens can be forged."
-msgstr "Задайте SECRET_KEY у .env сайту — зі стандартним ключем токени можна підробити."
+msgid ""
+"Set SECRET_KEY in the site's .env: with the default key, tokens can be "
+"forged."
+msgstr ""
+"Задайте SECRET_KEY у .env сайту — зі стандартним ключем токени можна "
+"підробити."
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
 msgid "Set both the document type and the document"
@@ -14505,6 +14537,14 @@ msgid ""
 msgstr ""
 "Сайт - один спільний чеклист (налаштування системи). Користувач - кожен "
 "проходить сам (крок враховує його власні записи)"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr "Файл .env сайту"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr "Права на .env сайту"
 
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
@@ -16038,7 +16078,9 @@ msgstr "Правило для «%(role)s» не дає жодної дії."
 
 #: grunt/grunt/permissions/warnings.py
 msgid "The rule for “%(role)s” lets it change %(fields)s but grants no Edit."
-msgstr "Правило для «%(role)s» дозволяє змінювати %(fields)s, але не дає права «Редагувати»."
+msgstr ""
+"Правило для «%(role)s» дозволяє змінювати %(fields)s, але не дає права "
+"«Редагувати»."
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "The rule that made this assignment - it also cancels or closes it"
@@ -16080,6 +16122,16 @@ msgid ""
 "access."
 msgstr ""
 "Сервер не відповідає. Перевірте адресу сервера, порт і доступ до мережі."
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"The server does not use these values of the site's .env - they apply to "
+"every site of the process: set them in its environment (the .env it starts "
+"with)."
+msgstr ""
+"Сервер не використовує ці значення з .env сайту — вони спільні для всіх "
+"сайтів процесу: задайте їх у його середовищі (.env, з яким він "
+"запускається)."
 
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
@@ -16169,6 +16221,10 @@ msgstr ""
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
 msgstr "Сайт «%(host)s» не знайдено"
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr "Не вдається прочитати .env сайту: %(error)s"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "The snapshot is corrupted: invalid JSON"
@@ -16433,9 +16489,19 @@ msgid ""
 msgstr ""
 "Це не токен rclone: вставте весь рядок {…}, який виводить rclone authorize"
 
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+"Це посилання для іншого облікового запису. Спершу вийдіть, потім відкрийте "
+"його знову."
+
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
 msgstr "Це повідомлення у форматі HTML."
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
+msgstr "Цей метод недоступний користувачам сайту"
 
 #: grunt/grunt/api/v1/notifications.py
 msgid "This notification can't be turned off"
@@ -17021,6 +17087,10 @@ msgstr "Невідомий формат: %(format)s. Підтримуються:
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
 msgstr "Невідома періодичність: %(f)s"
+
+#: grunt/grunt/api/v1/method.py
+msgid "Unknown parameters: %(items)s"
+msgstr "Невідомі параметри: %(items)s"
 
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
@@ -17773,10 +17843,20 @@ msgstr "Вебхук «%(name)s»: %(method)s %(url)s"
 msgid "Website"
 msgstr "Вебсайт"
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+"Його можуть викликати й користувачі сайту (порталу); інакше — лише "
+"користувачі робочого простору"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Website images are better kept on the server: they are read all the time."
 msgstr "Зображення сайту краще лишати на сервері: їх читають постійно."
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
+msgstr "Користувачі сайту"
 
 #: grunt/frontend/src/components/dashboard/widgets/Heatmap/Heatmap.vue
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
@@ -18808,6 +18888,10 @@ msgstr "за 7 днів"
 msgid "in Safari"
 msgstr "в Safari"
 
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr "використовується"
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "in {doctype}"
@@ -18989,6 +19073,10 @@ msgstr "не зареєстрований"
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not requested"
 msgstr "не запитано"
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
+msgstr "не задано"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not supported"
@@ -19203,6 +19291,10 @@ msgstr "надіслав(ла) лист"
 msgid "sent an auto-reply"
 msgstr "надіслано автовідповідь"
 
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr "задано"
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "share"
 msgstr "Поширення"
@@ -19311,6 +19403,10 @@ msgstr "невідомий крок «%(step)s»"
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/background_worker.py
 msgid "unknown task"
 msgstr "невідома задача"
+
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr "не читається"
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
@@ -20407,6 +20503,9 @@ msgstr "Система"
 #~ msgid "ID"
 #~ msgstr "ID"
 
+#~ msgid "If set, requests without a valid signature are rejected"
+#~ msgstr "Якщо задано — запити без валідного підпису відхиляються"
+
 #~ msgid ""
 #~ "Lets a user search Link-field values (name, title, search fields) without "
 #~ "access to the list or the full document. Granted automatically together with"
@@ -20639,55 +20738,3 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
-
-#: grunt/grunt/api/v1/method.py
-msgid "This method is not available to website users"
-msgstr "Цей метод недоступний користувачам сайту"
-
-#: grunt/grunt/monitoring/health.py
-msgid "Password pepper"
-msgstr "Перець паролів"
-
-#: grunt/grunt/monitoring/health.py
-msgid "set"
-msgstr "задано"
-
-#: grunt/grunt/monitoring/health.py
-msgid "unreadable"
-msgstr "не читається"
-
-#: grunt/grunt/monitoring/health.py
-msgid "The site's .env cannot be read: %(error)s"
-msgstr "Не вдається прочитати .env сайту: %(error)s"
-
-#: grunt/grunt/monitoring/health.py
-msgid "not set"
-msgstr "не задано"
-
-#: grunt/grunt/monitoring/health.py
-msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
-msgstr "Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, і всім доведеться скидати паролі."
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env permissions"
-msgstr "Права на .env сайту"
-
-#: grunt/grunt/monitoring/health.py
-msgid "Other users of the server can read the site's .env (its SECRET_KEY and PASSWORD_PEPPER): run chmod 600 on it."
-msgstr "Інші користувачі сервера можуть прочитати .env сайту (його SECRET_KEY і PASSWORD_PEPPER): виконайте для нього chmod 600."
-
-#: grunt/grunt/auth/service.py
-msgid "This link is for another account. Sign out first, then open it again."
-msgstr "Це посилання для іншого облікового запису. Спершу вийдіть, потім відкрийте його знову."
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env"
-msgstr "Файл .env сайту"
-
-#: grunt/grunt/monitoring/health.py
-msgid "in use"
-msgstr "використовується"
-
-#: grunt/grunt/monitoring/health.py
-msgid "The server does not use these values of the site's .env - they apply to every site of the process: set them in its environment (the .env it starts with)."
-msgstr "Сервер не використовує ці значення з .env сайту — вони спільні для всіх сайтів процесу: задайте їх у його середовищі (.env, з яким він запускається)."

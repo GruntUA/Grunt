@@ -294,10 +294,23 @@ msgid ""
 "A Link field to Currency in this document, or a fixed ISO currency code"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A banner every Desk user sees at the top of the page - planned works, news. "
+"Shown while enabled and within its period."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "A browser keeps one session record; its latest sign-ins are listed inside "
 "it."
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"A change an integration proposes for a document: a person accepts or rejects"
+" it in the document's form. Readable by whoever may read the document (or, "
+"for a create suggestion, its DocType)."
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Address/address.py
@@ -447,6 +460,10 @@ msgid ""
 "registration."
 msgstr ""
 
+#: grunt/grunt/integrations/suggestions.py
+msgid "A note is dismissed, not accepted"
+msgstr ""
+
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/outgoing_webhook.py
 msgid "A notification webhook takes a plain URL"
 msgstr ""
@@ -543,6 +560,11 @@ msgstr ""
 msgid "A special character"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"A stable key of the record in the source (a login, an inventory number)."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SavedFilter/saved_filter.py
 msgid "A standard filter must be shared with roles or with everyone"
 msgstr ""
@@ -551,6 +573,14 @@ msgstr ""
 msgid ""
 "A standard notification edited here: updates of the app no longer overwrite "
 "it. Reset to standard to follow the app again"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/change_suggestion.py
+msgid "A suggested update needs the fields and the document"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/change_suggestion.py
+msgid "A suggestion to create a document names no document"
 msgstr ""
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
@@ -574,8 +604,19 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"A user can close the banner; it shows again when the announcement changes."
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DocFollow/DocFollow.json
@@ -665,6 +706,23 @@ msgstr ""
 
 #: grunt/grunt/website/www/share/{token}.html
 msgid "About the document"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Accept"
+msgstr ""
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Accept all"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Accepted"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Accepted: {n}"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
@@ -851,6 +909,13 @@ msgstr ""
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Add"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+"database is enough to guess passwords. Keep it with the backups - losing it "
+"means resetting every password."
 msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
@@ -2261,6 +2326,10 @@ msgstr ""
 msgid "Call a webhook"
 msgstr ""
 
+#: grunt/grunt/api/v1/method.py
+msgid "Call this method with %(method)s"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 msgid "Calls"
@@ -2282,6 +2351,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.json
 msgid "Can be cancelled"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Can be dismissed"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
@@ -2397,6 +2470,10 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Change Suggestion"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Change email"
 msgstr ""
@@ -2447,6 +2524,12 @@ msgstr ""
 #: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Changes"
+msgstr ""
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Changes cannot be saved while maintenance is in progress"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
@@ -2869,6 +2952,7 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
+#: grunt/frontend/src/components/app/SystemBanners.vue
 #: grunt/frontend/src/components/desk/GruntDialog.vue
 #: grunt/frontend/src/components/views/form/FormTour.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -3560,9 +3644,19 @@ msgstr ""
 msgid "Could not reassign the links: uniqueness conflict"
 msgstr ""
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid ""
+"Could not reject: you may not change this document, or the suggestion is "
+"closed"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Could not save"
+msgstr ""
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "Could not save the data from the source: %(error)s"
 msgstr ""
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
@@ -3840,6 +3934,10 @@ msgstr ""
 
 #: grunt/grunt/naming/doctypes/NamingSeries/NamingSeries.json
 msgid "Current value"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Current values"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/global_list.js
@@ -4657,6 +4755,7 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/grunt/activity/doctypes/DocLike/DocLike.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/contacts/doctypes/LinkedDocument/LinkedDocument.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
@@ -4801,6 +4900,7 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
 #: grunt/grunt/activity/doctypes/MilestoneTracker/MilestoneTracker.json
 #: grunt/grunt/integrations/doctypes/OAuthToken/OAuthToken.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -5231,6 +5331,10 @@ msgstr ""
 msgid "Empty - any"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - right away."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr ""
@@ -5243,8 +5347,16 @@ msgstr ""
 msgid "Empty - the whole checklist (hidden)"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Empty - until disabled."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/AppMenu/AppMenu.json
 msgid "Empty = derived from the workspace name"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Empty for a suggestion to create a document."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
@@ -5322,6 +5434,7 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -5449,11 +5562,14 @@ msgstr ""
 #: grunt/grunt/publish.py grunt/grunt/startup/errors.py
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
 #: grunt/frontend/src/core/composables/useToast.ts
 #: grunt/frontend/src/core/composables/useOfflineQueue.ts
 #: grunt/frontend/src/core/composables/useFormSave.ts
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
@@ -5996,6 +6112,7 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
@@ -6004,6 +6121,10 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Fields for full-text search in the list view (name is added automatically)"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
+msgid "Fields only this role may change (comma-separated)"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -6140,6 +6261,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Fill in the current row first"
+msgstr ""
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Fill in the form"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
@@ -6589,6 +6714,10 @@ msgstr ""
 msgid "Function or module name to run"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "GET - the script changes nothing; POST/PUT/DELETE - it does"
+msgstr ""
+
 #: grunt/frontend/src/components/views/gallery/index.ts
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
@@ -6735,6 +6864,10 @@ msgid ""
 "Outlook.com; Other — any OAuth 2.0 provider, enter its addresses below."
 msgstr ""
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Got it"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/Workflow/Workflow.json
 msgid "Graph"
 msgstr ""
@@ -6811,6 +6944,7 @@ msgid "HTTP header expected to carry the signature (e.g. X-Hub-Signature-256)"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "HTTP method"
 msgstr ""
 
@@ -7207,10 +7341,6 @@ msgstr ""
 msgid ""
 "If set, a dialog opens before the transition to fill in these document "
 "fields."
-msgstr ""
-
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
 msgstr ""
 
 #: grunt/grunt/auth/email_change.py
@@ -7903,6 +8033,10 @@ msgstr ""
 msgid "Key hash"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Key in the source"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocTypeAction/DocTypeAction.json
 msgid "Key of an action registered by the app in code (@doc_action)"
 msgstr ""
@@ -7921,6 +8055,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 msgid "Kind"
 msgstr ""
 
@@ -8155,6 +8290,10 @@ msgstr ""
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.json
 #: grunt/grunt/print/doctypes/LetterHead/LetterHead.json
 msgid "Letter Head"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Level"
 msgstr ""
 
 #: grunt/frontend/src/pages/DeskPage.vue
@@ -8502,6 +8641,29 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
+#: grunt/grunt/site/maintenance.py
+msgid ""
+"Maintenance in progress, changes cannot be saved. Please try again in a few "
+"minutes."
+msgstr ""
+
+#: grunt/frontend/src/stores/maintenance.ts
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Maintenance mode"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is off"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Maintenance mode is on: the site is read-only"
+msgstr ""
+
+#: grunt/frontend/src/components/app/SystemBanners.vue
+msgid "Maintenance mode: view only"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Make backups automatically"
 msgstr ""
@@ -8659,6 +8821,10 @@ msgstr ""
 msgid "May"
 msgstr ""
 
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "May change (closed to other roles): {fields}"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/UserGroup/UserGroup.json
 msgid ""
 "May change who is in the group. Only user administrators appoint the "
@@ -8692,12 +8858,17 @@ msgstr ""
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
 #: grunt/grunt/notification/doctypes/NotificationChannel/NotificationChannel.json
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/notification/doctypes/NotificationLog/NotificationLog.json
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Message"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Message for users (optional)"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -9577,6 +9748,10 @@ msgstr ""
 msgid "Not a valid regular expression"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Not accepted: {n}"
+msgstr ""
+
 #: grunt/grunt/api/v1/document/collaboration.py
 msgid "Not allowed"
 msgstr ""
@@ -9800,6 +9975,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/DescriptionSection.vue
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/automation/doctypes/AutomationStep/AutomationStep.json
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 msgid "Note"
@@ -10246,6 +10422,7 @@ msgid "Only your own files can be attached"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/core/composables/useMapMarkers.ts
 #: grunt/frontend/src/components/desk/OnboardingChecklists.vue
 #: grunt/frontend/src/components/desk/AppCard.vue
@@ -10489,9 +10666,19 @@ msgstr ""
 msgid "Other records link to this document"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Outdated"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -10702,6 +10889,10 @@ msgstr ""
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Password must be at least 8 characters"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -11159,6 +11350,10 @@ msgstr ""
 msgid "Progress, %"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Proposed values"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid ""
 "Protects public forms from bots. Get the keys at dash.cloudflare.com → "
@@ -11441,6 +11636,13 @@ msgstr ""
 msgid "Read-only fields (comma-separated)"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
+msgid ""
+"Read-only for every role that doesn't list them here, the DocType's read-"
+"only fields included: this role may change them. Others can't set them on a "
+"new document either."
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid ""
 "Read-only when the condition holds (JS, checked in the form), e.g. "
@@ -11635,6 +11837,8 @@ msgid "Registration state"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.js
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "Reject"
 msgstr ""
 
@@ -11642,8 +11846,13 @@ msgstr ""
 msgid "Reject the registration of this user?"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "Rejected"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+msgid "Rejected: {n}"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
@@ -11937,14 +12146,6 @@ msgid "Request sent"
 msgstr ""
 
 #: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website users"
-msgstr ""
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
-msgid "Website (portal) users may call it too; otherwise only desk users"
-msgstr ""
-
-#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
 msgid "Requests per minute"
 msgstr ""
 
@@ -11952,6 +12153,12 @@ msgstr ""
 msgid ""
 "Requests with this key may only read: any other method gets 403, and no "
 "document is created, changed or deleted."
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
@@ -12017,6 +12224,14 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Reset token expiry"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Resolved at"
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "Resolved by"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.js
@@ -12597,6 +12812,10 @@ msgid ""
 "rclone copy secret:backups/<site>/ ./ (or remote: without encryption)."
 msgstr ""
 
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Save or discard your changes in the form first"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Save the DocType to try it out."
 msgstr ""
@@ -12872,6 +13091,10 @@ msgstr ""
 #: grunt/frontend/src/core/duration.ts
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
 msgid "Seconds"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
@@ -13240,7 +13463,9 @@ msgid "Sessions per user"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY in the site's .env: with the default key, tokens can be forged."
+msgid ""
+"Set SECRET_KEY in the site's .env: with the default key, tokens can be "
+"forged."
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
@@ -13438,6 +13663,10 @@ msgstr ""
 msgid "Show first rows of the file ({n})"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show from"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "Show less"
@@ -13471,6 +13700,14 @@ msgstr ""
 msgid "Show the «Connections» panel in this tab"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "Show until"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/system_announcement.py
+msgid "Show until must be later than show from"
+msgstr ""
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Show {n} errors"
 msgstr ""
@@ -13493,6 +13730,12 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Shown above the form while the document is in this state"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid ""
+"Shown as is in the banner, e.g. \"Today at 18:00 - a system update, changes "
+"cannot be saved for 10-15 minutes\"."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/FormTour/FormTour.json
@@ -13687,6 +13930,14 @@ msgid ""
 "on their own (a step counts their own records)"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr ""
+
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
@@ -13795,6 +14046,8 @@ msgstr ""
 msgid "Sorting"
 msgstr ""
 
+#: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/scripting/doctypes/Hook/Hook.json
 msgid "Source"
 msgstr ""
@@ -13952,6 +14205,7 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 #: grunt/grunt/tasks/doctypes/ScheduledJob/ScheduledJob.json
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/notification/doctypes/ServiceLevelStatus/ServiceLevelStatus.json
 #: grunt/grunt/automation/doctypes/AutomationRun/AutomationRun.json
@@ -14163,6 +14417,14 @@ msgstr ""
 msgid "Success message"
 msgstr ""
 
+#: grunt/frontend/src/core/suggestionMarks.ts
+msgid "Suggested by {source}: {value}"
+msgstr ""
+
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "Suggested changes from {source}"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/widgets/Table/Table.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Sum"
@@ -14220,6 +14482,10 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "System Health"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
+msgid "System announcement"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
@@ -14548,6 +14814,16 @@ msgstr ""
 msgid "The app ships no such record"
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "The app that proposes the change."
+msgstr ""
+
+#: grunt/grunt/document/doctypes/DocVersion/DocVersion.json
+msgid ""
+"The app the change was made on behalf of (an integration); empty for a plain"
+" edit."
+msgstr ""
+
 #: grunt/grunt/api/v1/permission_layers.py
 msgid "The app's rules for this document type are not known"
 msgstr ""
@@ -14716,6 +14992,11 @@ msgstr ""
 msgid "The default language, time zone and date format for everyone."
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
+#: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
+msgid "The document had changed since the suggestion was made"
+msgstr ""
+
 #: grunt/grunt/workflow/engine.py
 msgid "The document has no Workflow configured"
 msgstr ""
@@ -14790,6 +15071,12 @@ msgstr ""
 msgid ""
 "The field “%(field)s” is read-only for everyone who may change these "
 "documents."
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid ""
+"The fields of an update, comma-separated and sorted - they are accepted "
+"together."
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/file.py
@@ -15114,6 +15401,10 @@ msgstr ""
 msgid "The rule for “%(role)s” grants no action."
 msgstr ""
 
+#: grunt/grunt/permissions/warnings.py
+msgid "The rule for “%(role)s” lets it change %(fields)s but grants no Edit."
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "The rule that made this assignment - it also cancels or closes it"
 msgstr ""
@@ -15146,6 +15437,13 @@ msgstr ""
 msgid ""
 "The server does not respond. Check the server address, port and network "
 "access."
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"The server does not use these values of the site's .env - they apply to "
+"every site of the process: set them in its environment (the .env it starts "
+"with)."
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useWebPush.ts
@@ -15217,8 +15515,19 @@ msgid ""
 "Client ID empty."
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"The site becomes read-only: users can sign in and look at their data, "
+"nothing is saved; every Desk user sees a banner. A grunt-cli with "
+"maintenance support turns it on by itself during grunt update."
+msgstr ""
+
 #: grunt/grunt/storage/remote.py
 msgid "The site “%(host)s” was not found"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
@@ -15246,6 +15555,10 @@ msgstr ""
 #: grunt/grunt/webpush/service.py
 msgid "The stored VAPID key is invalid: %(error)s"
 msgstr "The stored VAPID key is invalid: %(error)s"
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "The suggestion is no longer open"
+msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/system_health_report.py
 msgid "The system health report is read-only"
@@ -15436,6 +15749,10 @@ msgid ""
 "code."
 msgstr ""
 
+#: grunt/grunt/integrations/suggestions.py
+msgid "This document was not created for the suggestion"
+msgstr ""
+
 #: grunt/grunt/auth/email_change.py grunt/grunt/auth/doctypes/User/user.py
 msgid "This email is already used by another account"
 msgstr ""
@@ -15458,8 +15775,16 @@ msgid ""
 "authorize"
 msgstr ""
 
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
 msgstr ""
 
 #: grunt/grunt/api/v1/notifications.py
@@ -15820,6 +16145,23 @@ msgstr ""
 msgid "Turn into"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+msgid "Turn maintenance mode off? Users will be able to save changes again."
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.js
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Turn maintenance mode on"
+msgstr ""
+
+#: grunt/grunt/permissions/perms.py
+msgid "Turn maintenance mode on and off"
+msgstr ""
+
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
 msgstr ""
@@ -16008,6 +16350,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "Unknown parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/auth/providers/webauthn.py
@@ -16732,9 +17078,17 @@ msgstr ""
 msgid "Website"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Website images are better kept on the server: they are read all the time."
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Heatmap/Heatmap.vue
@@ -17104,6 +17458,10 @@ msgstr ""
 msgid "Write the cron expression"
 msgstr ""
 
+#: grunt/grunt/api/v1/meta.py
+msgid "Written by the “%(app)s” integration"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "YYYY, MM and DD in the name come from this field instead of today's date"
@@ -17217,6 +17575,14 @@ msgstr ""
 msgid ""
 "You have changes that will be lost if you leave this page. Leave without "
 "saving?"
+msgstr ""
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "You may not change this document"
+msgstr ""
+
+#: grunt/grunt/integrations/suggestions.py
+msgid "You may not create this document"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
@@ -17693,6 +18059,10 @@ msgstr ""
 msgid "in Safari"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr ""
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "in {doctype}"
@@ -17807,6 +18177,10 @@ msgstr ""
 msgid "name is required"
 msgstr ""
 
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "names fields hidden from the user: {fields}"
+msgstr ""
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "new document"
 msgstr ""
@@ -17869,6 +18243,10 @@ msgstr ""
 msgid "not requested"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
+msgstr ""
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not supported"
 msgstr ""
@@ -17905,6 +18283,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "online"
+msgstr ""
+
+#: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
+msgid "only this role changes: {k}"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -18074,6 +18456,10 @@ msgstr ""
 msgid "sent an auto-reply"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "share"
 msgstr ""
@@ -18179,6 +18565,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/background_worker.py
 msgid "unknown task"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
 msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -18299,6 +18689,14 @@ msgstr ""
 msgid "{error} - details are in the server log."
 msgstr ""
 
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "{field: value} in the document when the change was proposed."
+msgstr ""
+
+#: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.json
+msgid "{field: value}; for a new document - its fields."
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "{from}–{to} of {total}"
 msgstr ""
@@ -18306,6 +18704,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
+msgstr ""
+
+#: grunt/frontend/src/core/changeSource.ts
+msgid "{name}, via {source}"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -18914,6 +19316,9 @@ msgstr ""
 #~ msgid "ID"
 #~ msgstr ""
 
+#~ msgid "If set, requests without a valid signature are rejected"
+#~ msgstr ""
+
 #~ msgid ""
 #~ "Lets a user search Link-field values (name, title, search fields) without "
 #~ "access to the list or the full document. Granted automatically together with"
@@ -19102,55 +19507,3 @@ msgstr ""
 
 #~ msgid "“%(name)s” not found"
 #~ msgstr ""
-
-#: grunt/grunt/api/v1/method.py
-msgid "This method is not available to website users"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Password pepper"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "set"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "unreadable"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "The site's .env cannot be read: %(error)s"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "not set"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env permissions"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Other users of the server can read the site's .env (its SECRET_KEY and PASSWORD_PEPPER): run chmod 600 on it."
-msgstr ""
-
-#: grunt/grunt/auth/service.py
-msgid "This link is for another account. Sign out first, then open it again."
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "Site .env"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "in use"
-msgstr ""
-
-#: grunt/grunt/monitoring/health.py
-msgid "The server does not use these values of the site's .env - they apply to every site of the process: set them in its environment (the .env it starts with)."
-msgstr ""

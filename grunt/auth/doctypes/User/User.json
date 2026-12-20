@@ -185,12 +185,14 @@
       "fieldname": "password",
       "label": "Set password",
       "fieldtype": "Data",
+      "secret": true,
       "description": "Enter a new password. Only its hash is stored in the database."
     },
     {
       "fieldname": "hashed_password",
       "label": "Password hash",
       "fieldtype": "LongText",
+      "secret": true,
       "hidden": true
     },
     {
@@ -284,12 +286,14 @@
       "fieldname": "mfa_secret",
       "label": "MFA secret",
       "fieldtype": "LongText",
+      "secret": true,
       "hidden": true
     },
     {
       "fieldname": "mfa_backup_codes",
       "label": "Backup code hashes",
       "fieldtype": "JSON",
+      "secret": true,
       "hidden": true
     },
     {
@@ -420,6 +424,7 @@
       "fieldname": "reset_token",
       "label": "Password reset token",
       "fieldtype": "Data",
+      "secret": true,
       "hidden": true
     },
     {
@@ -431,6 +436,7 @@
       "fieldname": "email_change_token",
       "label": "Email change token",
       "fieldtype": "Data",
+      "secret": true,
       "hidden": true
     },
     {

@@ -137,11 +137,9 @@ def fixtures_load(file: Path, mode: str, skip_errors: bool, site: str | None):
             if not rec_id:
                 raise ValueError("id/name required for update mode")
             await documents.set_value(doctype, rec_id, clean)
-        elif rec_id:  # upsert
-            try:
-                await documents.set_value(doctype, rec_id, clean)
-            except Exception:
-                await documents.new_doc(doctype, clean)
+        elif rec_id and await documents.exists(doctype, str(rec_id)):  # upsert, existing
+            # Its update error is the one to report - not a failed re-create.
+            await documents.set_value(doctype, rec_id, clean)
         else:
             await documents.new_doc(doctype, clean)
 
