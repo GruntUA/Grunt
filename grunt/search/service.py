@@ -378,8 +378,16 @@ class SearchIndexService:
                 return []
             stmt = base.where(condition)
 
-        rows = (await session.execute(stmt.limit(limit))).fetchall()
-        return [dict(r._mapping) for r in rows]
+        # A document whose id is the query comes first, however it ranks
+        # (``LET-2026-00123`` typed in full).
+        exact = (
+            await session.execute(base.where(func.lower(t.c.doc_name) == q.lower()).limit(limit))
+        ).fetchall()
+        seen = {r.idx_id for r in exact}
+        if seen:
+            stmt = stmt.where(t.c.idx_id.not_in(seen))
+        rows = (await session.execute(stmt.limit(limit - len(exact)))).fetchall()
+        return [dict(r._mapping) for r in [*exact, *rows]]
 
     async def reindex_all(
         self,

@@ -921,3 +921,21 @@ async def test_global_search_respects_row_level_match(ctx, db_session, engine):
         await db_session.commit()
         names = {r["name"] for r in await global_search(q="Конфіденційна")}
     assert names == {"С-боб"}
+
+
+@pytest.mark.asyncio
+async def test_exact_id_comes_first(ctx):
+    """#485: a document whose id is the query leads, ahead of documents that
+    rank higher on full text (the id in their title)."""
+    from grunt.api.v1.search import global_search
+
+    await create_and_sync(ctx, {**SIMPLE_DOCTYPE, "name": "ExactDoc", "label": "Exact Doc"})
+    for i in range(3):
+        await create_doc(ctx, "ExactDoc", {"name": f"note-{i}", "title": "LET-77 LET-77 LET-77"})
+    long_text = " ".join(f"word{n}" for n in range(200))
+    await create_doc(ctx, "ExactDoc", {"name": "LET-77", "title": "Letter", "content": long_text})
+
+    data = await global_search(q="let-77")
+
+    assert data[0]["name"] == "LET-77"
+    assert {r["name"] for r in data[1:]} == {"note-0", "note-1", "note-2"}

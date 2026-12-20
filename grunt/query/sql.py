@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Table
 
 from grunt.errors import unprocessable
+from grunt.local import session_user, stamp_user
 from grunt.metadata.registry import doctype_registry
 from grunt.query.compile_sql import to_sql
 from grunt.query.nodes import TRUE, Expr, linked_doctypes
@@ -30,11 +31,20 @@ def filter_expr(
     take, raises a 422 - it is never dropped, which would widen the result.
     ``meta`` (the DocType's :class:`~grunt.document.meta.Meta`) enables
     MultiLink filters and relative days (``today-30``) on its date fields."""
+    user = session_user()
+    me = stamp_user(user) if user else None
     try:
         if meta is None:
-            return parse_filters(filters, fields=columns)
+            return parse_filters(filters, fields=columns, me=me)
         multilinks = {f.fieldname for f in meta.get_multilink_fields()}
-        return parse_filters(filters, fields=columns, multilinks=multilinks, dates=meta.date_fields)
+        return parse_filters(
+            filters,
+            fields=columns,
+            multilinks=multilinks,
+            dates=meta.date_fields,
+            users=meta.user_fields,
+            me=me,
+        )
     except ValueError as e:
         raise unprocessable(str(e)) from None
 

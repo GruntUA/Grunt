@@ -317,6 +317,7 @@ class TestGruntAppLayerPermissions:
         dt.columns = frozenset({"name"})
         dt.get_multilink_fields = Mock(return_value=[])
         dt.date_fields = {}
+        dt.user_fields = frozenset()
         user = Mock()
 
         with (

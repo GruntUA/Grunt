@@ -134,11 +134,11 @@
     },
     {
       "fieldname": "test_connection",
-      "label": "Test connection (SMTP)",
+      "label": "Test connection",
       "fieldtype": "Button",
       "options": "secondary",
       "icon": "plug-zap",
-      "description": "Checks the connection and sign-in to the SMTP server without sending an email."
+      "description": "Signs in to the SMTP and IMAP servers step by step and shows where it fails - nothing is sent or read."
     },
     {
       "fieldname": "test_send",

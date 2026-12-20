@@ -201,9 +201,15 @@ function _friendlySmtpError(raw) {
     return s || __('Unknown error')
 }
 
+// The fields the check reads - the form's current values, saved or not.
+const CHECKED_FIELDS = [
+    'email_address', 'smtp_server', 'smtp_port', 'use_tls', 'smtp_user', 'smtp_password',
+    'enable_outgoing', 'enable_incoming', 'imap_server', 'imap_port', 'use_ssl', 'imap_folders',
+]
+
 /** @param {FormProxy} frm */
 async function _testConnection(frm) {
-    if (!frm.doc.smtp_server) {
+    if (!frm.doc.smtp_server && !frm.doc.imap_server) {
         grunt.show_alert(__('First choose a mail service or enter an SMTP server.'), 'warning')
         return
     }
@@ -211,29 +217,12 @@ async function _testConnection(frm) {
         grunt.show_alert(__('Save the account first'), 'warning')
         return
     }
-    if (!_isOAuth(frm) && !frm.doc.smtp_password && frm.is_new) {
-        grunt.show_alert(__('Enter the SMTP password (for Gmail — an app password).'), 'warning')
-        return
-    }
-
-    grunt.show_alert(__('Checking the connection…'), 'info')
-    try {
-        const res = await grunt.call('grunt.api.v1.email.test_smtp_connection', {
-            smtp_server: frm.doc.smtp_server,
-            smtp_port: frm.doc.smtp_port || 587,
-            use_tls: frm.doc.use_tls ? 1 : 0,
-            smtp_user: frm.doc.smtp_user || frm.doc.email_address || undefined,
-            smtp_password: frm.doc.smtp_password || undefined,
-            account_id: frm.is_new ? undefined : frm.doc.name,
-        })
-        if (res && res.success) {
-            grunt.show_alert(__('Connection successful — signed in to the SMTP server.'), 'success')
-        } else {
-            grunt.show_alert(_friendlySmtpError(res && res.error), 'error')
-        }
-    } catch (e) {
-        grunt.show_alert(_friendlySmtpError(e && e.message ? e.message : e), 'error')
-    }
+    const values = Object.fromEntries(CHECKED_FIELDS.map((f) => [f, frm.doc[f] ?? null]))
+    await grunt.open_dialog('grunt/EmailAccountCheck', {
+        title: __('Test connection'),
+        size: 'large',
+        props: { values, accountId: frm.is_new ? null : frm.doc.name },
+    })
 }
 
 /** @param {FormProxy} frm */

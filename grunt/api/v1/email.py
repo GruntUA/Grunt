@@ -10,17 +10,14 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-import aiosmtplib
-
 from grunt.api.context import whitelist
 from grunt.api.results import Outcome
 from grunt.db.api import GruntDB
 from grunt.email.compose import account_for, reply_subject, send_on_document, thread_headers
+from grunt.email.diagnostics import check_account
 from grunt.email.service import (
     SMTP_PASSWORD_MASK,
     EmailService,
-    smtp_connect_kwargs,
-    smtp_sign_in,
     split_addresses,
     uses_oauth,
 )
@@ -52,45 +49,41 @@ def _mask_password(account: dict[str, Any]) -> dict[str, Any]:
     return account
 
 
-@whitelist(method="POST", perm="grunt.manage_email")
-async def test_smtp_connection(
-    smtp_server: str,
-    smtp_port: int = 587,
-    use_tls: bool = True,
-    smtp_user: str | None = None,
-    smtp_password: str | None = None,
-    account_id: str | None = None,
-) -> Outcome:
-    """Attempt SMTP connect+login without sending a message.
+# The form fields check_email_account uses - nothing else of the form is read.
+_CHECKED_FIELDS = (
+    "email_address", "smtp_server", "smtp_port", "use_tls", "smtp_user", "smtp_password",
+    "enable_outgoing", "enable_incoming", "imap_server", "imap_port", "use_ssl", "imap_folders",
+)  # fmt: skip
 
-    When ``account_id`` is given and no fresh password was typed, the stored
-    password of that account is used (reads mask it, so the form can't send it
-    back).
+
+@whitelist(method="POST", perm="grunt.manage_email")
+async def check_email_account(
+    values: dict[str, Any], account_id: str | None = None
+) -> list[dict[str, Any]]:
+    """Sign in to the account's SMTP and IMAP servers with the form's *values*
+    (saved or not) and report each step with the server's replies - nothing is
+    sent or read (:func:`grunt.email.diagnostics.check_account`).
+
+    With *account_id* and no fresh password typed, the stored password is used
+    (reads mask it, so the form can't send it back), as is a stored OAuth sign-in.
     """
-    stored = (
-        await _db.get_value(
+    account = {k: values.get(k) for k in _CHECKED_FIELDS}
+    if account_id:
+        stored = await _db.get_value(
             "EmailAccount",
             account_id,
-            ["name", "auth_method", "oauth_account", "email_address", "smtp_password"],
+            ["name", "auth_method", "oauth_account", "smtp_password"],
             as_dict=True,
         )
-        if account_id
-        else None
-    )
-    if stored and (not smtp_password or smtp_password == SMTP_PASSWORD_MASK):
-        smtp_password = stored.smtp_password
-    try:
-        async with aiosmtplib.SMTP(
-            timeout=10,
-            **smtp_connect_kwargs(smtp_server, smtp_port, bool(use_tls)),
-        ) as smtp:
-            if stored and uses_oauth(stored):
-                await smtp_sign_in(smtp, dict(stored))
-            elif smtp_user and smtp_password:
-                await smtp.login(smtp_user, smtp_password)
-        return {"success": True}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+        if stored is None:
+            raise not_found(_("Email account not found"))
+        password = account.get("smtp_password")
+        if not password or password == SMTP_PASSWORD_MASK:
+            account["smtp_password"] = stored.smtp_password
+        account.update(
+            name=stored.name, auth_method=stored.auth_method, oauth_account=stored.oauth_account
+        )
+    return await check_account(account)
 
 
 @whitelist(method="POST", perm="grunt.manage_email")

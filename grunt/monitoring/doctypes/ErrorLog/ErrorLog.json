@@ -145,6 +145,15 @@
       "fieldtype": "Code",
       "options": "python",
       "read_only": true
+    },
+    {
+      "fieldname": "task_arguments",
+      "label": "Task arguments",
+      "fieldtype": "Code",
+      "options": "json",
+      "read_only": true,
+      "depends_on": "eval:doc.context === 'Background Task'",
+      "description": "What the failed background task was called with - Retry sends it again with these."
     }
   ],
   "permissions": [
