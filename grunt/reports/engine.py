@@ -423,6 +423,11 @@ class ReportEngine:
 
         async def add_filters(filter_dict: dict[str, Any]) -> None:
             nonlocal stmt
+            # A field the viewer may not read is skipped (a shared report still
+            # runs for them, and tells nothing about it); an unknown one is a 422.
+            filter_dict = {
+                k: v for k, v in filter_dict.items() if split_key(k)[0] not in source.withheld
+            }
             if any(k.endswith("__child_of") for k in filter_dict):
                 filter_dict = await expand_child_of_filters(session, dt.doc, filter_dict)
             stmt = await where(stmt, filter_expr(filter_dict, source.c.keys(), dt), source, dt.name)

@@ -150,11 +150,16 @@ open_orders.meta["total"]
 `asc`/`desc` is a 422 - the list is never quietly sorted by something else.
 The same holds for `grunt.db.get_all` and the REST list (`sort_by` / `sort_order`).
 
-A filter on a field the DocType doesn't have is skipped without an error. The
-DocType form's **Playground** tab (Studio) runs a list request with filters
-and names the skipped ones; it also creates a document from the DocType's form
-and shows the JSON the API returns and the REST calls with `curl` - then rolls
-everything back.
+Filters are as strict: a filter on a field the DocType doesn't have (a typo, a
+renamed field, a virtual `read_formula` field) or with an operator its field
+doesn't take is a 422 - it is never dropped, which would return the rows it
+meant to leave out. A List report is the one exception: a filter on a field the
+viewer may not see (field-level permissions, a Link target they can't read) is
+skipped, so a shared report still runs for them and tells nothing about it.
+
+The DocType form's **Playground** tab (Studio) runs a list request with
+filters; it also creates a document from the DocType's form and shows the JSON
+the API returns and the REST calls with `curl` - then rolls everything back.
 
 ### `grunt.count(doctype, *, filters)`
 

@@ -197,3 +197,15 @@ async def test_builder_offers_only_what_the_report_reads(ctx, invoices):
     clerk = await offered(CLERK)
     assert {"customer", "amount", "margin"} <= clerk
     assert not any("." in f for f in clerk)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["nope", "customer.nope", "nope.region"])
+async def test_a_filter_on_no_field_is_refused(ctx, invoices, key):
+    """Unlike a hidden field, a field that doesn't exist is an error - skipping
+    it would return every row the filter meant to leave out."""
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        await _run(ctx, filters={key: "x"}, columns=[_col("amount")])
+    assert exc.value.status_code == 422

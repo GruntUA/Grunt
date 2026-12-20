@@ -48,7 +48,7 @@ interface Effect {
 
 interface Report {
   created: { doc?: Record<string, unknown>; error?: Refusal } | null
-  list: { result?: { data: unknown[]; meta: Record<string, unknown> }; ignored?: string[]; error?: Refusal } | null
+  list: { result?: { data: unknown[]; meta: Record<string, unknown> }; error?: Refusal } | null
   effects: Effect[]
 }
 
@@ -210,10 +210,6 @@ const json = (value: unknown) => JSON.stringify(value, null, 2)
       <Alert v-if="report.list?.error" variant="destructive">
         <AlertTitle>{{ t('The server refused the request') }} ({{ report.list.error.status }})</AlertTitle>
         <AlertDescription>{{ report.list.error.message }}</AlertDescription>
-      </Alert>
-      <Alert v-if="report.list?.ignored?.length">
-        <AlertTitle>{{ t('Filters on no field of the DocType are skipped') }}</AlertTitle>
-        <AlertDescription>{{ report.list.ignored.join(', ') }}</AlertDescription>
       </Alert>
 
       <div v-if="report.effects.length" class="rounded-md border p-3">

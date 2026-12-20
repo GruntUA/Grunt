@@ -199,7 +199,7 @@ def _relative_day(field: str, op: str, value: Any, kind: str) -> Expr | None:
 
 
 def _multilink(field: str, op: str, value: Any) -> Expr | None:
-    """``None`` - an operator a MultiLink field doesn't support (skipped)."""
+    """``None`` - an operator a MultiLink field doesn't support."""
     match op:
         case "eq" | "in":
             values = as_list(value) if op == "in" else [value]
@@ -223,10 +223,12 @@ def parse_filters(
 ) -> Expr:
     """The filters as one expression (``TRUE`` for none).
 
-    *fields* - the fields that exist; a filter on any other is skipped (a SQL
-    table: its columns). ``None`` - every field exists (rows in memory), and a
-    key with an operator nobody knows (``dept__child_of``) raises instead of
-    quietly matching the wrong rows.
+    *fields* - the fields that exist (a SQL table: its columns); a filter on
+    any other raises ``ValueError``, as an operator a MultiLink field doesn't
+    support does - dropping it would quietly return rows the caller filtered
+    out (a typo, a renamed field, a virtual one). ``None`` - every field exists
+    (rows in memory), and a key with an operator nobody knows
+    (``dept__child_of``) raises.
     """
     if isinstance(filters, str):
         return Cmp("name", "eq", filters)
@@ -234,14 +236,15 @@ def parse_filters(
     for key, value in (filters or {}).items():
         field, op = split_key(key)
         if field in multilinks:
-            if (node := _multilink(field, op, value)) is not None:
-                items.append(node)
+            if (node := _multilink(field, op, value)) is None:
+                raise ValueError(f"Unsupported filter operator for a MultiLink field in {key!r}")
+            items.append(node)
             continue
         if fields is None:
             if "__" in field:
                 raise ValueError(f"Unsupported filter operator in {key!r}")
         elif field not in fields:
-            continue
+            raise ValueError(f"Unknown filter field: {field!r}")
         node = _relative_day(field, op, value, dates[field]) if dates and field in dates else None
         if node is not None:
             items.append(node)

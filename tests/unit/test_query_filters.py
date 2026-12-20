@@ -127,9 +127,14 @@ class TestApplyFilters:
         # split into foo + op "bar".
         assert "t.foo__bar = 'v'" in _sql({"foo__bar": "v"})
 
-    def test_unknown_column_ignored(self):
-        # No clause should be added for a column that does not exist.
-        assert "WHERE" not in _sql({"missing__nin": ["a"]})
+    def test_unknown_column_is_rejected(self):
+        # Dropping it would widen the result - a typo must not mean "no filter".
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as exc:
+            _sql({"missing__nin": ["a"]})
+        assert exc.value.status_code == 422
+        assert "missing" in str(exc.value.detail)
 
 
 class TestInMemoryInFilter:

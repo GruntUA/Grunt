@@ -67,9 +67,17 @@ def test_parse_name_string_and_empty():
     assert parse_filters(None) == TRUE and parse_filters({}) == TRUE
 
 
-def test_parse_skips_unknown_fields_when_fields_are_given():
-    expr = parse_filters({"a": 1, "zz": 2, "dept__child_of": "X"}, fields={"a"})
-    assert expr == Cmp("a", "eq", 1)
+def test_parse_rejects_unknown_fields_when_fields_are_given():
+    assert parse_filters({"a": 1}, fields={"a"}) == Cmp("a", "eq", 1)
+    with pytest.raises(ValueError, match="zz"):
+        parse_filters({"a": 1, "zz": 2}, fields={"a"})
+    with pytest.raises(ValueError, match="dept"):
+        parse_filters({"dept__child_of": "X"}, fields={"a"})
+
+
+def test_parse_rejects_an_operator_a_multilink_does_not_take():
+    with pytest.raises(ValueError, match="tags__gt"):
+        parse_filters({"tags__gt": "a"}, multilinks={"tags"})
 
 
 def test_parse_in_memory_rejects_unknown_operators():
@@ -85,7 +93,6 @@ def test_parse_multilink():
     )
     assert parse_filters({"tags__is": "set"}, multilinks=ml) == MultiLink("tags", None)
     assert parse_filters({"tags__isnull": 1}, multilinks=ml) == MultiLink("tags", None, negate=True)
-    assert parse_filters({"tags__gt": "a"}, multilinks=ml) == TRUE  # unsupported: skipped
 
 
 def test_sql_types_values_by_column():

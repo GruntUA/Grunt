@@ -9,7 +9,10 @@ viewer may not read.
 
 A field the viewer may not see - hidden by field-level permissions, or on a
 DocType they can't read at all - is not part of the source: a column is left
-out, a filter or condition on it is skipped, like any unknown column.
+out, a filter or condition on it is skipped (``withheld``), so a shared report
+neither fails for them nor answers questions about the hidden values. A field
+that doesn't exist at all is no part of it either - and a filter on it is an
+error, not a silent no-op.
 """
 
 from collections.abc import Iterable
@@ -31,12 +34,14 @@ from grunt.query.sql import where_clause
 @dataclass
 class ReportSource:
     """``c`` - the readable columns by report fieldname (``status``,
-    ``customer.region``); ``from_`` - the table with its joins."""
+    ``customer.region``); ``from_`` - the table with its joins; ``withheld`` -
+    the asked-for fieldnames that exist but the viewer may not read."""
 
     table: Table
     c: WriteableColumnCollection
     from_: FromClause
     joined: frozenset[str]
+    withheld: frozenset[str] = frozenset()
 
 
 def _link_target(meta: Any, fieldname: str) -> str | None:
@@ -52,9 +57,12 @@ async def report_source(meta: Any, user: str, fieldnames: Iterable[str]) -> Repo
     table = meta.table
     hidden = await permission_checker.hidden_fields(meta, user=user)
     columns = WriteableColumnCollection()
+    withheld: set[str] = set()
     for col in table.c:
         if col.key not in hidden:
             columns.add(col)
+        else:
+            withheld.add(col.key)
 
     wanted: dict[str, set[str]] = {}
     for name in fieldnames:
@@ -65,10 +73,13 @@ async def report_source(meta: Any, user: str, fieldnames: Iterable[str]) -> Repo
     from_: FromClause = table
     joined: set[str] = set()
     for link in sorted(wanted):
-        if link not in columns or (target_name := _link_target(meta, link)) is None:
+        if link not in table.c or (target_name := _link_target(meta, link)) is None:
             continue
         target = await doctype_registry.get_meta(target_name)
-        if target is None or not await permission_checker.check(target, "read", user=user):
+        if target is None:
+            continue
+        if link in hidden or not await permission_checker.check(target, "read", user=user):
+            withheld |= {f"{link}.{f}" for f in wanted[link] if f in target.table.c}
             continue
         target_hidden = await permission_checker.hidden_fields(target, user=user)
         alias = target.table.alias(f"j_{link}")
@@ -78,10 +89,14 @@ async def report_source(meta: Any, user: str, fieldnames: Iterable[str]) -> Repo
             on = and_(on, await where_clause(readable, alias, target.name))
         from_ = from_.outerjoin(alias, on)
         for field in sorted(wanted[link]):
-            if field in alias.c and field not in target_hidden:
+            if field not in alias.c:
+                continue
+            if field in target_hidden:
+                withheld.add(f"{link}.{field}")
+            else:
                 columns.add(alias.c[field], key=f"{link}.{field}")
                 joined.add(f"{link}.{field}")
-    return ReportSource(table, columns, from_, frozenset(joined))
+    return ReportSource(table, columns, from_, frozenset(joined), frozenset(withheld))
 
 
 async def report_fields(meta: Any, user: str) -> list[dict[str, Any]]:
