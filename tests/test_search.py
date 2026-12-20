@@ -939,3 +939,21 @@ async def test_exact_id_comes_first(ctx):
 
     assert data[0]["name"] == "LET-77"
     assert {r["name"] for r in data[1:]} == {"note-0", "note-1", "note-2"}
+
+
+async def test_exact_id_unicode_and_keeps_ranked_hits(ctx):
+    """The exact id is found whatever the case of a Cyrillic query (SQLite's
+    lower() folds ASCII only), and ranked hits still fill the page: the
+    caller drops what the user can't read, exact hits included."""
+    from grunt.api.v1.search import global_search
+    from grunt.search.service import search_index_service
+
+    await create_and_sync(ctx, {**SIMPLE_DOCTYPE, "name": "ExactUa", "label": "Exact Ua"})
+    await create_doc(ctx, "ExactUa", {"name": "ВХ-77", "title": "Лист"})
+    await create_doc(ctx, "ExactUa", {"name": "note-ua", "title": "ВХ-77"})
+
+    data = await global_search(q="вх-77")
+    assert [r["name"] for r in data] == ["ВХ-77", "note-ua"]
+
+    raw = await search_index_service.search(session=ctx.db._session(), q="вх-77", limit=1)
+    assert [r["doc_id"] for r in raw] == ["ВХ-77", "note-ua"]

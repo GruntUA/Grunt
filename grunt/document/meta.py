@@ -202,13 +202,13 @@ class Meta:
 
     @property
     def user_fields(self) -> frozenset[str]:
-        """The columns holding a user - Link fields to ``User`` and the audit
-        columns - where a filter's ``@me`` means the signed-in user."""
+        """The fields holding a user - Link and MultiLink fields to ``User`` and
+        the audit columns - where a filter's ``@me`` means the signed-in user."""
         if self._user_fields is None:
             links = {
                 f.fieldname
-                for f in self.get_physical_fields()
-                if f.has_trait("link") and f.options == "User"
+                for f in [*self.get_physical_fields(), *self.get_multilink_fields()]
+                if (f.has_trait("link") or f.fieldtype == "MultiLink") and f.options == "User"
             }
             self._user_fields = frozenset(links | USER_COLUMNS)
         return self._user_fields

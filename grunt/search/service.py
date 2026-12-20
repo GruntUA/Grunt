@@ -66,6 +66,10 @@ _search_index_table = Table(
     Column("updated_at", DateTime(timezone=True), server_default=func.now()),
 )
 _doctype_index = Index("grunt_search_idx_doctype", _search_index_table.c.doctype)
+# The exact-id lookup that comes before the full-text one (TEXT: a prefix on MySQL).
+_doc_name_index = Index(
+    "grunt_search_idx_doc_name", _search_index_table.c.doc_name, mysql_length=191
+)
 
 # One row per indexed DocType: the signature of the settings its entries were
 # built with (see content_signature).
@@ -169,6 +173,7 @@ class SearchIndexService:
             await conn.run_sync(_INDEX_META.create_all, checkfirst=True)
             # create_all adds indexes only together with a new table
             await conn.run_sync(lambda c: _doctype_index.create(c, checkfirst=True))
+            await conn.run_sync(lambda c: _doc_name_index.create(c, checkfirst=True))
         await self._fulltext(engine).ensure(engine)
         if backfill:
             await self.backfill(engine)
@@ -379,14 +384,25 @@ class SearchIndexService:
             stmt = base.where(condition)
 
         # A document whose id is the query comes first, however it ranks
-        # (``LET-2026-00123`` typed in full).
-        exact = (
-            await session.execute(base.where(func.lower(t.c.doc_name) == q.lower()).limit(limit))
+        # (``LET-2026-00123`` typed in full). Looked up by the usual spellings
+        # of the query - through the index, and without SQLite's ASCII-only
+        # lower() - then compared here, Unicode-aware and accents kept (a
+        # MySQL collation would match ``cafe`` to ``café``).
+        spellings = {q, q.lower(), q.upper(), q.capitalize(), q.title()}
+        candidates = (
+            await session.execute(base.where(t.c.doc_name.in_(spellings)).limit(limit))
         ).fetchall()
+        folded = q.casefold()
+        exact = sorted(
+            (r for r in candidates if (r.doc_name or "").casefold() == folded),
+            key=lambda r: r.doc_name != q,
+        )
         seen = {r.idx_id for r in exact}
         if seen:
             stmt = stmt.where(t.c.idx_id.not_in(seen))
-        rows = (await session.execute(stmt.limit(limit - len(exact)))).fetchall()
+        # The full page still: the caller drops hits the user can't read, and
+        # exact ones they can't must not crowd out ranked ones they can.
+        rows = (await session.execute(stmt.limit(limit))).fetchall()
         return [dict(r._mapping) for r in [*exact, *rows]]
 
     async def reindex_all(

@@ -14217,7 +14217,7 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
-msgid "Started: see the Scheduled Job Log"
+msgid "Started: the result will be in Scheduled Job State"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
@@ -19498,6 +19498,9 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "SqlProfilerRequest '%(doc_id)s' not found"
+#~ msgstr ""
+
+#~ msgid "Started: see the Scheduled Job Log"
 #~ msgstr ""
 
 #~ msgid ""

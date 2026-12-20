@@ -9,6 +9,7 @@ checks. Secrets are masked in everything reported.
 """
 
 import asyncio
+import re
 import ssl
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
@@ -43,12 +44,15 @@ class Step:
 class _Report:
     def __init__(self, secrets: list[str]) -> None:
         self.steps: list[Step] = []
-        self.secrets = [s for s in secrets if s and len(s) >= 3]
+        self.secrets = [s for s in secrets if s]
 
     def add(self, service: Service, step: str, ok: bool, detail: Any) -> bool:
         text = _text(detail)
         for secret in self.secrets:
-            text = text.replace(secret, MASK)
+            if len(secret) >= 3:
+                text = text.replace(secret, MASK)
+            else:  # a whole word only: not every "a" of the reply
+                text = re.sub(rf"(?<!\w){re.escape(secret)}(?!\w)", MASK, text)
         self.steps.append(Step(service, step, ok, text))
         return ok
 
@@ -178,6 +182,11 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
                 await imap.logout()
         except Exception:  # noqa: BLE001 - closing anyway
             pass
+        # LOGOUT is refused before the greeting and lost on a timeout: the
+        # socket would stay open until the server drops it.
+        transport = getattr(getattr(imap, "protocol", None), "transport", None)
+        if transport is not None:
+            transport.close()
 
 
 async def check_account(account: dict[str, Any]) -> list[dict[str, Any]]:

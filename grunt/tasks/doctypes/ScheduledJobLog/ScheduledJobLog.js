@@ -13,7 +13,7 @@ export function on_load(frm) {
         visible: (f) => !!f.doc.job_name,
         action: async (f) => {
             await grunt.call('grunt.tasks.retry.run_scheduled_job', { job_name: f.doc.job_name })
-            grunt.show_alert(__('Started: see the Scheduled Job Log'), 'success')
+            grunt.show_alert(__('Started: the result will be in Scheduled Job State'), 'success')
         },
     })
 }

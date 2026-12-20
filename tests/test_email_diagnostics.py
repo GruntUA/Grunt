@@ -114,3 +114,32 @@ async def test_no_server_name(fakes):
     steps = await diag.check_account({"enable_outgoing": True})
 
     assert _steps(steps, "smtp") == [("connect", False)]
+
+
+def test_a_short_password_is_masked_as_a_word():
+    report = diag._Report(["ab"])
+    report.add("imap", "auth", False, "NO login ab failed, bad abc")
+
+    assert report.steps[0].detail == "NO login *** failed, bad abc"
+
+
+async def test_the_imap_socket_is_closed(fakes, monkeypatch):
+    closed = []
+
+    class Hello(FakeIMAP):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            self.protocol = SimpleNamespace(
+                transport=SimpleNamespace(close=lambda: closed.append(1))
+            )
+
+        async def wait_hello_from_server(self):
+            raise TimeoutError
+
+        async def logout(self):
+            raise RuntimeError("LOGOUT not allowed in CONNECTED")
+
+    monkeypatch.setattr(diag.aioimaplib, "IMAP4_SSL", Hello)
+    await diag.check_account({**ACCOUNT, "enable_outgoing": False})
+
+    assert closed == [1]

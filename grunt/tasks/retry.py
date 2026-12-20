@@ -18,7 +18,9 @@ from grunt.errors import forbidden, not_found, unprocessable
 from grunt.i18n import _
 from grunt.log import log
 from grunt.permissions.roles import has_roles
+from grunt.site.manager import site_manager
 from grunt.tasks.broker import broker
+from grunt.tasks.discovery import import_task_modules
 from grunt.tasks.scheduler import scheduler
 
 BACKGROUND_TASK = "Background Task"
@@ -26,12 +28,31 @@ SYSTEM_MANAGER = "System Manager"
 
 _db = GruntDB()
 
+# Whether this process imported every task module already (_find_task).
+_discovered = False
+
 # Runs started by run_scheduled_job: a task nobody references may be collected.
 _running: set[asyncio.Task[Any]] = set()
 
 
+def _find_task(name: str) -> Any:
+    """The task registered as *name*; the bench's task modules are imported
+    first if it isn't yet - a module only the worker imports. Never the module
+    the name points to: that comes from a stored row."""
+    global _discovered
+    task = broker.find_task(name)
+    if task is None and not _discovered:
+        _discovered = True
+        import_task_modules(site_manager.bench_dir / "apps")
+        task = broker.find_task(name)
+    return task
+
+
 def _parse_arguments(value: str | dict[str, Any]) -> tuple[list[Any], dict[str, Any]]:
-    data = json.loads(value) if isinstance(value, str) else value
+    try:
+        data = json.loads(value) if isinstance(value, str) else value
+    except ValueError:
+        data = None
     if not isinstance(data, dict):
         raise unprocessable(_("Task arguments must be an object with args and kwargs"))
     args, kwargs = data.get("args") or [], data.get("kwargs") or {}
@@ -57,7 +78,7 @@ async def retry_failed_task(
         raise not_found(_("Error log %(name)s not found") % {"name": error_log})
     if row.context != BACKGROUND_TASK or not row.method:
         raise unprocessable(_("This error did not come from a background task"))
-    task = broker.find_task(row.method)
+    task = _find_task(row.method)
     if task is None:
         raise unprocessable(_("Unknown background task %(name)s") % {"name": row.method})
 

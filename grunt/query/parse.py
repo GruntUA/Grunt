@@ -226,7 +226,10 @@ def _multilink(field: str, op: str, value: Any) -> Expr | None:
 def _resolve_me(value: Any, me: str | None) -> Any:
     """*value* with ``@me`` replaced by *me* (a CSV / list operand too)."""
     if isinstance(value, str) and "," in value:
-        value = as_list(value)
+        parts = as_list(value)
+        if ME not in parts:
+            return value  # a plain string with a comma ("smith, j" for like)
+        value = parts
     if isinstance(value, (list, tuple)):
         if ME not in value:
             return value
@@ -261,6 +264,8 @@ def parse_filters(
     items: list[Expr] = []
     for key, value in (filters or {}).items():
         field, op = split_key(key)
+        if field in users:
+            value = _resolve_me(value, me)
         if field in multilinks:
             if (node := _multilink(field, op, value)) is None:
                 raise ValueError(f"Unsupported filter operator for a MultiLink field in {key!r}")
@@ -271,8 +276,6 @@ def parse_filters(
                 raise ValueError(f"Unsupported filter operator in {key!r}")
         elif field not in fields:
             raise ValueError(f"Unknown filter field: {field!r}")
-        if field in users:
-            value = _resolve_me(value, me)
         node = _relative_day(field, op, value, dates[field]) if dates and field in dates else None
         if node is not None:
             items.append(node)

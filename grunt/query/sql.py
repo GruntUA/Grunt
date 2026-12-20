@@ -23,15 +23,21 @@ from grunt.query.parse import parse_filters
 
 
 def filter_expr(
-    filters: str | dict[str, Any] | None, columns: Collection[str], meta: Any = None
+    filters: str | dict[str, Any] | None,
+    columns: Collection[str],
+    meta: Any = None,
+    *,
+    user: str | None = None,
 ) -> Expr:
     """*filters* (a dict, or a bare string - the ``name``) as an expression on
     rows with *columns* (``meta.columns``, or a selectable's ``c.keys()``).
     A filter on an unknown column, or with an operator its field doesn't
     take, raises a 422 - it is never dropped, which would widen the result.
     ``meta`` (the DocType's :class:`~grunt.document.meta.Meta`) enables
-    MultiLink filters and relative days (``today-30``) on its date fields."""
-    user = session_user()
+    MultiLink filters and relative days (``today-30``) on its date fields.
+    ``@me`` is *user* - one running as the system for someone (a prepared or
+    scheduled report) - else the context's user."""
+    user = user or session_user()
     me = stamp_user(user) if user else None
     try:
         if meta is None:

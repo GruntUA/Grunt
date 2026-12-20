@@ -14563,13 +14563,17 @@ msgstr "Вхід зі старішим паролем спершу вимага�
 msgid ""
 "Signs in to the SMTP and IMAP servers step by step and shows where it fails "
 "- nothing is sent or read."
-msgstr "Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — нічого не надсилає й не читає."
+msgstr ""
+"Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — "
+"нічого не надсилає й не читає."
 
 #: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid ""
 "Signs in to the mail servers with the values in the form. Nothing is sent or"
 " read."
-msgstr "Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й не читається."
+msgstr ""
+"Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й "
+"не читається."
 
 #: grunt/grunt/auth/doctypes/User/user.py
 msgid "Signup state"
@@ -14826,8 +14830,8 @@ msgstr "Розпочато о"
 
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
-msgid "Started: see the Scheduled Job Log"
-msgstr "Запущено: див. журнал задач за розкладом"
+msgid "Started: the result will be in Scheduled Job State"
+msgstr "Запущено: результат буде в стані задач за розкладом"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Starting…"
@@ -17981,7 +17985,9 @@ msgstr "Що потрібно зробити?"
 msgid ""
 "What the failed background task was called with - Retry sends it again with "
 "these."
-msgstr "З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з цими аргументами."
+msgstr ""
+"З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з "
+"цими аргументами."
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid "What the key may do"
@@ -20692,6 +20698,9 @@ msgstr "Система"
 
 #~ msgid "SqlProfilerRequest '%(doc_id)s' not found"
 #~ msgstr "SqlProfilerRequest «%(doc_id)s» не знайдено"
+
+#~ msgid "Started: see the Scheduled Job Log"
+#~ msgstr "Запущено: див. журнал задач за розкладом"
 
 #~ msgid ""
 #~ "Starts the first time a user opens the form; afterwards - from the form's "

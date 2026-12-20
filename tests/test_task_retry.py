@@ -68,6 +68,8 @@ def test_arguments_kept_as_plain_json():
     assert kept is not None and json.loads(kept) == {"args": ["A-1", 2], "kwargs": {"force": True}}
     assert middleware._arguments(_message(object())) is None
     assert middleware._arguments(_message("x" * (middleware._ARGS_STORE_MAX + 1))) is None
+    # The limit is in bytes: Cyrillic takes two each.
+    assert middleware._arguments(_message("ї" * (middleware._ARGS_STORE_MAX // 2))) is None
 
 
 @pytest.mark.asyncio
@@ -101,11 +103,30 @@ async def test_retry_refuses_what_it_cannot_send(ctx, task, manager):
     for name in (unknown, not_kept, http):
         with pytest.raises(APIError):
             await retry_failed_task(name)
-    with pytest.raises(APIError):
-        await retry_failed_task(
-            await _error_log(method="app.tasks:work"), '["not", "an", "object"]'
-        )
+    for bad in ('["not", "an", "object"]', "{not json"):
+        with pytest.raises(APIError):
+            await retry_failed_task(await _error_log(method="app.tasks:work"), bad)
     assert task.sent == []
+
+
+def test_a_task_only_the_worker_imports_is_found(monkeypatch):
+    """The web process imports the bench's task modules once on a miss - never
+    the module the stored name points to."""
+    fake = FakeTask()
+    registered: dict[str, FakeTask] = {}
+    imported: list[object] = []
+
+    def import_task_modules(apps_dir):
+        imported.append(apps_dir)
+        registered["app.tasks:late"] = fake
+
+    monkeypatch.setattr(retry.broker, "find_task", registered.get)
+    monkeypatch.setattr(retry, "import_task_modules", import_task_modules)
+    monkeypatch.setattr(retry, "_discovered", False)
+
+    assert retry._find_task("app.tasks:late") is fake
+    assert retry._find_task("os:system") is None
+    assert len(imported) == 1
 
 
 @pytest.mark.asyncio

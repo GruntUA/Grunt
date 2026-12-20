@@ -118,7 +118,7 @@ def _arguments(message: TaskiqMessage) -> str | None:
         text = json.dumps({"args": message.args, "kwargs": message.kwargs}, ensure_ascii=False)
     except TypeError, ValueError:
         return None
-    return text if len(text) <= _ARGS_STORE_MAX else None
+    return text if len(text.encode()) <= _ARGS_STORE_MAX else None
 
 
 class TaskPerfMiddleware(TaskiqMiddleware):
