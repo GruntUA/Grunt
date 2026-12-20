@@ -28,6 +28,7 @@ from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
 from grunt.apps.deps import app_packages
 from grunt.apps.manifest import is_app
+from grunt.auth.passwords import has_pepper
 from grunt.backups import list_backups
 from grunt.db.api import GruntDB
 from grunt.db.dialects import dialect_for
@@ -403,7 +404,34 @@ async def check_config() -> list[Row]:
             if settings.secret_key == DEFAULT_SECRET_KEY
             else "",
         ),
+        _pepper_row(cat),
     ]
+
+
+def _pepper_row(cat: str) -> Row:
+    try:
+        peppered = has_pepper()
+    except (OSError, ValueError) as e:
+        return row(
+            cat,
+            _("Password pepper"),
+            ERROR,
+            _("unreadable"),
+            _("The site's .env cannot be read: %(error)s") % {"error": e},
+        )
+    return row(
+        cat,
+        _("Password pepper"),
+        OK if peppered else WARNING,
+        _("set") if peppered else _("not set"),
+        ""
+        if peppered
+        else _(
+            "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+            "database is enough to guess passwords. Keep it with the backups - "
+            "losing it means resetting every password."
+        ),
+    )
 
 
 # Storage

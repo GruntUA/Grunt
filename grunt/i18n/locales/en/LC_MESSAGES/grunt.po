@@ -19106,3 +19106,27 @@ msgstr ""
 #: grunt/grunt/api/v1/method.py
 msgid "This method is not available to website users"
 msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked database is enough to guess passwords. Keep it with the backups - losing it means resetting every password."
+msgstr ""

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     app_name: str = "Ґрунт"
     debug: bool = True
     secret_key: str = DEFAULT_SECRET_KEY
+    # Keys password hashes (grunt.auth.passwords) - normally PASSWORD_PEPPER in
+    # the site's own .env; this is the fallback for a one-site process.
+    password_pepper: str | None = None
 
     # Logging
     log_level: str = "INFO"
