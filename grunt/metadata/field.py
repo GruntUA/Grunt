@@ -635,7 +635,7 @@ class DocField(BaseModel):
     @property
     def is_searchable(self) -> bool:
         """Return True if this field's value should be included in full-text search."""
-        if not is_physical_fieldtype(self.fieldtype):
+        if not is_physical_fieldtype(self.fieldtype) or self.secret:
             return False
         return get_field_type_class(self.fieldtype).searchable
 

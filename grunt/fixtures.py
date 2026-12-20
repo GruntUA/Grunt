@@ -123,7 +123,7 @@ async def clean_record(meta: Meta, data: dict[str, Any], *, child: bool = False)
 
     for f in meta.doc.fields:
         value = data.get(f.fieldname)
-        if value is None or f.fieldname == "name":
+        if value is None or f.fieldname == "name" or f.is_secret:
             continue
         if f.fieldname in table_fieldnames:
             child_meta = await doctype_registry.get_meta(f.options or "")
@@ -136,7 +136,7 @@ async def clean_record(meta: Meta, data: dict[str, Any], *, child: bool = False)
         elif f.fieldname in multilink_fieldnames:
             if value:
                 out[f.fieldname] = list(value)
-        elif f.is_physical and not f.is_secret:
+        elif f.is_physical:
             out[f.fieldname] = value
 
     return to_json_compatible(out)
@@ -408,6 +408,31 @@ def _matches(current: Any, desired: Any) -> bool:
     return current == desired
 
 
+async def _put_secrets(
+    meta: Meta, target: dict[str, Any], stored: dict[str, Any], *, compare: bool
+) -> None:
+    """Copy *stored*'s secret values into *target*. *compare*: every secret,
+    child rows by position (a comparison copy - never written or exported);
+    otherwise only into child rows, where *target*'s row leaves one out (a
+    child table is saved whole - a missing value would be wiped)."""
+    tables = meta.get_table_fieldnames()
+    for f in meta.doc.fields:
+        if f.fieldname in tables:
+            rows, old = target.get(f.fieldname), stored.get(f.fieldname) or []
+            child = await doctype_registry.get_meta(f.options or "") if rows else None
+            if child is None or not isinstance(rows, list):
+                continue
+            for row, old_row in zip(rows, old, strict=False):
+                if isinstance(row, dict) and isinstance(old_row, dict):
+                    await _put_secrets(child, row, old_row, compare=compare)
+                    if not compare:
+                        for cf in child.doc.fields:
+                            if cf.is_secret and cf.fieldname not in row and cf.fieldname in old_row:
+                                row[cf.fieldname] = old_row[cf.fieldname]
+        elif compare and f.is_secret and f.fieldname in stored:
+            target[f.fieldname] = stored[f.fieldname]
+
+
 async def _sync_fixture_record(dt: Meta, doctype_name: str, doc_id: str, rec: dict) -> bool:
     """Update an existing record to the fixture's values - only if they differ.
 
@@ -416,9 +441,10 @@ async def _sync_fixture_record(dt: Meta, doctype_name: str, doc_id: str, rec: di
     every migrate). Fields absent from the fixture - in child rows too - are
     left untouched.
     """
-    current = _without_doctype(
-        await clean_record(dt, await documents.get_doc(doctype_name, doc_id))
-    )
+    stored = await documents.get_doc(doctype_name, doc_id)
+    current = _without_doctype(await clean_record(dt, stored))
+    # A fixture may provision a secret: compare it with the stored one.
+    await _put_secrets(dt, current, stored, compare=True)
     desired = _without_doctype(to_json_compatible(rec))
     changed = {k: v for k, v in desired.items() if k != "name" and not _matches(current.get(k), v)}
     if not changed:
@@ -429,6 +455,9 @@ async def _sync_fixture_record(dt: Meta, doctype_name: str, doc_id: str, rec: di
         k: _coerce_fixture_value(fieldtypes[k], v) if k in fieldtypes else v
         for k, v in changed.items()
     }
+    # Child rows are replaced as a whole: keep the stored secrets the fixture's
+    # rows leave out (matched by position, as the rows are saved).
+    await _put_secrets(dt, payload, stored, compare=False)
     await documents.save_doc(doctype_name, doc_id, payload)
     log.info(
         "startup.fixture_synced", doctype=doctype_name, name=rec.get("name"), fields=sorted(changed)

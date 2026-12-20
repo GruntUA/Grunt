@@ -24,7 +24,7 @@
       "label": "Secret (HMAC)",
       "fieldtype": "Data",
       "secret": true,
-      "description": "If set, requests without a valid signature are rejected"
+      "description": "Requests without a valid signature are rejected; without a secret every request is refused - unless the signature algorithm is “none”"
     },
     {
       "fieldname": "signature_header",

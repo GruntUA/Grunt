@@ -41,6 +41,11 @@ def _iso(value: Any) -> str | None:
     return value.isoformat() if isinstance(value, date) else str(value)
 
 
+def _is_secret(meta: Any, fieldname: str | None) -> bool:
+    field = meta.get_field(fieldname) if fieldname else None
+    return bool(field and field.is_secret)
+
+
 async def _optional(coro: Any, fallback: Any) -> Any:
     """Await *coro*, returning *fallback* if it fails with a permission error.
 
@@ -134,10 +139,10 @@ async def get_preview(doctype: str, doc_id: str) -> dict[str, Any] | None:
     ]
     fields = [f for f in physical if f.in_preview] or [f for f in physical if f.required]
     title_field = meta.get_title_field()
-    if title_field in hidden:
+    if title_field in hidden or _is_secret(meta, title_field):
         title_field = "name"
     image_field = meta.get_image_field()
-    if image_field in hidden:
+    if image_field in hidden or _is_secret(meta, image_field):
         image_field = None
     fieldnames = {"name", title_field, *(f.fieldname for f in fields)}
     if image_field:

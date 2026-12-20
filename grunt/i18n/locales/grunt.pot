@@ -7332,10 +7332,6 @@ msgid ""
 "fields."
 msgstr ""
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr ""
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -12146,6 +12142,12 @@ msgstr ""
 msgid ""
 "Requests with this key may only read: any other method gets 403, and no "
 "document is created, changed or deleted."
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json

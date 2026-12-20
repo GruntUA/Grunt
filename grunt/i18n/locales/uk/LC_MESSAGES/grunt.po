@@ -673,7 +673,9 @@ msgstr "Потрібні назва й хоча б один фільтр"
 msgid ""
 "A token, key or password hash: never leaves the system - not in the trash, "
 "fixture export, print, previews or dashboards"
-msgstr "Токен, ключ або хеш пароля: ніколи не залишає систему — ні в кошику, ні в експорті фікстур, ні в друку, прев’ю чи дашбордах"
+msgstr ""
+"Токен, ключ або хеш пароля: ніколи не залишає систему — ні в кошику, ні в "
+"експорті фікстур, ні в друку, прев’ю чи дашбордах"
 
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
@@ -7645,10 +7647,6 @@ msgstr ""
 "Якщо вказано, перед переходом відкриється діалог для заповнення цих полів "
 "документа."
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr "Якщо задано — запити без валідного підпису відхиляються"
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -12691,6 +12689,12 @@ msgid ""
 msgstr ""
 "Запити з цим ключем можуть лише читати: інші методи отримують 403, жоден "
 "документ не створюється, не змінюється й не видаляється."
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
+msgstr "Запити без дійсного підпису відхиляються; без секрету відхиляється кожен запит — хіба що алгоритм підпису «none»"
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Require two-factor authentication"
@@ -20498,6 +20502,9 @@ msgstr "Система"
 
 #~ msgid "ID"
 #~ msgstr "ID"
+
+#~ msgid "If set, requests without a valid signature are rejected"
+#~ msgstr "Якщо задано — запити без валідного підпису відхиляються"
 
 #~ msgid ""
 #~ "Lets a user search Link-field values (name, title, search fields) without "

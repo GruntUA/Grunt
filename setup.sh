@@ -89,6 +89,7 @@ step "2/6" "Налаштування .env"
 
 if [[ ! -f .env ]]; then
     cp .env.example .env
+    chmod 600 .env  # before the secrets below are written into it
     info "Створено .env з .env.example"
 
     # Генеруємо SECRET_KEY

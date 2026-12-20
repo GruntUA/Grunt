@@ -79,7 +79,13 @@ class IncomingWebhookService:
         # 2. Verify signature
         secret = (webhook.get("secret") or "").strip()
         sig_type = webhook.get("signature_type") or "hmac_sha256"
-        if secret and sig_type != "none":
+        if sig_type != "none" and not secret:
+            # Signed, but no secret to check against (restored from the trash or
+            # loaded from a fixture - neither keeps secrets): refuse rather than
+            # accept unsigned requests. Unsigned means signature_type "none".
+            log.warning("incoming_webhook.no_secret", slug=slug)
+            return {"accepted": False, "detail": "Webhook has no secret configured"}
+        if sig_type != "none":
             sig_header_name = (webhook.get("signature_header") or "X-Grunt-Signature").lower()
             provided_sig = headers.get(sig_header_name, "")
             if not provided_sig:

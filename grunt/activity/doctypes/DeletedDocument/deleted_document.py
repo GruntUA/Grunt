@@ -105,7 +105,11 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
             )
         payload.pop("name", None)
 
-    created = await documents.new_doc(target_dt, payload, ignore_permissions=True)
+    # The snapshot keeps no secrets: a required one (ConnectedApp.client_secret)
+    # is entered again on the next save of the restored document.
+    created = await documents.new_doc(
+        target_dt, payload, ignore_permissions=True, ignore_required=True
+    )
     await documents.set_value(
         "DeletedDocument",
         name,
