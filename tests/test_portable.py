@@ -76,6 +76,21 @@ async def test_to_portable_keeps_the_schema_only(ctx, pt_doctype):
     }
 
 
+async def test_to_portable_leaves_out_a_secret_table(ctx, pt_doctype, monkeypatch):
+    """A Table (or MultiLink) marked secret is left out whole, like any secret field."""
+    from grunt.document.portable import to_portable
+    from grunt.metadata.registry import doctype_registry
+
+    meta = await doctype_registry.get_meta("PtThing")
+    assert meta is not None
+    rows = next(f for f in meta.doc.fields if f.fieldname == "rows")
+    monkeypatch.setattr(rows, "secret", True)
+
+    out = await to_portable(meta, {"name": "a", "code": "a", "rows": [{"label": "r"}]})
+
+    assert out == {"name": "a", "code": "a"}
+
+
 async def test_from_portable_insert_coerces_and_fills_defaults(ctx, pt_doctype):
     """ISO strings from JSON become dates/times, missing fields get defaults -
     the job the fixture loader's own coercion used to do."""
