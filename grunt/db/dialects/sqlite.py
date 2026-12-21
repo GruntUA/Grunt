@@ -112,39 +112,79 @@ class SqliteDialect(Dialect):
         return {"pool_size": 5, "max_overflow": 5, "connect_args": {"timeout": 30}}
 
     def setup_engine(self, engine: AsyncEngine) -> None:
+        self.setup_transactions(engine)
+        # Always, whatever the settings below do: without them lower() is
+        # ASCII-only and searches silently miss Cyrillic text.
+        self.attach_functions(engine)
+
+        @event.listens_for(engine.sync_engine, "connect")
+        def _on_connect(dbapi_conn: Any, _connection_record: Any) -> None:
+            cursor = dbapi_conn.cursor()
+            try:
+                # Each setting on its own: one that fails must not take the
+                # rest along. None of them may wait for the write lock - a
+                # connection opens while another one writes, and would sit
+                # there for the whole busy timeout.
+                with suppress(Exception):
+                    # Freed pages can go back to the OS (lazily, by the nightly
+                    # incremental_vacuum - no full-file rewrite). Before
+                    # journal_mode: switching to WAL writes the file header,
+                    # after which auto_vacuum only changes with a full VACUUM
+                    # - so only for a database not in WAL yet (a new one).
+                    # Setting it takes the write lock, reading it does not.
+                    cursor.execute("PRAGMA journal_mode")
+                    if cursor.fetchone()[0] != "wal":
+                        cursor.execute("PRAGMA auto_vacuum=INCREMENTAL")
+                for pragma in (
+                    "journal_mode=WAL",
+                    "synchronous=NORMAL",
+                    # The default page cache is 2 MB per connection - a database
+                    # of hundreds of MB then rereads hot pages from the disk.
+                    # 32 MB per connection, plus the file memory-mapped (that
+                    # cache is the OS's, shared by every connection and worker
+                    # process).
+                    "cache_size=-32768",
+                    "mmap_size=268435456",
+                    "temp_store=MEMORY",
+                ):
+                    with suppress(Exception):
+                        cursor.execute(f"PRAGMA {pragma}")
+                        cursor.fetchall()
+                # Planner statistics for tables that have none or have changed a
+                # lot (bounded work) - without them the planner guesses between
+                # indexes. The nightly routine_maintenance keeps them fresh.
+                # It writes them: while another connection writes, it gives up
+                # at once (busy timeout 0) - the next connection catches up.
+                with suppress(Exception):
+                    cursor.execute("PRAGMA busy_timeout")
+                    busy_timeout = int(cursor.fetchone()[0])
+                    cursor.execute("PRAGMA busy_timeout=0")
+                    try:
+                        with suppress(Exception):
+                            cursor.execute("PRAGMA optimize=0x10002")
+                            cursor.fetchall()
+                    finally:
+                        cursor.execute(f"PRAGMA busy_timeout={busy_timeout}")
+            finally:
+                cursor.close()
+
+    def setup_transactions(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "connect")
         def _on_connect(dbapi_conn: Any, _connection_record: Any) -> None:
             # Hand transaction control fully to SQLAlchemy: pysqlite/aiosqlite's
             # own implicit BEGIN/COMMIT heuristics otherwise race with
             # SAVEPOINT (session.begin_nested()) boundaries, causing stray
             # implicit commits (and, under WAL, real fsync stalls) exactly
-            # at nested-transaction points.
+            # at nested-transaction points. A SAVEPOINT that opens the
+            # transaction would itself start it, and its RELEASE commit it.
             dbapi_conn.isolation_level = None
-            with suppress(Exception):
-                cursor = dbapi_conn.cursor()
-                # Freed pages can go back to the OS (lazily, by the nightly
-                # incremental_vacuum - no full-file rewrite). Before
-                # journal_mode: switching to WAL writes the file header, after
-                # which auto_vacuum only changes with a full VACUUM.
-                cursor.execute("PRAGMA auto_vacuum=INCREMENTAL")
-                cursor.execute("PRAGMA journal_mode=WAL")
-                cursor.execute("PRAGMA synchronous=NORMAL")
-                # The default page cache is 2 MB per connection - a database of
-                # hundreds of MB then rereads hot pages from the disk. 32 MB per
-                # connection, plus the file memory-mapped (that cache is the
-                # OS's, shared by every connection and worker process).
-                cursor.execute("PRAGMA cache_size=-32768")
-                cursor.execute("PRAGMA mmap_size=268435456")
-                cursor.execute("PRAGMA temp_store=MEMORY")
-                # Planner statistics for tables that have none or have changed a
-                # lot (bounded work) - without them the planner guesses between
-                # indexes. The nightly routine_maintenance keeps them fresh.
-                cursor.execute("PRAGMA optimize=0x10002")
-                cursor.close()
-                register_sqlite_functions(dbapi_conn)
 
         @event.listens_for(engine.sync_engine, "begin")
         def _on_begin(conn: Any) -> None:
+            # An AUTOCOMMIT connection (VACUUM, which cannot run in a
+            # transaction) still fires "begin" - but must not open one.
+            if conn.get_execution_options().get("isolation_level") == "AUTOCOMMIT":
+                return
             # IMMEDIATE for work that will write - see grunt/db/write_intent.py.
             statement = begin_statement()
             conn.info[_HOLDS_WRITE_LOCK] = statement == "BEGIN IMMEDIATE"

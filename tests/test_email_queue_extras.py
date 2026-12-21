@@ -51,8 +51,10 @@ async def _rule(ctx) -> None:
 
 
 @pytest.fixture
-def worker(monkeypatch):
-    """Run ``process_email_queue`` on the test database."""
+def worker(ctx, monkeypatch):
+    """Run ``process_email_queue`` on the test database - after ending the
+    test's own transaction, so that what the test reads next is read anew
+    (SQLite: a read transaction keeps the snapshot it started with)."""
     import conftest as _cf
     from grunt.email import tasks as email_tasks
 
@@ -66,7 +68,12 @@ def worker(monkeypatch):
     monkeypatch.setattr(
         email_tasks.site_manager, "get_engine", lambda _s: _cf.test_engine, raising=False
     )
-    return email_tasks.process_email_queue
+
+    async def run() -> None:
+        await ctx.db._session().commit()
+        await email_tasks.process_email_queue()
+
+    return run
 
 
 # Priority and send-after

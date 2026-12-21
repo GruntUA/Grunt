@@ -5,7 +5,7 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from grunt.db.write_intent import READ_ONLY_METHODS, set_write_intent
+from grunt.db.write_intent import READ_ONLY_METHODS, write_intent
 from grunt.log import log
 from grunt.metadata.compiler import clear_table_cache
 from grunt.metadata.registry import get_registry
@@ -111,15 +111,16 @@ class SiteContextMiddleware(BaseHTTPMiddleware):
         if site and maintenance.is_active(site):
             allowed = maintenance.path_allows_writes(request.url.path)
             writes = allowed  # the OAuth callback signs in on a GET
-        set_write_intent(writes)
-
+        # Restored after: whoever awaits the app in its own task (the tests'
+        # ASGI client) must not go on taking the write lock at every BEGIN.
         try:
-            # 5. Hot reload: check for .reload_meta trigger (written by `grunt migrate`)
-            if site:
-                await _apply_hot_reload_if_triggered(site)
+            with write_intent(writes):
+                # 5. Hot reload: check for .reload_meta trigger (written by `grunt migrate`)
+                if site:
+                    await _apply_hot_reload_if_triggered(site)
 
-            with maintenance.allow_writes() if allowed else nullcontext():
-                return await call_next(request)
+                with maintenance.allow_writes() if allowed else nullcontext():
+                    return await call_next(request)
         finally:
             current_web_app.reset(app_token)
             if token:

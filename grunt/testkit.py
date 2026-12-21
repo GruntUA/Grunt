@@ -27,6 +27,7 @@ import re
 import shutil
 import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,7 @@ import grunt
 from grunt.apps.manifest import read_manifest
 from grunt.apps.required import dependencies
 from grunt.config import settings
+from grunt.db import write_intent
 from grunt.db.cached import clear_cached
 from grunt.db.dialects import dialect_for
 from grunt.db.session import get_engine as _get_engine_dep
@@ -330,8 +332,23 @@ def hold_task_queue() -> None:
     broker.kick = _hold  # type: ignore[method-assign]
 
 
+def _temp_sqlite_url(url: str) -> str:
+    shm = Path("/dev/shm")
+    tmp = Path(tempfile.mkdtemp(prefix="grunt-test-db-", dir=shm if shm.is_dir() else None))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+    return make_url(url).set(database=str(tmp / "test.db")).render_as_string()
+
+
 def worker_database_url() -> str:
-    """``TEST_DATABASE_URL`` (in-memory SQLite by default) for this test process.
+    """``TEST_DATABASE_URL`` (a fresh SQLite file by default) for this test process.
+
+    The default SQLite database is a file of this process's own in a temporary
+    directory (in memory, under ``/dev/shm``, where there is one), removed at
+    exit - not ``sqlite://`` in memory: that is one connection shared by every
+    session, so two sessions open at once ran inside one transaction (one's
+    commit or rollback took the other's work along), and with a site's
+    explicit ``BEGIN`` the second simply fails. A file gives every session its
+    own connection, as on a site.
 
     On a server backend each test process gets its own database, made afresh
     for the run (``grunt_test`` → ``grunt_test_gw0`` under pytest-xdist,
@@ -344,11 +361,37 @@ def worker_database_url() -> str:
     url = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite://")
     dialect = dialect_for(url)
     if dialect.file_based:
-        return url
+        return url if make_url(url).database else _temp_sqlite_url(url)
     parsed = make_url(url)
     name = f"{parsed.database}_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
     asyncio.run(dialect.create_database(parsed, name, replace=True))
     return parsed.set(database=name).render_as_string(hide_password=False)
+
+
+def create_test_engine(url: str) -> AsyncEngine:
+    """The test engine for *url*, set up as a site engine is: pool, connection
+    settings, transactions (SQLite's explicit ``BEGIN``), SQL functions."""
+    dialect = dialect_for(url)
+    kwargs = dialect.engine_kwargs()
+    kwargs["connect_args"] = {**kwargs.get("connect_args", {}), **dialect.connect_args(url)}
+    engine = create_async_engine(url, echo=False, json_serializer=to_json, **kwargs)
+    dialect.setup_engine(engine)
+    return engine
+
+
+@pytest.fixture(autouse=True)
+def read_by_default() -> Iterator[None]:
+    """Every test starts as a web server does: SQLite read transactions unless
+    something says it writes. The CLI (``cli()``) and the task worker (on
+    import) switch the whole process to ``BEGIN IMMEDIATE``, and a request's
+    mark stays in the context a sync test runs in - every later test on the
+    worker would then hold the write lock from its first read and lock the
+    app out ("database is locked" after the busy timeout)."""
+    token = write_intent._write_intent.set(None)
+    write_intent.set_process_default(False)
+    yield
+    write_intent.set_process_default(False)
+    write_intent._write_intent.reset(token)
 
 
 def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
@@ -368,14 +411,7 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
         if str(path) not in sys.path:
             sys.path.insert(0, str(path))
 
-    test_url = worker_database_url()
-    test_engine = create_async_engine(
-        test_url,
-        echo=False,
-        json_serializer=to_json,
-        connect_args=dialect_for(test_url).connect_args(test_url),
-    )
-    dialect_for(test_engine).attach_functions(test_engine)  # same Unicode lower() as sites
+    test_engine = create_test_engine(worker_database_url())
     TestSessionLocal = async_sessionmaker(  # noqa: N806 - sessionmaker factory, PascalCase by convention
         test_engine, class_=AsyncSession, expire_on_commit=False
     )
@@ -490,6 +526,7 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
         await db_session.commit()
 
     return {
+        "_read_by_default": read_by_default,
         "setup_db": setup_db,
         "db_session": db_session,
         "engine": engine,
