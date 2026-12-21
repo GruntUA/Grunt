@@ -9,8 +9,9 @@ import re
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import inspect, text
+from sqlalchemy import text
 
+from grunt.db.schema import read_actual
 from grunt.metadata.compiler import (
     compile_doctype_to_table,
     invalidate_table_cache,
@@ -44,12 +45,13 @@ async def _save(ctx, data: dict, *, new: bool) -> None:
 
 
 async def _unique_indexes(engine) -> dict[str, list[str]]:
-    """Read on a connection of its own: the test's session may hold a read
-    transaction begun before the DocType was saved (SQLite: an older snapshot,
-    no table yet)."""
+    """The table's unique indexes, read as the schema sync reads them. Not a
+    bare ``inspect().get_indexes()``: on a pooled SQLite connection whose
+    cached schema predates the table, its first call returned nothing."""
     async with engine.connect() as conn:
-        found = await conn.run_sync(lambda c: inspect(c).get_indexes(_TABLE))
-    return {ix["name"]: ix["column_names"] for ix in found if ix.get("unique")}
+        actual = await conn.run_sync(read_actual, _TABLE)
+    assert actual is not None
+    return {name: list(cols) for name, cols in actual.unique_indexes.items()}
 
 
 @pytest.fixture
@@ -179,5 +181,6 @@ async def test_a_number_column_is_not_compared_with_empty_text(engine):
     invalidate_table_cache(dt.name)
     await sync_table(dt.model_copy(update={"unique_together": [["year", "day"]]}), engine)
     async with engine.connect() as conn:
-        found = await conn.run_sync(lambda c: inspect(c).get_indexes("grunt_test_ut_numbers"))
-    assert "uq_grunt_test_ut_numbers_year_day" in {ix["name"] for ix in found}
+        actual = await conn.run_sync(read_actual, "grunt_test_ut_numbers")
+    assert actual is not None
+    assert "uq_grunt_test_ut_numbers_year_day" in actual.unique_indexes
