@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="Ґрунт" width="64">
+
 # Ґрунт Framework
 
 Metadata-driven application framework для побудови CMS, ERP, реєстрів та інших бізнес-додатків.
