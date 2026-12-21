@@ -7,11 +7,9 @@ bootstrap (``grunt site create`` / setup wizard) is never blocked.
 """
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def get_password_policy() -> dict[str, int | bool]:
@@ -22,19 +20,19 @@ async def get_password_policy() -> dict[str, int | bool]:
     """
     return {
         "min_length": int(
-            await _db.get_single_value("SystemSettings", "password_min_length", 8) or 0
+            await db.get_single_value("SystemSettings", "password_min_length", 8) or 0
         ),
         "require_uppercase": bool(
-            await _db.get_single_value("SystemSettings", "password_require_uppercase", True)
+            await db.get_single_value("SystemSettings", "password_require_uppercase", True)
         ),
         "require_lowercase": bool(
-            await _db.get_single_value("SystemSettings", "password_require_lowercase", True)
+            await db.get_single_value("SystemSettings", "password_require_lowercase", True)
         ),
         "require_numbers": bool(
-            await _db.get_single_value("SystemSettings", "password_require_numbers", True)
+            await db.get_single_value("SystemSettings", "password_require_numbers", True)
         ),
         "require_symbols": bool(
-            await _db.get_single_value("SystemSettings", "password_require_symbols", False)
+            await db.get_single_value("SystemSettings", "password_require_symbols", False)
         ),
     }
 

@@ -10,7 +10,7 @@ from grunt.api.context import whitelist
 from grunt.api.v1.dashboard import page_visible
 from grunt.apps.manifest import extenders
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.document.titles import resolve_reference_titles
 from grunt.errors import forbidden
@@ -30,8 +30,6 @@ from grunt.site.doctypes.AppMenu.app_menu import (
 from grunt.site.manager import site_manager
 from grunt.workflow.inbox import awaiting_actions
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def _visible_pages() -> list[dict[str, Any]]:
@@ -94,7 +92,7 @@ async def _sidebar_mode(ws_data: Any, sections: list[dict[str, str]]) -> str:
     style = ws_data.get("sidebar_style") or "Auto"
     if style == "Auto":
         threshold = int(
-            await _db.get_single_value("SystemSettings", "sidebar_modules_after", 6) or 6
+            await db.get_single_value("SystemSettings", "sidebar_modules_after", 6) or 6
         )
         return "modules" if len(sections) >= threshold else "sections"
     return "modules" if style == "Modules" else "sections"

@@ -11,13 +11,11 @@ don't count.
 
 from sqlalchemy import Table, func, select
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.metadata.registry import doctype_registry
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _MB = 1024 * 1024
 
@@ -30,11 +28,11 @@ async def table_of(doctype: str) -> Table:
 
 async def space_quota(space_user: str) -> int | None:
     """The space's limit in bytes, ``None`` when unlimited."""
-    own = await _db.get_value("User", space_user, "storage_quota_mb")
+    own = await db.get_value("User", space_user, "storage_quota_mb")
     mb = (
         own
         if own and own > 0
-        else await _db.get_single_value("SystemSettings", "personal_storage_quota_mb", 1024)
+        else await db.get_single_value("SystemSettings", "personal_storage_quota_mb", 1024)
     )
     return int(mb) * _MB if mb and mb > 0 else None
 

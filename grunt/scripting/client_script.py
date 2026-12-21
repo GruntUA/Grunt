@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.app import GruntDB
+from grunt.db.api import db
 from grunt.local import _session_ctx
 from grunt.log import log
 from grunt.scripting.doctypes.ClientScript.client_script import ClientScript
@@ -24,7 +24,7 @@ async def get_client_scripts(
     """
     token = _session_ctx.set(session)
     try:
-        rows = await GruntDB().get_all(
+        rows = await db.get_all(
             ClientScript,
             filters={"ref_doctype": doctype, "is_enabled": True},
             fields=["name", "script"],

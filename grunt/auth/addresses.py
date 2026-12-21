@@ -11,9 +11,7 @@ An address is stored and looked up normalized (:func:`normalize_email`), so
 import re
 from collections.abc import Iterable
 
-from grunt.db.api import GruntDB
-
-_db = GruntDB()
+from grunt.db.api import db
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -34,7 +32,7 @@ async def email_taken(email: str, *, except_user: str | None = None) -> bool:
     filters: dict[str, object] = {"email": normalize_email(email)}
     if except_user:
         filters["name__ne"] = except_user
-    return bool(await _db.exists("User", filters))
+    return bool(await db.exists("User", filters))
 
 
 async def users_for_addresses(addresses: Iterable[str]) -> dict[str, str]:
@@ -44,7 +42,7 @@ async def users_for_addresses(addresses: Iterable[str]) -> dict[str, str]:
     wanted = sorted({normalize_email(a) for a in given})
     if not wanted:
         return {}
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User", filters={"email__in": wanted}, fields=["name", "email"], limit=None
     )
     by_email = {normalize_email(r.email): str(r.name) for r in rows}
@@ -61,7 +59,7 @@ async def addresses_of(users: Iterable[str]) -> dict[str, str]:
     wanted = sorted({u for u in users if u})
     if not wanted:
         return {}
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User", filters={"name__in": wanted}, fields=["name", "email"], limit=None
     )
     return {str(r.name): str(r.email) for r in rows if r.email}

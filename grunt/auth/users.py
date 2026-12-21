@@ -12,7 +12,7 @@ from grunt.auth.addresses import normalize_email
 from grunt.auth.doctypes.UserRole.user_role import UserRole, get_user_role_rows
 from grunt.auth.passwords import hash_password, needs_rehash, verify_password
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.local import active_role_rows, require_session, system_context
@@ -22,8 +22,6 @@ from grunt.site.manager import site_manager
 lazy from grunt.auth.doctypes.Role.role import Role
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _MAX_ATTEMPTS = 10
 _LOCKOUT_MINUTES = 30
@@ -195,7 +193,7 @@ async def create_user(
 async def _grant_system_manager(user_id: str) -> None:
     """Ensure the "System Manager" role exists and assign it to *user_id* -
     used to make the first user on a site an administrator."""
-    if not await _db.exists("Role", {"role_name": "System Manager"}):
+    if not await db.exists("Role", {"role_name": "System Manager"}):
         await Role.create(role_name="System Manager", permissions=["*"])
     await documents.save_doc("User", user_id, {"roles": [{"role_name": "System Manager"}]})
 
@@ -222,24 +220,24 @@ async def register_failed_attempt(user: User) -> None:
     Shared by every authentication factor (password, email code, ...).
     """
     max_attempts = int(
-        await _db.get_single_value("SystemSettings", "max_login_attempts", _MAX_ATTEMPTS)
+        await db.get_single_value("SystemSettings", "max_login_attempts", _MAX_ATTEMPTS)
         or _MAX_ATTEMPTS
     )
     lockout_minutes = int(
-        await _db.get_single_value("SystemSettings", "account_lockout_duration", _LOCKOUT_MINUTES)
+        await db.get_single_value("SystemSettings", "account_lockout_duration", _LOCKOUT_MINUTES)
         or _LOCKOUT_MINUTES
     )
     assert user.name
     session = require_session()
     async with system_context(session):
         # Fresh count, not the copy loaded at the start of the request.
-        stored = await _db.get_value("User", user.name, "login_attempts")
+        stored = await db.get_value("User", user.name, "login_attempts")
         new_attempts = int(stored or 0) + 1
         updates: dict = {"login_attempts": new_attempts}
         if new_attempts >= max_attempts:
             updates["locked_until"] = datetime.now(UTC) + timedelta(minutes=lockout_minutes)
             updates["login_attempts"] = 0
-        await _db.set_value("User", user.name, updates)
+        await db.set_value("User", user.name, updates)
     # Persist now: the caller rejects the sign-in by raising, and the request
     # session is rolled back on an exception - which would otherwise undo this
     # counter and leave guessing unlimited. Only ever called from an auth
@@ -252,7 +250,7 @@ async def clear_failed_attempts(user: User) -> None:
     """Reset the failed-sign-in counter and any lock after a success."""
 
     assert user.name
-    await _db.set_value("User", user.name, {"login_attempts": 0, "locked_until": None})
+    await db.set_value("User", user.name, {"login_attempts": 0, "locked_until": None})
 
 
 async def authenticate(email: str, password: str) -> User | None:
@@ -282,7 +280,7 @@ async def authenticate(email: str, password: str) -> User | None:
         # Only over the hash just verified: a password changed meanwhile
         # must not be put back to the old one.
         hashed = await hash_password(password)
-        if await _db.bulk_update(
+        if await db.bulk_update(
             "User",
             {"name": user.name, "hashed_password": user.hashed_password},
             {"hashed_password": hashed},
@@ -336,9 +334,9 @@ async def _guard_registration() -> None:
     The very first user is always allowed - that path is the setup wizard /
     ``grunt site create`` bootstrap, not public sign-up.
     """
-    if await _db.count("User") == 0:
+    if await db.count("User") == 0:
         return
-    if not await _db.get_single_value("SystemSettings", "allow_user_registration", False):
+    if not await db.get_single_value("SystemSettings", "allow_user_registration", False):
         throw(_("Registration of new users is disabled"), "FORBIDDEN")
 
 
@@ -349,14 +347,14 @@ async def _assign_default_role(user_id: str | None) -> None:
     Runs as SYSTEM - registration happens in a guest context that cannot
     write the admin-only ``User.roles`` table.
     """
-    role = await _db.get_single_value("SystemSettings", "default_role")
-    profile = await _db.get_single_value("SystemSettings", "default_role_profile")
+    role = await db.get_single_value("SystemSettings", "default_role")
+    profile = await db.get_single_value("SystemSettings", "default_role_profile")
     if not (role or profile) or not user_id:
         return
 
     changes: dict[str, Any] = {}
-    if role and await _db.exists("Role", {"role_name": role}):
-        current = await _db.get_all(
+    if role and await db.exists("Role", {"role_name": role}):
+        current = await db.get_all(
             UserRole,
             filters={"parent_name": user_id, "parent_doctype": "User"},
             fields=["role_name"],
@@ -365,8 +363,8 @@ async def _assign_default_role(user_id: str | None) -> None:
         names = {r.role_name for r in current}
         if role not in names:
             changes["roles"] = [{"role_name": n} for n in names] + [{"role_name": role}]
-    if profile and await _db.exists("RoleProfile", profile):
-        held = await _db.get_all(
+    if profile and await db.exists("RoleProfile", profile):
+        held = await db.get_all(
             "UserRoleProfile",
             filters={"parent_name": user_id, "parent_doctype": "User"},
             pluck="role_profile",
@@ -386,13 +384,13 @@ async def _apply_signup_approval(user: User) -> bool:
 
     Returns True when the user was left pending.
     """
-    if await has_perm("grunt.manage_users", user=user.name) or not await _db.get_single_value(
+    if await has_perm("grunt.manage_users", user=user.name) or not await db.get_single_value(
         "SystemSettings", "require_signup_approval", False
     ):
         return False
 
     assert user.id is not None
-    await _db.set_value("User", user.id, {"signup_state": "pending", "is_active": False})
+    await db.set_value("User", user.id, {"signup_state": "pending", "is_active": False})
     user.signup_state = "pending"
     user.is_active = False
     log.info("user.pending_approval", email=user.email)

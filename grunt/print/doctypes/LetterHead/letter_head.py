@@ -1,9 +1,7 @@
 """LetterHead controller - keeps a single default letterhead."""
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class LetterHead(Document):
@@ -29,6 +27,6 @@ class LetterHead(Document):
         if not self.is_default:
             return
         # Setting a new default clears the old one.
-        await _db.bulk_update(
+        await db.bulk_update(
             "LetterHead", {"is_default": True, "name__ne": self.id}, {"is_default": False}
         )

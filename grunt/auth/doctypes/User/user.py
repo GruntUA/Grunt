@@ -19,7 +19,7 @@ from grunt.auth.doctypes.UserRole.user_role import ROLE_ROW_FIELDS, UserRole, pl
 from grunt.auth.doctypes.UserRoleProfile.user_role_profile import UserRoleProfile
 from grunt.auth.password_policy import enforce_password_policy
 from grunt.auth.passwords import hash_password, verify_password
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.document.schema import Schema
 from grunt.errors import throw
@@ -28,8 +28,6 @@ from grunt.local import _user_ctx, active_role_rows, use_system_user
 from grunt.log import log
 from grunt.permissions.perms import has_perm
 from grunt.utils.attr_dict import AttrDict
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # When a non-privileged user saves their *own* record via the generic form (the
 # "All" permission row lets them), these fields must not change. Roles live in
@@ -198,7 +196,7 @@ class User(Document):
             # The whole assignment counts - a scope or a period is as much a
             # privilege as the role itself, and so is where it came from: a
             # row taken off its profile would outlive the profile.
-            stored = await _db.get_all(
+            stored = await db.get_all(
                 "UserRole",
                 filters={"parent_name": self.name, "parent_doctype": "User"},
                 fields=[*ROLE_ROW_FIELDS, "role_profile"],
@@ -215,7 +213,7 @@ class User(Document):
         # the stored value rather than failing the save.
         for field in _SILENT_RESET_USER_FIELDS:
             if field in self.data:
-                self.data[field] = await _db.get_value("User", self.name, field)
+                self.data[field] = await db.get_value("User", self.name, field)
 
         # User-meaningful privileged fields - changing one is an escalation
         # attempt: reject and say exactly which field.
@@ -229,7 +227,7 @@ class User(Document):
                         "FORBIDDEN",
                     )
                 continue
-            stored = await _db.get_value("User", self.name, field)
+            stored = await db.get_value("User", self.name, field)
             if field == "email":  # validate() has normalized the submitted one
                 stored = normalize_email(stored)
             if _norm_scalar(self.data.get(field)) != _norm_scalar(stored):
@@ -258,7 +256,7 @@ class User(Document):
         if "roles" in self.data:
             roles = list(self.roles or [])
         elif self.name:
-            roles = await _db.get_all(
+            roles = await db.get_all(
                 "UserRole",
                 filters={"parent_name": self.name, "parent_doctype": "User"},
                 fields=[*ROLE_ROW_FIELDS, "role_profile"],
@@ -275,7 +273,7 @@ class User(Document):
     async def _stored_profiles(self) -> list[str]:
         if not self.name:
             return []
-        return await _db.get_all(
+        return await db.get_all(
             "UserRoleProfile",
             filters={"parent_name": self.name, "parent_doctype": "User"},
             pluck="role_profile",
@@ -300,7 +298,7 @@ class User(Document):
             return
         file_id = m.group(1)
         try:
-            row = await _db.get_value("File", file_id, ["owner", "is_public"], as_dict=True)
+            row = await db.get_value("File", file_id, ["owner", "is_public"], as_dict=True)
             if not row:
                 return
             # SECURITY: publish ONLY a file the saving user owns. Without this an
@@ -310,7 +308,7 @@ class User(Document):
             if row.get("owner") != self.name:
                 return
             if not row.get("is_public"):
-                await _db.set_value("File", file_id, "is_public", True)
+                await db.set_value("File", file_id, "is_public", True)
         except Exception:
             # A missing/renamed file must not block saving the profile.
             log.debug("user.avatar_publish_skipped", file_id=file_id)

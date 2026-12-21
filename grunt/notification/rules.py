@@ -17,7 +17,7 @@ lazy from jinja2.sandbox import SandboxedEnvironment
 
 import grunt.outbox as outbox
 from grunt.auth.addresses import addresses_of
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _, use_language
 from grunt.i18n.jinja import install as install_i18n
 from grunt.local import system_context
@@ -36,8 +36,6 @@ lazy from grunt.site.manager import current_site
 lazy from grunt.storage.files import read as read_file
 lazy from grunt.webhook.service import deliver_webhook
 lazy from grunt.workflow.actors import next_actors, state_label
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Attached files of a document - at most this much in all (mail servers refuse more).
 MAX_ATTACH_BYTES = 10 * 1024 * 1024
@@ -121,7 +119,7 @@ async def load_rows(rule: dict[str, Any]) -> dict[str, Any]:
     rows: dict[str, list[AttrDict]] = {}
     for field, doctype in (("recipients", RECIPIENT_DOCTYPE), ("channels", CHANNEL_DOCTYPE)):
         rows[field] = (
-            await _db.get_all(
+            await db.get_all(
                 doctype,
                 filters={"parent_name": name, "parent_doctype": "Notification"},
                 order_by="idx",
@@ -151,12 +149,12 @@ async def _field_value(doctype: str, doc: dict[str, Any], path: str) -> str | No
     fdef = meta.get_field(link_field) if meta else None
     if not (fdef and fdef.has_trait("link") and fdef.options and doc.get(link_field)):
         return None
-    value = await _db.get_value(fdef.options, doc[link_field], target)
+    value = await db.get_value(fdef.options, doc[link_field], target)
     return str(value) if value else None
 
 
 async def _assignees(doctype: str, doc_id: str) -> list[str]:
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "ToDo",
         filters={
             "reference_doctype": doctype,
@@ -170,7 +168,7 @@ async def _assignees(doctype: str, doc_id: str) -> list[str]:
 
 
 async def _followers(doctype: str, doc_id: str) -> list[str]:
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "DocFollow",
         filters={"reference_doctype": doctype, "reference_id": doc_id},
         fields=["user"],
@@ -240,7 +238,7 @@ async def resolve_recipients(
 async def _inactive(emails: set[str]) -> set[str]:
     if not emails:
         return set()
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User",
         filters={"email__in": sorted(emails), "is_active": False},
         fields=["email"],
@@ -269,7 +267,7 @@ async def context(
     :func:`_localized`)."""
     actor_name = actor_email = ""
     if actor:
-        row = await _db.get_value("User", actor, ["full_name", "email"], as_dict=True)
+        row = await db.get_value("User", actor, ["full_name", "email"], as_dict=True)
         actor_name = str((row or {}).get("full_name") or actor)
         actor_email = str((row or {}).get("email") or "")
     extra = dict(extra or {})
@@ -316,7 +314,7 @@ def _localized(ctx: dict[str, Any]) -> dict[str, Any]:
 async def _languages(recipients: list[str]) -> dict[str | None, list[str]]:
     """Recipients grouped by their UI language (None - no preference or no account)."""
     try:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "User",
             filters={"email__in": sorted(set(recipients))},
             fields=["email", "language"],
@@ -442,7 +440,7 @@ async def _attachments(
     if rule.get("attach_files"):
         total = sum(len(f["content"]) for f in files)
         async with system_context(session):
-            rows = await _db.get_all(
+            rows = await db.get_all(
                 "File",
                 filters={"attached_to_doctype": doctype, "attached_to_id": name},
                 fields=["name", "file_name", "content_type", "file_size"],
@@ -539,6 +537,6 @@ async def _set_after(
             if fdef is None:
                 log.warning("notification.set_field_unknown", rule=rule.get("name"), field=field)
                 return
-            await _db.set_value(doctype, str(doc["name"]), field, rule.get("set_value"))
+            await db.set_value(doctype, str(doc["name"]), field, rule.get("set_value"))
     except Exception:
         log.exception("notification.set_field_failed", rule=rule.get("name"), field=field)

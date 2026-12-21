@@ -8,10 +8,8 @@ import ipaddress
 import re
 
 from grunt.auth.doctypes.Role.role import Role
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 lazy from grunt.auth.doctypes.User.user import User
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # https://www.cloudflare.com/ips/ - edge ranges that set CF-Connecting-IP.
 CLOUDFLARE_RANGES = frozenset(
@@ -75,7 +73,7 @@ async def role_ip_allowlist(user: User) -> set[str] | None:
     roles = list(getattr(user, "roles", None) or [])
     if not roles:
         return None
-    rows = await _db.get_all(
+    rows = await db.get_all(
         Role,
         filters={"name__in": roles},
         fields=["allowed_ips"],

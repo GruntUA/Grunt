@@ -22,7 +22,7 @@ lazy from simpleeval import simple_eval
 
 from grunt.cache.bus import fanout
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -32,8 +32,6 @@ lazy from grunt.document.api import documents
 lazy from grunt.i18n.service import translation_service
 lazy from grunt.notification.service import notification_service
 lazy from grunt.site.manager import current_site, site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 POLICY = "ServiceLevel"
 STATUS = "ServiceLevelStatus"
@@ -60,7 +58,7 @@ async def policies_for(doctype: str) -> list[dict[str, Any]]:
     site = current_site.get()
     hit = _policies.get(site)
     if hit is None or time.monotonic() - hit[0] > _CACHE_TTL:
-        rows = await _db.get_all(POLICY, filters={"is_enabled": True}, limit=10_000)
+        rows = await db.get_all(POLICY, filters={"is_enabled": True}, limit=10_000)
         grouped: dict[str, list[dict[str, Any]]] = {}
         for row in rows:
             grouped.setdefault(row.ref_doctype, []).append(dict(row))
@@ -179,7 +177,7 @@ async def on_document_saved(**kwargs: Any) -> None:
 
 async def _track(policy: dict[str, Any], doctype: str, doc: dict[str, Any]) -> None:
     now = datetime.now(UTC)
-    rows = await _db.get_all(
+    rows = await db.get_all(
         STATUS,
         filters={"service_level": policy["name"], "ref_doctype": doctype, "ref_name": doc["name"]},
         limit=1,
@@ -214,12 +212,12 @@ async def _track(policy: dict[str, Any], doctype: str, doc: dict[str, Any]) -> N
     if done:
         late = row.status == "Breached" or now > due
         status = "Met late" if late else "Met"
-        await _db.set_value(STATUS, row.name, {"status": status, "met_at": now})
+        await db.set_value(STATUS, row.name, {"status": status, "met_at": now})
         return
     # A deadline edited by hand on the document moves the clock.
     planned = as_datetime(doc.get(policy.get("due_field") or ""), end_of_day=True)
     if planned and planned != due:
-        await _db.set_value(
+        await db.set_value(
             STATUS,
             row.name,
             {
@@ -242,7 +240,7 @@ async def _fill_due_field(
     if fdef is None:
         return
     value: Any = due.astimezone(_tz()).date() if fdef.fieldtype == "Date" else due
-    await _db.set_value(doctype, doc["name"], field, value)
+    await db.set_value(doctype, doc["name"], field, value)
     doc[field] = value
 
 
@@ -253,7 +251,7 @@ async def on_document_deleted(**kwargs: Any) -> None:
     name = doc.get("name") if isinstance(doc, dict) else kwargs.get("doc_id")
     if not doctype or not name or not await policies_for(doctype):
         return
-    await _db.delete(STATUS, {"ref_doctype": doctype, "ref_name": name})
+    await db.delete(STATUS, {"ref_doctype": doctype, "ref_name": name})
 
 
 # Scheduler
@@ -271,7 +269,7 @@ async def _recipients(spec: str | None, doctype: str, doc: dict[str, Any]) -> se
             meta = await doctype_registry.get_meta(doctype)
             fdef = meta.get_field(link_field) if meta else None
             if fdef and fdef.has_trait("link") and fdef.options and doc.get(link_field):
-                value = await _db.get_value(fdef.options, doc[link_field], target_field)
+                value = await db.get_value(fdef.options, doc[link_field], target_field)
                 if isinstance(value, str) and "@" in value:
                     emails.add(value)
         elif part:
@@ -290,7 +288,7 @@ async def _recipients(spec: str | None, doctype: str, doc: dict[str, Any]) -> se
 async def _notify(policy: dict[str, Any], row: dict[str, Any], *, breached: bool) -> None:
 
     doctype, name = row["ref_doctype"], row["ref_name"]
-    doc = await _db.get_doc(doctype, name)
+    doc = await db.get_doc(doctype, name)
     if doc is None:
         return
     recipients = await _recipients(policy.get("notify"), doctype, doc)
@@ -322,7 +320,7 @@ async def process_deadlines(now: datetime | None = None) -> dict[str, int]:
     """Warn and escalate open SLA rows; runs inside a system context."""
     now = now or datetime.now(UTC)
     counts = {"warned": 0, "breached": 0}
-    rows = await _db.get_all(
+    rows = await db.get_all(
         STATUS,
         filters={"status__in": ["On track", "At risk"]},
         order_by="due_at",
@@ -333,7 +331,7 @@ async def process_deadlines(now: datetime | None = None) -> dict[str, int]:
     for row in rows:
         name = row.service_level
         if name not in policies:
-            policies[name] = await _db.get_doc(POLICY, name)
+            policies[name] = await db.get_doc(POLICY, name)
         policy = policies[name]
         due = as_datetime(row.due_at)
         if policy is None or due is None:
@@ -342,7 +340,7 @@ async def process_deadlines(now: datetime | None = None) -> dict[str, int]:
         if status == row.status:
             continue
         stamp = "breached_at" if status == "Breached" else "warned_at"
-        await _db.set_value(STATUS, row.name, {"status": status, stamp: now})
+        await db.set_value(STATUS, row.name, {"status": status, stamp: now})
         try:
             await _notify(policy, row, breached=status == "Breached")
         except Exception:
@@ -373,7 +371,7 @@ _SIDEBAR_TIME = {"Met": "met_at", "Met late": "met_at"}
 async def sidebar_rows(doctype: str, doc_id: str, doc: Any) -> list[dict[str, Any]]:
     """One row per service level of the document: its clock as a badge and
     the deadline (or, once done, when) - the desk shows the time relative."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         STATUS,
         filters={"ref_doctype": doctype, "ref_name": doc_id},
         fields=["name", "service_level", "status", "due_at", "met_at"],
@@ -386,7 +384,7 @@ async def sidebar_rows(doctype: str, doc_id: str, doc: Any) -> list[dict[str, An
     indicators = {i.value: i for i in meta.doc.status_indicators} if meta else {}
     titles = {
         r.name: r.title or r.name
-        for r in await _db.get_all(
+        for r in await db.get_all(
             POLICY,
             filters={"name__in": sorted({r.service_level for r in rows})},
             fields=["name", "title"],

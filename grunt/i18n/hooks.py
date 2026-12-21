@@ -5,12 +5,10 @@ accepted-language set in sync with the ``geo.Language`` table.
 """
 
 from grunt.cache.bus import fanout
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.geo.doctypes.Language.language import Language
 from grunt.i18n import translation_service
 from grunt.log import log
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @fanout
@@ -21,7 +19,7 @@ async def refresh_supported_languages(**_kwargs: object) -> None:
     saving request, so a grunt context/session is already bound.
     """
     try:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             Language, filters={"is_active": True}, fields=["code", "native_name"], limit=None
         )
     except Exception as e:  # noqa: BLE001

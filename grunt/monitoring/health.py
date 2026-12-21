@@ -30,7 +30,7 @@ from grunt.apps.deps import app_packages
 from grunt.apps.manifest import is_app
 from grunt.auth.passwords import has_pepper
 from grunt.backups import list_backups
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.errors import throw
 from grunt.i18n import N_, _
@@ -55,8 +55,6 @@ lazy from grunt.permissions.roles import role_holders
 lazy from grunt.print.pdf import PdfEngineError, check_engine
 lazy from grunt.storage.cloud import rclone
 lazy from grunt.storage.cloud.files import cache_root
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 ERRORS_WARN_PER_DAY = 1
 ERRORS_ERROR_PER_DAY = 100
@@ -242,7 +240,7 @@ async def check_scheduler() -> list[Row]:
             else "",
         )
     )
-    failed = await _db.count(
+    failed = await db.count(
         "ScheduledJobLog", {"status": "Failed", "started_at__gte": _since(timedelta(days=1))}
     )
     rows.append(
@@ -261,7 +259,7 @@ async def check_scheduler() -> list[Row]:
 
 
 async def check_errors() -> list[Row]:
-    n = await _db.count("ErrorLog", {"created_at__gte": _since(timedelta(days=1))})
+    n = await db.count("ErrorLog", {"created_at__gte": _since(timedelta(days=1))})
     status = OK if n < ERRORS_WARN_PER_DAY else WARNING if n < ERRORS_ERROR_PER_DAY else ERROR
     return [
         row(
@@ -275,7 +273,7 @@ async def check_errors() -> list[Row]:
 
 
 async def top_errors() -> list[Row]:
-    rows = await _db.aggregate(
+    rows = await db.aggregate(
         "ErrorLog",
         filters={"created_at__gte": _since(timedelta(days=7))},
         group_by="title",
@@ -290,7 +288,7 @@ async def top_errors() -> list[Row]:
 
 async def check_email() -> list[Row]:
     cat = _("Email")
-    outgoing = await _db.count("EmailAccount", {"enable_outgoing": True})
+    outgoing = await db.count("EmailAccount", {"enable_outgoing": True})
     rows = [
         row(
             cat,
@@ -300,11 +298,11 @@ async def check_email() -> list[Row]:
             "" if outgoing else _("Emails (password reset, notifications) will not be sent."),
         )
     ]
-    failed = await _db.count(
+    failed = await db.count(
         "EmailQueue", {"status": "Error", "created_at__gte": _since(timedelta(days=7))}
     )
     rows.append(row(cat, _("Sending errors in 7 days"), OK if not failed else WARNING, failed))
-    stuck = await _db.count(
+    stuck = await db.count(
         "EmailQueue",
         {"status__in": ["Pending", "Sending"], "created_at__lt": _since(STUCK_EMAIL_AFTER)},
     )
@@ -325,15 +323,15 @@ async def check_email() -> list[Row]:
 
 async def check_users() -> list[Row]:
     cat = _("Users and security")
-    active = await _db.count("User", {"is_active": True})
-    sessions = await _db.count("UserSession", {"is_active": True})
+    active = await db.count("User", {"is_active": True})
+    sessions = await db.count("UserSession", {"is_active": True})
     managers = [h["user"] for h in await role_holders(["System Manager"])]
-    without_mfa = await _db.get_all(
+    without_mfa = await db.get_all(
         "User",
         filters={"name__in": managers or [""], "is_active": True, "mfa_enabled": False},
         pluck="name",
     )
-    locked = await _db.count("User", {"locked_until__gt": datetime.now(UTC)})
+    locked = await db.count("User", {"locked_until__gt": datetime.now(UTC)})
     return [
         row(cat, _("Active users"), INFO, active),
         row(cat, _("Active sessions"), INFO, sessions),
@@ -372,7 +370,7 @@ async def legacy_api_keys() -> list[str]:
     scrypt (PERMISSIONS_PLAN step 7c). They no longer authenticate: release
     v0.11.0 rehashed a key on its first use, so one still listed was never used
     since - reissue it or deactivate it."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "ApiKey",
         filters={"is_active": True},
         fields=["label", "key_prefix", "key_hash"],
@@ -486,8 +484,8 @@ def _ignored_settings_row(cat: str) -> Row:
 
 async def check_storage() -> list[Row]:
     cat = _("Files")
-    count = await _db.count("File")
-    [agg] = await _db.aggregate("File", aggregations={"size": "sum(file_size)"})
+    count = await db.count("File")
+    [agg] = await db.aggregate("File", aggregations={"size": "sum(file_size)"})
     rows = [row(cat, _("Files"), INFO, f"{count} · {human_size(agg.get('size') or 0)}")]
     site_dir = site_manager.sites_dir / site_manager.get_active_site()
     usage = shutil.disk_usage(site_dir)
@@ -608,8 +606,8 @@ async def check_backups() -> list[Row]:
     cat = _("Backups")
     site = site_manager.get_active_site()
     backups = list_backups(site)
-    enabled = bool(await _db.get_single_value("SystemSettings", "backup_enabled", True))
-    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
+    enabled = bool(await db.get_single_value("SystemSettings", "backup_enabled", True))
+    interval = int(await db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     rows = []
     if not enabled:
         rows.append(
@@ -669,9 +667,7 @@ async def check_backups() -> list[Row]:
 async def check_cloud() -> list[Row]:
 
     cat = _("Cloud storage")
-    remotes = await _db.get_all(
-        "StorageRemote", filters={"enabled": True}, fields=["*"], limit=None
-    )
+    remotes = await db.get_all("StorageRemote", filters={"enabled": True}, fields=["*"], limit=None)
     if not remotes:
         return [row(cat, _("Storages"), INFO, _("none"), _("Backups stay on this server only."))]
     rows = []
@@ -685,7 +681,7 @@ async def check_cloud() -> list[Row]:
                 _("It will be downloaded automatically on first use."),
             )
         )
-    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
+    interval = int(await db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     for remote in remotes:
         title = remote.title or remote.name
         if remote.last_status == "Error":

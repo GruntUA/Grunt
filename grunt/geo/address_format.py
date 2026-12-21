@@ -17,7 +17,7 @@ from jinja2 import TemplateError
 from markupsafe import Markup, escape
 lazy from jinja2.sandbox import SandboxedEnvironment
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n.service import translation_service
 from grunt.log import log
 lazy from grunt.geo.doctypes.City.city import City
@@ -80,7 +80,7 @@ async def _title(doctype: type[Any] | str, name: str | None) -> tuple[str, dict[
     if not name:
         return "", {}
     fields = ["title", "title_uk"] + (["address_template"] if doctype == _COUNTRY else [])
-    found = await GruntDB().get_value(doctype, name, fields, as_dict=True)
+    found = await db.get_value(doctype, name, fields, as_dict=True)
     row = dict(getattr(found, "data", found) or {})
     local = row.get("title_uk") if translation_service.get_lang().startswith("uk") else None
     return str(local or row.get("title") or name), row

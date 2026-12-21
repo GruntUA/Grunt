@@ -13,15 +13,13 @@ from typing import Any
 lazy from simpleeval import simple_eval
 
 from grunt.cache.bus import fanout
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.log import log
 from grunt.site.manager import site_cache_key
 lazy from grunt.metadata.registry import doctype_registry
 
 RULE_DOCTYPE = "DocumentNamingRule"
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @dataclass(frozen=True)
@@ -69,7 +67,7 @@ async def _site_rules() -> dict[str, list[NamingRule]]:
     loaded: dict[str, list[NamingRule]] = {}
     # A site being installed names documents before the rule table exists.
     if await doctype_registry.get_meta(RULE_DOCTYPE) is not None:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             RULE_DOCTYPE,
             fields=["name", "document_type", "disabled", "priority", "condition", "autoname"],
             limit=None,

@@ -11,13 +11,11 @@ from typing import Any
 
 from sqlalchemy import or_, select
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session
 from grunt.permissions.trees import expand_tree_values
 from grunt.storage.quota import table_of
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def assign_spaces(*, apply: bool, fallback_owner: str | None = None) -> dict[str, Any]:
@@ -42,9 +40,9 @@ async def assign_spaces(*, apply: bool, fallback_owner: str | None = None) -> di
 
     async def home_of(email: str) -> str:
         if email not in homes:
-            name = await _db.get_value("FileFolder", {"space_user": email, "is_home": True})
+            name = await db.get_value("FileFolder", {"space_user": email, "is_home": True})
             if not name and apply:
-                title = await _db.get_value("User", email, "full_name") or email
+                title = await db.get_value("User", email, "full_name") or email
                 doc = await documents.new_doc(
                     "FileFolder", {"folder_name": title, "is_home": True, "space_user": email}
                 )

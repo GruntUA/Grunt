@@ -37,13 +37,11 @@ from typing import Any
 import httpx2
 
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.log import log
 from grunt.storage.cloud.providers import RemoteError, obscure, provider_section
 lazy from grunt.progress import Progress
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # rclone exit codes (docs: "Exit Code")
 EXIT_DIR_NOT_FOUND = 3
@@ -241,7 +239,7 @@ class Rclone:
         if not token or token == self._token or not name:
             return
 
-        await _db.set_value("StorageRemote", name, {"oauth_token": token})
+        await db.set_value("StorageRemote", name, {"oauth_token": token})
         self._token = self.remote["oauth_token"] = token
         log.info("cloud.token_refreshed", remote=name)
 

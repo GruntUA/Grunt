@@ -8,7 +8,7 @@ comments (``reactions_for``), so reading them needs no extra round trip.
 from typing import Any
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.doctypes.Comment.comment import Comment
 from grunt.errors import throw
 from grunt.i18n import _
@@ -17,13 +17,11 @@ from grunt.permissions.guards import doc_guard
 lazy from grunt.auth.user_display import user_names
 lazy from grunt.document.api import documents
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 DEFAULT_REACTIONS = "👍 ✅ ❓ 🎉 👀"
 
 
 async def reaction_choices() -> list[str]:
-    raw = await _db.get_single_value("SystemSettings", "comment_reactions", DEFAULT_REACTIONS)
+    raw = await db.get_single_value("SystemSettings", "comment_reactions", DEFAULT_REACTIONS)
     return list(dict.fromkeys(str(raw or "").split()))
 
 
@@ -41,7 +39,7 @@ async def reactions_for(comment_ids: list[str]) -> dict[str, list[dict[str, Any]
     """
     if not comment_ids:
         return {}
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "CommentReaction",
         filters={"comment__in": comment_ids},
         fields=["comment", "emoji", "user"],
@@ -73,13 +71,13 @@ async def reactions_for(comment_ids: list[str]) -> dict[str, list[dict[str, Any]
 @whitelist(method="POST")
 async def toggle_reaction(comment: str, emoji: str) -> list[dict[str, Any]]:
     """Add the reaction, or take it back. Returns the comment's reactions afterwards."""
-    ref = await _db.get_value(Comment, comment, ["reference_doctype", "reference_id"], as_dict=True)
+    ref = await db.get_value(Comment, comment, ["reference_doctype", "reference_id"], as_dict=True)
     if ref is None:
         throw(_("Comment not found"), "NOT_FOUND")
     await doc_guard(ref.reference_doctype, ref.reference_id)
 
     key = {"comment": comment, "emoji": emoji, "user": user_id()}
-    existing = await _db.get_all("CommentReaction", filters=key, pluck="name", limit=1)
+    existing = await db.get_all("CommentReaction", filters=key, pluck="name", limit=1)
     if existing:
         await documents.delete_doc("CommentReaction", str(existing[0]))
     else:
@@ -101,4 +99,4 @@ async def drop_reactions(
     if doctype != "Comment" or not ref or session is None:
         return
     async with system_context(session):
-        await _db.delete("CommentReaction", {"comment": str(ref)})
+        await db.delete("CommentReaction", {"comment": str(ref)})

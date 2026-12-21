@@ -21,7 +21,7 @@ import httpx2
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import grunt.outbox as outbox
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -29,8 +29,6 @@ from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
 lazy from grunt.webhook.doctypes.OutgoingWebhook.outgoing_webhook import OutgoingWebhook
 lazy from grunt.webhook.request import JSON, Request, WebhookTemplateError, build
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class WebhookService:
@@ -48,7 +46,7 @@ class WebhookService:
 
         try:
             async with system_context(session):
-                webhooks = await _db.get_all(
+                webhooks = await db.get_all(
                     OutgoingWebhook,
                     filters={"doctype_name": doctype, "event": event, "is_enabled": True},
                     limit=100,
@@ -232,7 +230,7 @@ async def _sample_doc(session: AsyncSession, doctype: str) -> dict[str, Any]:
     if doctype and await doctype_registry.get_or_none(doctype) is not None:
         try:
             async with system_context(session):
-                rows = await _db.get_all(doctype, order_by="created_at", order="desc", limit=1)
+                rows = await db.get_all(doctype, order_by="created_at", order="desc", limit=1)
             if rows:
                 return dict(rows[0])
         except Exception:
@@ -252,7 +250,7 @@ async def deliver_webhook(message: dict[str, Any]) -> None:
     webhook disabled or deleted since is skipped. The attempt is logged and
     committed before a failure is raised, so a retry keeps the history."""
     session = require_session()
-    rows = await _db.get_all("OutgoingWebhook", filters={"name": message["webhook"]}, limit=1)
+    rows = await db.get_all("OutgoingWebhook", filters={"name": message["webhook"]}, limit=1)
     wh = rows[0] if rows else None
     if wh is None or not wh.is_enabled:
         return

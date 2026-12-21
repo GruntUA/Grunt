@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from grunt.cache.document_cache import DocumentCache
 from grunt.cache.query_cache import QueryCache
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import GruntDB, db
 from grunt.db.cached import forget_cached
 from grunt.db.profiler import profile
 from grunt.db.written import on_written, written
@@ -90,7 +90,7 @@ class DocumentAPI:
     """
 
     def __init__(self) -> None:
-        self.db = GruntDB()
+        self.db = db
         self.query_cache = QueryCache()
         self.doc_cache = DocumentCache()
         self.query_cache.subscribe()

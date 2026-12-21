@@ -16,13 +16,11 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.doctypes.EmailAccount.email_account import EmailAccount
 from grunt.email.doctypes.EmailMessage.email_message import EmailMessage
 from grunt.email.service import EmailService, email_service
 from grunt.local import require_session, system_context
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # References kept on a reply: the thread's first letter and the latest ones.
 MAX_REFERENCES = 20
@@ -72,7 +70,7 @@ async def account_for(doctype: str, name: str) -> str | None:
     """The mailbox a letter on the document goes from by default: the one its
     correspondence came through, else the one creating such documents, else the
     site's default outgoing mailbox."""
-    last = await _db.get_all(
+    last = await db.get_all(
         EmailMessage,
         filters={"ref_doctype": doctype, "ref_name": name, "email_account__is": "set"},
         fields=["email_account"],
@@ -82,7 +80,7 @@ async def account_for(doctype: str, name: str) -> str | None:
     )
     if last:
         return str(last[0].email_account)
-    own = await _db.get_all(
+    own = await db.get_all(
         EmailAccount,
         filters={"append_to": doctype, "enable_outgoing": True},
         fields=["name"],

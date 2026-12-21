@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import grunt.outbox as outbox
 from grunt.api.v1.ws import manager
 from grunt.auth.addresses import user_for_address
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.i18n import N_, _
 from grunt.local import system_context
@@ -38,8 +38,6 @@ lazy from grunt.email.unsubscribe import footer as unsubscribe_footer
 lazy from grunt.email.unsubscribe import unsubscribe_url
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.webpush.service import deliver_push
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @dataclass(slots=True)
@@ -129,7 +127,7 @@ class InAppChannel(Channel):
         log_id = f"notif-{user}-{delivery[3:11]}"
         now = datetime.now(UTC)
         async with system_context(session):
-            await _db.insert_one(
+            await db.insert_one(
                 "NotificationLog",
                 {
                     "name": log_id,

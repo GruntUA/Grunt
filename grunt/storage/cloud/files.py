@@ -25,7 +25,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.log import log
@@ -35,8 +35,6 @@ from grunt.storage.cloud import RemoteError, files_remote, load_remote, record_s
 from grunt.storage.cloud.rclone import Rclone
 lazy from grunt.progress import Progress
 lazy from grunt.utils.sizes import human_size
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # One night moves at most this many blobs; the rest go the next night.
 MAX_BLOBS_PER_RUN = 5000
@@ -97,7 +95,7 @@ async def blob_path(key: str) -> Path:
         if cached.exists():
             return cached
         remote_name = (
-            await _db.get_all(
+            await db.get_all(
                 "File",
                 filters={"content_hash": key, "storage_remote__isnull": False},
                 pluck="storage_remote",
@@ -168,7 +166,7 @@ async def offload_candidates(remote: dict[str, Any], limit: int = MAX_BLOBS_PER_
         filters["is_public"] = 0
     if doctypes := _doctypes(remote):
         filters["attached_to_doctype__in"] = doctypes
-    keys = sorted(set(await _db.get_all("File", filters=filters, pluck="content_hash", limit=None)))
+    keys = sorted(set(await db.get_all("File", filters=filters, pluck="content_hash", limit=None)))
     storage = _storage()
     chosen: list[str] = []
     fields = [
@@ -180,7 +178,7 @@ async def offload_candidates(remote: dict[str, Any], limit: int = MAX_BLOBS_PER_
         "attached_to_doctype",
     ]
     for chunk in _chunks(keys):
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "File", filters={"content_hash__in": chunk}, fields=fields, limit=None
         )
         by_key: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -221,7 +219,7 @@ async def offload(remote: dict[str, Any], progress: Progress | None = None) -> d
             storage.root / "blobs", [relative(k) for k in keys], remote_dir(), progress=progress
         )
     for chunk in _chunks(keys):
-        await _db.bulk_update(
+        await db.bulk_update(
             "File",
             {"content_hash__in": chunk, "storage_remote__isnull": True},
             {"storage_remote": remote["name"]},
@@ -238,7 +236,7 @@ async def offload(remote: dict[str, Any], progress: Progress | None = None) -> d
 async def recall(remote: dict[str, Any], progress: Progress | None = None) -> dict[str, int]:
     """Bring every blob kept in *remote* back to the disk and delete it there."""
     session = require_session()
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "File",
         filters={"storage_remote": remote["name"]},
         fields=["content_hash", "file_size"],
@@ -278,7 +276,7 @@ async def recall(remote: dict[str, Any], progress: Progress | None = None) -> di
                 os.replace(got, dest)
                 back.append(key)
             for chunk in _chunks(back):
-                await _db.bulk_update(
+                await db.bulk_update(
                     "File",
                     {"content_hash__in": chunk, "storage_remote": remote["name"]},
                     {"storage_remote": None},
@@ -300,12 +298,12 @@ async def recall(remote: dict[str, Any], progress: Progress | None = None) -> di
 
 async def _update_stats(remote: dict[str, Any]) -> None:
 
-    [agg] = await _db.aggregate(
+    [agg] = await db.aggregate(
         "File",
         filters={"storage_remote": remote["name"]},
         aggregations={"n": "count(name)", "size": "sum(file_size)"},
     )
-    await _db.set_value(
+    await db.set_value(
         "StorageRemote",
         remote["name"],
         {"offloaded_files": agg.get("n") or 0, "offloaded_size": human_size(agg.get("size") or 0)},
@@ -319,11 +317,11 @@ async def _update_stats(remote: dict[str, Any]) -> None:
 async def needed_keys(remote_name: str) -> set[str]:
     """Blobs *remote_name* must keep: its live rows + unrestored trashed ones."""
     keys = set(
-        await _db.get_all(
+        await db.get_all(
             "File", filters={"storage_remote": remote_name}, pluck="content_hash", limit=None
         )
     )
-    trashed = await _db.get_all(
+    trashed = await db.get_all(
         "DeletedDocument",
         filters={"deleted_doctype": "File", "restored": 0},
         pluck="data",
@@ -345,7 +343,7 @@ async def collect_remote_garbage(grace_seconds: int) -> dict[str, int]:
     """Delete remote blobs nothing refers to; trim the local cache."""
     session = require_session()
     names = set(
-        await _db.get_all(
+        await db.get_all(
             "File", filters={"storage_remote__isnull": False}, pluck="storage_remote", limit=None
         )
     )

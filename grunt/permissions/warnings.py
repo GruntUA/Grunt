@@ -17,14 +17,12 @@ Shown on the DocType and Role forms - nothing here blocks a save:
 
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.metadata import permission_layers
 from grunt.metadata.doctype import DocType
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.roles import BUILT_IN_ROLES, role_holders
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def doctype_warnings(doctype: Any) -> list[dict[str, str]]:
@@ -160,7 +158,7 @@ async def _held_roles(roles: list[str]) -> set[str]:
 
 
 async def _role_permissions(role: str) -> list[str]:
-    found = await _db.get_value("Role", {"role_name": role}, "permissions")
+    found = await db.get_value("Role", {"role_name": role}, "permissions")
     return list(found or [])
 
 

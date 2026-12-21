@@ -28,7 +28,7 @@ import json
 from typing import Any
 
 from grunt.assignment.conditions import EVERYONE, matches
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.log import log
 from grunt.utils.dates import local_today
 lazy from grunt.assignment.doctypes.AssignmentLog.assignment_log import AssignmentLog
@@ -37,8 +37,6 @@ lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.groups import group_users
 lazy from grunt.permissions.scopes import holders_for
 lazy from grunt.tasks.doctypes.ToDo.to_do import auto_assign_note
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 OPEN = ("Open", "In Progress")
 _RULE_FIELDS = [
@@ -157,7 +155,7 @@ class AssignmentService:
         if method == "Round Robin":
             chosen = await self._next_in_turn(rule, candidates)
             if persist:
-                await _db.set_value("AssignmentRule", rule["name"], "last_user", chosen)
+                await db.set_value("AssignmentRule", rule["name"], "last_user", chosen)
                 rule["last_user"] = chosen
             return [chosen]
         if method == "Load Balancing":
@@ -199,7 +197,7 @@ class AssignmentService:
         i = picked.index(last)
         weight = max(1, candidates[i][1])
         if weight > 1:
-            recent = await _db.get_all(
+            recent = await db.get_all(
                 "AssignmentLog",
                 filters={"rule_id": rule["name"], "assignment_method": "Round Robin"},
                 pluck="assigned_to",
@@ -214,7 +212,7 @@ class AssignmentService:
 
     async def _open_counts(self, picked: list[str]) -> dict[str, int]:
         """Open assignments of each of *picked* (across all documents)."""
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "ToDo",
             filters={"assigned_to__in": picked, "status__in": list(OPEN)},
             fields=["assigned_to"],
@@ -230,7 +228,7 @@ class AssignmentService:
     ) -> bool:
         """Close or cancel *rule*'s open assignments of the document by its
         conditions; True when some stay open."""
-        open_todos = await _db.get_all(
+        open_todos = await db.get_all(
             "ToDo",
             filters={
                 "reference_doctype": doctype,
@@ -265,13 +263,13 @@ class AssignmentService:
     async def _get_enabled_rules(self, doctype: str) -> list[dict]:
         """The DocType's enabled rules, highest priority first, with their users."""
         try:
-            rows = await _db.get_all(
+            rows = await db.get_all(
                 "AssignmentRule",
                 filters={"doctype_target": doctype, "enabled": True},
                 fields=_RULE_FIELDS,
                 limit=100,
             )
-            users = await _db.get_all(
+            users = await db.get_all(
                 "AssignmentRuleUser",
                 filters={
                     "parent_doctype": "AssignmentRule",
@@ -312,7 +310,7 @@ class AssignmentService:
         ``after_insert`` hook fires and the assignee gets notified.
         """
         ref_id = doc.get("name") or doc.get("id")
-        already = await _db.exists(
+        already = await db.exists(
             "ToDo",
             {
                 "reference_doctype": doctype,

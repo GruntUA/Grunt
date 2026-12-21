@@ -35,7 +35,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
-from grunt.db.api import GruntDB, list_query
+from grunt.db.api import db, list_query
 from grunt.document.meta import Meta
 from grunt.errors import not_found
 from grunt.i18n import _
@@ -47,8 +47,6 @@ from grunt.permissions import reads
 from grunt.permissions.rbac import permission_checker
 from grunt.store.base import AUDIT_COLUMNS
 lazy from grunt.metadata.doctype import DocType
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _SAFE_BUILTINS: dict[str, Any] = {
     "__builtins__": {},
@@ -263,7 +261,7 @@ async def _evaluate_formulas(
 
     async def _count(doctype: str, filters: dict[str, Any] | None = None) -> int:
         # As grunt.count: the raw table count.
-        return await _db.count(doctype, filters=filters)
+        return await db.count(doctype, filters=filters)
 
     async def _sum(doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> float:
         # Over every row the user may read - as grunt.get_list checks it, but not

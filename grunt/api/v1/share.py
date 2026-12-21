@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import Request
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
@@ -15,14 +15,12 @@ from grunt.site import maintenance
 lazy from grunt.document.api import documents
 lazy from grunt.storage.signing import sign_all_file_urls
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 @whitelist(method="GET", allow_guest=True)
 async def get_shared_document(token: str, request: Request | None = None) -> dict[str, Any]:
     """Return a publicly shared document by token. No authentication required."""
     # Use SYSTEM_USER for db queries since we are in guest mode
-    shares = await _db.get_all(
+    shares = await db.get_all(
         "DocumentShare",
         filters={"token": token, "is_active": True},
         limit=1,
@@ -53,7 +51,7 @@ async def get_shared_document(token: str, request: Request | None = None) -> dic
     dt = await doctype_registry.get_meta(doctype_name)
     if dt is None:
         throw(_("DocType not found"), "NOT_FOUND")
-    doc = await _db.get_doc(doctype_name, doc_id)
+    doc = await db.get_doc(doctype_name, doc_id)
 
     if not doc:
         throw(_("Document not found"), "NOT_FOUND")
@@ -64,7 +62,7 @@ async def get_shared_document(token: str, request: Request | None = None) -> dic
         try:
             current = int(share.get("view_count") or 0)
             # A counter the viewer bumps, not an edit of the share by them.
-            await _db.set_value("DocumentShare", share["name"], "view_count", current + 1)
+            await db.set_value("DocumentShare", share["name"], "view_count", current + 1)
         except Exception:
             log.exception("suppressed_error")
 
@@ -111,7 +109,7 @@ async def _inject_top_level_link_labels(meta: Any, doc: dict[str, Any]) -> None:
             continue
 
         title_field = target_dt.get_title_field()
-        row = await _db.get_value(lf.options, raw, [title_field], as_dict=True)
+        row = await db.get_value(lf.options, raw, [title_field], as_dict=True)
         if row:
             doc[f"{lf.fieldname}__label"] = str(row.get(title_field) or raw)
 

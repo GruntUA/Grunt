@@ -15,11 +15,11 @@ import re
 from datetime import date, datetime, time
 from typing import Any
 
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.i18n.meta import option_labels, option_values
 from grunt.i18n.service import translation_service
 from grunt.metadata.field import get_storage_class
-lazy from grunt.db.api import GruntDB
 lazy from grunt.metadata.registry import doctype_registry
 
 _TRUE = frozenset({"1", "true", "yes", "y", "x", "+", "так", "т", "да", "✓", "✔"})
@@ -91,7 +91,6 @@ class ValueResolver:
         self.value_mapping = value_mapping or {}
         self._links: dict[tuple[str, str], str | None] = {}
         self._select: dict[str, dict[str, str]] = {}
-        self._db = GruntDB()
 
     async def convert(self, fieldname: str, raw: Any) -> Any:
         """The value for *fieldname* from cell *raw*; raises :class:`CellError`."""
@@ -184,12 +183,12 @@ class ValueResolver:
         meta = await doctype_registry.get_meta(target)
         if meta is None:
             return text
-        if await self._db.get_all(target, filters={"name": text}, fields=["name"], limit=1):
+        if await db.get_all(target, filters={"name": text}, fields=["name"], limit=1):
             return text
         title = meta.title_field
         if not title or title == "name" or meta.get_field(title) is None:
             return None
-        rows = await self._db.get_all(target, filters={title: text}, fields=["name"], limit=2)
+        rows = await db.get_all(target, filters={title: text}, fields=["name"], limit=2)
         if len(rows) > 1:
             raise CellError(
                 _("“%(value)s” matches several records of “%(doctype)s” - use the ID")

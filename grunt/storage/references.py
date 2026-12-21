@@ -41,12 +41,10 @@ layer and can't reach it).
 import re
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.rbac import permission_checker
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # RichText holds any number of file URLs in its HTML ("file" fields hold one).
 _FILE_HTML_TYPES = frozenset({"RichText"})
@@ -117,7 +115,7 @@ async def claim_referenced_files(**kwargs: Any) -> list[str]:
         # The files about to become this document's (the two claims below):
         # a public one picked from the user's library goes private with them.
         for owner in ({"attached_to_doctype": doctype}, {"attached_to_doctype__is": "not set"}):
-            await _db.bulk_update(
+            await db.bulk_update(
                 "File",
                 {
                     "name__in": sorted(ids),
@@ -128,7 +126,7 @@ async def claim_referenced_files(**kwargs: Any) -> list[str]:
                 },
                 {"is_public": False},
             )
-    claimed = await _db.bulk_update(
+    claimed = await db.bulk_update(
         "File",
         {
             "name__in": sorted(ids),
@@ -139,7 +137,7 @@ async def claim_referenced_files(**kwargs: Any) -> list[str]:
         {"attached_to_id": str(doc["name"])},
     )
     # The user's own library files that no document holds yet.
-    claimed += await _db.bulk_update(
+    claimed += await db.bulk_update(
         "File",
         {
             "name__in": sorted(ids),
@@ -166,7 +164,7 @@ async def release_dropped_files(
     dropped = await referenced_file_ids(doctype, before) - await referenced_file_ids(doctype, after)
     if not dropped:
         return
-    released = await _db.bulk_update(
+    released = await db.bulk_update(
         "File",
         {
             "name__in": sorted(dropped),
@@ -185,7 +183,7 @@ async def _publish(ids: set[str], user: str | None) -> None:
     meta = await doctype_registry.get_meta("File")
     if meta is None:
         return
-    rows = await _db.get_all("File", filters={"name__in": sorted(ids)}, fields=["*"], limit=None)
+    rows = await db.get_all("File", filters={"name__in": sorted(ids)}, fields=["*"], limit=None)
     readable = [
         r.name
         for r in rows
@@ -194,7 +192,7 @@ async def _publish(ids: set[str], user: str | None) -> None:
         and await permission_checker.check(meta, "read", r, user=user)
     ]
     if readable:
-        await _db.bulk_update("File", {"name__in": readable}, {"is_public": True})
+        await db.bulk_update("File", {"name__in": readable}, {"is_public": True})
         log.debug("storage.files_published", count=len(readable))
 
 

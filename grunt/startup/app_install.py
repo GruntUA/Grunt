@@ -11,7 +11,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 lazy from grunt.apps.conflicts import (
@@ -41,8 +41,6 @@ lazy from grunt.startup.workspaces import (
     drop_app_menus,
 )
 lazy from grunt.version import app_version, framework_version
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 def _ensure_on_syspath(path: Path) -> None:
@@ -346,7 +344,7 @@ async def _seed_app_singletons(app_name: str) -> None:
     for dt in await doctype_registry.list_all():
         if dt.app != app_name or not dt.is_singleton or not dt.has_table:
             continue
-        if await _db.count(dt.name) > 0:
+        if await db.count(dt.name) > 0:
             continue
         try:
             async with require_session().begin_nested():

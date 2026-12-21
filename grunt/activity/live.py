@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Any
 
 from grunt.api.v1.ws import manager
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.document.doctypes.Comment.comment import Comment
 from grunt.log import log
@@ -26,8 +26,6 @@ from grunt.metadata.registry import doctype_registry
 from grunt.store.base import SQL
 from grunt.store.lookup import supports
 from grunt.utils.attr_dict import AttrDict, as_row
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Items shown in a document's timeline. They are announced to that document,
 # never in a room of their own.
@@ -67,7 +65,7 @@ async def announce_moved(*, doctype: str, doc: dict[str, Any], **_: Any) -> None
     if "id" not in payload:
         return
     try:
-        stored = await _db.get_all(doctype, filters={"name": payload.id}, limit=1)
+        stored = await db.get_all(doctype, filters={"name": payload.id}, limit=1)
         if not stored:
             return
         before = stored[0]
@@ -90,7 +88,7 @@ async def _owner_of(doctype: str, item: AttrDict) -> tuple[str, str] | None:
     if doctype == "EmailMessage":
         return _ref(item.get("ref_doctype"), item.get("ref_name"))
     if doctype == "CommentReaction":
-        comment = await _db.get_value(
+        comment = await db.get_value(
             Comment, item.comment, ["reference_doctype", "reference_id"], as_dict=True
         )
         return _ref(comment.reference_doctype, comment.reference_id) if comment else None

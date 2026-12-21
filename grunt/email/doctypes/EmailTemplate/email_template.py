@@ -1,9 +1,7 @@
 """Controller for the ``EmailTemplate`` DocType - one default per document type."""
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class EmailTemplate(Document):
@@ -39,7 +37,7 @@ class EmailTemplate(Document):
             if self.reference_doctype
             else {"reference_doctype__is": "not set"}
         )
-        await _db.bulk_update(
+        await db.bulk_update(
             "EmailTemplate",
             {"is_default": True, "name__ne": self.id, **scope},
             {"is_default": False},

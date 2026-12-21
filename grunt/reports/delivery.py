@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.auth.users import get_user_by_id
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.service import PRIORITY_LOW, email_service
 from grunt.errors import throw
 from grunt.i18n import _
@@ -33,8 +33,6 @@ from grunt.reports.engine import report_engine
 from grunt.site.manager import site_manager
 from grunt.site.settings import site_now
 from grunt.tasks.broker import retryable_task
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 XLSX_MIMETYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -157,7 +155,7 @@ async def send_report(report: dict[str, Any], session: AsyncSession) -> int:
         await email_service.queue_email(
             session, to, subject, body, attachments=[attachment], priority=PRIORITY_LOW
         )
-    await _db.set_value("Report", report["name"], "last_sent_at", datetime.now(UTC))
+    await db.set_value("Report", report["name"], "last_sent_at", datetime.now(UTC))
     log.info("reports.delivered", report=name, recipients=len(recipients), rows=rows)
     return len(recipients)
 
@@ -187,7 +185,7 @@ async def send_scheduled_reports() -> None:
 
     async with maker() as session, system_context(session, eng):
         now = await site_now()
-        reports = await _db.get_all(
+        reports = await db.get_all(
             "Report",
             filters={"schedule_frequency__in": ["Daily", "Weekly", "Monthly"]},
             fields=_REPORT_FIELDS,
@@ -206,7 +204,7 @@ async def send_scheduled_reports() -> None:
 
 async def send_report_now(name: str) -> int:
     """Send one report immediately, regardless of its schedule (form action)."""
-    rows = await _db.get_all("Report", filters={"name": name}, fields=_REPORT_FIELDS, limit=1)
+    rows = await db.get_all("Report", filters={"name": name}, fields=_REPORT_FIELDS, limit=1)
     if not rows:
         throw(_("Report “%(name)s” not found") % {"name": name}, "NOT_FOUND")
 

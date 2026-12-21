@@ -30,13 +30,11 @@ from grunt.auth.current import user_context
 from grunt.auth.doctypes.User.user import User
 from grunt.auth.ip_policy import ip_allowed, parse_ip_list
 from grunt.auth.users import get_user_by_id
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import READ_ONLY_KEY, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.site import maintenance
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # ``last_used_at`` is written at most this often per key: every request of an
 # agent authenticates, and a write from a read request (a deferred SQLite
@@ -131,7 +129,7 @@ async def authenticate_api_key(
     key_prefix = raw[:8]
 
     async with system_context(session):
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "ApiKey",
             filters={"key_prefix": key_prefix, "is_active": True},
             fields=["name", "key_hash", "user_id", "expires_at", "allowed_ips", "last_used_at"],
@@ -180,7 +178,7 @@ async def authenticate_api_key(
     if (last_used is None or now - last_used >= _TOUCH_EVERY) and not maintenance.is_active():
         try:
             async with system_context(session):
-                await _db.set_value("ApiKey", matched_row["name"], "last_used_at", now)
+                await db.set_value("ApiKey", matched_row["name"], "last_used_at", now)
         except OperationalError as e:  # the write lock busy - the next use retries
             log.warning("api_key.touch_skipped", prefix=key_prefix, error=str(e.orig))
         except Exception:

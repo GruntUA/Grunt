@@ -5,13 +5,11 @@ Delivery lives in :mod:`grunt.tasks.reminders` (every minute).
 
 from datetime import UTC, datetime, timedelta
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.permissions.guards import doc_guard
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # A little slack for a picker that still shows the current minute.
 _PAST_GRACE = timedelta(minutes=1)
@@ -48,7 +46,7 @@ class Reminder(Document):
 
         previous = None
         if self.id:
-            previous = await _db.get_value("Reminder", self.id, "remind_at")
+            previous = await db.get_value("Reminder", self.id, "remind_at")
         moved = previous is None or _aware(previous) != when
         if moved:
             if when < datetime.now(UTC) - _PAST_GRACE:

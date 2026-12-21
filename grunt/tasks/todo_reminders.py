@@ -9,7 +9,7 @@ from collections import defaultdict
 from datetime import UTC, date, datetime
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import system_context
 from grunt.log import log
@@ -17,8 +17,6 @@ from grunt.site.manager import site_manager
 from grunt.tasks.broker import retryable_task
 lazy from grunt.document.titles import resolve_reference_titles
 lazy from grunt.notification.events import trigger
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _OPEN_STATES = ["Open", "In Progress"]
 
@@ -32,7 +30,7 @@ async def send_due_reminders() -> None:
     today = datetime.now(UTC).date()
 
     async with maker() as session, system_context(session, eng):
-        todos = await _db.get_all(
+        todos = await db.get_all(
             "ToDo",
             filters={"status__in": _OPEN_STATES, "due_date__lte": today.isoformat()},
             fields=[

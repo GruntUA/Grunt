@@ -16,7 +16,7 @@ from jinja2 import BaseLoader, Environment, FileSystemLoader, TemplateNotFound, 
 from markupsafe import Markup
 lazy from jinja2.sandbox import SandboxedEnvironment
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n.jinja import install as install_i18n
 from grunt.i18n.meta import translate_doctype_meta
 from grunt.i18n.service import translation_service
@@ -127,7 +127,7 @@ async def get_print_format_template(
     """
     token = _session_ctx.set(session)
     try:
-        rows = await GruntDB().get_all(
+        rows = await db.get_all(
             "PrintFormat",
             filters={"name": format_name}
             if format_name
@@ -154,7 +154,7 @@ _BODY_CLOSE = re.compile(r"</body\s*>", re.IGNORECASE)
 async def load_letter_head(name: str | None = None) -> dict[str, Any] | None:
     """The named letterhead, else the default one; ``None`` if none / disabled."""
     filters: dict[str, Any] = {"name": name} if name else {"is_default": True}
-    rows = await GruntDB().get_all(
+    rows = await db.get_all(
         "LetterHead",
         filters={**filters, "disabled": False},
         fields=["name", "logo", "header", "footer"],
@@ -229,7 +229,7 @@ async def render_print_html(
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         raise ValueError(f"DocType {doctype!r} not found")
-    rows = await GruntDB().get_all(
+    rows = await db.get_all(
         "PrintFormat",
         filters={"name": print_format}
         if print_format

@@ -3,15 +3,13 @@ from typing import Any
 
 from apscheduler.triggers.cron import CronTrigger
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.i18n import N_
 from grunt.query.query import Query
 from grunt.store.base import DELETE
 from grunt.store.virtual import VirtualStore, equals
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class ScheduledJobStore(VirtualStore):
@@ -31,7 +29,7 @@ class ScheduledJobStore(VirtualStore):
         filters: dict[str, Any] = {"script_type": "Scheduler Event"}
         if (name := equals(query, "name")) is not None:
             filters["name"] = name
-        scripts = await _db.get_all(
+        scripts = await db.get_all(
             "ServerScript",
             filters=filters,
             fields=["name", "is_enabled", "cron"],
@@ -52,7 +50,7 @@ class ScheduledJobStore(VirtualStore):
         if not job_names:
             return {}
         try:
-            rows = await _db.get_all(
+            rows = await db.get_all(
                 "ScheduledJobState",
                 filters={"name__in": job_names},
                 fields=["name", "last_status", "last_finished_at", "last_error", "run_count"],

@@ -4,13 +4,11 @@ The recording itself lives in :mod:`grunt.activity.milestones`.
 """
 
 from grunt.activity import milestones
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.metadata.registry import doctype_registry
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class MilestoneTracker(Document):
@@ -57,7 +55,7 @@ class MilestoneTracker(Document):
             )
         self.track_field = field
 
-        duplicate = await _db.exists(
+        duplicate = await db.exists(
             "MilestoneTracker",
             {"ref_doctype": dt.name, "track_field": field, "name__ne": self.id or ""},
         )
@@ -71,8 +69,8 @@ class MilestoneTracker(Document):
         was_disabled = True
         if self.id:
             was_disabled = bool(
-                await _db.get_value("MilestoneTracker", self.id, "disabled")
-            ) or not await _db.exists("MilestoneTracker", self.id)
+                await db.get_value("MilestoneTracker", self.id, "disabled")
+            ) or not await db.exists("MilestoneTracker", self.id)
         self._starts = was_disabled and not self.disabled
 
     async def after_save(self) -> None:

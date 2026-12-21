@@ -34,7 +34,7 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import ApplicationError, unprocessable
 from grunt.i18n import _
 from grunt.local import require_session, system_context, user_id
@@ -44,8 +44,6 @@ from grunt.permissions.guards import doc_guard
 from grunt.site.env import secret_key
 from grunt.utils.http import public_base_url
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 CALLBACK = "/api/v1/method/grunt.integrations.oauth.callback"
 STATE_TTL_SECONDS = 15 * 60
@@ -144,7 +142,7 @@ def read_state(state: str) -> tuple[str, str, str, str]:
 
 async def load_app(name: str) -> dict[str, Any]:
     """The ``ConnectedApp`` row with its real secret."""
-    row = await _db.get_doc("ConnectedApp", name)
+    row = await db.get_doc("ConnectedApp", name)
     if not row:
         raise OAuthError(_("Connected app “%(name)s” not found") % {"name": name})
     return dict(row)
@@ -152,7 +150,7 @@ async def load_app(name: str) -> dict[str, Any]:
 
 async def find_token(doctype: str, name: str) -> dict[str, Any] | None:
     """The ``OAuthToken`` row of *doctype* / *name* (with its secrets), if any."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "OAuthToken",
         filters={"reference_doctype": doctype, "reference_name": name},
         fields=["*"],
@@ -226,7 +224,7 @@ async def save_token(
     if existing:
         if existing.get("connected_app") != app["name"]:
             values["connected_app"] = app["name"]
-        await _db.set_value("OAuthToken", existing["name"], values)
+        await db.set_value("OAuthToken", existing["name"], values)
         return {**existing, **values}
     values |= {
         "connected_app": app["name"],
@@ -280,7 +278,7 @@ async def get_access_token(doctype: str, name: str) -> str:
             )
         except OAuthError as exc:
             log.warning("oauth.refresh_failed", reference=key, error=str(exc))
-            await _db.set_value("OAuthToken", row["name"], "last_error", str(exc))
+            await db.set_value("OAuthToken", row["name"], "last_error", str(exc))
             await require_session().commit()
             raise OAuthError(
                 _("The provider refused to renew access (%(error)s): connect the account again")

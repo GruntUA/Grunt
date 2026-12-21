@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 from grunt.log import log
 from grunt.notification import rules
@@ -20,8 +20,6 @@ from grunt.utils.changes import field_changed
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.scopes import holders_for
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class NotificationService:
@@ -55,7 +53,7 @@ class NotificationService:
             Number of notifications created.
         """
         async with system_context(session):
-            rules = await _db.get_all(
+            rules = await db.get_all(
                 "Notification",
                 filters={"ref_doctype": doctype, "event": event, "is_enabled": True},
                 limit=100,
@@ -117,7 +115,7 @@ class NotificationService:
         if unread_only:
             filters["is_read"] = False
 
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "NotificationLog",
             filters=filters,
             fields=[
@@ -146,7 +144,7 @@ class NotificationService:
     async def mark_read(self, notification_id: str) -> None:
         """Mark a single notification as read."""
 
-        await _db.set_value("NotificationLog", notification_id, "is_read", True)
+        await db.set_value("NotificationLog", notification_id, "is_read", True)
 
     async def mark_all_read(self, user: str) -> int:
         """Mark all notifications as read for a user. Returns count of affected."""
