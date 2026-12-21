@@ -43,9 +43,12 @@ async def _save(ctx, data: dict, *, new: bool) -> None:
     await ctx.db._session().commit()
 
 
-async def _unique_indexes(ctx) -> dict[str, list[str]]:
-    conn = await ctx.db._session().connection()
-    found = await conn.run_sync(lambda c: inspect(c).get_indexes(_TABLE))
+async def _unique_indexes(engine) -> dict[str, list[str]]:
+    """Read on a connection of its own: the test's session may hold a read
+    transaction begun before the DocType was saved (SQLite: an older snapshot,
+    no table yet)."""
+    async with engine.connect() as conn:
+        found = await conn.run_sync(lambda c: inspect(c).get_indexes(_TABLE))
     return {ix["name"]: ix["column_names"] for ix in found if ix.get("unique")}
 
 
@@ -55,11 +58,11 @@ async def allocation(ctx):
 
 
 @pytest.mark.asyncio
-async def test_sync_creates_the_index_once(ctx, allocation):
-    assert (await _unique_indexes(ctx))[_INDEX] == ["employee", "year"]
+async def test_sync_creates_the_index_once(engine, allocation):
+    assert (await _unique_indexes(engine))[_INDEX] == ["employee", "year"]
     table = compile_doctype_to_table(DocType.model_validate({**_ALLOCATION, **_UNIQUE}))
-    conn = await ctx.db._session().connection()
-    assert await conn.run_sync(lambda c: plan_sync(c, table)) == []
+    async with engine.connect() as conn:
+        assert await conn.run_sync(lambda c: plan_sync(c, table)) == []
 
 
 @pytest.mark.asyncio
@@ -86,7 +89,7 @@ async def test_rows_with_an_empty_value_are_left_out(ctx, allocation):
 
 
 @pytest.mark.asyncio
-async def test_added_over_duplicates_is_refused_then_added_once_fixed(ctx):
+async def test_added_over_duplicates_is_refused_then_added_once_fixed(ctx, engine):
     await _save(ctx, _ALLOCATION, new=True)
     first = await ctx.new_doc("UtAllocation", {"employee": "A", "year": 2026})
     await ctx.new_doc("UtAllocation", {"employee": "A", "year": 2026})
@@ -95,17 +98,17 @@ async def test_added_over_duplicates_is_refused_then_added_once_fixed(ctx):
     with pytest.raises(Exception, match=r"\(.A., 2026\)"):
         await _save(ctx, {**_ALLOCATION, **_UNIQUE}, new=False)
     await ctx.db._session().rollback()
-    assert _INDEX not in await _unique_indexes(ctx)
+    assert _INDEX not in await _unique_indexes(engine)
 
     await ctx.save_doc("UtAllocation", first["name"], {"year": 2025})
     await _save(ctx, {**_ALLOCATION, **_UNIQUE}, new=False)
-    assert _INDEX in await _unique_indexes(ctx)
+    assert _INDEX in await _unique_indexes(engine)
 
 
 @pytest.mark.asyncio
-async def test_removed_entry_drops_the_index(ctx, allocation):
+async def test_removed_entry_drops_the_index(ctx, engine, allocation):
     await _save(ctx, _ALLOCATION, new=False)
-    assert _INDEX not in await _unique_indexes(ctx)
+    assert _INDEX not in await _unique_indexes(engine)
 
 
 @pytest.mark.asyncio

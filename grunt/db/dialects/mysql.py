@@ -104,6 +104,11 @@ class MysqlDialect(Dialect):
             )
         )
 
+    def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
+        """Only NULL is empty here: the unique index is not partial, so ``''``
+        is a value it compares - the duplicate check must see those rows too."""
+        return f"({self.quote(connection, column)} IS NOT NULL)"
+
     def drop_index(self, connection: Any, table_name: str, name: str) -> None:
         q = self.quote
         connection.execute(text(f"DROP INDEX {q(connection, name)} ON {q(connection, table_name)}"))
