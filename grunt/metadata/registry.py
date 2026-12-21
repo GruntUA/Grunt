@@ -898,27 +898,38 @@ class _DocTypeRegistryProxy:
 
     That teardown may run under another site than the patch did (a fixture
     that switched or reset the site context was torn down first), so an
-    attribute set through the proxy is deleted from the registry it was set
-    on, not from the current one: otherwise the delete misses (an
+    attribute set through the proxy is deleted from a registry it was set on,
+    not blindly from the current one: otherwise the delete misses (an
     ``AttributeError`` at teardown) and the patch stays on the patched
     registry for the rest of the process.
+
+    The proxy keeps, per name, every registry still holding a value set
+    through it, so patches of one name on several sites are undone in any
+    order: the delete goes to the current registry when that one holds the
+    name, else to the most recently set registry that still does.
     """
 
     def __init__(self) -> None:
-        # Attribute name -> the registry it was last set on through the proxy.
+        # Attribute name -> registries holding a value set through the proxy,
+        # oldest first, each once.
         object.__setattr__(self, "_set_on", {})
 
     def __getattr__(self, item):
         return getattr(get_registry(), item)
 
     def __delattr__(self, item):
-        target = self._set_on.pop(item, None)
-        delattr(target if target is not None else get_registry(), item)
+        current = get_registry()
+        held = [r for r in self._set_on.pop(item, ()) if item in vars(r)]
+        target = current if not held or any(r is current for r in held) else held[-1]
+        if rest := [r for r in held if r is not target]:
+            self._set_on[item] = rest
+        delattr(target, item)
 
     def __setattr__(self, item, value):
         reg = get_registry()
         setattr(reg, item, value)
-        self._set_on[item] = reg
+        held = [r for r in self._set_on.get(item, ()) if r is not reg]
+        self._set_on[item] = [*held, reg]
 
     def __repr__(self) -> str:
         return f"<doctype_registry proxy -> {get_registry()!r}>"
