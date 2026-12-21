@@ -18,7 +18,7 @@ from starlette.responses import Response
 from grunt.i18n import _
 from grunt.log import log
 lazy from grunt.db import cached
-lazy from grunt.db.write_intent import set_write_intent
+lazy from grunt.db.write_intent import write_intent
 lazy from grunt.local import system_context
 lazy from grunt.site.manager import current_site, site_manager
 
@@ -101,11 +101,13 @@ async def site_policy() -> tuple[dict[str, str], bool]:
     extra: dict[str, str] = {}
     report_only = False
     try:
-        set_write_intent(False)  # the request is done; this only reads
         maker = site_manager.get_session_maker(site)
-        async with maker() as session, system_context(session, site_manager.get_engine(site)):
-            text = await cached.cached_value("SystemSettings", None, "csp_directives")
-            report_only = bool(await cached.cached_value("SystemSettings", None, "csp_report_only"))
+        with write_intent(False):  # the request is done; this only reads
+            async with maker() as session, system_context(session, site_manager.get_engine(site)):
+                text = await cached.cached_value("SystemSettings", None, "csp_directives")
+                report_only = bool(
+                    await cached.cached_value("SystemSettings", None, "csp_report_only")
+                )
         extra = parse_directives(text)
     except Exception as exc:  # noqa: BLE001 - a header must never fail the response
         log.warning("security.csp_settings_unreadable", site=site, error=str(exc))

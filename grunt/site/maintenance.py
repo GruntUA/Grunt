@@ -17,7 +17,7 @@ import json
 import os
 import re
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass
@@ -157,7 +157,7 @@ async def wait_until_off(site: str) -> None:
 
 
 @contextmanager
-def _locked(site: str) -> Iterator[Path]:
+def _locked(site: str) -> Generator[Path]:
     """Hold the site's flag lock (between processes: the CLI, ``grunt update``,
     Desk) - a change that depends on the current source reads it under it."""
     file = path(site)
@@ -232,7 +232,7 @@ _writes_allowed: ContextVar[bool] = ContextVar("maintenance_writes_allowed", def
 
 
 @contextmanager
-def allow_writes() -> Iterator[None]:
+def allow_writes() -> Generator[None]:
     """Let the code inside write while the mode is on (login, logout, …)."""
     token = _writes_allowed.set(True)
     try:

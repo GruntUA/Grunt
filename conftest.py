@@ -8,14 +8,11 @@ from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
-    create_async_engine,
 )
 
 from grunt.config import settings
-from grunt.db.dialects import dialect_for
 from grunt.db.session import get_engine as _get_engine_dep
 from grunt.db.session import get_session
-from grunt.document.serde import to_json
 from grunt.main import app
 from grunt.metadata.compiler import compile_doctype_to_table
 from grunt.metadata.registry import doctype_registry
@@ -23,8 +20,10 @@ from grunt.site.manager import current_site
 from grunt.testkit import (
     TestSchema,
     bind_test_site,
+    create_test_engine,
     hold_task_queue,
     isolate_from_redis,
+    read_by_default,  # noqa: F401 - an autouse fixture
     worker_database_url,
 )
 
@@ -46,13 +45,7 @@ _TEST_SITE = "__pytest__"
 
 TEST_DB_URL = worker_database_url()  # an xdist worker gets its own server database
 
-test_engine = create_async_engine(
-    TEST_DB_URL,
-    echo=False,
-    json_serializer=to_json,
-    connect_args=dialect_for(TEST_DB_URL).connect_args(TEST_DB_URL),  # e.g. a UTC session
-)
-dialect_for(test_engine).attach_functions(test_engine)  # same Unicode lower() as sites
+test_engine = create_test_engine(TEST_DB_URL)  # set up as a site's engine is
 TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 bind_test_site(test_engine, TestSessionLocal)
 test_schema = TestSchema(test_engine)

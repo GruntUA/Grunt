@@ -20,7 +20,7 @@ transaction would hold the database (SQLite: the write lock) while it waits.
 """
 
 import importlib
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
@@ -98,7 +98,7 @@ async def put(
 
 
 @contextmanager
-def capture() -> Iterator[list[dict[str, Any]]]:
+def capture() -> Generator[list[dict[str, Any]]]:
     """Collect the messages :func:`put` writes inside the block - what a change
     would send out (an automation's trial run reports it, then rolls back).
     They are written as usual: a commit would send them."""

@@ -12,7 +12,7 @@ write is refused, never let through.
 
 import functools
 import importlib
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext
 from typing import Any
 
@@ -121,7 +121,7 @@ class UpdateScopes:
         self._scopes = scopes
 
     @contextmanager
-    def active(self) -> Iterator[None]:
+    def active(self) -> Generator[None]:
         with ExitStack() as stack:
             for scope in self._scopes:
                 stack.enter_context(scope.active())

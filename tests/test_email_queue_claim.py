@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from grunt.db.write_intent import write_intent
 from grunt.email.service import email_service
 
 
@@ -108,10 +109,12 @@ async def test_process_email_queue_double_run_sends_once(ctx, monkeypatch):
         raising=False,
     )
 
-    await asyncio.gather(
-        email_tasks.process_email_queue(),
-        email_tasks.process_email_queue(),
-    )
+    # As the task worker runs them: SQLite write transactions from BEGIN on.
+    with write_intent():
+        await asyncio.gather(
+            email_tasks.process_email_queue(),
+            email_tasks.process_email_queue(),
+        )
 
     assert sent == [rid]
 

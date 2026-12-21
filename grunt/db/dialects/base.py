@@ -118,7 +118,13 @@ class Dialect(ABC):
 
     def setup_engine(self, engine: AsyncEngine) -> None:
         """Connection-level setup of a site engine (listeners, session settings)."""
+        self.setup_transactions(engine)
         self.attach_functions(engine)
+
+    def setup_transactions(self, engine: AsyncEngine) -> None:
+        """Transaction handling every engine needs (site and tests alike) -
+        e.g. SQLite's explicit ``BEGIN`` instead of the driver's implicit one."""
+        return None  # the driver's own transactions are right by default
 
     def attach_functions(self, engine: AsyncEngine) -> None:
         """Register Grunt's SQL functions on every connection (backends that need it)."""

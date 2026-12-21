@@ -31,7 +31,7 @@ from sqlalchemy import bindparam, event, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from grunt.db.api import db
-from grunt.db.write_intent import set_write_intent
+from grunt.db.write_intent import write_intent
 from grunt.local import bound_session, require_session
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -310,12 +310,12 @@ async def _write_site(site: str, stats: dict[Key, Stat]) -> None:
     try:
         maker = site_manager.get_session_maker(site)
         engine = site_manager.get_engine(site)
-        set_write_intent(True)
-        async with maker() as session:
-            with bound_session(session, engine):
-                if await db.get_single_value("SystemSettings", "perf_monitoring_enabled", True):
-                    await persist(stats)
-                    await session.commit()
+        with write_intent():
+            async with maker() as session:
+                with bound_session(session, engine):
+                    if await db.get_single_value("SystemSettings", "perf_monitoring_enabled", True):
+                        await persist(stats)
+                        await session.commit()
     finally:
         current_site.reset(token)
 
