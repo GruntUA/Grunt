@@ -327,6 +327,34 @@ def test_release_after_a_squash_merged_release_lists_only_new_commits(repo: Path
     assert "old one" not in plan.section
 
 
+def test_release_tagged_on_its_merge_into_master_counts_on_develop(repo: Path):
+    """release.yml tags the merge of the release pull request on master;
+    develop, which it merged, doesn't contain that merge - yet it is released."""
+    git(repo, "branch", "-M", "develop")
+    git(repo, "tag", "-a", "v0.9.0", "-m", "v0.9.0")
+    git(repo, "branch", "master")
+    for subject in ("feat: old one", "chore(release): v1.0.0"):
+        (repo / "a.txt").write_text(subject)
+        git(repo, "commit", "-qam", subject)
+    git(repo, "checkout", "-q", "master")
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #1", "develop")
+    git(repo, "tag", "-a", "v1.0.0", "-m", "v1.0.0")
+    git(repo, "checkout", "-q", "develop")
+    assert versions.release_tag(repo) == "v1.0.0"
+    assert versions.git_version(repo) == "1.0.0"  # nothing since the release
+
+    (repo / "b.txt").write_text("new")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "fix: new one")
+    found = versions.git_version(repo)
+    assert found is not None and found.startswith("1.0.1.dev1+g")
+
+    plan = rel.plan_release(repo, "HEAD", "auto")  # v1.0.0 counts as released
+    assert plan.version == Version("1.0.1")
+    assert "new one" in plan.section
+    assert "old one" not in plan.section
+
+
 def test_prepend_changelog_keeps_newest_first(tmp_path: Path):
     path = tmp_path / "CHANGELOG.md"
     prepend_changelog(path, "## v0.1.0\n")
