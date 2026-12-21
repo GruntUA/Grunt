@@ -185,6 +185,13 @@ def forget_cached(doctype: str | None = None, name: str | None = None) -> None:
     _drop_everywhere(doctype, name)
 
 
+def generation() -> int:
+    """Bumped by every drop in this process (its own writes and the other
+    processes' through the cache bus): a value derived from cached rows and
+    kept elsewhere is stale once this changes."""
+    return _generation
+
+
 def clear_cached() -> None:
     """Forget every cached document of every site in this process (tests)."""
     global _generation

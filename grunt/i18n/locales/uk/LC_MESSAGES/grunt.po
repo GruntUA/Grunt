@@ -2316,6 +2316,13 @@ msgstr "Пуш у браузері"
 msgid "Browser storage"
 msgstr "Сховище браузера"
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Browsers only report what the extra directives would block (Content-"
+"Security-Policy-Report-Only) - try a policy before enforcing it. Add report-"
+"uri to collect the reports."
+msgstr "Браузери лише повідомляють, що заблокували б додаткові директиви (Content-Security-Policy-Report-Only), — спробуйте політику, перш ніж вмикати її. Щоб збирати звіти, додайте report-uri."
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 msgid "Buffer cleared"
 msgstr "Буфер очищено"
@@ -3582,6 +3589,10 @@ msgstr "Вміст"
 msgid "Content (HTML/text)"
 msgstr "Вміст (HTML/текст)"
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Content Security Policy"
+msgstr "Політика безпеки вмісту (CSP)"
+
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid "Content hash (SHA-256)"
 msgstr "Хеш вмісту (SHA-256)"
@@ -4780,6 +4791,14 @@ msgstr "Пряме посилання"
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Direction"
 msgstr "Напрям"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Directives added to the default policy (object-src 'none'; base-uri 'self'):"
+" one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A "
+"directive here replaces the default one of the same name; frame-ancestors "
+"follows X-Frame-Options and cannot be set."
+msgstr "Директиви, що додаються до типової політики (object-src 'none'; base-uri 'self'): по одній на рядок, напр. img-src 'self' data: https://tile.openstreetmap.org. Директива тут замінює типову з тією самою назвою; frame-ancestors іде за X-Frame-Options, задати її не можна."
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid ""
@@ -6069,6 +6088,10 @@ msgstr ""
 "Додаткові параметри бекенда, по одному «ключ = значення» в рядку; вони "
 "перекривають згенеровані. Назви параметрів — на сторінці бекенда на "
 "rclone.org."
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Extra directives"
+msgstr "Додаткові директиви"
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Extra scopes"
@@ -12633,6 +12656,10 @@ msgstr "Фільтри звіту для розсилки, напр. {\"status\"
 msgid "Report name"
 msgstr "Назва звіту"
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Report only"
+msgstr "Лише звіт"
+
 #: grunt/grunt/actions/builtin.py
 msgid "Report queued for %(count)s recipients"
 msgstr "Звіт поставлено в чергу для %(count)s отримувачів"
@@ -17135,6 +17162,10 @@ msgstr "Одиниця"
 msgid "Unit of the stored number"
 msgstr "Одиниця збереженого числа"
 
+#: grunt/grunt/middleware/security.py
+msgid "Unknown CSP directive “%(name)s”"
+msgstr "Невідома директива CSP «%(name)s»"
+
 #: grunt/grunt/api/v1/permission_inspector.py
 msgid "Unknown action “%(action)s”"
 msgstr "Невідома дія «%(action)s»"
@@ -19938,9 +19969,17 @@ msgstr "«%(field)s» — не числове поле"
 msgid "“%(fields)s” can't be changed once set"
 msgstr "«%(fields)s» не можна змінити після встановлення"
 
+#: grunt/grunt/middleware/security.py
+msgid "“%(name)s” follows X-Frame-Options and cannot be set here"
+msgstr "«%(name)s» іде за X-Frame-Options, задати її тут не можна"
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "“%(name)s” letters"
 msgstr "листи «%(name)s»"
+
+#: grunt/grunt/middleware/security.py
+msgid "“%(source)s” is not a valid source in %(name)s"
+msgstr "«%(source)s» — недійсне джерело в %(name)s"
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "“%(step)s” is not for %(doctype)s"
