@@ -38,6 +38,8 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
+from grunt.db.types import UtcDateTime
+
 revision = "0026"
 down_revision = "0025"
 branch_labels = None
@@ -144,13 +146,13 @@ def upgrade() -> None:
             op.add_column(_ROLES, sa.Column(column, type_))
     roles_t = sa.table(
         _ROLES,
+        sa.column("created_at", UtcDateTime()),
+        sa.column("modified_at", UtcDateTime()),
         *(
             sa.column(c)
             for c in (
                 "name",
                 "owner",
-                "created_at",
-                "modified_at",
                 "modified_by",
                 "role_name",
                 "parent_name",

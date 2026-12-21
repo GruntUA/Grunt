@@ -82,7 +82,7 @@ def _restore_grunt_context():
 
 
 @pytest.fixture(autouse=True)
-def _default_csp():
+def _default_csp(monkeypatch):
     """The CSP middleware serves only its default policy.
 
     The real one reads System Settings in a session of its own, from the pool
@@ -90,21 +90,13 @@ def _default_csp():
     its own, where a pooled asyncpg connection breaks and stays in its
     transaction - holding the lock the next test's TRUNCATE waits for, so
     Postgres runs hang. Tests of the policy call the original.
-
-    Not through ``monkeypatch``: requested by every test, it would be set up
-    before the test's own fixtures and undone after their teardown - when a
-    test's patch of the per-site ``doctype_registry`` proxy is undone by
-    ``delattr`` on whichever site is current by then.
     """
     from grunt.middleware import security
 
     async def default_policy() -> tuple[dict[str, str], bool]:
         return {}, False
 
-    original = security.site_policy
-    security.site_policy = default_policy
-    yield
-    security.site_policy = original
+    monkeypatch.setattr(security, "site_policy", default_policy)
 
 
 async def override_get_session():
