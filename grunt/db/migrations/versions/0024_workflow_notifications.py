@@ -31,6 +31,8 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import op
 
+from grunt.db.types import UtcDateTime
+
 revision = "0024"
 down_revision = "0023"
 branch_labels = None
@@ -41,6 +43,7 @@ _RULES = "grunt_notification"
 _WORKFLOWS = "grunt_metadata_workflow"
 _TRANSITIONS = "grunt_metadata_workflow_transition"
 _DOCTYPES = Path(__file__).resolve().parents[3] / "notification" / "doctypes"
+_TIMESTAMPS = ("created_at", "modified_at")
 
 _KINDS = {"owner": "Author", "previous": "Previous actor", "next": "Next actors"}
 SUBJECT = "{{ action }}: {{ title }}"
@@ -115,7 +118,13 @@ def upgrade() -> None:
         channel_table = _child_table("NotificationChannel")
         recipient_table.create(conn, checkfirst=True)
         channel_table.create(conn, checkfirst=True)
-        rules = sa.table(_RULES, *(sa.column(c) for c in rule_columns))
+        rules = sa.table(
+            _RULES,
+            *(
+                sa.column(c, UtcDateTime()) if c in _TIMESTAMPS else sa.column(c)
+                for c in rule_columns
+            ),
+        )
         now = datetime.now(UTC)
         system = {
             "owner": "system",
