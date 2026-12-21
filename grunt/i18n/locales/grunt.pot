@@ -231,6 +231,10 @@ msgstr ""
 msgid "1m"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "2. Enter the 6-digit confirmation code"
 msgstr ""
@@ -4116,6 +4120,14 @@ msgstr ""
 msgid "Day of month must be between 1 and 31"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "Daylight saving time"
 msgstr ""
@@ -5298,7 +5310,7 @@ msgid "Email template “%(name)s” not found or disabled"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule (daily at 07:00). Empty — off."
+msgid "Email the report as XLSX on a schedule. Empty — off."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -5867,6 +5879,10 @@ msgstr ""
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 #: grunt/frontend/src/components/desk/TaskProgressPanel.vue
 msgid "Failed"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Failed attempts"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -6640,6 +6656,7 @@ msgstr ""
 msgid "Fri"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Friday"
 msgstr ""
@@ -7490,6 +7507,12 @@ msgstr ""
 msgid "In a field"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"In a row, since the last successful send. The next attempt waits longer "
+"after each one, up to 6 hours."
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "In an hour"
 msgstr ""
@@ -8156,6 +8179,7 @@ msgstr ""
 msgid "Last error"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Last failure"
 msgstr ""
@@ -9057,6 +9081,7 @@ msgstr ""
 msgid "Mon"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Monday"
 msgstr ""
@@ -12822,6 +12847,7 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Saturday"
 msgstr ""
@@ -13323,6 +13349,7 @@ msgstr ""
 msgid "Send after"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send at"
 msgstr ""
@@ -14036,6 +14063,12 @@ msgstr ""
 msgid "Site only"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"Site time zone. If the server was down at that time, the report goes out as "
+"soon as it is up."
+msgstr ""
+
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Site time, e.g. 0 9 * * 1 - Mondays at 09:00"
 msgstr ""
@@ -14531,6 +14564,7 @@ msgstr ""
 msgid "Sun"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Sunday"
 msgstr ""
@@ -15955,6 +15989,7 @@ msgstr ""
 msgid "Thumbnail"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Thursday"
 msgstr ""
@@ -16241,6 +16276,7 @@ msgstr ""
 msgid "Tue"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Tuesday"
 msgstr ""
@@ -17208,6 +17244,7 @@ msgstr ""
 msgid "Wed"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Wednesday"
 msgstr ""

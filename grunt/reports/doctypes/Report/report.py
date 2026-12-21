@@ -16,7 +16,7 @@ print scripting) - see project notes for why that identifier was kept rather
 than switched to the internal id.
 """
 
-from datetime import datetime
+from datetime import datetime, time
 from typing import Any
 
 from fastapi.responses import Response
@@ -60,9 +60,14 @@ class Report(Document):
     prepared_report: bool | None = None  # Prepared report
     timeout: int | None = None  # Timeout, sec
     schedule_frequency: str | None = None  # Send
+    schedule_time: time | None = None  # Send at
+    schedule_weekday: str | None = None  # Day of the week
+    schedule_day_of_month: int | None = None  # Day of the month
     schedule_recipients: str | None = None  # Recipients
     schedule_filters: Any | None = None  # Filters
     last_sent_at: datetime | None = None  # Last sent
+    schedule_failures: int | None = None  # Failed attempts
+    schedule_failed_at: datetime | None = None  # Last failure
 
     # end: auto-generated types
 
