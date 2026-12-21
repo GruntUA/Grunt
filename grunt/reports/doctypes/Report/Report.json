@@ -224,6 +224,21 @@
       "fieldtype": "Datetime",
       "read_only": true,
       "depends_on": "schedule_frequency"
+    },
+    {
+      "fieldname": "schedule_failures",
+      "label": "Failed attempts",
+      "fieldtype": "Int",
+      "read_only": true,
+      "depends_on": "eval:doc.schedule_frequency && doc.schedule_failures",
+      "description": "In a row, since the last successful send. The next attempt waits longer after each one, up to 6 hours."
+    },
+    {
+      "fieldname": "schedule_failed_at",
+      "label": "Last failure",
+      "fieldtype": "Datetime",
+      "read_only": true,
+      "depends_on": "eval:doc.schedule_frequency && doc.schedule_failures"
     }
   ],
   "permissions": [

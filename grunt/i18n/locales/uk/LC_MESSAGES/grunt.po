@@ -248,6 +248,10 @@ msgstr "10хв"
 msgid "1m"
 msgstr "1хв"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr "1–31; у коротшому місяці — його останній день."
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "2. Enter the 6-digit confirmation code"
 msgstr "2. Введіть 6-значний код підтвердження"
@@ -4290,6 +4294,14 @@ msgstr "День місяця"
 msgid "Day of month must be between 1 and 31"
 msgstr "День місяця має бути від 1 до 31"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr "День місяця"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr "День тижня"
+
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "Daylight saving time"
 msgstr "Перехід на літній час"
@@ -5496,6 +5508,10 @@ msgstr "Тема листа"
 msgid "Email template “%(name)s” not found or disabled"
 msgstr "Email-шаблон «%(name)s» не знайдено або вимкнено"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Email the report as XLSX on a schedule. Empty — off."
+msgstr "Надсилати звіт у форматі XLSX за розкладом. Порожньо — вимкнено."
+
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid ""
 "Email: the document printed with the print format below (the default one "
@@ -6083,6 +6099,10 @@ msgstr "Додаткові джерела"
 #: grunt/frontend/src/components/desk/TaskProgressPanel.vue
 msgid "Failed"
 msgstr "Помилка"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Failed attempts"
+msgstr "Невдалих спроб"
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Failed login attempts"
@@ -6888,6 +6908,7 @@ msgstr "Періодичність"
 msgid "Fri"
 msgstr "Пт"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Friday"
 msgstr "П'ятниця"
@@ -7783,6 +7804,14 @@ msgstr ""
 msgid "In a field"
 msgstr "У полі"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"In a row, since the last successful send. The next attempt waits longer "
+"after each one, up to 6 hours."
+msgstr ""
+"Поспіль, від останнього успішного надсилання. Після кожної наступна спроба "
+"чекає довше, до 6 годин."
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "In an hour"
 msgstr "Через годину"
@@ -8479,6 +8508,7 @@ msgstr "Останнє завершення"
 msgid "Last error"
 msgstr "Остання помилка"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Last failure"
 msgstr "Останній збій"
@@ -9405,6 +9435,7 @@ msgstr "Модулі"
 msgid "Mon"
 msgstr "Пн"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Monday"
 msgstr "Понеділок"
@@ -13359,6 +13390,7 @@ msgstr "Приклад даних"
 msgid "Sat"
 msgstr "Сб"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Saturday"
 msgstr "Субота"
@@ -13881,6 +13913,7 @@ msgstr "Надіслати сповіщення"
 msgid "Send after"
 msgstr "Надіслати після"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send at"
 msgstr "Надіслати о"
@@ -14573,13 +14606,17 @@ msgstr "Вхід зі старішим паролем спершу вимага�
 msgid ""
 "Signs in to the SMTP and IMAP servers step by step and shows where it fails "
 "- nothing is sent or read."
-msgstr "Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — нічого не надсилає й не читає."
+msgstr ""
+"Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — "
+"нічого не надсилає й не читає."
 
 #: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid ""
 "Signs in to the mail servers with the values in the form. Nothing is sent or"
 " read."
-msgstr "Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й не читається."
+msgstr ""
+"Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й "
+"не читається."
 
 #: grunt/grunt/auth/doctypes/User/user.py
 msgid "Signup state"
@@ -14626,6 +14663,14 @@ msgstr "Ключ сайту"
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Site only"
 msgstr "Лише сайт"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"Site time zone. If the server was down at that time, the report goes out as "
+"soon as it is up."
+msgstr ""
+"Часовий пояс сайту. Якщо сервер у цей час не працював, звіт піде, щойно він "
+"запрацює."
 
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Site time, e.g. 0 9 * * 1 - Mondays at 09:00"
@@ -15128,6 +15173,7 @@ msgstr "Підсумок"
 msgid "Sun"
 msgstr "Нд"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Sunday"
 msgstr "Неділя"
@@ -16653,6 +16699,7 @@ msgstr "Чт"
 msgid "Thumbnail"
 msgstr "Мініатюра"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Thursday"
 msgstr "Четвер"
@@ -16952,6 +16999,7 @@ msgstr "Спробувати створити"
 msgid "Tue"
 msgstr "Вт"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Tuesday"
 msgstr "Вівторок"
@@ -17953,6 +18001,7 @@ msgstr "Користувачі сайту"
 msgid "Wed"
 msgstr "Ср"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Wednesday"
 msgstr "Середа"
@@ -17991,7 +18040,9 @@ msgstr "Що потрібно зробити?"
 msgid ""
 "What the failed background task was called with - Retry sends it again with "
 "these."
-msgstr "З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з цими аргументами."
+msgstr ""
+"З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з "
+"цими аргументами."
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid "What the key may do"
@@ -20852,23 +20903,3 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
-
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule. Empty — off."
-msgstr "Надсилати звіт у форматі XLSX за розкладом. Порожньо — вимкнено."
-
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Day of the week"
-msgstr "День тижня"
-
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Day of the month"
-msgstr "День місяця"
-
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Site time zone. If the server was down at that time, the report goes out as soon as it is up."
-msgstr "Часовий пояс сайту. Якщо сервер у цей час не працював, звіт піде, щойно він запрацює."
-
-#: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "1–31; in a shorter month — its last day."
-msgstr "1–31; у коротшому місяці — його останній день."

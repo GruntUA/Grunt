@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.auth.constants import SYSTEM_USER_ID
 from grunt.auth.users import get_user_by_id
+from grunt.claims import claim
 from grunt.db.api import db
 from grunt.email.service import PRIORITY_LOW, email_service
 from grunt.errors import throw
@@ -76,16 +77,19 @@ def last_slot(
     day_of_month: int | None,
     now: datetime,
 ) -> datetime | None:
-    """The latest scheduled send moment at or before *now* (aware, site time zone).
+    """The latest scheduled send moment at or before *now*, as a UTC instant.
 
     Daily - every day at *at*; Weekly - on *weekday* (Monday by default);
     Monthly - on *day_of_month* (the 1st by default; the last day of a shorter
     month). ``None`` when the report isn't scheduled.
+
+    *at* is wall-clock time in *now*'s zone; slots are compared as instants, so
+    a time skipped or repeated by a daylight-saving change is still one moment.
     """
-    tz, today = now.tzinfo, now.date()
+    tz, today, now = now.tzinfo, now.date(), now.astimezone(UTC)
 
     def moment(d: date) -> datetime:
-        return datetime.combine(d, at, tzinfo=tz)
+        return datetime.combine(d, at, tzinfo=tz).astimezone(UTC)
 
     if frequency == "Daily":
         d = today if moment(today) <= now else today - timedelta(days=1)
@@ -105,9 +109,26 @@ def last_slot(
     return moment(d)
 
 
-def is_due(report: Mapping[str, Any], now: datetime) -> bool:
-    """The report's latest send time has passed since it was last sent - or,
-    never sent, since it was created (a new report waits for its first slot)."""
+#: The wait before the next attempt after a failed send doubles from this ...
+RETRY_FIRST = timedelta(minutes=5)
+#: ... up to this.
+RETRY_MAX = timedelta(hours=6)
+
+
+def retry_after(failures: int) -> timedelta:
+    """The wait after *failures* failed sends in a row."""
+    if failures < 1:
+        return timedelta(0)
+    return min(RETRY_FIRST * 2 ** min(failures - 1, 16), RETRY_MAX)
+
+
+def due_slot(report: Mapping[str, Any], now: datetime) -> datetime | None:
+    """The slot the report is due to go out for, else ``None``.
+
+    Due when its latest send time has passed since it was last sent - or,
+    never sent, since it was created (a new report waits for its first slot) -
+    and, after failed sends, the wait of :func:`retry_after` is over.
+    """
     slot = last_slot(
         report.get("schedule_frequency"),
         _as_time(report.get("schedule_time")),
@@ -116,9 +137,20 @@ def is_due(report: Mapping[str, Any], now: datetime) -> bool:
         now,
     )
     if slot is None:
-        return False
+        return None
     since = _as_datetime(report.get("last_sent_at")) or _as_datetime(report.get("created_at"))
-    return since is None or since < slot
+    if since is not None and since >= slot:
+        return None
+    failed_at = _as_datetime(report.get("schedule_failed_at"))
+    wait = retry_after(int(report.get("schedule_failures") or 0))
+    if failed_at is not None and now < failed_at + wait:
+        return None
+    return slot
+
+
+def is_due(report: Mapping[str, Any], now: datetime) -> bool:
+    """See :func:`due_slot`."""
+    return due_slot(report, now) is not None
 
 
 async def _run_as(report: dict[str, Any]) -> str:
@@ -155,7 +187,10 @@ async def send_report(report: dict[str, Any], session: AsyncSession) -> int:
         await email_service.queue_email(
             session, to, subject, body, attachments=[attachment], priority=PRIORITY_LOW
         )
-    await db.set_value("Report", report["name"], "last_sent_at", datetime.now(UTC))
+    sent: dict[str, Any] = {"last_sent_at": datetime.now(UTC)}
+    if report.get("schedule_failures"):
+        sent |= {"schedule_failures": 0, "schedule_failed_at": None}
+    await db.set_value("Report", report["name"], sent)
     log.info("reports.delivered", report=name, recipients=len(recipients), rows=rows)
     return len(recipients)
 
@@ -171,6 +206,8 @@ _REPORT_FIELDS = [
     "schedule_recipients",
     "schedule_filters",
     "last_sent_at",
+    "schedule_failures",
+    "schedule_failed_at",
     "created_at",
     "disabled",
 ]
@@ -192,14 +229,34 @@ async def send_scheduled_reports() -> None:
             limit=None,
         )
         for report in reports:
-            if report.disabled or not is_due(report, now):
+            slot = None if report.disabled else due_slot(report, now)
+            if slot is None:
                 continue
             try:
-                await send_report(report, session)
+                # Runs a minute apart may overlap: the claim lets one of them
+                # send the slot, the other waits for it and skips.
+                if await claim(f"report:{report.name}:{slot.isoformat()}"):
+                    await send_report(report, session)
                 await session.commit()
             except Exception:
                 await session.rollback()
                 log.exception("reports.delivery_failed", report=report.get("report_name"))
+                await _record_failure(report, session)
+
+
+async def _record_failure(report: Mapping[str, Any], session: AsyncSession) -> None:
+    """Count a failed scheduled send, so the next attempt waits (:func:`retry_after`)."""
+    try:
+        failures = int(report.get("schedule_failures") or 0) + 1
+        await db.set_value(
+            "Report",
+            report["name"],
+            {"schedule_failures": failures, "schedule_failed_at": datetime.now(UTC)},
+        )
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        log.exception("reports.failure_not_recorded", report=report.get("report_name"))
 
 
 async def send_report_now(name: str) -> int:

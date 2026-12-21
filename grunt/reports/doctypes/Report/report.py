@@ -65,6 +65,8 @@ class Report(Document):
     schedule_recipients: str | None = None  # Recipients
     schedule_filters: Any | None = None  # Filters
     last_sent_at: datetime | None = None  # Last sent
+    schedule_failures: int | None = None  # Failed attempts
+    schedule_failed_at: datetime | None = None  # Last failure
 
     # end: auto-generated types
 
