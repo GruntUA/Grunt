@@ -17251,6 +17251,24 @@ msgid "Unique together in DocType “%(name)s”: no stored field %(fields)s"
 msgstr ""
 "Спільна унікальність у DocType «%(name)s»: немає збереженого поля %(fields)s"
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together in DocType “%(name)s”: this database cannot index "
+"%(fields)s (long text or JSON)"
+msgstr ""
+"Спільна унікальність у DocType «%(name)s»: ця база даних не може "
+"проіндексувати %(fields)s (довгий текст або JSON)"
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
+"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
+"fields."
+msgstr ""
+"Спільна унікальність %(fields)s у DocType «%(name)s» потребує ключа на "
+"%(size)s байт — ця база даних дозволяє %(limit)s. Зменште «Макс. довжину» "
+"її текстових полів."
+
 #: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json

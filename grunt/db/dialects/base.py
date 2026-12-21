@@ -236,6 +236,20 @@ class Dialect(ABC):
         col = self.quote(connection, column)
         return f"({col} IS NOT NULL AND {col} != '')" if text else f"({col} IS NOT NULL)"
 
+    #: The most bytes the key of an index may take - ``None``: no limit a
+    #: Grunt column reaches.
+    max_key_bytes: ClassVar[int | None] = None
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """The names of *columns* this backend cannot put in a plain index key.
+        SQLite and PostgreSQL index every column type Grunt makes."""
+        return []
+
+    def key_bytes(self, columns: Collection[Any]) -> int:
+        """Bytes an index key over *columns* takes - counted where
+        :attr:`max_key_bytes` is set."""
+        return 0
+
     def create_unique(
         self,
         connection: Any,

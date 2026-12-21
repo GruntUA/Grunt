@@ -204,14 +204,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 
     # Child-table specific columns
     if doctype.is_child:
-        columns.extend(
-            [
-                Column("parent_name", String(255), nullable=False),
-                Column("parent_doctype", String(255), nullable=False),
-                Column("parent_field", String(255), nullable=False),
-                Column("idx", Integer, default=0),
-            ]
-        )
+        columns.extend(_child_columns())
 
     # track_seen -> JSON list of the ids of users that have opened this document.
     if getattr(doctype, "track_seen", False) and not doctype.is_child:
@@ -281,12 +274,27 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 _MAX_IDENTIFIER = 63
 
 
-def index_name(table_name: str, *columns: str, prefix: str = "ix") -> str:
-    """``ix_<table>_<columns>`` (*prefix* in place of ``ix``), shortened with a
-    hash past 63 bytes."""
-    name = f"{prefix}_{table_name}_" + "_".join(columns)
+def index_name(table_name: str, *columns: str) -> str:
+    """``ix_<table>_<columns>``, shortened with a hash past 63 bytes."""
+    name = f"ix_{table_name}_" + "_".join(columns)
     if len(name.encode()) <= _MAX_IDENTIFIER:  # the limit is in bytes
         return name
+    return _shortened(name)
+
+
+def unique_together_name(table_name: str, columns: Collection[str]) -> str:
+    """``uq_<table>_<columns>_<hash>`` - the hash of the exact field list keeps
+    it apart from a unique field's ``uq_<table>_<field>`` (a field ``a_b`` and
+    the pair ``a``, ``b``) and from another pair (``a_b, c`` / ``a, b_c``)."""
+    digest = hashlib.sha1(",".join(columns).encode(), usedforsecurity=False).hexdigest()[:8]
+    name = f"uq_{table_name}_" + "_".join(columns)
+    if len(name.encode()) > _MAX_IDENTIFIER - 9:
+        name = _shortened(name)[:-9]
+    return f"{name}_{digest}"
+
+
+def _shortened(name: str) -> str:
+    """*name* cut to fit 63 bytes, with a hash of the whole of it."""
     digest = hashlib.sha1(name.encode(), usedforsecurity=False).hexdigest()[:8]
     head = name
     while len(head.encode()) > _MAX_IDENTIFIER - 9:
@@ -294,14 +302,33 @@ def index_name(table_name: str, *columns: str, prefix: str = "ix") -> str:
     return f"{head}_{digest}"
 
 
+def _child_columns() -> list[Column]:
+    """The columns of a child table that tie a row to its parent document."""
+    return [
+        Column("parent_name", String(255), nullable=False),
+        Column("parent_doctype", String(255), nullable=False),
+        Column("parent_field", String(255), nullable=False),
+        Column("idx", Integer, default=0),
+    ]
+
+
+def key_columns(doctype: DocType, fieldnames: Collection[str]) -> list[Column]:
+    """The columns of *fieldnames* (stored fields, or a child table's
+    ``parent_*``) as the table is to have them - for checks made before the
+    schema sync."""
+    own = {c.name: c for c in _child_columns()} if doctype.is_child else {}
+    fields = {f.fieldname: f for f in doctype.fields}
+    return [own[n] if n in own else fields[n].to_sa_column() for n in fieldnames]
+
+
 def unique_index(table_name: str, columns: list[Column]) -> Index:
-    """A composite unique index ``uq_<table>_<columns>`` that leaves out a row
+    """A composite unique index (:func:`unique_together_name`) that leaves out a row
     with any of *columns* empty (NULL, or ``''`` in a text column) - as the
     unique index of a single field (``Dialect.create_unique``) does. MySQL has
     no partial indexes: there it is a plain unique index."""
     where = and_(*(nonempty(c) for c in columns))
     return Index(
-        index_name(table_name, *(c.name for c in columns), prefix="uq"),
+        unique_together_name(table_name, [c.name for c in columns]),
         *columns,
         unique=True,
         sqlite_where=where,
@@ -315,7 +342,7 @@ def unique_together_columns(
     """The fields of the ``unique_together`` entry whose index on *table_name*
     is *constraint*."""
     for fields in doctype.unique_together:
-        if index_name(table_name, *fields, prefix="uq") == constraint:
+        if unique_together_name(table_name, fields) == constraint:
             return tuple(fields)
     return None
 

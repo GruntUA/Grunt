@@ -11,12 +11,16 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import text
 
+from grunt.db.dialects.mysql import MysqlDialect
+from grunt.db.dialects.postgresql import PostgresDialect
+from grunt.db.dialects.sqlite import SqliteDialect
 from grunt.db.schema import read_actual
 from grunt.metadata.compiler import (
     compile_doctype_to_table,
     invalidate_table_cache,
     plan_sync,
     sync_table,
+    unique_together_name,
 )
 from grunt.metadata.doctype import DocType
 from grunt.metadata.field import DocField
@@ -34,7 +38,7 @@ _ALLOCATION = {
 }
 _UNIQUE = {"unique_together": [["employee", "year"]]}
 _TABLE = "grunt_core_ut_allocation"
-_INDEX = f"uq_{_TABLE}_employee_year"
+_INDEX = unique_together_name(_TABLE, ["employee", "year"])
 
 
 async def _save(ctx, data: dict, *, new: bool) -> None:
@@ -138,6 +142,47 @@ async def test_a_child_table_may_be_unique_per_parent(ctx):
     with pytest.raises(HTTPException) as exc:
         await ctx.new_doc("UtOrder", {"lines": [{"item": "x"}, {"item": "x"}]})
     assert exc.value.status_code == 409
+    # the child DocType's field, not the parent's columns
+    assert "Item" in str(exc.value.detail)
+    assert "parent" not in str(exc.value.detail)
+
+
+def _with(entry: list[str], **extra) -> DocType:
+    fields = [
+        *_ALLOCATION["fields"],
+        {"fieldname": "notes", "label": "Notes", "fieldtype": "LongText"},
+    ]
+    return DocType.model_validate(
+        {**_ALLOCATION, "fields": fields, "unique_together": [entry], **extra}
+    )
+
+
+@pytest.mark.parametrize("dialect", [SqliteDialect(), PostgresDialect()])
+def test_any_column_fits_a_key_elsewhere(dialect):
+    DocTypeRegistry._validate_unique_keys(_with(["employee", "notes"]), dialect)
+
+
+def test_mysql_cannot_index_long_text():
+    """A TEXT column takes part in a MySQL key only by a prefix: refused before
+    the sync, with the field named - not a bare database error."""
+    with pytest.raises(HTTPException, match="notes") as exc:
+        DocTypeRegistry._validate_unique_keys(_with(["employee", "notes"]), MysqlDialect())
+    assert exc.value.status_code == 422
+    DocTypeRegistry._validate_unique_keys(_with(["employee", "year"]), MysqlDialect())
+
+
+def test_mysql_refuses_a_key_past_3072_bytes():
+    """A child row unique per parent: three VARCHAR(255) ``parent_*`` columns
+    and a field are 4 x 1020 bytes in utf8mb4."""
+    child = _with(["parent_name", "parent_doctype", "parent_field", "employee"], is_child=True)
+    with pytest.raises(HTTPException, match="4080") as exc:
+        DocTypeRegistry._validate_unique_keys(child, MysqlDialect())
+    assert exc.value.status_code == 422
+    # three of them and a number fit: 3060 + 4
+    DocTypeRegistry._validate_unique_keys(
+        _with(["parent_name", "parent_doctype", "parent_field", "year"], is_child=True),
+        MysqlDialect(),
+    )
 
 
 @pytest.mark.parametrize(
@@ -183,4 +228,76 @@ async def test_a_number_column_is_not_compared_with_empty_text(engine):
     async with engine.connect() as conn:
         actual = await conn.run_sync(read_actual, "grunt_test_ut_numbers")
     assert actual is not None
-    assert "uq_grunt_test_ut_numbers_year_day" in actual.unique_indexes
+    name = unique_together_name("grunt_test_ut_numbers", ["year", "day"])
+    assert name in actual.unique_indexes
+
+
+def test_names_keep_field_boundaries():
+    """A unique field ``a_b`` and the pair ``a``, ``b`` - or two pairs that
+    join to the same text - get different index names."""
+    from grunt.metadata.compiler import index_name
+
+    single = f"uq_{_TABLE}_a_b"
+    pair = unique_together_name(_TABLE, ["a", "b"])
+    assert pair != single
+    assert unique_together_name(_TABLE, ["a_b", "c"]) != unique_together_name(_TABLE, ["a", "b_c"])
+    long = unique_together_name(_TABLE, ["x" * 40, "y" * 40])
+    assert len(long.encode()) <= 63
+    assert long != unique_together_name(_TABLE, ["x" * 40, "y" * 41])
+    assert index_name(_TABLE, "a", "b") == f"ix_{_TABLE}_a_b"
+
+
+@pytest.mark.asyncio
+async def test_a_unique_field_and_a_pair_over_the_same_name_both_exist(ctx, engine):
+    data = {
+        "name": "UtClash",
+        "label": "Ut Clash",
+        "module": "core",
+        "fields": [
+            {"fieldname": "a", "label": "A", "fieldtype": "Data"},
+            {"fieldname": "b", "label": "B", "fieldtype": "Data"},
+            {"fieldname": "a_b", "label": "A B", "fieldtype": "Data", "unique": True},
+        ],
+        "unique_together": [["a", "b"]],
+    }
+    await _save(ctx, data, new=True)
+    table = "grunt_core_ut_clash"
+    async with engine.connect() as conn:
+        actual = await conn.run_sync(read_actual, table)
+    assert actual is not None
+    names = set(actual.unique_indexes) | set(actual.uniques)
+    assert {f"uq_{table}_a_b", unique_together_name(table, ["a", "b"])} <= names
+
+
+@pytest.mark.asyncio
+async def test_a_column_changing_type_is_checked_as_it_is_now(engine):
+    """``qty`` turns from Int into Data in the same sync that adds the pair:
+    the duplicate check runs before the type change - PostgreSQL would refuse
+    ``qty != ''`` on the integer column."""
+    fields = [DocField(fieldname="code", label="Code", fieldtype="Data")]
+    dt = DocType(
+        name="UtRetype",
+        label="Retype",
+        module="test",
+        fields=[*fields, DocField(fieldname="qty", label="Qty", fieldtype="Int")],
+    )
+    await sync_table(dt, engine)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO grunt_test_ut_retype (name, owner, code, qty) "
+                "VALUES ('a', 'x', 'A', 1), ('b', 'x', 'A', 2)"
+            )
+        )
+    changed = dt.model_copy(
+        update={
+            "fields": [*fields, DocField(fieldname="qty", label="Qty", fieldtype="Data")],
+            "unique_together": [["qty", "code"]],
+        }
+    )
+    invalidate_table_cache(dt.name)
+    await sync_table(changed, engine, rebuild=True)
+    async with engine.connect() as conn:
+        actual = await conn.run_sync(read_actual, "grunt_test_ut_retype")
+    assert actual is not None
+    assert unique_together_name("grunt_test_ut_retype", ["qty", "code"]) in actual.unique_indexes

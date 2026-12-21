@@ -66,6 +66,9 @@ def friendly_integrity_error(exc: IntegrityError, dt: Any, bind: Any) -> HTTPExc
 
     # unique - or a violation the dialect could not tell apart
     columns = _unique_columns(violation, dt) if violation and kind == "unique" else ()
+    if dt is not None and dt.is_child:
+        # Unique within one document: its parent_* columns are not for the user
+        columns = tuple(c for c in columns if not c.startswith("parent_")) or columns
     if len(columns) == 1 and dt is not None:
         label = _field_label(dt, columns[0])
         message = _("The value of field “%(label)s” already exists. Enter a unique value.") % {

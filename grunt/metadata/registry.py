@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.cache import bus
-from grunt.db.dialects import dialect_for
+from grunt.db.dialects import Dialect, dialect_for
 from grunt.i18n import _
 from grunt.local import _session_ctx
 from grunt.log import log
@@ -31,6 +31,7 @@ from grunt.metadata.compiler import (
     STANDARD_COLUMNS,
     SYSTEM_COLUMNS,
     invalidate_table_cache,
+    key_columns,
     sync_table,
 )
 from grunt.metadata.doctype import DocType
@@ -676,6 +677,7 @@ class DocTypeRegistry:
     ) -> None:
         """Validate, persist, sync table, and cache a new DocType."""
         self._validate_new(doctype)
+        self._validate_unique_keys(doctype, dialect_for(async_engine))
         if doctype.permissions_base is None:
             doctype.permissions_base = list(doctype.permissions)
 
@@ -740,6 +742,7 @@ class DocTypeRegistry:
                 )
             await self._lazy_load(doctype.name)
         self._validate_fields(doctype)
+        self._validate_unique_keys(doctype, dialect_for(async_engine))
         previous = self._doctypes.get(doctype.name)
         self._keep_source_app(doctype, previous)
         if previous is not None and not sync:
@@ -842,6 +845,34 @@ class DocTypeRegistry:
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=_("Unique together in DocType “%(name)s”: no stored field %(fields)s")
                     % {"fields": ", ".join(unknown), "name": doctype.name},
+                )
+
+    @staticmethod
+    def _validate_unique_keys(doctype: DocType, dialect: Dialect) -> None:
+        """Each ``unique_together`` entry fits an index key of *dialect* - on
+        MySQL no long text or JSON, at most 3072 bytes. Otherwise the schema
+        sync would fail with a bare database error."""
+        for entry in doctype.unique_together:
+            columns = key_columns(doctype, entry)
+            if bad := dialect.unindexable(columns):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together in DocType “%(name)s”: this database cannot index "
+                        "%(fields)s (long text or JSON)"
+                    )
+                    % {"fields": ", ".join(bad), "name": doctype.name},
+                )
+            limit = dialect.max_key_bytes
+            if limit is not None and (size := dialect.key_bytes(columns)) > limit:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together %(fields)s in DocType “%(name)s” needs a key of "
+                        "%(size)s bytes - this database allows %(limit)s. Lower the “Max "
+                        "Length” of its text fields."
+                    )
+                    % {"fields": entry, "name": doctype.name, "size": size, "limit": limit},
                 )
 
     @staticmethod

@@ -5,7 +5,23 @@ from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from typing import Any
 
-from sqlalchemy import String, Table, cast, func, literal, literal_column, text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    Integer,
+    LargeBinary,
+    SmallInteger,
+    String,
+    Table,
+    Text,
+    cast,
+    func,
+    literal,
+    literal_column,
+    text,
+)
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.sql.dml import Insert
@@ -17,6 +33,15 @@ from grunt.db.dialects.fulltext import FullText, FullTextSpec, MysqlFulltext
 _MYSQL_KINDS = {1048: "not_null", 1062: "unique", 1451: "foreign_key", 1452: "foreign_key"}
 _MYSQL_NULL_COLUMN = re.compile(r"Column '([^']+)' cannot be null")
 _MYSQL_DUP_KEY = re.compile(r"for key '([^']+)'")
+
+# bytes in an index key, by column type (the first match wins); others take 8
+_KEY_BYTES: tuple[tuple[type, int], ...] = (
+    (Boolean, 1),
+    (SmallInteger, 2),
+    (BigInteger, 8),
+    (Integer, 4),
+    (Date, 3),
+)
 
 _SIZE_SQL = (
     "SELECT data_length, index_length, data_free FROM information_schema.tables "
@@ -83,6 +108,30 @@ class MysqlDialect(Dialect):
                 f"MODIFY COLUMN {q(connection, column.name)} {col_type} NULL"
             )
         )
+
+    #: InnoDB with DYNAMIC rows (the default since MySQL 5.7)
+    max_key_bytes = 3072
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """TEXT and BLOB take part in a key only by a prefix, JSON not at all -
+        a unique index over a prefix would refuse values that differ past it."""
+
+        def keyable(t: Any) -> bool:
+            if isinstance(t, (Text, JSON, LargeBinary)):
+                return False
+            return not isinstance(t, String) or bool(t.length)
+
+        return [c.name for c in columns if not keyable(c.type)]
+
+    def key_bytes(self, columns: Collection[Any]) -> int:
+        """utf8mb4: up to 4 bytes a character of a VARCHAR."""
+
+        def size(t: Any) -> int:
+            if isinstance(t, String):
+                return (t.length or 0) * 4
+            return next((n for kind, n in _KEY_BYTES if isinstance(t, kind)), 8)
+
+        return sum(size(c.type) for c in columns)
 
     def create_unique(
         self,

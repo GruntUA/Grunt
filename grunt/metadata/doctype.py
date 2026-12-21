@@ -460,7 +460,8 @@ class DocType(BaseModel):
     # Composite unique constraints - single-field ones use field.unique instead.
     # Each entry is a list of two or more fieldnames whose values together may
     # not repeat, e.g. [["employee", "year"]]. A row with any of them empty is
-    # left out (as for field.unique). Created as a unique index by the schema
+    # left out (as for field.unique) - on MySQL only NULL is: its index is not
+    # partial, so '' is a value there. Created as a unique index by the schema
     # sync, which refuses it while existing rows repeat the values.
     unique_together: list[list[str]] = []
 

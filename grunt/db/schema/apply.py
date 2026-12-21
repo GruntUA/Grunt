@@ -10,7 +10,7 @@ the caller allows it (``grunt migrate``) - otherwise logged and left for then.
 
 from typing import Any
 
-from sqlalchemy import text, update
+from sqlalchemy import String, text, update
 
 from grunt.db.dialects import Dialect
 from grunt.db.schema.changes import (
@@ -66,11 +66,17 @@ class DuplicateDataError(Exception):
 
 
 def _duplicates(
-    connection: Any, dialect: Dialect, change: AddUnique, added: dict[str, Any]
+    connection: Any,
+    dialect: Dialect,
+    change: AddUnique,
+    added: dict[str, Any],
+    retyped: dict[str, Any],
 ) -> list[dict[str, object]]:
     """Rows *change* would refuse. *added* - the columns of its table this same
     migrate adds (name -> backfill): they are not in the table yet, so they are
-    not queried - a new column holds its backfill in every row, or nothing."""
+    not queried - a new column holds its backfill in every row, or nothing.
+    *retyped* - columns of its table whose type the same migrate changes (name
+    -> current type): queried as they are now, before the change."""
     backfills = {c: added[c] for c in change.columns if c in added}
     if any(v is None or v == "" for v in backfills.values()):
         return []  # empty in every row - the partial index leaves those out
@@ -80,8 +86,14 @@ def _duplicates(
     table = q(connection, change.table.name)
     if existing:
         cols = ", ".join(q(connection, c) for c in existing)
+
+        def is_text(c: str) -> bool:
+            if c in retyped:  # compared with '' only if the column holds text now
+                return isinstance(retyped[c], String)
+            return c in change.text_columns
+
         nonempty = " AND ".join(
-            dialect.nonempty_sql(connection, c, text=c in change.text_columns) for c in existing
+            dialect.nonempty_sql(connection, c, text=is_text(c)) for c in existing
         )
         sql = (
             f"SELECT {cols}, {ids} FROM {table} WHERE {nonempty} "
@@ -104,13 +116,22 @@ def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Chan
     unique index over duplicates; leaves out a VARCHAR shortening that would cut
     stored values (logged)."""
     added: dict[str, dict[str, Any]] = {}
+    retyped: dict[str, dict[str, Any]] = {}
     for change in changes:
         if isinstance(change, AddColumn):
             added.setdefault(change.table.name, {})[change.column.name] = change.backfill
+        elif isinstance(change, AlterType):
+            retyped.setdefault(change.table.name, {})[change.column.name] = change.current
     allowed: list[Change] = []
     for change in changes:
         if isinstance(change, AddUnique):
-            duplicates = _duplicates(connection, dialect, change, added.get(change.table.name, {}))
+            duplicates = _duplicates(
+                connection,
+                dialect,
+                change,
+                added.get(change.table.name, {}),
+                retyped.get(change.table.name, {}),
+            )
             if duplicates:
                 raise DuplicateDataError(
                     change.table.name, change.name, list(change.columns), duplicates
