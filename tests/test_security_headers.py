@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 from grunt.middleware import security
 from grunt.middleware.security import SecurityHeadersMiddleware
 
+# Taken before conftest's autouse fixture swaps it for the default policy.
+_site_policy = security.site_policy
+
 
 def _client() -> TestClient:
     app = FastAPI()
@@ -138,11 +141,11 @@ async def test_site_policy_reads_settings_until_a_write(ctx, monkeypatch) -> Non
             "SystemSettings", "SystemSettings", {"csp_directives": "img-src 'self' data:"}
         )
         await ctx.db._session().commit()
-        assert await security.site_policy() == ({"img-src": "'self' data:"}, False)
+        assert await _site_policy() == ({"img-src": "'self' data:"}, False)
 
         await ctx.db.set_value("SystemSettings", "SystemSettings", {"csp_report_only": 1})
         await ctx.db._session().commit()
-        assert await security.site_policy() == ({"img-src": "'self' data:"}, True)
+        assert await _site_policy() == ({"img-src": "'self' data:"}, True)
     finally:
         security._policies.clear()
 
