@@ -12,12 +12,13 @@ import jwt
 from grunt.auth.doctypes.UserSession.user_session import end_all_sessions, session_ttl_minutes
 from grunt.auth.passwords import hash_password
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
+from grunt.errors import throw
+from grunt.i18n import _
+from grunt.site.env import secret_key
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.login_policy import mark_password_changed
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # JWT
 
@@ -38,7 +39,7 @@ def decode_access_token(token: str) -> dict | None:
     signature.
     """
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(token, secret_key(), algorithms=[settings.algorithm])
     except jwt.PyJWTError:
         return None
     if payload.get("typ") != ACCESS_TOKEN_TYPE:
@@ -86,7 +87,7 @@ def create_access_token(
         payload["imp"] = impersonator.id
         payload["imp_email"] = impersonator.email
         payload["imp_name"] = impersonator.full_name
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, secret_key(), algorithm=settings.algorithm)
 
 
 def create_challenge_token(purpose: str, *, ttl_minutes: int = 5, **claims: object) -> str:
@@ -103,13 +104,13 @@ def create_challenge_token(purpose: str, *, ttl_minutes: int = 5, **claims: obje
         "purpose": purpose,
         "exp": datetime.now(UTC) + timedelta(minutes=ttl_minutes),
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(payload, secret_key(), algorithm=settings.algorithm)
 
 
 def verify_challenge_token(token: str, purpose: str) -> dict | None:
     """Validate a :func:`create_challenge_token` token; return its claims or None."""
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        payload = jwt.decode(token, secret_key(), algorithms=[settings.algorithm])
     except jwt.PyJWTError:
         return None
     if payload.get("purpose") != purpose:
@@ -151,7 +152,7 @@ def verify_mfa_setup_token(token: str) -> dict | None:
 
 
 async def _find_and_invalidate_token(
-    token_field: str, expires_field: str, token: str
+    token_field: str, expires_field: str, token: str, *, signed_in: str | None = None
 ) -> dict | None:
     """Find the User row holding *token* in *token_field*, check expiry, clear it.
 
@@ -159,7 +160,9 @@ async def _find_and_invalidate_token(
     single-use token, reject if expired, invalidate it".
 
     Returns the matched row (with at least ``"name"``), or None if the token
-    doesn't exist or has expired.
+    doesn't exist or has expired. With *signed_in* (the user of the request)
+    a token of another account is refused - and kept, so the link still works
+    after signing out.
     """
 
     now = datetime.now(UTC)
@@ -181,9 +184,14 @@ async def _find_and_invalidate_token(
 
     if not expires_at or expires_at.replace(tzinfo=UTC) < now:
         return None
+    if signed_in is not None and user_data["name"] != signed_in:
+        throw(
+            _("This link is for another account. Sign out first, then open it again."),
+            "PERMISSION_DENIED",
+        )
 
-    await _db.set_value("User", user_data["name"], token_field, None)
-    await _db.set_value("User", user_data["name"], expires_field, None)
+    await db.set_value("User", user_data["name"], token_field, None)
+    await db.set_value("User", user_data["name"], expires_field, None)
 
     return user_data
 
@@ -194,19 +202,27 @@ async def create_password_reset_token(user_id: str) -> str:
     token = uuid.uuid4().hex + uuid.uuid4().hex  # 64-char hex
     expires_at = datetime.now(UTC) + timedelta(hours=1)
 
-    await _db.set_value("User", user_id, "reset_token", token)
-    await _db.set_value("User", user_id, "reset_token_expires_at", expires_at)
+    await db.set_value("User", user_id, "reset_token", token)
+    await db.set_value("User", user_id, "reset_token_expires_at", expires_at)
 
     return token
 
 
-async def consume_password_reset_token(token: str, new_password: str) -> bool:
-    """Verify token and update the user's password. Returns True on success."""
-    user_data = await _find_and_invalidate_token("reset_token", "reset_token_expires_at", token)
+async def consume_password_reset_token(
+    token: str, new_password: str, *, signed_in: str | None = None
+) -> bool:
+    """Verify token and update the user's password. Returns True on success.
+
+    *signed_in* - the user the request runs as: a link of another account is
+    refused while someone is signed in (it would reset that account inside
+    their session)."""
+    user_data = await _find_and_invalidate_token(
+        "reset_token", "reset_token_expires_at", token, signed_in=signed_in
+    )
     if user_data is None:
         return False
 
-    await _db.set_value(
+    await db.set_value(
         "User",
         user_data["name"],
         "hashed_password",

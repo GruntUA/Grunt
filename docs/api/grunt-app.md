@@ -150,11 +150,16 @@ open_orders.meta["total"]
 `asc`/`desc` is a 422 - the list is never quietly sorted by something else.
 The same holds for `grunt.db.get_all` and the REST list (`sort_by` / `sort_order`).
 
-A filter on a field the DocType doesn't have is skipped without an error. The
-DocType form's **Playground** tab (Studio) runs a list request with filters
-and names the skipped ones; it also creates a document from the DocType's form
-and shows the JSON the API returns and the REST calls with `curl` - then rolls
-everything back.
+Filters are as strict: a filter on a field the DocType doesn't have (a typo, a
+renamed field, a virtual `read_formula` field) or with an operator its field
+doesn't take is a 422 - it is never dropped, which would return the rows it
+meant to leave out. A List report is the one exception: a filter on a field the
+viewer may not see (field-level permissions, a Link target they can't read) is
+skipped, so a shared report still runs for them and tells nothing about it.
+
+The DocType form's **Playground** tab (Studio) runs a list request with
+filters; it also creates a document from the DocType's form and shows the JSON
+the API returns and the REST calls with `curl` - then rolls everything back.
 
 ### `grunt.count(doctype, *, filters)`
 
@@ -397,7 +402,9 @@ async def approve_order(order_id: str) -> dict:
   the current user, returns (or awaits to) a bool:
 
   ```python
-  @grunt.whitelist(method="POST", require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users"))
+  @grunt.whitelist(
+      method="POST", require=lambda user: user.id == target_id or grunt.has_perm("grunt.manage_users")
+  )
   async def reset_own_or_admin(target_id: str) -> None: ...
   ```
 
@@ -434,6 +441,22 @@ One function answers to one verb. Pick it by what the call does:
   calls with either verb — a link in an already sent email that mail clients
   also POST to (one-click unsubscribe). The first verb is the one the client
   sends.
+
+**Website users.** A user whose roles are all site-only (`Role.site_only`)
+gets a 403 from every method that needs a sign-in, unless it is marked
+`portal=True` or takes guests (`allow_guest=True`). Mark what your website
+pages call for a signed-in visitor — their own account, profile, requests:
+
+```python
+@grunt.whitelist(method="POST", portal=True)
+async def submit_request(subject: str, text: str) -> str: ...
+```
+
+The check is made at the HTTP boundary only: a portal method may call any
+other function in Python. The core marks the user's own account methods
+(`whoami`, profile, password, e-mail change, two-factor, sessions, passkeys).
+A Server Script of type *API* opens to website users with its **Website
+users** box; a script file, with a `# Portal: true` header line.
 
 A **Server Script** of type *API* has the same choice in its **HTTP Method**
 field (default `POST`); a script file sets it with a `# HTTP Method: GET`

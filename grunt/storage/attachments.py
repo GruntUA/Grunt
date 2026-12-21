@@ -24,15 +24,13 @@ save claims it (:func:`file_claimed_uploads`).
 from typing import Any
 
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
 lazy from grunt.permissions.rbac import permission_checker
 lazy from grunt.storage.doctypes.FileFolder.file_folder import get_home_folder
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Longest folder name made from a document's title.
 _TITLE_MAX = 80
@@ -44,7 +42,7 @@ async def require_attach_access(doctype: str, doc_id: str) -> dict[str, Any]:
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         throw(_("DocType “%(doctype)s” not found") % {"doctype": doctype}, "NOT_FOUND")
-    row = await _db.get_doc(doctype, doc_id)
+    row = await db.get_doc(doctype, doc_id)
     if row is None:
         throw(
             _("%(doctype)s “%(doc)s” not found")
@@ -82,7 +80,7 @@ async def file_claimed_uploads(doctype: str, doc_id: str, ids: list[str], user: 
     doctype_folder = await _find(user, doctype, None)
     if doctype_folder is None:
         return 0
-    waiting = await _db.get_all(
+    waiting = await db.get_all(
         "File",
         filters={
             "name__in": ids,
@@ -100,7 +98,7 @@ async def file_claimed_uploads(doctype: str, doc_id: str, ids: list[str], user: 
     if meta is None:
         return 0
     target = await _document_folder(user, meta, doc_id, doctype_folder)
-    return await _db.bulk_update(
+    return await db.bulk_update(
         "File", {"name__in": [str(r.name) for r in waiting]}, {"folder": target}
     )
 
@@ -111,7 +109,7 @@ async def _document_folder(user: str, meta: Any, doc_id: str, doctype_folder: st
         return found
     title = await _title_of(meta, doc_id)
     name = title
-    if title != doc_id and await _db.exists(
+    if title != doc_id and await db.exists(
         "FileFolder", {"parent_folder": doctype_folder, "folder_name": title}
     ):
         name = f"{title} ({doc_id})"  # two documents with one title
@@ -122,7 +120,7 @@ async def _title_of(meta: Any, doc_id: str) -> str:
     """The document's title (its id when it has none), fit for a folder name."""
     title = ""
     if meta.title_field and meta.title_field != "name":
-        title = str(await _db.get_value(meta.name, doc_id, meta.title_field) or "")
+        title = str(await db.get_value(meta.name, doc_id, meta.title_field) or "")
     title = " ".join(title.replace("/", " ").split())
     if len(title) > _TITLE_MAX:
         title = title[: _TITLE_MAX - 1].rstrip() + "…"
@@ -131,7 +129,7 @@ async def _title_of(meta: Any, doc_id: str) -> str:
 
 async def _find(user: str, doctype: str, doc_id: str | None) -> str | None:
     """The user's folder bound to *doctype* (``doc_id`` None) or to that document."""
-    name = await _db.get_value(
+    name = await db.get_value(
         "FileFolder",
         {
             "space_user": user,
@@ -146,7 +144,7 @@ async def _root_folder() -> str:
     """«Attachments» in the user's home folder (by name: renamed - a new one)."""
     home = (await get_home_folder())["name"]
     label = _("Attachments")
-    found = await _db.get_value(
+    found = await db.get_value(
         "FileFolder",
         {"parent_folder": home, "folder_name": label, "reference_doctype__is": "not set"},
     )

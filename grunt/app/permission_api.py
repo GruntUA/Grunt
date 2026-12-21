@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm as _has_perm
@@ -33,7 +33,7 @@ class PermissionAPI:
         user_id()  # 401 without a user, as before
         doc: dict[str, Any] | None = None
         if doc_id:
-            doc = await GruntDB().get_doc(doctype, doc_id)
+            doc = await db.get_doc(doctype, doc_id)
         return await permission_checker.check(dt.doc, action, doc)
 
     async def has_perm(self, perm: str, *, user: str | None = None) -> bool:

@@ -125,7 +125,7 @@ def _allowed_types(monkeypatch, value: str) -> None:
     async def fake(doctype, field, default=None):
         return value if field == "allowed_file_types" else default
 
-    monkeypatch.setattr(files._db, "get_single_value", fake)
+    monkeypatch.setattr(grunt.db, "get_single_value", fake)
 
 
 def test_parse_file_types_normalises_extensions_and_mime():

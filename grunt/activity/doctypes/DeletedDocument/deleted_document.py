@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -18,12 +18,7 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import has_perm
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
-
-# Ключі знімка, які не можна передавати в insert відновлюваного документа:
-# per-user "seen" стан і аудит-поля (ядро проставляє власні).
-_STRIP_ON_RESTORE = frozenset({"_seen", "owner", "created_at", "modified_at", "modified_by"})
+lazy from grunt.document.portable import from_portable
 
 
 class DeletedDocument(Document):
@@ -61,7 +56,7 @@ def _snapshot_payload(snap: DeletedDocument) -> dict[str, Any]:
             throw(_("The snapshot is corrupted: invalid JSON"), code="INVALID_SNAPSHOT")
     if not isinstance(raw, dict):
         throw(_("The snapshot is empty"), code="INVALID_SNAPSHOT")
-    return {k: v for k, v in raw.items() if k not in _STRIP_ON_RESTORE}
+    return raw
 
 
 @whitelist(method="POST")
@@ -96,7 +91,7 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
     payload = _snapshot_payload(snap)
     orig_name = str(snap.deleted_name)
 
-    if await _db.exists(target_dt, orig_name):
+    if await db.exists(target_dt, orig_name):
         if not allow_rename:
             throw(
                 _("Document “%(name)s” already exists. Restore with a new ID?")
@@ -105,7 +100,13 @@ async def restore(name: str, allow_rename: bool = False) -> dict[str, Any]:
             )
         payload.pop("name", None)
 
-    created = await documents.new_doc(target_dt, payload, ignore_permissions=True)
+    # Snapshots older than the portable form also hold system columns:
+    # from_portable keeps the schema fields only. The snapshot keeps no
+    # secrets: a required one (ConnectedApp.client_secret) is entered again on
+    # the next save of the restored document.
+    created = (
+        await from_portable(target_dt, payload, ignore_permissions=True, ignore_required=True)
+    )[1]
     await documents.set_value(
         "DeletedDocument",
         name,

@@ -20,7 +20,7 @@ from redis.asyncio import Redis
 from sqlalchemy import func
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -29,8 +29,6 @@ lazy from grunt.config import settings
 lazy from grunt.site import maintenance
 lazy from grunt.site.manager import current_site, site_manager
 lazy from grunt.utils.redis import connect
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 FIELD = "view_count"
 REPEAT_SECONDS = 30 * 60
@@ -98,9 +96,7 @@ async def record(doctype: str, name: str, ip: str, user_agent: str) -> bool:
 async def record_view(doctype: str, name: str, request: Request | None = None) -> None:
     """A page view - the beacon a public page sends after it loads."""
 
-    if request is None or not await _db.get_single_value(
-        "SystemSettings", "count_page_views", True
-    ):
+    if request is None or not await db.get_single_value("SystemSettings", "count_page_views", True):
         return
     user_agent = request.headers.get("user-agent") or ""
     await record(doctype, name, client_ip(request) or "unknown", user_agent)
@@ -115,7 +111,7 @@ async def _apply(counts: dict[str, int]) -> None:
         if dt is None:
             continue
         column = dt.table.c[FIELD]
-        await _db.set_value(doctype, name, {FIELD: func.coalesce(column, 0) + n})
+        await db.set_value(doctype, name, {FIELD: func.coalesce(column, 0) + n})
 
 
 async def _flush_site(redis: Redis, site: str) -> int:

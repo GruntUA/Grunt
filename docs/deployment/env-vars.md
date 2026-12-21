@@ -2,12 +2,37 @@
 
 All configuration is via environment variables (or a `.env` file in the project root).
 
+## Per site and per process
+
+One `grunt serve` serves every site of a bench, so most settings apply to the
+whole process: they come from its environment, or the `.env` it starts with
+(`DOTENV_PATH`; `grunt serve` passes a site's `.env` only when the bench has
+one site or it is started inside a site's folder).
+
+A few values must differ per site. They are read from the site's own
+`sites/<site>/.env` for each request, the same way by the server, the worker
+and the CLI, and fall back to the process value:
+
+| Variable | Why per site |
+|----------|--------------|
+| `DATABASE_URL` | each site has its own database |
+| `SECRET_KEY` | tokens and signed links of one site are worthless on another |
+| `PASSWORD_PEPPER` | keys the site's password hashes |
+
+`grunt site create` writes them. The process-wide `SECRET_KEY` is then needed
+only by a site whose `.env` has none: with `DEBUG=false`, the server and the
+worker refuse to start while any site would sign with the built-in
+placeholder. Any other key in a site's `.env` (`DEBUG`,
+`REDIS_URL`, …) is not read by a multi-site server: the health check lists
+the ones whose value differs from the process's.
+
 ## Core
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DATABASE_URL` | `sqlite+aiosqlite:///./grunt.db` | SQLAlchemy async DB URL |
 | `SECRET_KEY` | `change-me-...` | JWT signing key — **must be changed in production** |
+| `PASSWORD_PEPPER` | — | Keys the password hashes (HMAC before bcrypt): a leaked database alone is not enough to guess passwords. Put it in the site's `sites/<site>/.env` — `grunt site create` writes one; this process-wide value is only the fallback. **Keep it with the backups: losing it means resetting every password.** Added to a site that had no pepper at all, it applies after a restart; each user's hash is rewritten at their next sign-in. **Never change a pepper already in use**, and when a site that used this process-wide value gets its own, copy the same value: the stored hashes verify only with the key they were made with — another value means resetting every password. `grunt db restore` puts the backup's pepper back into the site's `.env` |
 | `DEBUG` | `false` | Enable debug mode |
 | `APP_NAME` | `Grunt` | Application name shown in the UI |
 | `APP_URL` | `http://localhost:5173` | Public base URL (used in password reset emails) |

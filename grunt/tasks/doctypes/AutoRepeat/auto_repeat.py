@@ -7,7 +7,7 @@ schedule arithmetic in :mod:`grunt.tasks.repeat_schedule`.
 from datetime import date, datetime
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -22,8 +22,6 @@ from grunt.tasks.repeat_schedule import (
     status_for,
 )
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Changing any of these re-plans the next run.
 _SCHEDULE_FIELDS = (
@@ -70,7 +68,7 @@ class AutoRepeat(Document):
         prev: dict[str, Any] = {}
         if self.id:
             prev = (
-                await _db.get_value("AutoRepeat", self.id, list(_SCHEDULE_FIELDS), as_dict=True)
+                await db.get_value("AutoRepeat", self.id, list(_SCHEDULE_FIELDS), as_dict=True)
                 or {}
             )
         replan = (

@@ -20,12 +20,14 @@
       "fieldname": "refresh_token_hash",
       "label": "Refresh token hash",
       "fieldtype": "Data",
+      "secret": true,
       "hidden": true
     },
     {
       "fieldname": "previous_token_hash",
       "label": "Previous token hash",
       "fieldtype": "Data",
+      "secret": true,
       "hidden": true
     },
     {

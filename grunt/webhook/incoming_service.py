@@ -28,15 +28,13 @@ import time
 from typing import Any
 
 from grunt.auth.constants import SYSTEM_USER_ID
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.scripting.server_script import ServerScriptRunner
 lazy from grunt.document.api import documents
 lazy from grunt.scripting.doctypes.ServerScript.server_script import ServerScript
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _MAX_PAYLOAD = 5 * 1024 * 1024  # 5 MB
 
@@ -79,7 +77,13 @@ class IncomingWebhookService:
         # 2. Verify signature
         secret = (webhook.get("secret") or "").strip()
         sig_type = webhook.get("signature_type") or "hmac_sha256"
-        if secret and sig_type != "none":
+        if sig_type != "none" and not secret:
+            # Signed, but no secret to check against (restored from the trash or
+            # loaded from a fixture - neither keeps secrets): refuse rather than
+            # accept unsigned requests. Unsigned means signature_type "none".
+            log.warning("incoming_webhook.no_secret", slug=slug)
+            return {"accepted": False, "detail": "Webhook has no secret configured"}
+        if sig_type != "none":
             sig_header_name = (webhook.get("signature_header") or "X-Grunt-Signature").lower()
             provided_sig = headers.get(sig_header_name, "")
             if not provided_sig:
@@ -253,7 +257,7 @@ class IncomingWebhookService:
         if await doctype_registry.get_or_none("IncomingWebhook") is None:
             return None
 
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "IncomingWebhook",
             filters={"slug": slug},
             limit=1,

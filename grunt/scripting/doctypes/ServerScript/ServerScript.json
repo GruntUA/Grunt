@@ -52,6 +52,14 @@
       "description": "Per user, on top of the site's limits. 0 - no limit of its own"
     },
     {
+      "fieldname": "portal",
+      "label": "Website users",
+      "fieldtype": "Check",
+      "default": false,
+      "depends_on": "eval: doc.script_type == 'API'",
+      "description": "Website (portal) users may call it too; otherwise only desk users"
+    },
+    {
       "fieldname": "cron",
       "label": "Cron expression",
       "fieldtype": "Data"

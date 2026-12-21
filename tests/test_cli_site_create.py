@@ -26,6 +26,9 @@ def test_site_create_writes_json_site_config(tmp_path, monkeypatch) -> None:
     env = dotenv.dotenv_values(tmp_path / "sites" / "chat.example.test" / ".env")
     known = {name.upper() for name in Settings.model_fields}
     assert set(env) <= known, set(env) - known
+    # it holds the signing key and the pepper: the owner's alone (#477)
+    mode = (tmp_path / "sites" / "chat.example.test" / ".env").stat().st_mode
+    assert mode & 0o777 == 0o600
 
 
 def test_site_create_admin_passes_user_validation(monkeypatch) -> None:

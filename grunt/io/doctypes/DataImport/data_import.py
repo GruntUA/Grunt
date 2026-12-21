@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from grunt.data_import.values import CellError, ValueResolver, unresolved_values
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.i18n import _
 from grunt.io.exporters.registry import get_exporter
@@ -17,7 +18,6 @@ from grunt.local import muted_notifications
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doctype_guard
-lazy from grunt.db.api import GruntDB
 lazy from grunt.document.api import documents
 lazy from grunt.errors import not_found, throw
 lazy from grunt.storage.cloud.files import blob_path
@@ -442,7 +442,7 @@ class DataImport(Document):
         state lives outside the document pipeline (no version per checkpoint)."""
         for key, value in values.items():
             self.data[key] = value
-        await GruntDB().set_value("DataImport", str(self.name), values)
+        await db.set_value("DataImport", str(self.name), values)
         await self.session.commit()
 
     async def _fail(self, message: str) -> None:
@@ -516,7 +516,7 @@ class DataImport(Document):
         dt = await doctype_registry.get_meta(doctype)
         if dt is None:
             raise ValueError(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
-        exportable = dt.get_physical_fields()
+        exportable = [f for f in dt.get_physical_fields() if not f.is_secret]
         if fields:
             exportable = [f for f in exportable if f.fieldname in fields]
 

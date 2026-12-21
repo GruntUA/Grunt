@@ -9,7 +9,9 @@ from grunt.cli.utils import _site_session
 from grunt.local import system_context
 lazy from grunt.apps.loader import _ensure_on_syspath, _hooks_import_path
 lazy from grunt.document.api import documents
+lazy from grunt.document.portable import Mode, from_portable, to_portable
 lazy from grunt.fixtures import export_fixtures, parse_fixture_specs
+lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.site.manager import site_manager
 
 
@@ -25,7 +27,9 @@ def fixtures_group():
 def fixtures_export(app: str, site: str | None):
     """Export the records declared in `fixtures` in the app's hooks.py to <module>/fixtures/.
 
-    Files are written with `"sync": true`, so migrate updates existing records.
+    Each entry gets a folder with one file per record; files of records the
+    site no longer has are removed. Files are written with `"sync": true`, so
+    migrate updates existing records.
     """
 
     async def _run():
@@ -50,7 +54,7 @@ def fixtures_export(app: str, site: str | None):
         async with _site_session(site) as (session, eng), system_context(session, eng):
             for fixtures_dir, specs in targets:
                 for path, count in await export_fixtures(specs, fixtures_dir):
-                    click.echo(f"  {path.relative_to(app_dir)}: {count} records")
+                    click.echo(f"  {path.relative_to(app_dir)}/: {count} records")
 
     asyncio.run(_run())
 
@@ -66,6 +70,9 @@ def fixtures_dump(
 ):
     """Dump a DocType's records to a JSON file (read back with `fixtures load`).
 
+    Records are in portable form: schema fields and child rows, no system
+    columns or secrets.
+
     \b
     Examples:
       grunt fixtures dump Invoice
@@ -80,11 +87,15 @@ def fixtures_dump(
 
     async def _run():
         async with _site_session(site) as (session, eng), system_context(session, eng):
-            records = list(
-                await documents.get_list(
-                    doctype, filters=parsed_filters, limit=limit, include_total=False
-                )
+            meta = await doctype_registry.get_meta(doctype)
+            if meta is None:
+                raise click.ClickException(f"DocType '{doctype}' not found")
+            names = await documents.db.get_all(
+                doctype, filters=parsed_filters, pluck="name", limit=limit, order_by="name"
             )
+            records = [
+                await to_portable(meta, await documents.get_doc(doctype, name)) for name in names
+            ]
         payload = {"doctype": doctype, "records": records, "count": len(records)}
         out.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
@@ -92,10 +103,6 @@ def fixtures_dump(
         click.echo(f"Exported {len(records)} records to {out}")
 
     asyncio.run(_run())
-
-
-# Server-managed fields: never written back from a dump
-_SKIP_FIELDS = {"id", "docstatus", "owner", "created_at", "modified_at", "modified_by"}
 
 
 @fixtures_group.command("load")
@@ -126,22 +133,13 @@ def fixtures_load(file: Path, mode: str, skip_errors: bool, site: str | None):
     if not doctype or not isinstance(records, list):
         raise click.ClickException("the file needs 'doctype' and 'records' keys")
 
+    modes: dict[str, Mode] = {"create": "insert", "update": "update", "upsert": "upsert"}
+    write_mode = modes[mode]
+
     async def _save(rec: dict) -> None:
-        rec_id = rec.get("id") or rec.get("name")
-        clean = {k: v for k, v in rec.items() if k not in _SKIP_FIELDS}
-        if mode == "create":
-            await documents.new_doc(doctype, clean)
-        elif mode == "update":
-            if not rec_id:
-                raise ValueError("id/name required for update mode")
-            await documents.set_value(doctype, rec_id, clean)
-        elif rec_id:  # upsert
-            try:
-                await documents.set_value(doctype, rec_id, clean)
-            except Exception:
-                await documents.new_doc(doctype, clean)
-        else:
-            await documents.new_doc(doctype, clean)
+        # Older dumps name the document "id".
+        name = rec.get("name") or rec.get("id")
+        await from_portable(doctype, {**rec, "name": name} if name else rec, mode=write_mode)
 
     async def _run() -> int:
         loaded = errors = 0

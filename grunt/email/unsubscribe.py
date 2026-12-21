@@ -23,13 +23,12 @@ from fastapi.responses import HTMLResponse
 
 from grunt.api.context import whitelist
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session
+from grunt.site.env import secret_key
 lazy from grunt.notification import preferences
 lazy from grunt.site.manager import current_site
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 ENDPOINT = "/api/v1/method/grunt.email.unsubscribe.unsubscribe"
 
@@ -40,7 +39,7 @@ def _normal(email: str | None) -> str:
 
 def make_token(email: str) -> str:
     return hmac.new(
-        settings.secret_key.encode(), f"unsubscribe:{_normal(email)}".encode(), hashlib.sha256
+        secret_key().encode(), f"unsubscribe:{_normal(email)}".encode(), hashlib.sha256
     ).hexdigest()[:32]
 
 
@@ -133,7 +132,7 @@ async def unsubscribe(
             _("The link is invalid"), f"<p>{escape(_('Open the link from the letter again.'))}</p>"
         )
     rule = notification or None
-    if rule and not await _db.exists("Notification", rule):
+    if rule and not await db.exists("Notification", rule):
         rule = None
     if request is not None and request.method == "POST":
         await add(address, rule)

@@ -11,13 +11,11 @@ from typing import Any
 
 from grunt.auth.doctypes.RoleProfileRole.role_profile_role import RoleProfileRole
 from grunt.auth.doctypes.UserRole.user_role import UserRole
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: A role assignment's identity: the same role in the same scope.
 _KEY_FIELDS = ("role_name", "scope_doctype", "scope_value")
@@ -70,7 +68,7 @@ class RoleProfile(Document):
 
 async def profile_users(profile: str) -> list[str]:
     """Names of the users holding *profile*."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "UserRoleProfile",
         filters={"role_profile": profile, "parent_doctype": "User"},
         pluck="parent_name",
@@ -82,7 +80,7 @@ async def profile_users(profile: str) -> list[str]:
 async def resync_users(profile: str) -> None:
     """Rebuild the profile's roles for every user holding it."""
     for user in await profile_users(profile):
-        held = await _db.get_all(
+        held = await db.get_all(
             "UserRoleProfile",
             filters={"parent_name": user, "parent_doctype": "User"},
             pluck="role_profile",
@@ -112,7 +110,7 @@ async def with_profile_roles(
     out = list(manual)
     if not profiles:
         return out
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "RoleProfileRole",
         filters={"parent_name__in": profiles, "parent_doctype": "RoleProfile"},
         fields=["parent_name", *_KEY_FIELDS],

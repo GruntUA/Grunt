@@ -82,6 +82,12 @@
       "description": "Not carried over when the document is duplicated"
     },
     {
+      "fieldname": "secret",
+      "label": "Secret",
+      "fieldtype": "Check",
+      "description": "A token, key or password hash: never leaves the system - not in the trash, fixture export, print, previews or dashboards"
+    },
+    {
       "fieldname": "set_only_once",
       "label": "Set only once",
       "fieldtype": "Check",

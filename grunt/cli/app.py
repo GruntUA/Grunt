@@ -10,7 +10,7 @@ lazy import tarfile
 import click
 from sqlalchemy import func, select
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 lazy from grunt.api import typegen
 lazy from grunt.apps.conflicts import DoctypeConflictError, doctype_conflicts, ensure_no_conflicts
@@ -34,6 +34,7 @@ lazy from grunt.db.dialects.archive import DEFAULT_COMPRESSION_LEVEL, zstd_optio
 lazy from grunt.db.schema import column_drops, read_actual
 lazy from grunt.db.schema.apply import apply as apply_schema
 lazy from grunt.document.api import documents
+lazy from grunt.fixtures import fixture_files
 lazy from grunt.metadata.compiler import SA_METADATA, compile_doctype_to_table
 lazy from grunt.metadata.extensions import extensions_for_site, revert_properties
 lazy from grunt.metadata.field import is_physical_fieldtype
@@ -46,8 +47,6 @@ lazy from grunt.startup.doctypes import load_core_doctypes
 lazy from grunt.utils.app_helpers import load_app_hook_module
 lazy from grunt.utils.app_parts import AppPartError, add_api, add_file_source, add_frontend
 lazy from grunt.utils.boilerplate import make_boilerplate
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @click.group("app")
@@ -381,7 +380,7 @@ async def _delete_naming_series_counters(session, app_doctypes: list) -> None:
     rule_dt = await doctype_registry.get_meta(RULE_DOCTYPE)
     names = [dt.name for dt in app_doctypes]
     rules = (
-        await _db.get_all(
+        await db.get_all(
             RULE_DOCTYPE,
             filters={"document_type__in": names},
             fields=["name", "autoname"],
@@ -402,7 +401,7 @@ async def _delete_naming_series_counters(session, app_doctypes: list) -> None:
         if head:
             await session.execute(ns_table.delete().where(ns_table.c.prefix.like(f"{head}%")))
     if rules:
-        await _db.delete(RULE_DOCTYPE, {"document_type__in": names})
+        await db.delete(RULE_DOCTYPE, {"document_type__in": names})
 
 
 _MENU_CHILDREN = ("WorkspaceSidebarItem", "WorkspaceSection")
@@ -414,9 +413,9 @@ async def _delete_workspace_and_registration(
 
     # Sections and items the app contributed to other apps' menus (source_app).
     for child in _MENU_CHILDREN:
-        await _db.delete(child, {"source_app": name})
+        await db.delete(child, {"source_app": name})
     if has_workspace:
-        await _db.delete("WorkspaceSidebarItem", {"parent_name": name})
+        await db.delete("WorkspaceSidebarItem", {"parent_name": name})
         await documents.delete_doc("AppMenu", name)
     if has_installed_row:
         await documents.delete_doc("GruntInstalledApp", name)
@@ -449,11 +448,11 @@ async def _shipped_records(name: str, app_dir: Path, skip: set[str]) -> list[tup
     }
     found: list[tuple[str, str]] = []
     for doctype in sorted(doctypes):
-        rows = await _db.get_all(doctype, filters={"app": name}, fields=["name"], limit=None)
+        rows = await db.get_all(doctype, filters={"app": name}, fields=["name"], limit=None)
         found += [(doctype, str(r.name)) for r in rows]
     if app_dir.is_dir():
         for module in read_manifest(app_dir)["modules"]:
-            for fx_file in sorted((app_dir / module / "fixtures").glob("*.json")):
+            for fx_file in fixture_files(app_dir / module / "fixtures"):
                 try:
                     fx = json.loads(fx_file.read_text())
                 except OSError, ValueError:
@@ -461,6 +460,8 @@ async def _shipped_records(name: str, app_dir: Path, skip: set[str]) -> list[tup
                 if fx.get("doctype") not in doctypes:
                     continue
                 for rec in fx.get("records", []):
+                    if not isinstance(rec, dict):
+                        continue
                     key = (fx["doctype"], str(rec.get("name") or ""))
                     if key[1] and key not in found and await documents.exists(*key):
                         found.append(key)
@@ -475,8 +476,8 @@ async def _delete_shipped_records(records: list[tuple[str, str]]) -> None:
         meta = await doctype_registry.get_meta(doctype)
         for field in meta.doc.fields if meta else []:
             if field.fieldtype == "Table" and field.options:
-                await _db.delete(field.options, {"parent_name": record, "parent_doctype": doctype})
-        await _db.delete(doctype, {"name": record})
+                await db.delete(field.options, {"parent_name": record, "parent_doctype": doctype})
+        await db.delete(doctype, {"name": record})
 
 
 async def _strip_extension_fields(session, eng, ext_fields: list, name: str = "") -> None:
@@ -601,7 +602,7 @@ async def _do_uninstall(
                 )
                 has_workspace = bool(await documents.exists("AppMenu", {"name": name}))
                 contributed_rows = sum(
-                    [await _db.count(c, {"source_app": name}) for c in _MENU_CHILDREN]
+                    [await db.count(c, {"source_app": name}) for c in _MENU_CHILDREN]
                 )
                 ext_fields = _extension_fields(
                     name,

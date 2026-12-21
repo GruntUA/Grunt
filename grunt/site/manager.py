@@ -181,13 +181,18 @@ class SiteManager:
             installed.update(self.get_installed_apps(site))
         return installed
 
-    def get_site_env(self, site_name: str) -> dict:
-        """Read .env for a given site."""
+    def read_site_env(self, site_name: str) -> dict:
+        """Read .env for a given site; a missing file is empty, an unreadable
+        one raises - for a caller that caches what it read."""
         env_path = self.sites_dir / site_name / ".env"
         if not env_path.exists():
             return {}
+        return dotenv.dotenv_values(env_path)
+
+    def get_site_env(self, site_name: str) -> dict:
+        """Read .env for a given site (empty, logged, when it cannot be read)."""
         try:
-            return dotenv.dotenv_values(env_path)
+            return self.read_site_env(site_name)
         except Exception as e:
             log.error("site_manager.env_read_error", site=site_name, error=str(e))
             return {}

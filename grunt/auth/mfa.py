@@ -16,14 +16,12 @@ from pyotp.totp import TOTP
 from sqlalchemy.ext.asyncio import AsyncSession
 lazy import segno
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import system_context
 from grunt.log import log
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.site.manager import site_manager
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 _APP_NAME = "Grunt"
 _BACKUP_CODE_COUNT = 8
@@ -91,7 +89,7 @@ async def mfa_setup_required(user: User) -> bool:
     roles = list(getattr(user, "roles", None) or [])
     if not roles:
         return False
-    enforcing = await _db.get_all(
+    enforcing = await db.get_all(
         "Role", filters={"name__in": roles, "require_mfa": True}, pluck="name", limit=1
     )
     return bool(enforcing)
@@ -119,7 +117,7 @@ async def begin_mfa_setup(user: User) -> MfaSetup:
 
     assert user.id
     secret = generate_mfa_secret()
-    await _db.set_value("User", user.id, {"mfa_secret": secret, "mfa_enabled": False})
+    await db.set_value("User", user.id, {"mfa_secret": secret, "mfa_enabled": False})
     log.info("mfa.setup_started", user=user.email)
     return {
         "secret": secret,
@@ -133,7 +131,7 @@ async def confirm_mfa_setup(user: User, code: str) -> list[str]:
     Returns a list of plain-text backup codes that the user should save.
     Raises HTTP 422 if the code is wrong or no secret is pending.
     """
-    rows = await _db.get_all(User, filters={"name": user.id}, fields=["mfa_secret"], limit=1)
+    rows = await db.get_all(User, filters={"name": user.id}, fields=["mfa_secret"], limit=1)
     if not rows or not rows[0].mfa_secret:
         raise HTTPException(422, detail=_("MFA is not set up. Run the setup first."))
 
@@ -144,7 +142,7 @@ async def confirm_mfa_setup(user: User, code: str) -> list[str]:
     assert user.id
     backup_codes = _generate_backup_codes()
     backup_hashes = [_hash_backup_code(c) for c in backup_codes]
-    await _db.set_value(
+    await db.set_value(
         "User",
         user.id,
         {
@@ -160,7 +158,7 @@ async def confirm_mfa_setup(user: User, code: str) -> list[str]:
 async def disable_mfa(user: User) -> None:
     """Disable MFA and clear stored secrets for the user."""
     assert user.id
-    await _db.set_value(
+    await db.set_value(
         "User",
         user.id,
         {
@@ -189,7 +187,7 @@ async def check_mfa_code(user: User, code: str, session: AsyncSession | None = N
         ctx = contextlib.nullcontext()
 
     async with ctx:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             "User",
             filters={"name": user.id},
             fields=["mfa_secret", "mfa_backup_codes"],
@@ -211,7 +209,7 @@ async def check_mfa_code(user: User, code: str, session: AsyncSession | None = N
         matched, remaining = verify_backup_code(backup_hashes, code)
         if matched:
             assert user.id
-            await _db.set_value("User", user.id, {"mfa_backup_codes": json.dumps(remaining)})
+            await db.set_value("User", user.id, {"mfa_backup_codes": json.dumps(remaining)})
             log.info("mfa.backup_code_used", user=user.email, remaining=len(remaining))
             return
 

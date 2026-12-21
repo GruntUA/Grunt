@@ -17,7 +17,7 @@ import json
 import time
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.log import log
@@ -25,19 +25,17 @@ from grunt.storage.backends import CHUNK_SIZE, get_storage_backend
 lazy from grunt.progress import Progress
 lazy from grunt.storage.cloud.files import collect_remote_garbage, remote_listing
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 GRACE_SECONDS = 3600
 
 
 async def referenced_keys() -> set[str]:
     """Content hashes still needed: live ``File`` rows + unrestored trashed ones."""
     keys = set(
-        await _db.get_all(
+        await db.get_all(
             "File", filters={"content_hash__isnull": False}, pluck="content_hash", limit=None
         )
     )
-    trashed = await _db.get_all(
+    trashed = await db.get_all(
         "DeletedDocument",
         filters={"deleted_doctype": "File", "restored": 0},
         pluck="data",
@@ -129,7 +127,7 @@ async def verify(rehash: bool = False, progress: Progress | None = None) -> dict
     storage = get_storage_backend()
     if progress:
         progress.set(stage=_("Checking File records"))
-    rows = await _db.get_all("File", fields=["name", "content_hash", "storage_remote"], limit=None)
+    rows = await db.get_all("File", fields=["name", "content_hash", "storage_remote"], limit=None)
     await require_session().commit()
 
     # Blobs moved to cloud storage are checked against its listing.

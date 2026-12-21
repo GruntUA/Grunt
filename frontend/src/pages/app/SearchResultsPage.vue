@@ -105,7 +105,7 @@ const doctypeChips = computed(() => {
 // Navigation
 
 function navigateToDoc(r: SearchResult) {
-  router.push(docUrl(r.doctype, r.id))
+  router.push(docUrl(r.doctype, r.id, route.params.workspaceName as string | undefined))
 }
 
 // Reindex

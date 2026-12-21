@@ -10,13 +10,11 @@ from typing import Any
 from sqlalchemy import func, select
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context, user_id
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import doc_guard
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # One list page at most - larger requests are cut, not rejected.
 _MAX_IDS = 500
@@ -56,7 +54,7 @@ async def get_list_badges(doctype: str, ids: list[str]) -> dict[str, dict[str, A
     comments = await _counts("Comment", doctype, ids, comment_type="Comment")
     likes = await _counts("DocLike", doctype, ids)
     mine = set(
-        await _db.get_all(
+        await db.get_all(
             "DocLike",
             filters={"reference_doctype": doctype, "reference_id__in": ids, "user": me},
             pluck="reference_id",
@@ -75,12 +73,12 @@ async def toggle_like(doctype: str, doc_id: str) -> dict[str, Any]:
     await doc_guard(doctype, doc_id)
     me = user_id()
     ref = {"reference_doctype": doctype, "reference_id": str(doc_id)}
-    existing = await _db.get_all("DocLike", filters={**ref, "user": me}, pluck="name", limit=1)
+    existing = await db.get_all("DocLike", filters={**ref, "user": me}, pluck="name", limit=1)
     if existing:
         await documents.delete_doc("DocLike", str(existing[0]))
     else:
         await documents.new_doc("DocLike", ref)
-    likes = await _db.count("DocLike", ref)
+    likes = await db.count("DocLike", ref)
     return {"liked": not existing, "likes": likes}
 
 
@@ -98,4 +96,4 @@ async def drop_likes(
     if not doctype or not ref or session is None or doctype == "DocLike":
         return
     async with system_context(session):
-        await _db.delete("DocLike", {"reference_doctype": doctype, "reference_id": str(ref)})
+        await db.delete("DocLike", {"reference_doctype": doctype, "reference_id": str(ref)})

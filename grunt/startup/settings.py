@@ -13,18 +13,16 @@ all, so removing this file would silently stop seeding SystemSettings on
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 from grunt.log import log
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def seed_system_settings(session: AsyncSession, engine: AsyncEngine) -> None:
     """Ensure a row exists for the SystemSettings singleton."""
     async with system_context(session, engine):
-        if await _db.count("SystemSettings") > 0:
+        if await db.count("SystemSettings") > 0:
             return
 
         await documents.new_doc(

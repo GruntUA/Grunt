@@ -34,6 +34,7 @@ from grunt.config import settings
 from grunt.errors import error_body
 from grunt.i18n import _
 from grunt.log import log
+from grunt.site.env import secret_key
 from grunt.utils.redis import shared
 
 # Memory fallback: sweep expired windows once this many keys pile up.
@@ -222,7 +223,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         try:
             return jwt.decode(
                 token,
-                settings.secret_key,
+                secret_key(),
                 algorithms=[settings.algorithm],
                 options={"verify_exp": False},  # expiry enforced by auth layer
             )

@@ -47,6 +47,12 @@ may point it at).
 administrator over all change suggestions); every other role then reads a
 row only through what it points at - rows pointing at nothing, or at a
 removed DocType, are not theirs.
+
+``access_from_fields`` names a column listing, comma-separated, fields of the
+document a row is about (a change suggestion's ``fields``): a row naming a
+field hidden from the user on that DocType (``hidden_fields`` of its rules) is
+not followed - not even that the change exists is told. The roles of
+``access_from_roles`` read by their own rules and are not narrowed.
 """
 
 from collections.abc import Collection, Iterable, Mapping
@@ -66,7 +72,7 @@ from grunt.permissions.scopes import scope_predicate
 from grunt.permissions.shares import shared_predicate
 from grunt.permissions.types import PermissionAction
 from grunt.query.evaluate import matches_linked
-from grunt.query.nodes import FALSE, TRUE, And, Cmp, Empty, Expr, In, Linked, and_, or_
+from grunt.query.nodes import FALSE, TRUE, And, Cmp, Empty, Expr, In, Like, Linked, and_, or_
 from grunt.query.query import Query
 lazy from grunt.store.lookup import store_for
 
@@ -461,6 +467,35 @@ def doctype_level(doctype: Any) -> bool:
     return bool(getattr(getattr(doctype, "doc", doctype), "access_from_doctype", False))
 
 
+def fields_column(doctype: Any) -> str | None:
+    """``access_from_fields``: the column listing the target's fields a row names."""
+    return getattr(getattr(doctype, "doc", doctype), "access_from_fields", None) or None
+
+
+def names_none_of(column: str, fieldnames: Collection[str]) -> Expr:
+    """Rows whose comma-separated *column* names none of *fieldnames* (empty
+    names none). In a LIKE pattern ``_`` matches any character, so a field
+    differing from a hidden one only there is taken for it - hidden too, never
+    the other way round."""
+    return and_(
+        *(
+            Like(column, pattern, negate=True)
+            for f in sorted(fieldnames)
+            for pattern in (f, f"{f},%", f"%,{f}", f"%,{f},%")
+        )
+    )
+
+
+async def _fields_shown(user: str | None, doctype: Any, parent_meta: Any) -> Expr:
+    """``access_from_fields``: rows of *doctype* naming no field of *parent_meta*
+    hidden from *user* (``TRUE`` without the column or hidden fields)."""
+    column = fields_column(doctype)
+    if column is None:
+        return TRUE
+    hidden = (await role_access(parent_meta, user)).hidden_fields
+    return names_none_of(column, hidden) if hidden else TRUE
+
+
 def writes_follow(doctype: Any) -> bool:
     """``access_from_write``: write and delete follow the documents too."""
     return bool(getattr(getattr(doctype, "doc", doctype), "access_from_write", False))
@@ -602,7 +637,8 @@ async def _followed(
         if parent_meta is None:
             return TRUE, FALSE  # the target DocType is gone: the role's own rules decide
         where = await _target_predicate(user, parent_meta, action)
-        return Empty(id_field), _points_into(id_field, parent_meta, where)
+        shown = await _fields_shown(user, doctype, parent_meta)
+        return Empty(id_field), and_(_points_into(id_field, parent_meta, where), shown)
     level = doctype_level(doctype)
     empty: list[Expr] = [Empty(dt_field)] if level else [Empty(dt_field), Empty(id_field)]
     readable_any: list[Expr] = []
@@ -626,7 +662,8 @@ async def _followed(
             document = _points_into(id_field, parent_meta, where)
             if level:
                 document = or_(Empty(id_field), document)
-            readable_any.append(and_(points_at, document))
+            shown = await _fields_shown(user, doctype, parent_meta)
+            readable_any.append(and_(points_at, document, shown))
     return or_(*empty), or_(*readable_any)
 
 

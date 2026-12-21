@@ -338,6 +338,10 @@ class DocType(BaseModel):
     # whole) follows that DocType, DocType level. Off, such a row points at
     # nothing (a file uploaded from a new form stays its owner's).
     access_from_doctype: bool = False
+    # A column listing, comma-separated, fields of the document a row is about
+    # (a change suggestion's ``fields``): a row naming a field hidden from the
+    # user on that DocType is not readable through it.
+    access_from_fields: str | None = None
     # Fields an ``after_read`` hook masks row by row (a change suggestion's
     # values and note, by the target's hidden fields - System Manager's too): no
     # role may filter, sort, group, aggregate or search by them - each would

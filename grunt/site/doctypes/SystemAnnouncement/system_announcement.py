@@ -8,7 +8,7 @@ needed); a change signals connected clients to look again.
 from datetime import UTC, datetime
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -18,7 +18,6 @@ from grunt.publish import broadcast
 EVENT = "system_announcements"
 
 _LEVEL_ORDER = {"Critical": 0, "Warning": 1, "Info": 2}
-_db = GruntDB()
 
 
 class SystemAnnouncement(Document):
@@ -72,7 +71,7 @@ async def active_announcements(now: datetime, *, upcoming: bool = False) -> list
     *upcoming* - also those that start later: an open Desk page shows them on
     time by itself (it checks the period against its own clock).
     """
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "SystemAnnouncement",
         filters={"enabled": 1},
         fields=[

@@ -88,6 +88,7 @@ async def record_error(
     request_id: str | None = None,
     reference_doctype: str | None = None,
     reference_name: str | None = None,
+    task_arguments: str | None = None,
     session: AsyncSession | None = None,
 ) -> str | None:
     """Write one ``ErrorLog`` row. Returns its id, or ``None`` on any failure.
@@ -131,6 +132,7 @@ async def record_error(
             "reference_name": reference_name,
             "error_message": _clip(message, _MESSAGE_MAX) or None,
             "traceback": _clip(tb_text, _TRACEBACK_MAX) or None,
+            "task_arguments": task_arguments,
         }
         payload = {k: v for k, v in payload.items() if v is not None}
 

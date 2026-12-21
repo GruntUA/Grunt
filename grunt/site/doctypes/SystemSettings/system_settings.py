@@ -6,7 +6,9 @@ form. The settings are read with ``await SystemSettings.get_cached()`` (or
 """
 
 from grunt.document.base import Document
+from grunt.errors import throw
 from grunt.i18n import translation_service
+from grunt.middleware.security import parse_directives
 
 
 class SystemSettings(Document):
@@ -50,6 +52,8 @@ class SystemSettings(Document):
     captcha_provider: str | None = None  # Provider
     captcha_site_key: str | None = None  # Site key
     captcha_secret_key: str | None = None  # Secret key
+    csp_directives: str | None = None  # Extra directives
+    csp_report_only: bool | None = None  # Report only
     default_email_account: str | None = None  # Default account
     email_footer: str | None = None  # Email signature
     backup_enabled: bool | None = None  # Make backups automatically
@@ -63,6 +67,12 @@ class SystemSettings(Document):
     webpush_vapid_private: str | None = None  # VAPID Private Key
 
     # end: auto-generated types
+
+    async def validate(self) -> None:
+        try:
+            parse_directives(self.csp_directives)
+        except ValueError as exc:
+            throw(str(exc))
 
     async def after_save(self) -> None:
         translation_service.set_default(self.language)

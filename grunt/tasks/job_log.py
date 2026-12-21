@@ -16,7 +16,7 @@ the labels below carry the run to the worker, where
 
 from datetime import UTC, datetime, timedelta
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 
 # Only leaf modules at module level: grunt and grunt.db.session reach (through
 # the apps and the web layer) back to grunt.tasks.scheduler, which imports this.
@@ -25,8 +25,6 @@ from grunt.local import system_context
 from grunt.log import log
 from grunt.tasks.doctypes.ScheduledJobState.scheduled_job_state import ScheduledJobState
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # TaskIQ labels carrying a run from the scheduler to the worker.
 LOG_LABEL = "scheduled_job_log"  # id of the open ScheduledJobLog row, if any
@@ -96,7 +94,7 @@ async def finish_job(
                 values: dict = {"status": "Success", "finished_at": now}
                 if message is not None:
                     values.update(status="Failed", error_message=message)
-                await _db.set_value("ScheduledJobLog", log_id, values)
+                await db.set_value("ScheduledJobLog", log_id, values)
             elif job_name and message is not None:
                 await documents.new_doc(
                     "ScheduledJobLog",
@@ -128,7 +126,7 @@ async def _update_state(
     error: str | None,
 ) -> None:
 
-    counts = await _db.get_value(
+    counts = await db.get_value(
         ScheduledJobState, job_name, ["run_count", "failure_count"], as_dict=True
     )
     run_count = (counts.run_count or 0) if counts else 0
@@ -146,7 +144,7 @@ async def _update_state(
     if counts is None:
         await documents.new_doc("ScheduledJobState", {"job_name": job_name, **values})
     else:
-        await _db.set_value("ScheduledJobState", job_name, values)
+        await db.set_value("ScheduledJobState", job_name, values)
 
 
 async def fail_stale_job_logs() -> None:
@@ -156,7 +154,7 @@ async def fail_stale_job_logs() -> None:
 
         with write_intent():
             async with async_session_factory() as session, system_context(session):
-                await _db.bulk_update(
+                await db.bulk_update(
                     "ScheduledJobLog",
                     {"status": "Running", "started_at__lt": datetime.now(UTC) - STALE_AFTER},
                     {"status": "Failed", "error_message": "Interrupted: the job never finished"},

@@ -21,7 +21,7 @@ from typing import Any
 
 from markupsafe import Markup
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n.meta import translate_doctype_meta
 from grunt.i18n.values import ValueFormatter, site_value_formatter
 from grunt.log import log
@@ -150,7 +150,7 @@ def _captions(dt: Any) -> dict[str, dict[str, Any]]:
 
 
 def _printable(f: DocField) -> bool:
-    if f.is_layout or f.hidden or f.print_hide or f.has_trait("sensitive"):
+    if f.is_layout or f.hidden or f.print_hide or f.is_secret:
         return False
     if f.has_trait("table") or f.fieldtype == "MultiLink":
         return True
@@ -318,7 +318,7 @@ async def _prefetch(
         ctx.titles = await resolve_reference_titles(sorted(refs))
     ids = {i for url in file_urls for i in file_ids_in(url)}
     if ids:
-        rows = await GruntDB().get_all(
+        rows = await db.get_all(
             "File", filters={"name__in": sorted(ids)}, fields=["name", "file_name"]
         )
         ctx.file_names = {r.name: r.file_name for r in rows if r.file_name}
@@ -339,7 +339,7 @@ async def image_data_uri(url: str | None) -> str | None:
     file_id = next(iter(ids))
     try:
         content = await files.read(file_id)
-        mime = await GruntDB().get_value("File", file_id, "content_type") or "image/png"
+        mime = await db.get_value("File", file_id, "content_type") or "image/png"
     except Exception:
         log.warning("print.image_missing", file_id=file_id)
         return None

@@ -4,6 +4,8 @@ import type { QueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { createActionRegistry } from '@/core/actions'
+import type { useDialog } from '@/core/composables/useDialog'
+import type { useToast } from '@/core/composables/useToast'
 import {
   createListViewProxy,
   createGruntProxy,
@@ -14,17 +16,18 @@ import {
   type ListViewState,
   type GruntProxy,
 } from '@/core/scripting/executor'
+import type { ActiveFilter } from '@/types'
 
 interface UseListClientScriptsParams {
   doctype: string
-  activeFilters: Ref<any[]>
+  activeFilters: Ref<ActiveFilter[]>
   quickFilterValues: Ref<Record<string, string>>
   setQuickFilterValue: (id: string, value: string) => void
   setQuickFilters: (values: Record<string, string>) => void
   page: Ref<number>
   queryClient: QueryClient
-  dialog: any
-  toast: any
+  dialog: ReturnType<typeof useDialog>
+  toast: ReturnType<typeof useToast>
   /** Live list state behind listview.perm / selected / … */
   state: () => ListViewState
   /** Flows the standard actions (global_list.js) open. */
@@ -80,7 +83,7 @@ export function useListClientScripts(params: UseListClientScriptsParams) {
       prompt: (labelOrOpts, title) => params.dialog.prompt(labelOrOpts, title),
       warn: (title, message, primaryLabel) => params.dialog.warn(title, message, primaryLabel),
       form: (opts) => params.dialog.form(opts),
-      select: (opts) => params.dialog.select(opts as any),
+      select: (opts) => params.dialog.select(opts),
       showProgress: (title, count, total, description) =>
         params.dialog.progress(title, count, total, description),
       component: (opts) => params.dialog.component(opts),

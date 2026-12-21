@@ -921,3 +921,39 @@ async def test_global_search_respects_row_level_match(ctx, db_session, engine):
         await db_session.commit()
         names = {r["name"] for r in await global_search(q="Конфіденційна")}
     assert names == {"С-боб"}
+
+
+@pytest.mark.asyncio
+async def test_exact_id_comes_first(ctx):
+    """#485: a document whose id is the query leads, ahead of documents that
+    rank higher on full text (the id in their title)."""
+    from grunt.api.v1.search import global_search
+
+    await create_and_sync(ctx, {**SIMPLE_DOCTYPE, "name": "ExactDoc", "label": "Exact Doc"})
+    for i in range(3):
+        await create_doc(ctx, "ExactDoc", {"name": f"note-{i}", "title": "LET-77 LET-77 LET-77"})
+    long_text = " ".join(f"word{n}" for n in range(200))
+    await create_doc(ctx, "ExactDoc", {"name": "LET-77", "title": "Letter", "content": long_text})
+
+    data = await global_search(q="let-77")
+
+    assert data[0]["name"] == "LET-77"
+    assert {r["name"] for r in data[1:]} == {"note-0", "note-1", "note-2"}
+
+
+async def test_exact_id_unicode_and_keeps_ranked_hits(ctx):
+    """The exact id is found whatever the case of a Cyrillic query (SQLite's
+    lower() folds ASCII only), and ranked hits still fill the page: the
+    caller drops what the user can't read, exact hits included."""
+    from grunt.api.v1.search import global_search
+    from grunt.search.service import search_index_service
+
+    await create_and_sync(ctx, {**SIMPLE_DOCTYPE, "name": "ExactUa", "label": "Exact Ua"})
+    await create_doc(ctx, "ExactUa", {"name": "ВХ-77", "title": "Лист"})
+    await create_doc(ctx, "ExactUa", {"name": "note-ua", "title": "ВХ-77"})
+
+    data = await global_search(q="вх-77")
+    assert [r["name"] for r in data] == ["ВХ-77", "note-ua"]
+
+    raw = await search_index_service.search(session=ctx.db._session(), q="вх-77", limit=1)
+    assert [r["doc_id"] for r in raw] == ["ВХ-77", "note-ua"]

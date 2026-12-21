@@ -15,7 +15,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescape
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import system_context
 from grunt.log import log
 from grunt.utils.undefined import RowUndefined
@@ -27,8 +27,6 @@ lazy from grunt.site.manager import site_manager
 lazy from grunt.storage.files import image_srcset, sized_url
 lazy from grunt.website.preview import finish_preview, preview_reader
 lazy from grunt.website.spa import spa_assets
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # www/*.py controllers by path: (mtime, module)
 _controllers: dict[Path, tuple[float, ModuleType]] = {}
@@ -239,8 +237,8 @@ async def page_context(request: Request, session: Any, **extra: Any) -> dict[str
         "title": "",
         "description": "",
         "dev_mode": settings.debug,
-        "site_name": await _db.get_single_value("SystemSettings", "app_name") or "Ґрунт",
-        "site_logo": await _db.get_single_value("SystemSettings", "app_logo"),
+        "site_name": await db.get_single_value("SystemSettings", "app_name") or "Ґрунт",
+        "site_logo": await db.get_single_value("SystemSettings", "app_logo"),
         **extra,
     }
     for processor in _context_processors:

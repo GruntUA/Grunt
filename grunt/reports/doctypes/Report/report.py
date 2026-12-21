@@ -16,7 +16,7 @@ print scripting) - see project notes for why that identifier was kept rather
 than switched to the internal id.
 """
 
-from datetime import datetime
+from datetime import datetime, time
 from typing import Any
 
 from fastapi.responses import Response
@@ -32,6 +32,7 @@ from grunt.permissions.access_log import record_access
 from grunt.permissions.rbac import permission_checker
 from grunt.reports import prepared
 from grunt.reports.engine import report_engine
+from grunt.reports.expressions import ExpressionError, fields_of
 from grunt.reports.joins import report_fields
 
 
@@ -59,13 +60,49 @@ class Report(Document):
     prepared_report: bool | None = None  # Prepared report
     timeout: int | None = None  # Timeout, sec
     schedule_frequency: str | None = None  # Send
+    schedule_time: time | None = None  # Send at
+    schedule_weekday: str | None = None  # Day of the week
+    schedule_day_of_month: int | None = None  # Day of the month
     schedule_recipients: str | None = None  # Recipients
     schedule_filters: Any | None = None  # Filters
     last_sent_at: datetime | None = None  # Last sent
+    schedule_failures: int | None = None  # Failed attempts
+    schedule_failed_at: datetime | None = None  # Last failure
 
     # end: auto-generated types
 
     roles: list[str] | None
+
+    async def validate(self) -> None:
+        if self.report_type == "List":
+            await self._validate_computed_columns()
+
+    async def _validate_computed_columns(self) -> None:
+        """A computed column needs its own fieldname (not one of the DocType's
+        fields, not repeated) and an expression that parses."""
+        meta = await doctype_registry.get_meta(self.ref_doctype or "")
+        taken = set(meta.columns) if meta is not None else set()
+        for col in self.columns or []:
+            if not isinstance(col, dict) or not col.get("expression"):
+                continue
+            fn = col.get("fieldname") or ""
+            problem = None
+            if not fn.isidentifier() or not fn.isascii():
+                problem = _("the field name may hold only Latin letters, digits and _")
+            elif fn in taken:
+                problem = _("the field name “%(name)s” is already taken") % {"name": fn}
+            else:
+                try:
+                    fields_of(col["expression"])
+                except ExpressionError as e:
+                    problem = str(e)
+            if problem:
+                label = col.get("label") or fn
+                throw(
+                    _("Computed column “%(label)s”: %(problem)s")
+                    % {"label": label, "problem": problem}
+                )
+            taken.add(fn)
 
 
 @whitelist(method="GET")

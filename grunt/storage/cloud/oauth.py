@@ -31,16 +31,14 @@ from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from grunt.api.context import whitelist
-from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session, system_context, user_id
 from grunt.log import log
+from grunt.site.env import secret_key
 from grunt.storage.cloud import load_remote
 from grunt.storage.cloud.providers import RemoteError, get_provider
 from grunt.utils.http import public_base_url
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 CALLBACK = "/api/v1/method/grunt.storage.cloud.oauth.callback"
 STATE_TTL_SECONDS = 15 * 60
@@ -57,7 +55,7 @@ def redirect_uri(request: Request | None) -> str:
 
 def _sign(payload: str) -> str:
     return hmac.new(
-        settings.secret_key.encode(), f"cloud-oauth:{payload}".encode(), hashlib.sha256
+        secret_key().encode(), f"cloud-oauth:{payload}".encode(), hashlib.sha256
     ).hexdigest()
 
 
@@ -143,7 +141,7 @@ async def save_token(remote: dict[str, Any], token: str) -> str:
     account, extra = await _describe_account(remote.get("provider") or "", access)
     if remote.get("provider") == "OneDrive" and not extra.get("drive_id"):
         raise RemoteError(_("Could not read the OneDrive drive of this account"))
-    await _db.set_value(
+    await db.set_value(
         "StorageRemote",
         remote["name"],
         {

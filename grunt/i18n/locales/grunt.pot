@@ -231,6 +231,10 @@ msgstr ""
 msgid "1m"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "2. Enter the 6-digit confirmation code"
 msgstr ""
@@ -596,6 +600,12 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr ""
@@ -897,6 +907,13 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+"database is enough to guess passwords. Keep it with the backups - losing it "
+"means resetting every password."
+msgstr ""
+
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
 msgstr ""
@@ -1029,6 +1046,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Address (URL)"
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid "Address lookup"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
@@ -2155,6 +2176,13 @@ msgstr ""
 msgid "Browser storage"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Browsers only report what the extra directives would block (Content-"
+"Security-Policy-Report-Only) - try a policy before enforcing it. Add report-"
+"uri to collect the reports."
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 msgid "Buffer cleared"
 msgstr ""
@@ -2570,6 +2598,7 @@ msgid "Check access"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Check again"
 msgstr ""
 
@@ -2628,7 +2657,7 @@ msgid "Checking links…"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Checking the connection…"
 msgstr ""
 
@@ -2654,12 +2683,6 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "Checks of this browser"
-msgstr ""
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid ""
-"Checks the connection and sign-in to the SMTP server without sending an "
-"email."
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -3335,16 +3358,13 @@ msgstr ""
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Connection"
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
 msgid "Connection restored"
-msgstr ""
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Connection successful — signed in to the SMTP server."
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -3403,6 +3423,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/TextContentSection.vue
 msgid "Content (HTML/text)"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Content Security Policy"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/File/File.json
@@ -4096,6 +4120,14 @@ msgstr ""
 msgid "Day of month must be between 1 and 31"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "Daylight saving time"
 msgstr ""
@@ -4567,6 +4599,14 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Direction"
+msgstr ""
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Directives added to the default policy (object-src 'none'; base-uri 'self'):"
+" one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A "
+"directive here replaces the default one of the same name; frame-ancestors "
+"follows X-Frame-Options and cannot be set."
 msgstr ""
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
@@ -5200,6 +5240,10 @@ msgstr ""
 msgid "Email Template"
 msgstr ""
 
+#: grunt/grunt/api/v1/email.py
+msgid "Email account not found"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Email address"
 msgstr ""
@@ -5266,7 +5310,7 @@ msgid "Email template “%(name)s” not found or disabled"
 msgstr ""
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule (daily at 07:00). Empty — off."
+msgid "Email the report as XLSX on a schedule. Empty — off."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
@@ -5429,6 +5473,7 @@ msgid "Encrypt before sending"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Encryption"
 msgstr ""
 
@@ -5497,10 +5542,6 @@ msgstr ""
 msgid "Enter the Client ID and secret of your app and save first"
 msgstr ""
 
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Enter the SMTP password (for Gmail — an app password)."
-msgstr ""
-
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Enter the city name manually if it is not in the directory"
 msgstr ""
@@ -5550,8 +5591,8 @@ msgstr ""
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/frontend/src/pages/auth/Login.vue
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5578,6 +5619,10 @@ msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Error log %(name)s not found"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
@@ -5812,6 +5857,10 @@ msgid ""
 "generated ones. Option names — in the backend's page on rclone.org."
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Extra directives"
+msgstr ""
+
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Extra scopes"
 msgstr ""
@@ -5830,6 +5879,10 @@ msgstr ""
 #: grunt/grunt/automation/doctypes/AutomationRunStep/AutomationRunStep.json
 #: grunt/frontend/src/components/desk/TaskProgressPanel.vue
 msgid "Failed"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Failed attempts"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -6319,10 +6372,6 @@ msgstr ""
 msgid "Filters hash"
 msgstr ""
 
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
-msgid "Filters on no field of the DocType are skipped"
-msgstr ""
-
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Final"
 msgstr ""
@@ -6387,6 +6436,7 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/File/File.json
 #: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Folder"
 msgstr ""
 
@@ -6606,6 +6656,7 @@ msgstr ""
 msgid "Fri"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Friday"
 msgstr ""
@@ -7323,10 +7374,6 @@ msgid ""
 "fields."
 msgstr ""
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr ""
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -7460,6 +7507,12 @@ msgstr ""
 msgid "In a field"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"In a row, since the last successful send. The next attempt waits longer "
+"after each one, up to 6 hours."
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "In an hour"
 msgstr ""
@@ -7539,6 +7592,7 @@ msgid "Incoming mail"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Incoming mail (IMAP)"
 msgstr ""
 
@@ -8125,6 +8179,7 @@ msgstr ""
 msgid "Last error"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Last failure"
 msgstr ""
@@ -8815,6 +8870,10 @@ msgid ""
 "manager."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "Me"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Median, ms"
 msgstr ""
@@ -9022,6 +9081,7 @@ msgstr ""
 msgid "Mon"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Monday"
 msgstr ""
@@ -9364,6 +9424,14 @@ msgstr ""
 msgid "No Google Sheets link"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No IMAP server"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No SMTP server"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
 msgid "No TABLE fields in this DocType"
 msgstr ""
@@ -9413,6 +9481,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No activity yet"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No answer in %(n)s s"
 msgstr ""
 
 #: grunt/frontend/src/pages/DeskPage.vue
@@ -9654,6 +9726,10 @@ msgstr ""
 msgid "No total"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No user name or password"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "No users found"
 msgstr ""
@@ -9781,6 +9857,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Not earlier than"
+msgstr ""
+
+#: grunt/grunt/email/diagnostics.py
+msgid "Not encrypted"
 msgstr ""
 
 #: grunt/grunt/backups/__init__.py
@@ -10318,6 +10398,10 @@ msgstr ""
 msgid "Only SELECT is allowed"
 msgstr ""
 
+#: grunt/grunt/tasks/retry.py
+msgid "Only a System Manager can change the task arguments"
+msgstr ""
+
 #: grunt/grunt/document/bulk_ops.py
 msgid "Only a superadmin can run a fast delete"
 msgstr ""
@@ -10650,6 +10734,12 @@ msgstr ""
 msgid "Other records link to this document"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -10680,6 +10770,7 @@ msgid "Outgoing letters"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Outgoing mail (SMTP)"
 msgstr ""
 
@@ -10867,6 +10958,10 @@ msgstr ""
 #: grunt/frontend/src/pages/auth/ResetPassword.vue
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Password must be at least 8 characters"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -12045,6 +12140,10 @@ msgstr ""
 msgid "Report name"
 msgstr ""
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Report only"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid "Report queued for %(count)s recipients"
 msgstr ""
@@ -12127,6 +12226,12 @@ msgstr ""
 msgid ""
 "Requests with this key may only read: any other method gets 403, and no "
 "document is created, changed or deleted."
+msgstr ""
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
@@ -12315,11 +12420,16 @@ msgstr ""
 msgid "Retention, days"
 msgstr ""
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Retry with other arguments"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
@@ -12571,6 +12681,11 @@ msgid ""
 "queue of unsynced changes, storage."
 msgstr ""
 
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Run now"
+msgstr ""
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run the data import?"
 msgstr ""
@@ -12732,6 +12847,7 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Saturday"
 msgstr ""
@@ -12908,6 +13024,10 @@ msgstr ""
 msgid "Scheduled delivery"
 msgstr ""
 
+#: grunt/grunt/tasks/retry.py
+msgid "Scheduled job %(name)s not found"
+msgstr ""
+
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 msgid ""
 "Scheduled job runs - framework tasks, app scheduler_events and Scheduler "
@@ -13059,6 +13179,10 @@ msgstr ""
 #: grunt/frontend/src/core/duration.ts
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
 msgid "Seconds"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
@@ -13225,6 +13349,7 @@ msgstr ""
 msgid "Send after"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send at"
 msgstr ""
@@ -13297,6 +13422,10 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/Reminder/Reminder.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 msgid "Sent"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Sent again as task {id}"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
@@ -13427,7 +13556,9 @@ msgid "Sessions per user"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY: with the default key, tokens can be forged."
+msgid ""
+"Set SECRET_KEY in the site's .env: with the default key, tokens can be "
+"forged."
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
@@ -13810,6 +13941,7 @@ msgid "Sign up"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Sign-in"
 msgstr ""
 
@@ -13870,8 +14002,24 @@ msgstr ""
 msgid "Signed in at"
 msgstr ""
 
+#: grunt/grunt/email/diagnostics.py
+msgid "Signed in with OAuth"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Signing in with an older password asks for a new one first; 0 - never"
+msgstr ""
+
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+msgid ""
+"Signs in to the SMTP and IMAP servers step by step and shows where it fails "
+"- nothing is sent or read."
+msgstr ""
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid ""
+"Signs in to the mail servers with the values in the form. Nothing is sent or"
+" read."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/user.py
@@ -13892,6 +14040,14 @@ msgid ""
 "on their own (a step counts their own records)"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr ""
+
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
@@ -13905,6 +14061,12 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Site only"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"Site time zone. If the server was down at that time, the report goes out as "
+"soon as it is up."
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
@@ -14112,6 +14274,11 @@ msgstr ""
 
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Started at"
+msgstr ""
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Started: the result will be in Scheduled Job State"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
@@ -14397,6 +14564,7 @@ msgstr ""
 msgid "Sun"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Sunday"
 msgstr ""
@@ -14553,6 +14721,18 @@ msgstr ""
 msgid "Task ID"
 msgstr ""
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid "Task arguments"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Task arguments (JSON: args and kwargs)"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Task arguments must be an object with args and kwargs"
+msgstr ""
+
 #: grunt/grunt/notification/events.py
 msgid "Task assigned"
 msgstr ""
@@ -14651,12 +14831,10 @@ msgid "Test"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 #: grunt/frontend/src/core/browserHealth.ts
-msgid "Test connection"
-msgstr ""
-
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid "Test connection (SMTP)"
+msgid "Test connection"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
@@ -15391,6 +15569,13 @@ msgid ""
 "access."
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"The server does not use these values of the site's .env - they apply to "
+"every site of the process: set them in its environment (the .env it starts "
+"with)."
+msgstr ""
+
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
 msgstr ""
@@ -15471,6 +15656,10 @@ msgstr ""
 msgid "The site “%(host)s” was not found"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "The snapshot is corrupted: invalid JSON"
 msgstr ""
@@ -15521,6 +15710,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "The table is already compact — nothing to reclaim."
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "The task arguments were not kept: it cannot be retried"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
@@ -15698,6 +15891,10 @@ msgstr ""
 msgid "This email is already used by another account"
 msgstr ""
 
+#: grunt/grunt/tasks/retry.py
+msgid "This error did not come from a background task"
+msgstr ""
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "This folder is empty"
 msgstr ""
@@ -15716,8 +15913,16 @@ msgid ""
 "authorize"
 msgstr ""
 
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
 msgstr ""
 
 #: grunt/grunt/api/v1/notifications.py
@@ -15784,6 +15989,7 @@ msgstr ""
 msgid "Thumbnail"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Thursday"
 msgstr ""
@@ -16070,6 +16276,7 @@ msgstr ""
 msgid "Tue"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Tuesday"
 msgstr ""
@@ -16240,12 +16447,20 @@ msgstr ""
 msgid "Unit of the stored number"
 msgstr ""
 
+#: grunt/grunt/middleware/security.py
+msgid "Unknown CSP directive “%(name)s”"
+msgstr ""
+
 #: grunt/grunt/api/v1/permission_inspector.py
 msgid "Unknown action “%(action)s”"
 msgstr ""
 
 #: grunt/grunt/auth/providers/registry.py
 msgid "Unknown auth provider: %(name)s"
+msgstr ""
+
+#: grunt/grunt/tasks/retry.py
+msgid "Unknown background task %(name)s"
 msgstr ""
 
 #: grunt/grunt/notification/delivery.py grunt/grunt/api/v1/notifications.py
@@ -16283,6 +16498,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
+msgstr ""
+
+#: grunt/grunt/api/v1/method.py
+msgid "Unknown parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/auth/providers/webauthn.py
@@ -17007,9 +17226,17 @@ msgstr ""
 msgid "Website"
 msgstr ""
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Website images are better kept on the server: they are read all the time."
+msgstr ""
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Heatmap/Heatmap.vue
@@ -17017,6 +17244,7 @@ msgstr ""
 msgid "Wed"
 msgstr ""
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Wednesday"
 msgstr ""
@@ -17049,6 +17277,12 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "What needs to be done?"
+msgstr ""
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid ""
+"What the failed background task was called with - Retry sends it again with "
+"these."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
@@ -17980,6 +18214,10 @@ msgstr ""
 msgid "in Safari"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr ""
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "in {doctype}"
@@ -18094,6 +18332,10 @@ msgstr ""
 msgid "name is required"
 msgstr ""
 
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "names fields hidden from the user: {fields}"
+msgstr ""
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "new document"
 msgstr ""
@@ -18154,6 +18396,10 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not requested"
+msgstr ""
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -18365,6 +18611,10 @@ msgstr ""
 msgid "sent an auto-reply"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "share"
 msgstr ""
@@ -18472,6 +18722,10 @@ msgstr ""
 msgid "unknown task"
 msgstr ""
 
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr ""
+
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "until {date}"
@@ -18508,6 +18762,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Metric/Metric.vue
 msgid "was {n}"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "whoever applies the filter"
 msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -18882,8 +19140,16 @@ msgstr ""
 msgid "“%(fields)s” can't be changed once set"
 msgstr ""
 
+#: grunt/grunt/middleware/security.py
+msgid "“%(name)s” follows X-Frame-Options and cannot be set here"
+msgstr ""
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "“%(name)s” letters"
+msgstr ""
+
+#: grunt/grunt/middleware/security.py
+msgid "“%(source)s” is not a valid source in %(name)s"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py

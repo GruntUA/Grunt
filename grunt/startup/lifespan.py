@@ -24,7 +24,8 @@ from grunt.apps.loader import load_external_apps
 from grunt.auth.current import user_context
 from grunt.cache import bus
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
+from grunt.db.dialects import dialect_for
 from grunt.db.maintenance_guard import enable_guard_for_process
 from grunt.geo.doctypes.Language.language import Language
 from grunt.i18n import translation_service
@@ -33,6 +34,7 @@ from grunt.logging_config import configure_logging
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring import perf
 from grunt.site import maintenance
+from grunt.site.env import check_secret_keys
 from grunt.site.manager import current_site, site_manager
 from grunt.startup.validators import load_validators
 from grunt.tasks.broker import broker
@@ -40,8 +42,6 @@ from grunt.tasks.scheduler import start_scheduler, stop_scheduler
 from grunt.utils.aio import cancel_and_wait
 from grunt.utils.redis import shared
 lazy from grunt.site.maintenance_api import watch_maintenance
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 def _configure() -> None:
@@ -57,7 +57,50 @@ def _configure() -> None:
     load_validators()
 
 
+# A site that meets a locked database at boot (SQLite: another process starting
+# at the same time, beyond its busy timeout) is retried; still locked, boot fails.
+SITE_STARTUP_ATTEMPTS = 5
+SITE_STARTUP_RETRY_DELAY = 5.0  # seconds
+
+
+async def _bring_up_site(site: str) -> None:
+    eng = site_manager.get_engine(site)
+    maker = site_manager.get_session_maker(site)
+
+    # Full-text search index table (DDL, not Alembic). Filling an
+    # index found out of step is left to backfill_search_indexes().
+    from grunt.search.service import search_index_service
+
+    await search_index_service.ensure_table(eng, backfill=False)
+
+    async with maker() as session:
+        # Only names - for both core and user-created DocTypes. Full
+        # definitions load lazily on first `doctype_registry.get()`.
+        # All schema/definition merging (core JSON -> DB) happens
+        # exclusively via `grunt migrate`, never at boot.
+        await doctype_registry.prefetch_names(session)
+        await session.commit()
+
+
+def _is_locked(site: str, exc: BaseException) -> bool:
+    """*exc* is the site's database refusing a lock (see ``Dialect.is_locked``)."""
+    try:
+        return dialect_for(site_manager.get_engine(site)).is_locked(exc)
+    except Exception:  # no engine / unknown backend - not a lock
+        return False
+
+
 async def _bring_up_sites() -> None:
+    """Bring every site up; raise when one still meets a locked database.
+
+    A process that goes on without a site's DocType names serves nothing of
+    it and fails every task ("DocType … not found") - it ran so for days once,
+    after a startup that met a locked database. A lock passes: it is retried,
+    and if it outlasts the retries the boot fails, so the supervisor (systemd
+    ``Restart=always``) starts the process again. Any other error is the
+    site's own (a damaged database, a server down): it is logged and the other
+    sites come up - one broken site must not take them all down.
+    """
     sites = site_manager.get_sites()
     if not sites:
         log.warning("grunt.startup.no_sites")
@@ -66,24 +109,21 @@ async def _bring_up_sites() -> None:
         token = current_site.set(site)
         try:
             log.info("grunt.site.startup", site=site)
-            eng = site_manager.get_engine(site)
-            maker = site_manager.get_session_maker(site)
-
-            # Full-text search index table (DDL, not Alembic). Filling an
-            # index found out of step is left to backfill_search_indexes().
-            from grunt.search.service import search_index_service
-
-            await search_index_service.ensure_table(eng, backfill=False)
-
-            async with maker() as session:
-                # Only names - for both core and user-created DocTypes. Full
-                # definitions load lazily on first `doctype_registry.get()`.
-                # All schema/definition merging (core JSON -> DB) happens
-                # exclusively via `grunt migrate`, never at boot.
-                await doctype_registry.prefetch_names(session)
-                await session.commit()
-        except Exception as e:
-            log.error("grunt.site.startup_error", site=site, error=str(e))
+            for attempt in range(1, SITE_STARTUP_ATTEMPTS + 1):
+                try:
+                    await _bring_up_site(site)
+                    break
+                except Exception as e:
+                    if not _is_locked(site, e):
+                        log.error("grunt.site.startup_error", site=site, error=str(e))
+                        break
+                    if attempt == SITE_STARTUP_ATTEMPTS:
+                        log.error("grunt.site.startup_error", site=site, error=str(e))
+                        raise RuntimeError(f"site {site} failed to start: {e}") from e
+                    log.warning(
+                        "grunt.site.startup_retry", site=site, attempt=attempt, error=str(e)
+                    )
+                    await asyncio.sleep(SITE_STARTUP_RETRY_DELAY)
         finally:
             current_site.reset(token)
 
@@ -137,9 +177,9 @@ async def _seed_supported_languages() -> None:
             maker = site_manager.get_session_maker(site)
             async with maker() as session, user_context(session):
                 translation_service.set_default(
-                    await _db.get_single_value("SystemSettings", "language")
+                    await db.get_single_value("SystemSettings", "language")
                 )
-                rows = await _db.get_all(
+                rows = await db.get_all(
                     Language,
                     filters={"is_active": True},
                     fields=["code", "native_name"],
@@ -163,6 +203,7 @@ async def boot(app: FastAPI | None = None) -> None:
     sites, the DocType registry, installed apps. Shared by the web server
     (``lifespan``) and the task worker (``grunt.tasks.worker``)."""
     _configure()
+    check_secret_keys()
     await _bring_up_sites()
 
     # Only apps installed on at least one site are loaded - an app present in

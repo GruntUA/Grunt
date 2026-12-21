@@ -74,10 +74,10 @@ from grunt.auth.users import (
     register_failed_attempt,
     site_apps,
 )
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _, translation_service
-from grunt.local import require_session
+from grunt.local import require_session, session_user
 from grunt.log import log
 from grunt.permissions.perms import has_perm, user_landing, user_perms
 from grunt.utils.attr_dict import AttrDict
@@ -88,8 +88,6 @@ lazy from grunt.auth.mfa import disable_mfa as _disable_mfa
 lazy from grunt.document.api import documents
 lazy from grunt.email.service import PRIORITY_HIGH, email_service
 lazy from grunt.i18n import use_language
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 @whitelist(method="POST", allow_guest=True)
@@ -183,7 +181,7 @@ async def change_expired_password_api(
     await enforce_password_policy(new_password)
     if user.hashed_password and await user.check_password(new_password):
         throw(_("Choose a password different from the old one"), "VALIDATION_ERROR")
-    await _db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
+    await db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
     await mark_password_changed(user.id)
     await end_all_sessions(user.id)
     user = await get_user_by_id(user.id)
@@ -283,7 +281,7 @@ async def mfa_enroll_complete(
     return {**payload, "backup_codes": backup_codes}
 
 
-@whitelist(method="GET")
+@whitelist(method="GET", portal=True)
 async def whoami() -> dict[str, Any]:
     """Return the currently authenticated user.
 
@@ -311,7 +309,7 @@ async def whoami() -> dict[str, Any]:
     }
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def update_me_api(
     theme: str | None = None,
     language: str | None = None,
@@ -406,7 +404,7 @@ async def start_impersonation_api(user_id: str) -> dict[str, Any]:
     return await start_impersonation(actor, user_id)
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def stop_impersonation_api() -> bool:
     """Log the end of an impersonation session.
 
@@ -428,7 +426,7 @@ async def stop_impersonation_api() -> bool:
 async def list_colleagues_api() -> list[dict[str, Any]]:
     """The people directory for any signed-in user: active accounts with just
     what a picker shows (sharing, assigning) - no roles, no account state."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "User",
         filters={"is_active": True},
         fields=["name", "email", "full_name", "avatar"],
@@ -506,7 +504,7 @@ async def reject_user_api(user_id: str) -> bool:
     return await _set_signup_state(user_id, "rejected")
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def set_user_password_api(
     user_id: str, new_password: str, current_password: str | None = None
 ) -> bool:
@@ -540,7 +538,7 @@ async def set_user_password_api(
     await enforce_password_policy(new_password)
     # Authorised above (self + current password, or an admin): the hash is a
     # field hidden from its owner, so it is written past the field rules.
-    await _db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
+    await db.set_value("User", user.id, "hashed_password", await hash_password(new_password))
     await mark_password_changed(user.id)
     # The old password may be what someone else signed in with: end the other
     # sessions - all of them when an admin set it, all but this one for the user.
@@ -568,7 +566,7 @@ async def _email_change_target(user_id: str | None, current_password: str | None
     return user
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def request_email_change_api(
     new_email: str,
     user_id: str | None = None,
@@ -582,7 +580,7 @@ async def request_email_change_api(
     return {"pending_email": pending}
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def cancel_email_change_api(user_id: str | None = None) -> bool:
     """Forget a requested email change - its link stops working."""
     current = acting_user()
@@ -613,26 +611,26 @@ async def _current_user_doc() -> User:
     return user
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def setup_mfa() -> MfaSetup:
     """Start MFA setup for the current user."""
     return await begin_mfa_setup(await _current_user_doc())
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def confirm_mfa(code: str) -> MfaConfirmed:
     """Confirm MFA setup for the current user."""
     return {"backup_codes": await confirm_mfa_setup(await _current_user_doc(), code)}
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def verify_mfa(code: str) -> bool:
     """Verify a TOTP or backup code for the current user."""
     await check_mfa_code(await _current_user_doc(), code)
     return True
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def disable_mfa() -> bool:
     """Disable MFA for the current user."""
     await _disable_mfa(await _current_user_doc())
@@ -691,7 +689,7 @@ async def reset_password_api(token: str, new_password: str) -> bool:
     """Reset password using a valid reset token."""
     await enforce_password_policy(new_password)
 
-    reset_ok = await consume_password_reset_token(token, new_password)
+    reset_ok = await consume_password_reset_token(token, new_password, signed_in=session_user())
     if not reset_ok:
         throw(_("Invalid or expired reset token"), "VALIDATION_ERROR")
     return True

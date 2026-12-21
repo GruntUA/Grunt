@@ -27,9 +27,10 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.config import settings
-from grunt.db.api import GruntDB
+from grunt.db.api import db
+from grunt.document.portable import to_portable
 from grunt.document.serde import to_json, with_doctype
-from grunt.fixtures import apply_doctype_fixture, clean_record
+from grunt.fixtures import apply_doctype_fixture
 from grunt.local import require_engine, require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -41,8 +42,6 @@ lazy from grunt.document.api import documents
 lazy from grunt.document.meta import Meta
 
 _GRUNT_ROOT = Path(__file__).parent  # the grunt package dir
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 RECORDS_DIR = "records"
 
@@ -142,7 +141,7 @@ async def export_record(meta: Meta, doc: dict[str, Any]) -> Path | None:
         log.warning("standard_records.no_app_dir", doctype=meta.doc.name, app=app)
         return None
 
-    record = with_doctype(meta.doc.name, await clean_record(meta, doc))
+    record = with_doctype(meta.doc.name, await to_portable(meta, doc))
     folder = _folder_for(doctype_dir, meta, doc)
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -263,7 +262,7 @@ async def _apply_folder(
     record = {k: v for k, v in record.items() if k == "name" or meta.has_field(k)}
     record.update(is_standard=True, app=app)
     if meta.has_field("is_customized"):
-        if await _db.get_value(meta.doc.name, str(record["name"]), "is_customized"):
+        if await db.get_value(meta.doc.name, str(record["name"]), "is_customized"):
             # Edited on this site - keep it (``reset`` follows the app again).
             log.info("standard_records.customized_kept", doctype=meta.doc.name, name=record["name"])
             return 0
@@ -301,11 +300,11 @@ async def reset(doctype: str, name: str) -> bool:
     if not folders:
         return False
     session = require_session()
-    app = await _db.get_value(doctype, name, "app") or "grunt"
-    await _db.set_value(doctype, name, "is_customized", False)
+    app = await db.get_value(doctype, name, "app") or "grunt"
+    await db.set_value(doctype, name, "is_customized", False)
     try:
         await _apply_folder(str(app), folders[0], session, require_engine(), raise_errors=True)
     except Exception:
-        await _db.set_value(doctype, name, "is_customized", True)
+        await db.set_value(doctype, name, "is_customized", True)
         raise
     return True

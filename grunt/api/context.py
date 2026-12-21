@@ -87,6 +87,7 @@ def whitelist(
     perm: str | None = None,
     require=None,
     session_cookie: bool = False,
+    portal: bool = False,
 ):
     """Decorator to mark a function as whitelisted for API access.
 
@@ -125,6 +126,13 @@ def whitelist(
     with the browser's session cookie - for a read-only method a public site
     page calls (an «Edit» button). Never for a method that changes anything:
     the cookie goes along with requests other sites trigger.
+
+    ``portal=True`` - a website (site-only) user may call it over HTTP too. A
+    user whose roles are all site-only (``Role.site_only``) gets a 403 from
+    any other method that needs a sign-in: the workspace's API is not theirs.
+    Mark what a website page calls for them - their own account, session,
+    profile. A method that takes guests is open to them anyway. Calls from
+    Python code are not checked: a portal method may use any other.
     """
 
     if method is None or _fn is not None:
@@ -147,6 +155,7 @@ def whitelist(
         fn._required_roles = roles
         fn._required_perm = perm
         fn._require_check = require
+        fn._portal = portal
 
     def decorator(fn):
         if roles or perm or require is not None:

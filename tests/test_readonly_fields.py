@@ -65,13 +65,22 @@ async def test_read_only_field_is_visible_but_kept(card, db_session, engine):
 
     await _refused(
         ACCOUNTANT,
-        lambda g: g.save_doc("RoCard", card, {**doc, "salary": 999}),
+        lambda g: g.save_doc("RoCard", card, {"salary": 999}),
         db_session,
         engine,
     )
     await _refused(
         ACCOUNTANT, lambda g: g.set_value("RoCard", card, "salary", 999), db_session, engine
     )
+    # Sent back with the rest of the document, it is ignored: the stored value stays.
+    saved = await _as(
+        ACCOUNTANT,
+        lambda g: g.save_doc("RoCard", card, {**doc, "salary": 999}),
+        db_session,
+        engine,
+    )
+    assert saved["salary"] == 100
+    doc = await _as(ACCOUNTANT, lambda g: g.get_doc("RoCard", card), db_session, engine)
     # The rest of the document stays editable; sending the same value back is fine.
     saved = await _as(
         ACCOUNTANT,

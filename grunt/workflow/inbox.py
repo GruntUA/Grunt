@@ -19,7 +19,7 @@ a ``Workflow Action`` row per document and user):
 
 from typing import Any
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import require_session, system_context
 from grunt.log import log
@@ -29,8 +29,6 @@ from grunt.workflow.actors import may_act, stored_owner
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.document.api import documents
 lazy from grunt.document.titles import resolve_reference_titles
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 # Per workflow DocType: how many documents are looked at (newest first).
 _PER_DOCTYPE = 100
@@ -45,7 +43,7 @@ async def awaiting_actions(user: str, limit: int = 50) -> list[dict[str, Any]]:
     """
     session = require_session()
     async with system_context(session):
-        doctypes = await _db.get_all(
+        doctypes = await db.get_all(
             "Workflow", filters={"is_active": True}, pluck="document_type", limit=None
         )
 

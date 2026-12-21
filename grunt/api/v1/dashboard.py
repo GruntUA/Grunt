@@ -94,7 +94,7 @@ async def _resolve_context_tokens(filters: dict[str, Any]) -> dict[str, Any]:
             meta is not None
             and meta.is_singleton
             and field is not None
-            and not field.has_trait("sensitive")
+            and not field.is_secret
             and await permission_checker.check(meta, "read")
         )
         resolved[key] = await documents.db.get_single_value(doctype, fieldname) if allowed else None

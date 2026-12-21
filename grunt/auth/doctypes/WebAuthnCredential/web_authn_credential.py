@@ -11,14 +11,12 @@ from typing import Any
 
 from grunt.api.context import whitelist
 from grunt.auth.current import acting_user
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
 from grunt.log import log
 lazy from grunt.document.api import documents
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class WebAuthnCredential(Document):
@@ -69,7 +67,7 @@ async def _owned_passkey(name: str, user_id: str) -> str:
     return rows[0]["name"]
 
 
-@whitelist(method="GET")
+@whitelist(method="GET", portal=True)
 async def list_my_passkeys() -> list[dict[str, Any]]:
     """Passkeys registered by the current user."""
     current = acting_user()
@@ -83,7 +81,7 @@ async def list_my_passkeys() -> list[dict[str, Any]]:
     return [_row_view(r) for r in rows]
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def rename_passkey(name: str, label: str) -> bool:
     """Rename one of the current user's passkeys."""
     current = acting_user()
@@ -94,13 +92,11 @@ async def rename_passkey(name: str, label: str) -> bool:
     # Ownership is checked by _owned_passkey; the role grants no `write`
     # (credentials change only through these endpoints), so the field is set
     # past the role rules.
-    await _db.set_value(
-        "WebAuthnCredential", await _owned_passkey(name, current.id), "label", label
-    )
+    await db.set_value("WebAuthnCredential", await _owned_passkey(name, current.id), "label", label)
     return True
 
 
-@whitelist(method="DELETE")
+@whitelist(method="DELETE", portal=True)
 async def delete_passkey(name: str) -> bool:
     """Remove one of the current user's passkeys."""
     current = acting_user()
@@ -111,12 +107,12 @@ async def delete_passkey(name: str) -> bool:
     return True
 
 
-@whitelist(method="POST")
+@whitelist(method="POST", portal=True)
 async def touch_passkey(name: str) -> bool:
     """Update ``last_used_at`` (used by the frontend after a successful ceremony)."""
     current = acting_user()
     assert current.id is not None
-    await _db.set_value(  # ownership checked; see rename_passkey
+    await db.set_value(  # ownership checked; see rename_passkey
         "WebAuthnCredential",
         await _owned_passkey(name, current.id),
         "last_used_at",

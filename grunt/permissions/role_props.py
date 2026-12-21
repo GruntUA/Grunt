@@ -11,12 +11,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from grunt.cache.bus import fanout
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.local import _session_ctx
 from grunt.site.manager import site_cache_key
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 #: Roles that can't be disabled or made site-only: the administrator's and the
 #: built-in principals.
@@ -69,7 +67,7 @@ async def role_props() -> dict[str, RoleProps]:
     if cached is not None:
         return cached
     epoch = _epoch
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "Role",
         fields=["name", "permissions", "disabled", "site_only", "home_page"],
         limit=None,

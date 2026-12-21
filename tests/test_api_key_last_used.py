@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.exc import OperationalError
 
+import grunt
 from grunt.auth import api_key_service as svc
 
 
@@ -68,6 +69,6 @@ async def test_a_busy_write_lock_does_not_fail_the_request(ctx, db_session, monk
     async def locked(*_args, **_kwargs):
         raise OperationalError("UPDATE", {}, Exception("database is locked"))
 
-    monkeypatch.setattr(svc._db, "set_value", locked)
+    monkeypatch.setattr(grunt.db, "set_value", locked)
     assert await svc.authenticate_api_key(full_key, db_session) is not None
     assert await _last_used(ctx, name) is None  # the next use writes it

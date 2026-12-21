@@ -127,8 +127,12 @@ field_sources = {
 
 ```python
 await grunt.sync_values(
-    "Employee", name, {"birth_date": d, "position": "…"},
-    source="idoc", source_key=login, notes={"position": "…"},
+    "Employee",
+    name,
+    {"birth_date": d, "position": "…"},
+    source="idoc",
+    source_key=login,
+    notes={"position": "…"},
 )
 ```
 
@@ -281,6 +285,11 @@ develop.
   (DocType; у `ChangeSuggestion` увімкнено), інакше файл, завантажений із нової форми, ставав
   видимим читачам DocType; пояснення пропозиції створення чиститься, коли ключі `proposed_value`
   приховані; `Cls.get_list(fields=["*"])` знову повертає весь рядок.
+- 2026-12-15 — Grunt#435: `access_from_fields` (DocType; у `ChangeSuggestion` — `"fields"`):
+  пропозиція, що називає поле, приховане від читача на цільовому DocType, не читається взагалі —
+  ні в списку, ні в лічильниках, ні у формі (умова в тому ж предикаті `_followed`); System Manager
+  (`access_from_roles`) бачить їх, значення далі маскує `hide_target_fields`; інспектор показує
+  приховані поля в `followed`.
 - 2026-12-07 — джерело показується назвою застосунку (`[tool.grunt] title`, «айДок», «Crystal
   Finance»): `source_titles`, `source_title` у `list_for` і хронології, підказка own-поля
   (гілка `fix/source-app-title`). Crystal Finance на пропозиціях — `CARDS_PLAN.md` у crystal_finance.

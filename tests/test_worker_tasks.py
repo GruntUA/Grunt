@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from grunt.tasks.worker import _task_modules, broker, import_task_modules
+from grunt.tasks.discovery import _task_modules, import_task_modules
+from grunt.tasks.worker import broker
 
 
 def test_framework_task_modules_are_found():

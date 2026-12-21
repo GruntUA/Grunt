@@ -66,6 +66,10 @@ _search_index_table = Table(
     Column("updated_at", DateTime(timezone=True), server_default=func.now()),
 )
 _doctype_index = Index("grunt_search_idx_doctype", _search_index_table.c.doctype)
+# The exact-id lookup that comes before the full-text one (TEXT: a prefix on MySQL).
+_doc_name_index = Index(
+    "grunt_search_idx_doc_name", _search_index_table.c.doc_name, mysql_length=191
+)
 
 # One row per indexed DocType: the signature of the settings its entries were
 # built with (see content_signature).
@@ -103,11 +107,18 @@ def content_signature(dt: DocType) -> str:
     """A hash of the settings an index entry of *dt* is built from - entries
     built under another signature may hold what the DocType no longer allows."""
     payload = {
-        "title": dt.title_field or "name",
+        "title": _title_field(dt),
         "fields": sorted(f.fieldname for f in Meta(dt).get_searchable_fields()),
         "hidden": sorted(hidden_somewhere(dt)),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def _title_field(dt: DocType) -> str:
+    """The field an entry's title comes from - ``name`` for a secret one."""
+    name = dt.title_field or "name"
+    field = next((f for f in dt.fields if f.fieldname == name), None)
+    return "name" if field is not None and field.is_secret else name
 
 
 def _build_content(dt: DocType, doc: dict[str, Any]) -> str:
@@ -122,7 +133,7 @@ def _build_content(dt: DocType, doc: dict[str, Any]) -> str:
         parts.append(str(name))
 
     # Title field
-    title_field = dt.title_field or "name"
+    title_field = _title_field(dt)
     title = "" if title_field in hidden else doc.get(title_field) or ""
     if title and str(title) not in parts:
         parts.append(str(title))
@@ -169,6 +180,7 @@ class SearchIndexService:
             await conn.run_sync(_INDEX_META.create_all, checkfirst=True)
             # create_all adds indexes only together with a new table
             await conn.run_sync(lambda c: _doctype_index.create(c, checkfirst=True))
+            await conn.run_sync(lambda c: _doc_name_index.create(c, checkfirst=True))
         await self._fulltext(engine).ensure(engine)
         if backfill:
             await self.backfill(engine)
@@ -209,7 +221,7 @@ class SearchIndexService:
         if not doc_id:
             return
 
-        title_field = dt.title_field or "name"
+        title_field = _title_field(dt)
         if title_field in hidden_somewhere(dt):
             title_field = "name"  # results show the title to every reader
         row = {
@@ -316,7 +328,8 @@ class SearchIndexService:
             known = stored.get(dt.name)
             if known == signature:
                 continue
-            if known is not None or hidden_somewhere(dt):
+            # Entries from before secret fields left the index may hold them.
+            if known is not None or hidden_somewhere(dt) or any(f.secret for f in dt.fields):
                 await self.reindex_doctype(session, dt)
                 reindexed.append(dt.name)
             else:
@@ -378,8 +391,27 @@ class SearchIndexService:
                 return []
             stmt = base.where(condition)
 
+        # A document whose id is the query comes first, however it ranks
+        # (``LET-2026-00123`` typed in full). Looked up by the usual spellings
+        # of the query - through the index, and without SQLite's ASCII-only
+        # lower() - then compared here, Unicode-aware and accents kept (a
+        # MySQL collation would match ``cafe`` to ``café``).
+        spellings = {q, q.lower(), q.upper(), q.capitalize(), q.title()}
+        candidates = (
+            await session.execute(base.where(t.c.doc_name.in_(spellings)).limit(limit))
+        ).fetchall()
+        folded = q.casefold()
+        exact = sorted(
+            (r for r in candidates if (r.doc_name or "").casefold() == folded),
+            key=lambda r: r.doc_name != q,
+        )
+        seen = {r.idx_id for r in exact}
+        if seen:
+            stmt = stmt.where(t.c.idx_id.not_in(seen))
+        # The full page still: the caller drops hits the user can't read, and
+        # exact ones they can't must not crowd out ranked ones they can.
         rows = (await session.execute(stmt.limit(limit))).fetchall()
-        return [dict(r._mapping) for r in rows]
+        return [dict(r._mapping) for r in [*exact, *rows]]
 
     async def reindex_all(
         self,

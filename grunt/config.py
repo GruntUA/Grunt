@@ -2,7 +2,6 @@
 
 import os
 
-from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _env_file = os.environ.get("DOTENV_PATH", ".env")
@@ -23,6 +22,9 @@ class Settings(BaseSettings):
     app_name: str = "Ґрунт"
     debug: bool = True
     secret_key: str = DEFAULT_SECRET_KEY
+    # Keys password hashes (grunt.auth.passwords) - normally PASSWORD_PEPPER in
+    # the site's own .env; this is the fallback for a one-site process.
+    password_pepper: str | None = None
 
     # Logging
     log_level: str = "INFO"
@@ -125,21 +127,6 @@ class Settings(BaseSettings):
     @property
     def sql_profiler_enabled(self) -> bool:
         return self.debug if self.sql_profiler is None else self.sql_profiler
-
-    @model_validator(mode="after")
-    def _forbid_default_secret_outside_debug(self) -> Settings:
-        """Refuse to run with the placeholder secret when debug is off.
-
-        Failing loudly at startup is the only reliable guard: with the default
-        key every JWT is forgeable, and that is invisible until exploited.
-        """
-        if not self.debug and self.secret_key == DEFAULT_SECRET_KEY:
-            raise ValueError(
-                "secret_key is still the built-in placeholder. Set SECRET_KEY "
-                '(e.g. `python -c "import secrets; print(secrets.token_urlsafe(64))"`) '
-                "before running with debug=False."
-            )
-        return self
 
 
 settings = Settings()

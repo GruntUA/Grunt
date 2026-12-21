@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import HTTPException
 
+import grunt
 from grunt.auth.doctypes.User.user import User
 from grunt.auth.mfa import check_mfa_code
 from grunt.auth.service import create_mfa_token, verify_mfa_token
@@ -41,7 +42,7 @@ def test_verify_mfa_token_invalid():
 @pytest.mark.asyncio
 async def test_check_mfa_code_pyotp_available(mock_user):
     # This confirms pyotp is installed and 501 is not raised
-    with patch("grunt.auth.mfa._db.get_all", new_callable=AsyncMock) as mock_get:
+    with patch.object(grunt.db, "get_all", new_callable=AsyncMock) as mock_get:
         mock_get.return_value = [
             AttrDict(mfa_secret="JBSWY3DPEHPK3PXP", mfa_backup_codes=None)  # Example secret
         ]

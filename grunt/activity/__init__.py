@@ -7,7 +7,7 @@ from grunt.api.context import whitelist
 from grunt.auth.constants import GUEST_USER_ID
 from grunt.auth.user_display import user_name as user_name_of
 from grunt.auth.user_display import user_names
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.commit import on_commit
 from grunt.document.titles import resolve_reference_titles
 from grunt.document.versioning import _SKIP_FIELDS
@@ -17,8 +17,6 @@ from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.document.api import documents
 lazy from grunt.errors import not_found
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def should_log_activity(doctype: str) -> bool | None:
@@ -270,7 +268,7 @@ async def _record_view(
             seen.append(user)
             try:
                 async with system_context(session):
-                    await _db.set_value(doctype, str(doc_id), "_seen", seen)
+                    await db.set_value(doctype, str(doc_id), "_seen", seen)
                 doc["_seen"] = seen
             except Exception as e:
                 log.warning("view.seen_failed", error=str(e), doctype=doctype, doc_id=doc_id)
@@ -278,7 +276,7 @@ async def _record_view(
     if dt.track_views:
         try:
             async with system_context(session):
-                recent = await _db.get_all(
+                recent = await db.get_all(
                     ViewLog,
                     filters={
                         "ref_doctype": doctype,
@@ -317,11 +315,11 @@ async def get_view_info(doctype: str, doc_id: str) -> dict[str, Any]:
     out: dict[str, Any] = {"seen": [], "views": 0, "viewers": 0}
 
     if dt.track_seen:
-        seen = await _db.get_value(doctype, doc_id, "_seen")
+        seen = await db.get_value(doctype, doc_id, "_seen")
         out["seen"] = seen if isinstance(seen, list) else []
 
     if dt.track_views:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             ViewLog,
             filters={"ref_doctype": doctype, "doc_id": str(doc_id)},
             fields=["viewed_by"],

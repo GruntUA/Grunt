@@ -11,11 +11,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.service import email_service
 from grunt.i18n import _
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class EmailTemplateError(Exception):
@@ -37,7 +35,7 @@ async def render(name: str, context: dict[str, Any]) -> tuple[str, str, str | No
     including one acting as a synthetic Guest (e.g. a public CMS WebForm
     submission queuing its own confirmation e-mail).
     """
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "EmailTemplate",
         filters={"name": name, "is_active": True},
         fields=["subject", "body", "body_html"],

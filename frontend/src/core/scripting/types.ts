@@ -9,7 +9,14 @@
 
 import type { ActionsApi } from '@/core/actions'
 import type { call } from '@/core/api/call'
-import type { DialogSize } from '@/core/composables/useDialog'
+import type {
+  DialogActionButton,
+  DialogField,
+  DialogOptions,
+  DialogSize,
+  DialogTableColumn,
+  PromptOptions,
+} from '@/core/composables/useDialog'
 import type { DocPerms } from '@/core/permissions'
 import type { FormDashboardApi } from '@/core/scripting/formDashboard'
 import type { DocType } from '@/types'
@@ -285,14 +292,14 @@ export interface GruntProxy {
   confirm: (msg: string, title?: string) => Promise<boolean>
   msgprint: (msgOrOpts: string | { message: string; title?: string; indicator?: string }) => Promise<void>
   show_alert: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void
-  prompt: (labelOrOpts: string | { label: string; fieldtype?: string; title?: string }, title?: string) => Promise<string | null>
+  prompt: (labelOrOpts: string | PromptOptions, title?: string) => Promise<string | null>
   warn: (title: string, message: string, primaryLabel?: string) => Promise<boolean>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the dialog's values: dynamic per field list
-  form: (opts: { title: string; fields: unknown[]; primaryLabel?: string; size?: DialogSize; buttons?: unknown[] }) => Promise<Record<string, any> | null>
+  form: (opts: DialogOptions) => Promise<Record<string, any> | null>
   /** Selectable list/table dialog. Resolves with picked row(s) or null. */
   select: (opts: {
     title: string
-    columns: { key: string; label: string; width?: string; align?: 'left' | 'right' | 'center' }[]
+    columns: DialogTableColumn[]
     rows: Record<string, unknown>[]
     rowKey?: string
     multiple?: boolean
@@ -301,8 +308,8 @@ export interface GruntProxy {
     size?: DialogSize
     description?: string
     maxHeight?: string
-    fields?: unknown[]
-    buttons?: unknown[]
+    fields?: DialogField[]
+    buttons?: DialogActionButton[]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the caller's own rows
   }) => Promise<Record<string, any>[] | Record<string, any> | null>
   show_progress: (title: string, count: number, total: number, description?: string) => void

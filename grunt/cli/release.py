@@ -19,7 +19,7 @@ from packaging.version import InvalidVersion, Version
 
 lazy from grunt.apps.manifest import is_app
 lazy from grunt.site.manager import site_manager
-lazy from grunt.version import app_version, compatibility_error, framework_version
+lazy from grunt.version import app_version, compatibility_error, framework_version, release_tag
 
 CHANGELOG = "CHANGELOG.md"
 RELEASE_BRANCH = "master"
@@ -81,10 +81,9 @@ def _step(repo: Path, *args: str) -> str:
 
 
 def last_tag(repo: Path, ref: str = "HEAD") -> str | None:
-    try:
-        return _git(repo, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", ref) or None
-    except subprocess.CalledProcessError:
-        return None
+    """The latest release tag of ``ref`` - also one on the merge into master
+    that released it (see :func:`grunt.version.release_tag`)."""
+    return release_tag(repo, ref)
 
 
 def _since(repo: Path, tag: str, ref: str) -> list[str]:

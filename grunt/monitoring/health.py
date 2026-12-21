@@ -28,8 +28,9 @@ from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
 from grunt.apps.deps import app_packages
 from grunt.apps.manifest import is_app
+from grunt.auth.passwords import has_pepper
 from grunt.backups import list_backups
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.errors import throw
 from grunt.i18n import N_, _
@@ -39,6 +40,7 @@ from grunt.log import log
 from grunt.metadata.compiler import get_table_name
 from grunt.metadata.registry import doctype_registry
 from grunt.monitoring.rows import ERROR, INFO, OK, WARNING, Row, row
+from grunt.site.env import ignored_site_settings, secret_key
 from grunt.site.manager import current_site, site_manager
 from grunt.tasks import scheduler as cron
 from grunt.tasks.redis_introspect import DEAD_CONSUMER_IDLE_MS, redis_conn, s, stream_broker
@@ -53,8 +55,6 @@ lazy from grunt.permissions.roles import role_holders
 lazy from grunt.print.pdf import PdfEngineError, check_engine
 lazy from grunt.storage.cloud import rclone
 lazy from grunt.storage.cloud.files import cache_root
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 ERRORS_WARN_PER_DAY = 1
 ERRORS_ERROR_PER_DAY = 100
@@ -240,7 +240,7 @@ async def check_scheduler() -> list[Row]:
             else "",
         )
     )
-    failed = await _db.count(
+    failed = await db.count(
         "ScheduledJobLog", {"status": "Failed", "started_at__gte": _since(timedelta(days=1))}
     )
     rows.append(
@@ -259,7 +259,7 @@ async def check_scheduler() -> list[Row]:
 
 
 async def check_errors() -> list[Row]:
-    n = await _db.count("ErrorLog", {"created_at__gte": _since(timedelta(days=1))})
+    n = await db.count("ErrorLog", {"created_at__gte": _since(timedelta(days=1))})
     status = OK if n < ERRORS_WARN_PER_DAY else WARNING if n < ERRORS_ERROR_PER_DAY else ERROR
     return [
         row(
@@ -273,7 +273,7 @@ async def check_errors() -> list[Row]:
 
 
 async def top_errors() -> list[Row]:
-    rows = await _db.aggregate(
+    rows = await db.aggregate(
         "ErrorLog",
         filters={"created_at__gte": _since(timedelta(days=7))},
         group_by="title",
@@ -288,7 +288,7 @@ async def top_errors() -> list[Row]:
 
 async def check_email() -> list[Row]:
     cat = _("Email")
-    outgoing = await _db.count("EmailAccount", {"enable_outgoing": True})
+    outgoing = await db.count("EmailAccount", {"enable_outgoing": True})
     rows = [
         row(
             cat,
@@ -298,11 +298,11 @@ async def check_email() -> list[Row]:
             "" if outgoing else _("Emails (password reset, notifications) will not be sent."),
         )
     ]
-    failed = await _db.count(
+    failed = await db.count(
         "EmailQueue", {"status": "Error", "created_at__gte": _since(timedelta(days=7))}
     )
     rows.append(row(cat, _("Sending errors in 7 days"), OK if not failed else WARNING, failed))
-    stuck = await _db.count(
+    stuck = await db.count(
         "EmailQueue",
         {"status__in": ["Pending", "Sending"], "created_at__lt": _since(STUCK_EMAIL_AFTER)},
     )
@@ -323,15 +323,15 @@ async def check_email() -> list[Row]:
 
 async def check_users() -> list[Row]:
     cat = _("Users and security")
-    active = await _db.count("User", {"is_active": True})
-    sessions = await _db.count("UserSession", {"is_active": True})
+    active = await db.count("User", {"is_active": True})
+    sessions = await db.count("UserSession", {"is_active": True})
     managers = [h["user"] for h in await role_holders(["System Manager"])]
-    without_mfa = await _db.get_all(
+    without_mfa = await db.get_all(
         "User",
         filters={"name__in": managers or [""], "is_active": True, "mfa_enabled": False},
         pluck="name",
     )
-    locked = await _db.count("User", {"locked_until__gt": datetime.now(UTC)})
+    locked = await db.count("User", {"locked_until__gt": datetime.now(UTC)})
     return [
         row(cat, _("Active users"), INFO, active),
         row(cat, _("Active sessions"), INFO, sessions),
@@ -370,7 +370,7 @@ async def legacy_api_keys() -> list[str]:
     scrypt (PERMISSIONS_PLAN step 7c). They no longer authenticate: release
     v0.11.0 rehashed a key on its first use, so one still listed was never used
     since - reissue it or deactivate it."""
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "ApiKey",
         filters={"is_active": True},
         fields=["label", "key_prefix", "key_hash"],
@@ -397,13 +397,86 @@ async def check_config() -> list[Row]:
         row(
             cat,
             _("Secret key"),
-            ERROR if settings.secret_key == DEFAULT_SECRET_KEY else OK,
-            _("default") if settings.secret_key == DEFAULT_SECRET_KEY else _("custom"),
-            _("Set SECRET_KEY: with the default key, tokens can be forged.")
-            if settings.secret_key == DEFAULT_SECRET_KEY
+            ERROR if secret_key() == DEFAULT_SECRET_KEY else OK,
+            _("default") if secret_key() == DEFAULT_SECRET_KEY else _("custom"),
+            _("Set SECRET_KEY in the site's .env: with the default key, tokens can be forged.")
+            if secret_key() == DEFAULT_SECRET_KEY
             else "",
         ),
+        _pepper_row(cat),
+        _ignored_settings_row(cat),
+        *_env_mode_row(cat),
     ]
+
+
+def _pepper_row(cat: str) -> Row:
+    try:
+        peppered = has_pepper()
+    except (OSError, ValueError) as e:
+        return row(
+            cat,
+            _("Password pepper"),
+            ERROR,
+            _("unreadable"),
+            _("The site's .env cannot be read: %(error)s") % {"error": e},
+        )
+    return row(
+        cat,
+        _("Password pepper"),
+        OK if peppered else WARNING,
+        _("set") if peppered else _("not set"),
+        ""
+        if peppered
+        else _(
+            "Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+            "database is enough to guess passwords. Keep it with the backups - "
+            "losing it means resetting every password."
+        ),
+    )
+
+
+def _env_mode_row(cat: str) -> list[Row]:
+    """A site .env others may read gives away its signing key and pepper."""
+    try:
+        env = site_manager.sites_dir / site_manager.get_active_site() / ".env"
+        mode = env.stat().st_mode
+    except OSError, ValueError:
+        return []
+    if not mode & 0o077:
+        return []
+    return [
+        row(
+            cat,
+            _("Site .env permissions"),
+            WARNING,
+            oct(mode & 0o777)[2:],
+            _(
+                "Other users of the server can read the site's .env (its SECRET_KEY and "
+                "PASSWORD_PEPPER): run chmod 600 on it."
+            ),
+        )
+    ]
+
+
+def _ignored_settings_row(cat: str) -> Row:
+    """The site's .env keys this process never read - only DATABASE_URL,
+    SECRET_KEY and PASSWORD_PEPPER are per site (``grunt.site.env``)."""
+    try:
+        ignored = ignored_site_settings(site_manager.get_active_site())
+    except ValueError:
+        ignored = []
+    return row(
+        cat,
+        _("Site .env"),
+        WARNING if ignored else OK,
+        ", ".join(ignored) if ignored else _("in use"),
+        _(
+            "The server does not use these values of the site's .env - they apply to "
+            "every site of the process: set them in its environment (the .env it starts with)."
+        )
+        if ignored
+        else "",
+    )
 
 
 # Storage
@@ -411,8 +484,8 @@ async def check_config() -> list[Row]:
 
 async def check_storage() -> list[Row]:
     cat = _("Files")
-    count = await _db.count("File")
-    [agg] = await _db.aggregate("File", aggregations={"size": "sum(file_size)"})
+    count = await db.count("File")
+    [agg] = await db.aggregate("File", aggregations={"size": "sum(file_size)"})
     rows = [row(cat, _("Files"), INFO, f"{count} · {human_size(agg.get('size') or 0)}")]
     site_dir = site_manager.sites_dir / site_manager.get_active_site()
     usage = shutil.disk_usage(site_dir)
@@ -533,8 +606,8 @@ async def check_backups() -> list[Row]:
     cat = _("Backups")
     site = site_manager.get_active_site()
     backups = list_backups(site)
-    enabled = bool(await _db.get_single_value("SystemSettings", "backup_enabled", True))
-    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
+    enabled = bool(await db.get_single_value("SystemSettings", "backup_enabled", True))
+    interval = int(await db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     rows = []
     if not enabled:
         rows.append(
@@ -594,9 +667,7 @@ async def check_backups() -> list[Row]:
 async def check_cloud() -> list[Row]:
 
     cat = _("Cloud storage")
-    remotes = await _db.get_all(
-        "StorageRemote", filters={"enabled": True}, fields=["*"], limit=None
-    )
+    remotes = await db.get_all("StorageRemote", filters={"enabled": True}, fields=["*"], limit=None)
     if not remotes:
         return [row(cat, _("Storages"), INFO, _("none"), _("Backups stay on this server only."))]
     rows = []
@@ -610,7 +681,7 @@ async def check_cloud() -> list[Row]:
                 _("It will be downloaded automatically on first use."),
             )
         )
-    interval = int(await _db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
+    interval = int(await db.get_single_value("SystemSettings", "backup_interval_hours", 24) or 24)
     for remote in remotes:
         title = remote.title or remote.name
         if remote.last_status == "Error":

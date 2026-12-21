@@ -70,6 +70,11 @@ def _int(value: str | None) -> int:
         return 0
 
 
+def _flag(value: str | None) -> bool:
+    """A yes/no header value (``# portal: true``)."""
+    return (value or "").strip().lower() in ("1", "true", "yes")
+
+
 def _parse_script_meta(source: str) -> dict[str, str]:
     """Extract metadata from comment headers at the top of a script."""
     meta: dict[str, str] = {}
@@ -218,6 +223,7 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
             entry_dict["api_method"] = method
             entry_dict["rate_limit"] = _int(meta.get("rate_limit"))
             entry_dict["http_method"] = (meta.get("http_method") or "POST").upper()
+            entry_dict["portal"] = _flag(meta.get("portal"))
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API", method=method)
         elif script_type in ("doctype_event", "doctype event"):
@@ -236,6 +242,7 @@ def _load_doctype_dir_scripts(dt_dir: Path, app_name: str) -> None:
             method = py_file.stem
             entry_dict["api_method"] = method
             entry_dict["http_method"] = (meta.get("http_method") or "POST").upper()
+            entry_dict["portal"] = _flag(meta.get("portal"))
             FILE_SCRIPT_REGISTRY[("api", method)] = entry_dict
             log.debug("file_scripts.server_loaded", app=app_name, type="API (auto)", method=method)
 

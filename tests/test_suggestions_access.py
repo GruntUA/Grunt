@@ -10,8 +10,6 @@ from grunt.integrations import field_sources as fs
 from grunt.integrations import suggestions as sg
 from tests.support import make_user
 
-pytestmark = pytest.mark.asyncio
-
 SRC = "tst"
 CLERK = "Sx Clerk"
 CARD = {
@@ -156,8 +154,6 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         assert doc.note is None and doc.proposed_value == {"title": "Raise"}
         doc = await grunt.get_doc("ChangeSuggestion", created.name)
         assert doc.proposed_value == {"title": "Pay"}
-        doc = await grunt.get_doc("ChangeSuggestion", on_salary["name"])
-        assert doc.proposed_value is None and doc.current_value is None
         rows = {
             r["name"]: r
             for r in await grunt.get_list(
@@ -165,14 +161,12 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
             )
         }
         assert rows[created.name]["proposed_value"] == {"title": "Pay"}
-        assert rows[on_salary["name"]]["proposed_value"] is None
         # the target not asked for: looked up by name
         bare = {
             r["name"]: r
             for r in await grunt.get_list("ChangeSuggestion", fields=["name", "proposed_value"])
         }
         assert bare[created.name]["proposed_value"] == {"title": "Pay"}
-        assert bare[on_salary["name"]]["proposed_value"] is None
         # neither target nor name to look it up: no value, no note
         row = {"proposed_value": {"salary": 1}, "note": "Salary is 900"}
         await sg.hide_target_fields(user=clerk.name, data=[row])
@@ -186,9 +180,10 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         await sg.hide_target_fields(user=clerk.name, data=[row])
         assert row["note"] == "Visible"
 
-        # get_value: what the hook leaves, one field or several
-        value = await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
-        assert value is None
+        # a change to a hidden field is never read: see the test below
+        assert on_salary["name"] not in rows
+
+        # get_value: what the hook leaves
         value = await grunt.get_value("ChangeSuggestion", created.name, "proposed_value")
         assert value == {"title": "Pay"}
 
@@ -199,21 +194,88 @@ async def test_hidden_fields_of_the_target_are_not_read(suggestions, ctx, db_ses
         assert await grunt.get_value("ChangeSuggestion", on_salary["name"], "proposed_value")
 
 
+async def test_a_change_to_a_hidden_field_is_not_readable(suggestions, ctx, db_session, engine):
+    """``access_from_fields``: not listed, counted or opened - not even that it
+    exists (#435). The document form skips it too; System Manager reads it."""
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values(
+        "SxCard", mine, {"position": "Lead", "salary": 900}, source=SRC,
+        groups=[("position", "salary")],
+    )  # fmt: skip
+    [row] = await ctx.db.get_all(
+        "ChangeSuggestion", filters={"fields": "position,salary"}, fields=["name"], limit=1
+    )
+    both = row["name"]
+    await ctx.db._session().commit()
+
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        names = {r["name"] for r in await grunt.get_list("ChangeSuggestion", limit=100)}
+        assert both not in names and suggestions["mine"] in names
+        assert await grunt.count("ChangeSuggestion", respect_permissions=True) == len(names)
+        by_kind = await grunt.aggregate("ChangeSuggestion", group_by="kind")
+        assert sum(r["count"] for r in by_kind) == len(names)
+        assert not await grunt.exists("ChangeSuggestion", {"name": both})
+        with pytest.raises(HTTPException) as exc:
+            await grunt.get_doc("ChangeSuggestion", both)
+        assert exc.value.status_code in (403, 404)
+        assert both not in {r["name"] for r in await sg.list_for("SxCard", mine)}
+
+    admin = make_user("sm@example.com", roles=["System Manager"])
+    async with grunt.context(db_session, engine, admin):
+        assert (await grunt.get_doc("ChangeSuggestion", both)).fields == "position,salary"
+        assert both in {r["name"] for r in await grunt.get_list("ChangeSuggestion", limit=100)}
+
+
+async def test_inspector_names_the_hidden_fields(suggestions, ctx, db_session, engine):
+    from grunt.document.meta import Meta
+    from grunt.metadata.registry import doctype_registry
+    from grunt.permissions.explain import explain
+
+    mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC)
+    await ctx.db._session().commit()
+    [row] = await ctx.db.get_all(
+        "ChangeSuggestion", filters={"fields": "salary"}, fields=["*"], limit=1
+    )
+    meta = await doctype_registry.get_meta("ChangeSuggestion")
+    assert isinstance(meta, Meta)
+    clerk = make_user("clerk@example.com", roles=[CLERK])
+    async with grunt.context(db_session, engine, clerk):
+        trace = await explain(clerk.name, meta, "read", dict(row))
+    assert not trace["allowed"]
+    [followed] = trace["followed"]
+    assert followed["hidden_fields"] == ["salary"] and not followed["allowed"]
+
+
+def test_names_none_of_matches_whole_names_only():
+    from grunt.permissions.query import names_none_of
+    from grunt.query.evaluate import matches
+
+    expr = names_none_of("fields", {"salary"})
+    shown = ["", None, "title", "title,position", "salary2", "base_salary", "salaryx,title"]
+    named = ["salary", "salary,title", "title,salary", "title,salary,position", "SALARY"]
+    assert all(matches(expr, {"fields": v}) for v in shown)
+    assert not any(matches(expr, {"fields": v}) for v in named)
+
+
 async def test_masked_fields_cannot_be_queried(suggestions, ctx, db_session, engine):
     """Which rows match would tell a masked value: no filter, sort, group,
     aggregate or search by values and notes - System Manager's included, whose
     values a target may hide too."""
     mine = (await ctx.db.get_doc("ChangeSuggestion", suggestions["mine"]))["ref_name"]
-    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": "900"})
+    # Not a run of hex digits: the search box still looks in ids (ref_name).
+    note = "Raise zq"
+    await sg.sync_values("SxCard", mine, {"salary": 900}, source=SRC, notes={"salary": note})
     await ctx.db._session().commit()
     clerk = make_user("clerk@example.com", roles=[CLERK])
     async with grunt.context(db_session, engine, clerk):
         assert sum(r["count"] for r in await grunt.aggregate("ChangeSuggestion", group_by="kind"))
         probes = [
-            grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"}),
+            grunt.get_list("ChangeSuggestion", filters={"note__like": "%zq%"}),
             grunt.get_list("ChangeSuggestion", order_by="proposed_value"),
             grunt.get_list("ChangeSuggestion", filters={"current_value__is": "set"}),
-            grunt.exists("ChangeSuggestion", {"note": "900"}),
+            grunt.exists("ChangeSuggestion", {"note": note}),
             grunt.aggregate("ChangeSuggestion", group_by="note"),
             grunt.aggregate(
                 "ChangeSuggestion", group_by="kind", aggregations={"x": "count(proposed_value)"}
@@ -224,17 +286,17 @@ async def test_masked_fields_cannot_be_queried(suggestions, ctx, db_session, eng
                 await probe
             assert exc.value.status_code == 403
         # the search box skips the note (the title field)
-        assert await grunt.get_list("ChangeSuggestion", search="900") == []
+        assert await grunt.get_list("ChangeSuggestion", search="zq") == []
     admin = make_user("sm@example.com", roles=["System Manager"])
     async with grunt.context(db_session, engine, admin):
         for probe in (
-            grunt.get_list("ChangeSuggestion", filters={"note__like": "%900%"}),
+            grunt.get_list("ChangeSuggestion", filters={"note__like": "%zq%"}),
             grunt.aggregate("ChangeSuggestion", group_by="note"),
         ):
             with pytest.raises(HTTPException) as exc:
                 await probe
             assert exc.value.status_code == 403
-        assert await grunt.get_list("ChangeSuggestion", search="900") == []
+        assert await grunt.get_list("ChangeSuggestion", search="zq") == []
 
 
 async def test_note_on_the_suggestion_doctype_itself(suggestions, ctx, db_session, engine):

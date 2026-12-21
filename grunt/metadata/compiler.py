@@ -144,6 +144,23 @@ def get_table_name(module: str, doctype_name: str) -> str:
 
 #: Columns of every DocType table, and those a child table adds.
 STANDARD_COLUMNS = ("name", "owner", "created_at", "modified_at", "modified_by")
+
+# Names already claimed by system columns - a user field that would conflict is
+# skipped, its column and its unique/index declaration with it.
+_SYSTEM_COLUMNS = frozenset(
+    {
+        "name",
+        "owner",
+        "created_at",
+        "modified_at",
+        "modified_by",
+        "_seen",
+        "parent_name",
+        "parent_doctype",
+        "parent_field",
+        "idx",
+    }
+)
 CHILD_COLUMNS = ("parent_name", "parent_doctype", "parent_field", "idx")
 
 
@@ -191,29 +208,13 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
     if getattr(doctype, "track_seen", False) and not doctype.is_child:
         columns.append(Column("_seen", JSON, default=list))
 
-    # Names already claimed by system columns - skip any user field that would conflict.
-    _system_cols = frozenset(
-        {
-            "name",
-            "owner",
-            "created_at",
-            "modified_at",
-            "modified_by",
-            "_seen",
-            "parent_name",
-            "parent_doctype",
-            "parent_field",
-            "idx",
-        }
-    )
-
     # User-defined fields
     for field in doctype.fields:
         if field.fieldtype in NON_PHYSICAL_FIELDS:
             continue
         if field.is_virtual:  # computed on read (read_formula) - no stored column
             continue
-        if field.fieldname in _system_cols:
+        if field.fieldname in _SYSTEM_COLUMNS:
             continue
 
         try:
@@ -235,7 +236,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
     # Per-field unique constraints (named so they can be synced on ALTER)
     constraints: list = []
     for field in doctype.fields:
-        if field.fieldname in _system_cols:
+        if field.fieldname in _SYSTEM_COLUMNS:
             continue
         if field.unique:
             uq_name = f"uq_{table_name}_{field.fieldname}"
@@ -243,7 +244,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 
     # Non-unique indexes
     for field in doctype.fields:
-        if field.fieldname in _system_cols:
+        if field.fieldname in _SYSTEM_COLUMNS:
             continue
         if field.index and not field.unique:
             constraints.append(Index(index_name(table_name, field.fieldname), field.fieldname))
@@ -285,6 +286,8 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
     * ``modified_at`` - the default list order (``LIMIT 20`` over an index
       instead of sorting the whole table);
     * ``parent_name`` of a child table - every document load fetches its rows;
+    * the retention date field (``created_at`` unless set) of a DocType with
+      retention - log DocTypes always - the nightly purge deletes by it;
     * ``(<doctype field>, <field>)`` for each DynamicLink.
 
     Skipped when the primary key, a unique field or an explicit index already
@@ -292,7 +295,12 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
     """
     physical = {c.name for c in columns}
     leading = {"name"}
-    leading |= {f.fieldname for f in doctype.fields if f.unique or f.index}
+    # Only declarations the table gets: one on a system column is skipped.
+    leading |= {
+        f.fieldname
+        for f in doctype.fields
+        if (f.unique or f.index) and f.fieldname not in _SYSTEM_COLUMNS
+    }
     leading |= {cols[0] for cols in doctype.indexes if cols}
 
     indexes: list[Index] = []
@@ -308,6 +316,10 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
             leading.add(f.options)
 
     wanted = ["parent_name" if doctype.is_child else "modified_at"]
+    if not doctype.is_child and (doctype.is_log or doctype.retention_days):
+        # The nightly retention purge deletes by it (grunt.tasks.retention) -
+        # without an index every run scans the whole table under the write lock.
+        wanted.append(doctype.retention_date_field or "created_at")
     wanted += [f.fieldname for f in doctype.fields if f.has_trait("link") and not f.is_virtual]
     for col in dict.fromkeys(wanted):
         if col in physical and col not in leading:

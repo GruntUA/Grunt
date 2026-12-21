@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import String, cast, or_, select
 
 from grunt.api.context import whitelist
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.document.base import Document
 from grunt.errors import throw
 from grunt.i18n import _
@@ -25,8 +25,6 @@ lazy from grunt.storage.attachments import attachments_folder, require_attach_ac
 lazy from grunt.storage.doctypes.FileFolder.file_folder import require_folder_write
 lazy from grunt.storage.references import file_ids_in, referenced_file_ids
 lazy from grunt.storage.remote import RemoteFileError, fetch_file
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 class File(Document):
@@ -71,16 +69,16 @@ class File(Document):
         if not self.folder:
             return
         if self.id and self._prev_folder is None:
-            self._prev_folder = await _db.get_value("File", self.id, "folder") or ""
+            self._prev_folder = await db.get_value("File", self.id, "folder") or ""
         if self.folder == self._prev_folder:
             return
 
-        folder = await _db.get_doc("FileFolder", self.folder)
+        folder = await db.get_doc("FileFolder", self.folder)
         if folder is None:
             throw(_("Folder “%(folder)s” not found") % {"folder": self.folder})
         await require_folder_write(folder)
         prev_space = (
-            await _db.get_value("FileFolder", self._prev_folder, "space_user")
+            await db.get_value("FileFolder", self._prev_folder, "space_user")
             if self._prev_folder
             else None
         )
@@ -103,7 +101,7 @@ class File(Document):
         new = (self.attached_to_doctype, self.attached_to_id)
         if old == new:
             return
-        if self.id and old[0] and old[1] and await _db.exists(old[0], old[1]):
+        if self.id and old[0] and old[1] and await db.exists(old[0], old[1]):
             await _require_detach(str(self.id), old[0], old[1])
         if new[0] and new[1]:
             await require_attach_access(new[0], new[1])
@@ -148,7 +146,7 @@ class File(Document):
         if (
             self.attached_to_doctype
             and self.attached_to_id
-            and await _db.exists(self.attached_to_doctype, self.attached_to_id)
+            and await db.exists(self.attached_to_doctype, self.attached_to_id)
         ):
             throw(
                 _("The file can't be deleted: it is attached to %(doctype)s “%(doc)s”")
@@ -246,7 +244,7 @@ async def upload(
     # Fail before streaming the body; File.before_save checks again.
     folder = await _target_folder(attached_to_doctype, attached_to_id, folder, auto_folder)
     if folder and not auto_folder:
-        row = await _db.get_doc("FileFolder", folder)
+        row = await db.get_doc("FileFolder", folder)
         if row is None:
             raise HTTPException(404, _("Folder “%(folder)s” not found") % {"folder": folder})
         await require_folder_write(row)
@@ -315,7 +313,7 @@ async def upload_from_url(
 
     folder = await _target_folder(attached_to_doctype, attached_to_id, folder, auto_folder)
     if folder and not auto_folder:
-        row = await _db.get_doc("FileFolder", folder)
+        row = await db.get_doc("FileFolder", folder)
         if row is None:
             raise HTTPException(404, _("Folder “%(folder)s” not found") % {"folder": folder})
         await require_folder_write(row)
@@ -377,7 +375,7 @@ async def generate_missing_thumbnails(limit: int = 500, progress: Any = None) ->
     *progress* (a ``grunt.progress.Progress``) counts the files looked at; when
     *limit* stops the run early, the total shrinks to what was looked at.
     """
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "File",
         filters={"thumbnail_url__isnull": True},
         fields=["name", "content_hash", "content_type"],
@@ -396,7 +394,7 @@ async def generate_missing_thumbnails(limit: int = 500, progress: Any = None) ->
         if not key or not can_thumbnail(ctype) or not await files.ensure_thumbnail(key, ctype):
             continue
         url = files.thumbnail_url(str(row.name), key, ctype)
-        await _db.set_value("File", row.name, {"thumbnail_url": url})
+        await db.set_value("File", row.name, {"thumbnail_url": url})
         made += 1
     if progress:
         progress.set(total=progress.done)  # the limit stopped it: what was looked at
@@ -428,7 +426,7 @@ async def get_content(
     to every file URL the API hands out) or a user allowed to read it.
     """
     # Use grunt.db directly to avoid permission checks that require an active user.
-    doc = await _db.get_value(
+    doc = await db.get_value(
         "File",
         file_id,
         [
@@ -506,7 +504,7 @@ async def public_file(filename: str, request: Request | None = None) -> Response
     the file's own, so one id has one address.
     """
     fid, _dot, ext = filename.partition(".")
-    doc = await _db.get_value(
+    doc = await db.get_value(
         "File", fid, ["content_hash", "content_type", "file_name", "is_public"], as_dict=True
     )
     name = (doc or {}).get("file_name") or ""
@@ -613,7 +611,7 @@ async def get_document_files(doctype: str, doc_id: str) -> dict[str, Any]:
     meta = await doctype_registry.get_meta(doctype)
     can_attach = meta is not None and await permission_checker.check(meta, "write", doc)
     in_fields = await referenced_file_ids(doctype, dict(doc))
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "File",
         filters={"attached_to_doctype": doctype, "attached_to_id": doc_id},
         fields=[
@@ -664,13 +662,13 @@ async def detach(file_id: str) -> bool:
     deleted; one a field of the document links is refused - clearing the
     field releases it (:func:`grunt.storage.references.release_dropped_files`).
     """
-    row = await _db.get_value(
+    row = await db.get_value(
         "File", file_id, ["name", "attached_to_doctype", "attached_to_id"], as_dict=True
     )
     if not row or not row.attached_to_doctype or not row.attached_to_id:
         throw(_("The file is not attached to a document"), "NOT_FOUND")
     await _require_detach(file_id, row.attached_to_doctype, row.attached_to_id)
-    await _db.set_value("File", file_id, {"attached_to_doctype": None, "attached_to_id": None})
+    await db.set_value("File", file_id, {"attached_to_doctype": None, "attached_to_id": None})
     return True
 
 
@@ -695,7 +693,7 @@ async def attach(file_id: str, doctype: str, doc_id: str) -> bool:
 
     A document with ``force_private_attachments`` makes it private, as a
     save that claims a library file does (grunt.storage.references)."""
-    row = await _db.get_value(
+    row = await db.get_value(
         "File",
         file_id,
         ["name", "uploaded_by", "is_public", "attached_to_doctype", "attached_to_id"],
@@ -712,5 +710,5 @@ async def attach(file_id: str, doctype: str, doc_id: str) -> bool:
     meta = await doctype_registry.get_meta(doctype)
     if row.is_public and meta is not None and meta.force_private_attachments:
         values["is_public"] = False
-    await _db.set_value("File", file_id, values)
+    await db.set_value("File", file_id, values)
     return True

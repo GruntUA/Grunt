@@ -248,6 +248,10 @@ msgstr "10хв"
 msgid "1m"
 msgstr "1хв"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "1–31; in a shorter month — its last day."
+msgstr "1–31; у коротшому місяці — його останній день."
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "2. Enter the 6-digit confirmation code"
 msgstr "2. Введіть 6-значний код підтвердження"
@@ -669,6 +673,14 @@ msgstr ""
 msgid "A title and at least one filter are needed"
 msgstr "Потрібні назва й хоча б один фільтр"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"A token, key or password hash: never leaves the system - not in the trash, "
+"fixture export, print, previews or dashboards"
+msgstr ""
+"Токен, ключ або хеш пароля: ніколи не залишає систему — ні в кошику, ні в "
+"експорті фікстур, ні в друку, прев’ю чи дашбордах"
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
@@ -984,6 +996,16 @@ msgstr "Фактична"
 msgid "Add"
 msgstr "Додати"
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Add PASSWORD_PEPPER to the site's .env and restart: without it a leaked "
+"database is enough to guess passwords. Keep it with the backups - losing it "
+"means resetting every password."
+msgstr ""
+"Додайте PASSWORD_PEPPER у .env сайту й перезапустіть: без нього злитої бази "
+"досить, щоб підбирати паролі. Зберігайте його разом із бекапами — втратите, "
+"і всім доведеться скидати паролі."
+
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
 msgstr "Додати фільтр"
@@ -1119,6 +1141,10 @@ msgstr "Адреса"
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Address (URL)"
 msgstr "Адреса (URL)"
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid "Address lookup"
+msgstr "Пошук адреси"
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
 msgid "Address template"
@@ -2294,6 +2320,13 @@ msgstr "Пуш у браузері"
 msgid "Browser storage"
 msgstr "Сховище браузера"
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Browsers only report what the extra directives would block (Content-"
+"Security-Policy-Report-Only) - try a policy before enforcing it. Add report-"
+"uri to collect the reports."
+msgstr "Браузери лише повідомляють, що заблокували б додаткові директиви (Content-Security-Policy-Report-Only), — спробуйте політику, перш ніж вмикати її. Щоб збирати звіти, додайте report-uri."
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 msgid "Buffer cleared"
 msgstr "Буфер очищено"
@@ -2719,6 +2752,7 @@ msgid "Check access"
 msgstr "Перевірити доступ"
 
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Check again"
 msgstr "Перевірити знову"
 
@@ -2778,7 +2812,7 @@ msgid "Checking links…"
 msgstr "Перевірка посилань…"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Checking the connection…"
 msgstr "Перевіряємо з'єднання…"
 
@@ -2805,12 +2839,6 @@ msgstr "Перевірки"
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
 msgid "Checks of this browser"
 msgstr "Перевірки цього браузера"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid ""
-"Checks the connection and sign-in to the SMTP server without sending an "
-"email."
-msgstr "Перевіряє підключення та вхід на SMTP-сервер без надсилання листа."
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Child (Child Table)"
@@ -3495,6 +3523,7 @@ msgstr "Підключення до камери…"
 
 #: grunt/grunt/monitoring/health.py
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Connection"
 msgstr "З'єднання"
@@ -3502,10 +3531,6 @@ msgstr "З'єднання"
 #: grunt/frontend/src/core/composables/useNetworkStatus.ts
 msgid "Connection restored"
 msgstr "Зв'язок відновлено"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Connection successful — signed in to the SMTP server."
-msgstr "З'єднання успішне — вхід на SMTP-сервер пройшов."
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Connection type"
@@ -3567,6 +3592,10 @@ msgstr "Вміст"
 #: grunt/frontend/src/components/dashboard/sections/TextContentSection.vue
 msgid "Content (HTML/text)"
 msgstr "Вміст (HTML/текст)"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Content Security Policy"
+msgstr "Політика безпеки вмісту (CSP)"
 
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid "Content hash (SHA-256)"
@@ -4276,6 +4305,14 @@ msgstr "День місяця"
 msgid "Day of month must be between 1 and 31"
 msgstr "День місяця має бути від 1 до 31"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the month"
+msgstr "День місяця"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Day of the week"
+msgstr "День тижня"
+
 #: grunt/grunt/geo/doctypes/Timezone/Timezone.json
 msgid "Daylight saving time"
 msgstr "Перехід на літній час"
@@ -4766,6 +4803,14 @@ msgstr "Пряме посилання"
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Direction"
 msgstr "Напрям"
+
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid ""
+"Directives added to the default policy (object-src 'none'; base-uri 'self'):"
+" one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A "
+"directive here replaces the default one of the same name; frame-ancestors "
+"follows X-Frame-Options and cannot be set."
+msgstr "Директиви, що додаються до типової політики (object-src 'none'; base-uri 'self'): по одній на рядок, напр. img-src 'self' data: https://tile.openstreetmap.org. Директива тут замінює типову з тією самою назвою; frame-ancestors іде за X-Frame-Options, задати її не можна."
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid ""
@@ -5413,6 +5458,10 @@ msgstr "Черга листів"
 msgid "Email Template"
 msgstr "Шаблон листа"
 
+#: grunt/grunt/api/v1/email.py
+msgid "Email account not found"
+msgstr "Обліковий запис пошти не знайдено"
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Email address"
 msgstr "Email адреса"
@@ -5479,10 +5528,8 @@ msgid "Email template “%(name)s” not found or disabled"
 msgstr "Email-шаблон «%(name)s» не знайдено або вимкнено"
 
 #: grunt/grunt/reports/doctypes/Report/Report.json
-msgid "Email the report as XLSX on a schedule (daily at 07:00). Empty — off."
-msgstr ""
-"Надсилати звіт у форматі XLSX за розкладом (щодня о 07:00). Порожньо — "
-"вимкнено."
+msgid "Email the report as XLSX on a schedule. Empty — off."
+msgstr "Надсилати звіт у форматі XLSX за розкладом. Порожньо — вимкнено."
 
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 msgid ""
@@ -5650,6 +5697,7 @@ msgid "Encrypt before sending"
 msgstr "Шифрувати перед відправкою"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Encryption"
 msgstr "Шифрування"
 
@@ -5720,10 +5768,6 @@ msgstr "Спершу вкажіть Client ID і секрет підключен
 msgid "Enter the Client ID and secret of your app and save first"
 msgstr "Спершу введіть Client ID і секрет свого додатка та збережіть"
 
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
-msgid "Enter the SMTP password (for Gmail — an app password)."
-msgstr "Вкажіть пароль SMTP (для Gmail — пароль додатка)."
-
 #: grunt/grunt/geo/doctypes/Address/Address.json
 msgid "Enter the city name manually if it is not in the directory"
 msgstr "Введіть назву міста вручну, якщо немає в довіднику"
@@ -5773,8 +5817,8 @@ msgstr "Дорівнює"
 #: grunt/frontend/src/core/composables/useFormSave.ts
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 #: grunt/frontend/src/components/desk/dialogs/AutomationTrial.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 #: grunt/frontend/src/pages/auth/Login.vue
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/io/doctypes/DataExport/DataExport.json
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -5802,6 +5846,10 @@ msgstr "Повідомлення про помилку"
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "Error log"
 msgstr "Журнал помилок"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Error log %(name)s not found"
+msgstr "Запис журналу помилок %(name)s не знайдено"
 
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Error message"
@@ -6051,6 +6099,10 @@ msgstr ""
 "перекривають згенеровані. Назви параметрів — на сторінці бекенда на "
 "rclone.org."
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Extra directives"
+msgstr "Додаткові директиви"
+
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Extra scopes"
 msgstr "Додаткові області доступу (scopes)"
@@ -6070,6 +6122,10 @@ msgstr "Додаткові джерела"
 #: grunt/frontend/src/components/desk/TaskProgressPanel.vue
 msgid "Failed"
 msgstr "Помилка"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid "Failed attempts"
+msgstr "Невдалих спроб"
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Failed login attempts"
@@ -6584,10 +6640,6 @@ msgstr "Збіглися фільтри"
 msgid "Filters hash"
 msgstr "Хеш фільтрів"
 
-#: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
-msgid "Filters on no field of the DocType are skipped"
-msgstr "Фільтри за полями, яких немає в DocType, пропускаються"
-
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Final"
 msgstr "Кінцевий"
@@ -6652,6 +6704,7 @@ msgstr "Float/Int/Percent — заповнення смуги"
 #: grunt/grunt/storage/doctypes/File/File.json
 #: grunt/grunt/storage/doctypes/FileFolder/FileFolder.json
 #: grunt/frontend/src/components/files/FileExplorer.vue
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Folder"
 msgstr "Тека"
 
@@ -6878,6 +6931,7 @@ msgstr "Періодичність"
 msgid "Fri"
 msgstr "Пт"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Friday"
 msgstr "П'ятниця"
@@ -7633,10 +7687,6 @@ msgstr ""
 "Якщо вказано, перед переходом відкриється діалог для заповнення цих полів "
 "документа."
 
-#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
-msgid "If set, requests without a valid signature are rejected"
-msgstr "Якщо задано — запити без валідного підпису відхиляються"
-
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_changed_notice.html
 msgid "If you did not do this, contact the administrator right away."
@@ -7777,6 +7827,14 @@ msgstr ""
 msgid "In a field"
 msgstr "У полі"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"In a row, since the last successful send. The next attempt waits longer "
+"after each one, up to 6 hours."
+msgstr ""
+"Поспіль, від останнього успішного надсилання. Після кожної наступна спроба "
+"чекає довше, до 6 годин."
+
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "In an hour"
 msgstr "Через годину"
@@ -7856,6 +7914,7 @@ msgid "Incoming mail"
 msgstr "Вхідна пошта"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Incoming mail (IMAP)"
 msgstr "Вхідна пошта (IMAP)"
 
@@ -8472,6 +8531,7 @@ msgstr "Останнє завершення"
 msgid "Last error"
 msgstr "Остання помилка"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.json
 msgid "Last failure"
 msgstr "Останній збій"
@@ -9183,6 +9243,10 @@ msgstr ""
 "Може змінювати склад групи. Відповідального призначають лише адміністратори "
 "користувачів."
 
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "Me"
+msgstr "Я"
+
 #: grunt/grunt/monitoring/doctypes/PerfStat/PerfStat.json
 msgid "Median, ms"
 msgstr "Медіана, мс"
@@ -9394,6 +9458,7 @@ msgstr "Модулі"
 msgid "Mon"
 msgstr "Пн"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Monday"
 msgstr "Понеділок"
@@ -9750,6 +9815,14 @@ msgstr "Ні"
 msgid "No Google Sheets link"
 msgstr "Немає посилання на Google Sheets"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No IMAP server"
+msgstr "Не вказано сервер IMAP"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No SMTP server"
+msgstr "Не вказано сервер SMTP"
+
 #: grunt/frontend/src/pages/studio/builder/sections/AggregateSection.vue
 msgid "No TABLE fields in this DocType"
 msgstr "Немає TABLE-полів у цьому DocType"
@@ -9800,6 +9873,10 @@ msgstr "Немає активності"
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "No activity yet"
 msgstr "Поки що немає активності"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "No answer in %(n)s s"
+msgstr "Немає відповіді за %(n)s с"
 
 #: grunt/frontend/src/pages/DeskPage.vue
 msgid "No apps installed"
@@ -10048,6 +10125,10 @@ msgstr "Немає плиток — натисніть «Додати»"
 msgid "No total"
 msgstr "Без підсумку"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "No user name or password"
+msgstr "Не вказано ім’я користувача або пароль"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarUserCommand.vue
 msgid "No users found"
 msgstr "Користувачів не знайдено"
@@ -10182,6 +10263,10 @@ msgstr "Не доставлено"
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "Not earlier than"
 msgstr "Не раніше"
+
+#: grunt/grunt/email/diagnostics.py
+msgid "Not encrypted"
+msgstr "Без шифрування"
 
 #: grunt/grunt/backups/__init__.py
 msgid "Not enough disk space for a backup: %(need)s needed, %(free)s free"
@@ -10753,6 +10838,10 @@ msgstr ""
 msgid "Only SELECT is allowed"
 msgstr "Дозволено тільки SELECT"
 
+#: grunt/grunt/tasks/retry.py
+msgid "Only a System Manager can change the task arguments"
+msgstr "Змінити аргументи задачі може лише System Manager"
+
 #: grunt/grunt/document/bulk_ops.py
 msgid "Only a superadmin can run a fast delete"
 msgstr "Тільки суперадмін може виконати швидке видалення"
@@ -11112,6 +11201,14 @@ msgstr "На виділені записи посилаються інші до�
 msgid "Other records link to this document"
 msgstr "На цей документ посилаються інші записи"
 
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"Other users of the server can read the site's .env (its SECRET_KEY and "
+"PASSWORD_PEPPER): run chmod 600 on it."
+msgstr ""
+"Інші користувачі сервера можуть прочитати .env сайту (його SECRET_KEY і "
+"PASSWORD_PEPPER): виконайте для нього chmod 600."
+
 #: grunt/grunt/document/doctypes/Comment/comment.py
 msgid ""
 "Others replied to this comment - only an administrator can delete the thread"
@@ -11143,6 +11240,7 @@ msgid "Outgoing letters"
 msgstr "Вихідні листи"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Outgoing mail (SMTP)"
 msgstr "Вихідна пошта (SMTP)"
 
@@ -11336,6 +11434,10 @@ msgstr "Хешований пароль"
 #: grunt/frontend/src/pages/auth/Login.vue
 msgid "Password must be at least 8 characters"
 msgstr "Пароль має бути не менше 8 символів"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Password pepper"
+msgstr "Перець паролів"
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Password policy"
@@ -12129,8 +12231,8 @@ msgid ""
 "new document either."
 msgstr ""
 "Для ролей, які не вказали їх тут, поля лише для читання (зокрема ті, що в "
-"DocType «Лише для читання»): ця роль може їх змінювати. Інші не "
-"можуть задати їх і в новому документі."
+"DocType «Лише для читання»): ця роль може їх змінювати. Інші не можуть "
+"задати їх і в новому документі."
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
 msgid ""
@@ -12579,6 +12681,10 @@ msgstr "Фільтри звіту для розсилки, напр. {\"status\"
 msgid "Report name"
 msgstr "Назва звіту"
 
+#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
+msgid "Report only"
+msgstr "Лише звіт"
+
 #: grunt/grunt/actions/builtin.py
 msgid "Report queued for %(count)s recipients"
 msgstr "Звіт поставлено в чергу для %(count)s отримувачів"
@@ -12667,6 +12773,14 @@ msgid ""
 msgstr ""
 "Запити з цим ключем можуть лише читати: інші методи отримують 403, жоден "
 "документ не створюється, не змінюється й не видаляється."
+
+#: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
+msgid ""
+"Requests without a valid signature are rejected; without a secret every "
+"request is refused - unless the signature algorithm is “none”"
+msgstr ""
+"Запити без дійсного підпису відхиляються; без секрету відхиляється кожен "
+"запит — хіба що алгоритм підпису «none»"
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Require two-factor authentication"
@@ -12855,12 +12969,17 @@ msgstr "Поле дати для терміну"
 msgid "Retention, days"
 msgstr "Термін зберігання, днів"
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
 msgid "Retry"
 msgstr "Повторити"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Retry with other arguments"
+msgstr "Повторити з іншими аргументами"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Return all files to the server"
@@ -13120,6 +13239,11 @@ msgstr ""
 "Виконуються в браузері, з якого відкрито сторінку: service worker, офлайн-"
 "кеш, черга несинхронізованих змін, сховище."
 
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Run now"
+msgstr "Запустити зараз"
+
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Run the data import?"
 msgstr "Запустити імпорт даних?"
@@ -13293,6 +13417,7 @@ msgstr "Приклад даних"
 msgid "Sat"
 msgstr "Сб"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Saturday"
 msgstr "Субота"
@@ -13476,6 +13601,10 @@ msgstr "Резервні копії за розкладом"
 msgid "Scheduled delivery"
 msgstr "Розсилка за розкладом"
 
+#: grunt/grunt/tasks/retry.py
+msgid "Scheduled job %(name)s not found"
+msgstr "Задачу за розкладом %(name)s не знайдено"
+
 #: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.json
 msgid ""
 "Scheduled job runs - framework tasks, app scheduler_events and Scheduler "
@@ -13634,6 +13763,10 @@ msgstr "Другий пароль (сіль)"
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
 msgid "Seconds"
 msgstr "Секунди"
+
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid "Secret"
+msgstr "Секрет"
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 #: grunt/grunt/webhook/doctypes/OutgoingWebhook/OutgoingWebhook.json
@@ -13807,6 +13940,7 @@ msgstr "Надіслати сповіщення"
 msgid "Send after"
 msgstr "Надіслати після"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Send at"
 msgstr "Надіслати о"
@@ -13882,6 +14016,10 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 msgid "Sent"
 msgstr "Надіслано"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Sent again as task {id}"
+msgstr "Надіслано повторно як задачу {id}"
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Sent by the mailbox's auto-reply - not counted as an answer"
@@ -14016,8 +14154,12 @@ msgid "Sessions per user"
 msgstr "Сесій на користувача"
 
 #: grunt/grunt/monitoring/health.py
-msgid "Set SECRET_KEY: with the default key, tokens can be forged."
-msgstr "Задайте SECRET_KEY — зі стандартним ключем токени можна підробити."
+msgid ""
+"Set SECRET_KEY in the site's .env: with the default key, tokens can be "
+"forged."
+msgstr ""
+"Задайте SECRET_KEY у .env сайту — зі стандартним ключем токени можна "
+"підробити."
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
 msgid "Set both the document type and the document"
@@ -14417,6 +14559,7 @@ msgid "Sign up"
 msgstr "Зареєструватися"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
 msgid "Sign-in"
 msgstr "Вхід"
 
@@ -14478,9 +14621,29 @@ msgstr "Заголовок підпису"
 msgid "Signed in at"
 msgstr "Час входу"
 
+#: grunt/grunt/email/diagnostics.py
+msgid "Signed in with OAuth"
+msgstr "Вхід через OAuth"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Signing in with an older password asks for a new one first; 0 - never"
 msgstr "Вхід зі старішим паролем спершу вимагає новий; 0 — ніколи"
+
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
+msgid ""
+"Signs in to the SMTP and IMAP servers step by step and shows where it fails "
+"- nothing is sent or read."
+msgstr ""
+"Крок за кроком входить на сервери SMTP та IMAP і показує, де саме збій, — "
+"нічого не надсилає й не читає."
+
+#: grunt/frontend/src/components/desk/dialogs/EmailAccountCheck.vue
+msgid ""
+"Signs in to the mail servers with the values in the form. Nothing is sent or"
+" read."
+msgstr ""
+"Входить на поштові сервери зі значеннями з форми. Нічого не надсилається й "
+"не читається."
 
 #: grunt/grunt/auth/doctypes/User/user.py
 msgid "Signup state"
@@ -14502,6 +14665,14 @@ msgstr ""
 "Сайт - один спільний чеклист (налаштування системи). Користувач - кожен "
 "проходить сам (крок враховує його власні записи)"
 
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env"
+msgstr "Файл .env сайту"
+
+#: grunt/grunt/monitoring/health.py
+msgid "Site .env permissions"
+msgstr "Права на .env сайту"
+
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
@@ -14519,6 +14690,14 @@ msgstr "Ключ сайту"
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Site only"
 msgstr "Лише сайт"
+
+#: grunt/grunt/reports/doctypes/Report/Report.json
+msgid ""
+"Site time zone. If the server was down at that time, the report goes out as "
+"soon as it is up."
+msgstr ""
+"Часовий пояс сайту. Якщо сервер у цей час не працював, звіт піде, щойно він "
+"запрацює."
 
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Site time, e.g. 0 9 * * 1 - Mondays at 09:00"
@@ -14726,6 +14905,11 @@ msgstr "Розпочато"
 #: grunt/grunt/reports/doctypes/PreparedReport/PreparedReport.json
 msgid "Started at"
 msgstr "Розпочато о"
+
+#: grunt/grunt/tasks/doctypes/ScheduledJobLog/ScheduledJobLog.js
+#: grunt/grunt/tasks/doctypes/ScheduledJobState/ScheduledJobState.js
+msgid "Started: the result will be in Scheduled Job State"
+msgstr "Запущено: результат буде в стані задач за розкладом"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.js
 msgid "Starting…"
@@ -15016,6 +15200,7 @@ msgstr "Підсумок"
 msgid "Sun"
 msgstr "Нд"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Sunday"
 msgstr "Неділя"
@@ -15173,6 +15358,18 @@ msgstr "Задача"
 msgid "Task ID"
 msgstr "ID задачі"
 
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid "Task arguments"
+msgstr "Аргументи задачі"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
+msgid "Task arguments (JSON: args and kwargs)"
+msgstr "Аргументи задачі (JSON: args і kwargs)"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Task arguments must be an object with args and kwargs"
+msgstr "Аргументи задачі мають бути об’єктом з args і kwargs"
+
 #: grunt/grunt/notification/events.py
 msgid "Task assigned"
 msgstr "Задачу призначено"
@@ -15277,13 +15474,11 @@ msgid "Test"
 msgstr "Тест"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 #: grunt/frontend/src/core/browserHealth.ts
+#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 msgid "Test connection"
 msgstr "Перевірити з'єднання"
-
-#: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
-msgid "Test connection (SMTP)"
-msgstr "Перевірити з'єднання (SMTP)"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Test email"
@@ -16034,7 +16229,9 @@ msgstr "Правило для «%(role)s» не дає жодної дії."
 
 #: grunt/grunt/permissions/warnings.py
 msgid "The rule for “%(role)s” lets it change %(fields)s but grants no Edit."
-msgstr "Правило для «%(role)s» дозволяє змінювати %(fields)s, але не дає права «Редагувати»."
+msgstr ""
+"Правило для «%(role)s» дозволяє змінювати %(fields)s, але не дає права "
+"«Редагувати»."
 
 #: grunt/grunt/tasks/doctypes/ToDo/ToDo.json
 msgid "The rule that made this assignment - it also cancels or closes it"
@@ -16076,6 +16273,16 @@ msgid ""
 "access."
 msgstr ""
 "Сервер не відповідає. Перевірте адресу сервера, порт і доступ до мережі."
+
+#: grunt/grunt/monitoring/health.py
+msgid ""
+"The server does not use these values of the site's .env - they apply to "
+"every site of the process: set them in its environment (the .env it starts "
+"with)."
+msgstr ""
+"Сервер не використовує ці значення з .env сайту — вони спільні для всіх "
+"сайтів процесу: задайте їх у його середовищі (.env, з яким він "
+"запускається)."
 
 #: grunt/frontend/src/core/composables/useWebPush.ts
 msgid "The server is not set up for push notifications (VAPID key missing)"
@@ -16166,6 +16373,10 @@ msgstr ""
 msgid "The site “%(host)s” was not found"
 msgstr "Сайт «%(host)s» не знайдено"
 
+#: grunt/grunt/monitoring/health.py
+msgid "The site's .env cannot be read: %(error)s"
+msgstr "Не вдається прочитати .env сайту: %(error)s"
+
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "The snapshot is corrupted: invalid JSON"
 msgstr "Знімок пошкоджено — некоректний JSON"
@@ -16221,6 +16432,10 @@ msgstr "Таблиця ще не створена в базі даних"
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "The table is already compact — nothing to reclaim."
 msgstr "Таблиця вже щільно упакована — вивільняти нічого."
+
+#: grunt/grunt/tasks/retry.py
+msgid "The task arguments were not kept: it cannot be retried"
+msgstr "Аргументи задачі не збережено: повторити її не можна"
 
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 msgid "The task has already finished"
@@ -16410,6 +16625,10 @@ msgstr "Цей документ створено не за пропозиціє�
 msgid "This email is already used by another account"
 msgstr "Ця адреса вже використовується іншим обліковим записом"
 
+#: grunt/grunt/tasks/retry.py
+msgid "This error did not come from a background task"
+msgstr "Ця помилка не з фонової задачі"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "This folder is empty"
 msgstr "Ця тека порожня"
@@ -16429,9 +16648,19 @@ msgid ""
 msgstr ""
 "Це не токен rclone: вставте весь рядок {…}, який виводить rclone authorize"
 
+#: grunt/grunt/auth/service.py
+msgid "This link is for another account. Sign out first, then open it again."
+msgstr ""
+"Це посилання для іншого облікового запису. Спершу вийдіть, потім відкрийте "
+"його знову."
+
 #: grunt/grunt/email/service.py
 msgid "This message is in HTML format."
 msgstr "Це повідомлення у форматі HTML."
+
+#: grunt/grunt/api/v1/method.py
+msgid "This method is not available to website users"
+msgstr "Цей метод недоступний користувачам сайту"
 
 #: grunt/grunt/api/v1/notifications.py
 msgid "This notification can't be turned off"
@@ -16497,6 +16726,7 @@ msgstr "Чт"
 msgid "Thumbnail"
 msgstr "Мініатюра"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Thursday"
 msgstr "Четвер"
@@ -16796,6 +17026,7 @@ msgstr "Спробувати створити"
 msgid "Tue"
 msgstr "Вт"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Tuesday"
 msgstr "Вівторок"
@@ -16973,6 +17204,10 @@ msgstr "Одиниця"
 msgid "Unit of the stored number"
 msgstr "Одиниця збереженого числа"
 
+#: grunt/grunt/middleware/security.py
+msgid "Unknown CSP directive “%(name)s”"
+msgstr "Невідома директива CSP «%(name)s»"
+
 #: grunt/grunt/api/v1/permission_inspector.py
 msgid "Unknown action “%(action)s”"
 msgstr "Невідома дія «%(action)s»"
@@ -16980,6 +17215,10 @@ msgstr "Невідома дія «%(action)s»"
 #: grunt/grunt/auth/providers/registry.py
 msgid "Unknown auth provider: %(name)s"
 msgstr "Невідомий провайдер автентифікації: %(name)s"
+
+#: grunt/grunt/tasks/retry.py
+msgid "Unknown background task %(name)s"
+msgstr "Невідома фонова задача %(name)s"
 
 #: grunt/grunt/notification/delivery.py grunt/grunt/api/v1/notifications.py
 #: grunt/grunt/notification/doctypes/Notification/notification.py
@@ -17017,6 +17256,10 @@ msgstr "Невідомий формат: %(format)s. Підтримуються:
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
 msgstr "Невідома періодичність: %(f)s"
+
+#: grunt/grunt/api/v1/method.py
+msgid "Unknown parameters: %(items)s"
+msgstr "Невідомі параметри: %(items)s"
 
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
@@ -17769,16 +18012,27 @@ msgstr "Вебхук «%(name)s»: %(method)s %(url)s"
 msgid "Website"
 msgstr "Вебсайт"
 
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website (portal) users may call it too; otherwise only desk users"
+msgstr ""
+"Його можуть викликати й користувачі сайту (порталу); інакше — лише "
+"користувачі робочого простору"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid ""
 "Website images are better kept on the server: they are read all the time."
 msgstr "Зображення сайту краще лишати на сервері: їх читають постійно."
+
+#: grunt/grunt/scripting/doctypes/ServerScript/ServerScript.json
+msgid "Website users"
+msgstr "Користувачі сайту"
 
 #: grunt/frontend/src/components/dashboard/widgets/Heatmap/Heatmap.vue
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "Wed"
 msgstr "Ср"
 
+#: grunt/grunt/reports/doctypes/Report/Report.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 msgid "Wednesday"
 msgstr "Середа"
@@ -17812,6 +18066,14 @@ msgstr "Що плануєте зробити сьогодні?"
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "What needs to be done?"
 msgstr "Що потрібно зробити?"
+
+#: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.json
+msgid ""
+"What the failed background task was called with - Retry sends it again with "
+"these."
+msgstr ""
+"З чим викликали фонову задачу, що впала, — «Повторити» надсилає її знову з "
+"цими аргументами."
 
 #: grunt/grunt/auth/doctypes/ApiKey/ApiKey.json
 msgid "What the key may do"
@@ -18804,6 +19066,10 @@ msgstr "за 7 днів"
 msgid "in Safari"
 msgstr "в Safari"
 
+#: grunt/grunt/monitoring/health.py
+msgid "in use"
+msgstr "використовується"
+
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "in {doctype}"
@@ -18918,6 +19184,10 @@ msgstr "мс"
 msgid "name is required"
 msgstr "name є обов'язковим"
 
+#: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
+msgid "names fields hidden from the user: {fields}"
+msgstr "називає приховані від користувача поля: {fields}"
+
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 msgid "new document"
 msgstr "новий документ"
@@ -18981,6 +19251,10 @@ msgstr "не зареєстрований"
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not requested"
 msgstr "не запитано"
+
+#: grunt/grunt/monitoring/health.py
+msgid "not set"
+msgstr "не задано"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "not supported"
@@ -19195,6 +19469,10 @@ msgstr "надіслав(ла) лист"
 msgid "sent an auto-reply"
 msgstr "надіслано автовідповідь"
 
+#: grunt/grunt/monitoring/health.py
+msgid "set"
+msgstr "задано"
+
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "share"
 msgstr "Поширення"
@@ -19304,6 +19582,10 @@ msgstr "невідомий крок «%(step)s»"
 msgid "unknown task"
 msgstr "невідома задача"
 
+#: grunt/grunt/monitoring/health.py
+msgid "unreadable"
+msgstr "не читається"
+
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
 msgid "until {date}"
@@ -19341,6 +19623,10 @@ msgstr "переглядати"
 #: grunt/frontend/src/components/dashboard/widgets/Metric/Metric.vue
 msgid "was {n}"
 msgstr "було {n}"
+
+#: grunt/frontend/src/components/fields/Link/FilterInput.vue
+msgid "whoever applies the filter"
+msgstr "той, хто застосовує фільтр"
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "with everyone"
@@ -19728,9 +20014,17 @@ msgstr "«%(field)s» — не числове поле"
 msgid "“%(fields)s” can't be changed once set"
 msgstr "«%(fields)s» не можна змінити після встановлення"
 
+#: grunt/grunt/middleware/security.py
+msgid "“%(name)s” follows X-Frame-Options and cannot be set here"
+msgstr "«%(name)s» іде за X-Frame-Options, задати її тут не можна"
+
 #: grunt/grunt/email/unsubscribe.py
 msgid "“%(name)s” letters"
 msgstr "листи «%(name)s»"
+
+#: grunt/grunt/middleware/security.py
+msgid "“%(source)s” is not a valid source in %(name)s"
+msgstr "«%(source)s» — недійсне джерело в %(name)s"
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "“%(step)s” is not for %(doctype)s"
@@ -20336,8 +20630,16 @@ msgstr "Система"
 #~ msgid "Backup not found"
 #~ msgstr "Резервну копію не знайдено"
 
+#~ msgid ""
+#~ "Checks the connection and sign-in to the SMTP server without sending an "
+#~ "email."
+#~ msgstr "Перевіряє підключення та вхід на SMTP-сервер без надсилання листа."
+
 #~ msgid "Compaction is not supported for the “%(dialect)s” database"
 #~ msgstr "Стиснення не підтримується для СКБД «%(dialect)s»"
+
+#~ msgid "Connection successful — signed in to the SMTP server."
+#~ msgstr "З'єднання успішне — вхід на SMTP-сервер пройшов."
 
 #~ msgid "Copy ID"
 #~ msgstr "Скопіювати ідентифікатор"
@@ -20357,6 +20659,9 @@ msgstr "Система"
 
 #~ msgid "Empty — all notification emails, including the digest."
 #~ msgstr "Порожньо — усі листи-сповіщення, зокрема дайджест."
+
+#~ msgid "Enter the SMTP password (for Gmail — an app password)."
+#~ msgstr "Вкажіть пароль SMTP (для Gmail — пароль додатка)."
 
 #~ msgid ""
 #~ "Every signed-in user holds it - a rule for All applies to everyone. Not "
@@ -20398,6 +20703,9 @@ msgstr "Система"
 
 #~ msgid "ID"
 #~ msgstr "ID"
+
+#~ msgid "If set, requests without a valid signature are rejected"
+#~ msgstr "Якщо задано — запити без валідного підпису відхиляються"
 
 #~ msgid ""
 #~ "Lets a user search Link-field values (name, title, search fields) without "
@@ -20505,6 +20813,9 @@ msgstr "Система"
 
 #~ msgid "System Manager rights are required."
 #~ msgstr "Потрібні права System Manager."
+
+#~ msgid "Test connection (SMTP)"
+#~ msgstr "Перевірити з'єднання (SMTP)"
 
 #~ msgid "The allowed record. The user will see only documents linked to it."
 #~ msgstr ""
@@ -20631,3 +20942,83 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed column"
+msgstr "Обчислювана колонка"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed"
+msgstr "Обчислювана"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field name"
+msgstr "Назва поля"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Expression"
+msgstr "Вираз"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), days(end, start)."
+msgstr "Назви полів, числа, + - * / і round(x, знаки), abs(x), coalesce(x, 0), days(кінець, початок)."
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "Computed column “%(label)s”: %(problem)s"
+msgstr "Обчислювана колонка «%(label)s»: %(problem)s"
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name may hold only Latin letters, digits and _"
+msgstr "у назві поля можуть бути лише латинські літери, цифри й _"
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name “%(name)s” is already taken"
+msgstr "назва поля «%(name)s» уже зайнята"
+
+#: grunt/grunt/reports/expressions.py
+msgid "only numbers may be written in an expression: %(value)s"
+msgstr "у виразі можна писати лише числа: %(value)s"
+
+#: grunt/grunt/reports/expressions.py
+msgid "only + - * / are allowed"
+msgstr "дозволено лише + - * /"
+
+#: grunt/grunt/reports/expressions.py
+msgid "a field is “fieldname” or “link.fieldname”"
+msgstr "поле пишеться як «fieldname» або «link.fieldname»"
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown function “%(name)s”"
+msgstr "невідома функція «%(name)s»"
+
+#: grunt/grunt/reports/expressions.py
+msgid "wrong number of arguments to “%(name)s”"
+msgstr "неправильна кількість аргументів у «%(name)s»"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the digits of “round” must be a whole number"
+msgstr "кількість знаків у «round» має бути цілим числом"
+
+#: grunt/grunt/reports/expressions.py
+msgid "not allowed in an expression: %(what)s"
+msgstr "у виразі не можна: %(what)s"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is empty"
+msgstr "вираз порожній"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is longer than %(n)s characters"
+msgstr "вираз довший за %(n)s символів"
+
+#: grunt/grunt/reports/expressions.py
+msgid "not a valid expression: %(error)s"
+msgstr "неправильний вираз: %(error)s"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is too long"
+msgstr "вираз задовгий"
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown field “%(name)s”"
+msgstr "невідоме поле «%(name)s»"

@@ -8,6 +8,10 @@ Given *multilinks* (the DocType's MultiLink fields - no column of their own),
 ``tags=a`` / ``tags__in`` match documents linking any of the values, ``__ne`` /
 ``__nin`` those linking none of them, ``__is`` / ``__isnull`` - having any link.
 
+``@me`` on a user field (*users*: Link fields to ``User``; ``owner`` and
+``modified_by`` always) is the signed-in user (*me*), alone or in an ``__in``
+list - one filter for "assigned to me" / "created by me" for everyone.
+
 Given *dates* (field -> ``"date"`` / ``"datetime"``), a relative day
 (``today``, ``today-30`` - :mod:`grunt.utils.dates`) on such a field is resolved
 here, so SQL and rows in memory get the same values: on a date - that day; on a
@@ -33,6 +37,11 @@ from grunt.query.nodes import (
     or_,
 )
 from grunt.utils.dates import local_day_start, relative_date
+
+#: The filter value meaning the signed-in user.
+ME = "@me"
+#: Columns of every DocType that hold a user.
+USER_COLUMNS = frozenset({"owner", "modified_by"})
 
 # Operators a filter key may end with (``field__<op>``; no suffix = ``eq``).
 # Ordered longest-first so multi-word suffixes (``__lte_or_null``) win over
@@ -199,7 +208,7 @@ def _relative_day(field: str, op: str, value: Any, kind: str) -> Expr | None:
 
 
 def _multilink(field: str, op: str, value: Any) -> Expr | None:
-    """``None`` - an operator a MultiLink field doesn't support (skipped)."""
+    """``None`` - an operator a MultiLink field doesn't support."""
     match op:
         case "eq" | "in":
             values = as_list(value) if op == "in" else [value]
@@ -214,34 +223,59 @@ def _multilink(field: str, op: str, value: Any) -> Expr | None:
     return None
 
 
+def _resolve_me(value: Any, me: str | None) -> Any:
+    """*value* with ``@me`` replaced by *me* (a CSV / list operand too)."""
+    if isinstance(value, str) and "," in value:
+        parts = as_list(value)
+        if ME not in parts:
+            return value  # a plain string with a comma ("smith, j" for like)
+        value = parts
+    if isinstance(value, (list, tuple)):
+        if ME not in value:
+            return value
+        return [_resolve_me(v, me) for v in value]
+    if value != ME:
+        return value
+    if me is None:
+        raise ValueError(f"{ME!r} in a filter needs a signed-in user")
+    return me
+
+
 def parse_filters(
     filters: str | dict[str, Any] | None,
     *,
     fields: Collection[str] | None = None,
     multilinks: Collection[str] = (),
     dates: Mapping[str, str] | None = None,
+    users: Collection[str] = USER_COLUMNS,
+    me: str | None = None,
 ) -> Expr:
     """The filters as one expression (``TRUE`` for none).
 
-    *fields* - the fields that exist; a filter on any other is skipped (a SQL
-    table: its columns). ``None`` - every field exists (rows in memory), and a
-    key with an operator nobody knows (``dept__child_of``) raises instead of
-    quietly matching the wrong rows.
+    *fields* - the fields that exist (a SQL table: its columns); a filter on
+    any other raises ``ValueError``, as an operator a MultiLink field doesn't
+    support does - dropping it would quietly return rows the caller filtered
+    out (a typo, a renamed field, a virtual one). ``None`` - every field exists
+    (rows in memory), and a key with an operator nobody knows
+    (``dept__child_of``) raises.
     """
     if isinstance(filters, str):
         return Cmp("name", "eq", filters)
     items: list[Expr] = []
     for key, value in (filters or {}).items():
         field, op = split_key(key)
+        if field in users:
+            value = _resolve_me(value, me)
         if field in multilinks:
-            if (node := _multilink(field, op, value)) is not None:
-                items.append(node)
+            if (node := _multilink(field, op, value)) is None:
+                raise ValueError(f"Unsupported filter operator for a MultiLink field in {key!r}")
+            items.append(node)
             continue
         if fields is None:
             if "__" in field:
                 raise ValueError(f"Unsupported filter operator in {key!r}")
         elif field not in fields:
-            continue
+            raise ValueError(f"Unknown filter field: {field!r}")
         node = _relative_day(field, op, value, dates[field]) if dates and field in dates else None
         if node is not None:
             items.append(node)

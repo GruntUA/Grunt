@@ -63,12 +63,20 @@ async def _titles(ctx, filters):
         ({"tags__isnull": True}, ["none"]),
         ({"tags__isnull": False}, ["blue", "both"]),
         ({"tags": "blue", "title__ne": "both"}, ["blue"]),
-        # Unsupported operators are skipped, as for unknown columns.
-        ({"tags__like": "re"}, ["blue", "both", "none"]),
     ],
 )
 async def test_db_filters(tagged, filters, expected):
     assert await _titles(tagged, filters) == expected
+
+
+@pytest.mark.asyncio
+async def test_an_unsupported_operator_is_refused(tagged):
+    """Not skipped: dropping it would return every row."""
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        await _titles(tagged, {"tags__like": "re"})
+    assert exc.value.status_code == 422
 
 
 @pytest.mark.asyncio

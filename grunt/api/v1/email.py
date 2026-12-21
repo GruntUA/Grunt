@@ -10,17 +10,14 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-import aiosmtplib
-
 from grunt.api.context import whitelist
 from grunt.api.results import Outcome
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.email.compose import account_for, reply_subject, send_on_document, thread_headers
+from grunt.email.diagnostics import check_account
 from grunt.email.service import (
     SMTP_PASSWORD_MASK,
     EmailService,
-    smtp_connect_kwargs,
-    smtp_sign_in,
     split_addresses,
     uses_oauth,
 )
@@ -43,8 +40,6 @@ lazy from grunt.storage.files import read as read_file
 
 EMAIL_RE = re.compile(EmailValidator.pattern)
 
-_db = GruntDB()  # stateless: reads through the context's session
-
 
 def _mask_password(account: dict[str, Any]) -> dict[str, Any]:
     if account.get("smtp_password"):
@@ -52,45 +47,41 @@ def _mask_password(account: dict[str, Any]) -> dict[str, Any]:
     return account
 
 
-@whitelist(method="POST", perm="grunt.manage_email")
-async def test_smtp_connection(
-    smtp_server: str,
-    smtp_port: int = 587,
-    use_tls: bool = True,
-    smtp_user: str | None = None,
-    smtp_password: str | None = None,
-    account_id: str | None = None,
-) -> Outcome:
-    """Attempt SMTP connect+login without sending a message.
+# The form fields check_email_account uses - nothing else of the form is read.
+_CHECKED_FIELDS = (
+    "email_address", "smtp_server", "smtp_port", "use_tls", "smtp_user", "smtp_password",
+    "enable_outgoing", "enable_incoming", "imap_server", "imap_port", "use_ssl", "imap_folders",
+)  # fmt: skip
 
-    When ``account_id`` is given and no fresh password was typed, the stored
-    password of that account is used (reads mask it, so the form can't send it
-    back).
+
+@whitelist(method="POST", perm="grunt.manage_email")
+async def check_email_account(
+    values: dict[str, Any], account_id: str | None = None
+) -> list[dict[str, Any]]:
+    """Sign in to the account's SMTP and IMAP servers with the form's *values*
+    (saved or not) and report each step with the server's replies - nothing is
+    sent or read (:func:`grunt.email.diagnostics.check_account`).
+
+    With *account_id* and no fresh password typed, the stored password is used
+    (reads mask it, so the form can't send it back), as is a stored OAuth sign-in.
     """
-    stored = (
-        await _db.get_value(
+    account = {k: values.get(k) for k in _CHECKED_FIELDS}
+    if account_id:
+        stored = await db.get_value(
             "EmailAccount",
             account_id,
-            ["name", "auth_method", "oauth_account", "email_address", "smtp_password"],
+            ["name", "auth_method", "oauth_account", "smtp_password"],
             as_dict=True,
         )
-        if account_id
-        else None
-    )
-    if stored and (not smtp_password or smtp_password == SMTP_PASSWORD_MASK):
-        smtp_password = stored.smtp_password
-    try:
-        async with aiosmtplib.SMTP(
-            timeout=10,
-            **smtp_connect_kwargs(smtp_server, smtp_port, bool(use_tls)),
-        ) as smtp:
-            if stored and uses_oauth(stored):
-                await smtp_sign_in(smtp, dict(stored))
-            elif smtp_user and smtp_password:
-                await smtp.login(smtp_user, smtp_password)
-        return {"success": True}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+        if stored is None:
+            raise not_found(_("Email account not found"))
+        password = account.get("smtp_password")
+        if not password or password == SMTP_PASSWORD_MASK:
+            account["smtp_password"] = stored.smtp_password
+        account.update(
+            name=stored.name, auth_method=stored.auth_method, oauth_account=stored.oauth_account
+        )
+    return await check_account(account)
 
 
 @whitelist(method="POST", perm="grunt.manage_email")
@@ -109,7 +100,7 @@ async def send_test_email(account_id: str, recipient: str) -> Outcome:
         return {"success": False, "error": _("Outgoing email is disabled for this account.")}
 
     # Reads mask the password - pull the real one straight from the column.
-    account["smtp_password"] = await _db.get_value("EmailAccount", account_id, "smtp_password")
+    account["smtp_password"] = await db.get_value("EmailAccount", account_id, "smtp_password")
     if not account["smtp_password"] and not uses_oauth(account):
         return {
             "success": False,
@@ -170,7 +161,7 @@ async def list_queue(
 
 @whitelist(method="POST", perm="grunt.manage_email")
 async def retry_item(queue_id: str) -> bool:
-    await _db.set_value(
+    await db.set_value(
         "EmailQueue",
         queue_id,
         {"status": "Pending", "error_message": None, "retry": 0, "send_after": None},
@@ -199,7 +190,7 @@ async def _thread_anchor(doctype: str, doc_id: str, reply_to: str | None) -> dic
     filters: dict[str, Any] = {"ref_doctype": doctype, "ref_name": doc_id}
     if reply_to:
         filters["name"] = reply_to
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "EmailMessage",
         filters=filters,
         fields=fields,
@@ -213,7 +204,7 @@ async def _thread_anchor(doctype: str, doc_id: str, reply_to: str | None) -> dic
 
 
 async def _outgoing_accounts() -> list[dict[str, Any]]:
-    rows = await _db.get_all(
+    rows = await db.get_all(
         "EmailAccount",
         filters={"enable_outgoing": True},
         fields=["name", "email_address", "signature"],
@@ -255,7 +246,7 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         if anchor:
             subject = reply_subject(anchor.get("subject") or subject)
 
-    files = await _db.get_all(
+    files = await db.get_all(
         "File",
         filters={"attached_to_doctype": doctype, "attached_to_id": doc_id},
         fields=["name", "file_name", "file_size"],
@@ -263,7 +254,7 @@ async def compose_context(doctype: str, doc_id: str, reply_to: str | None = None
         order="asc",
         limit=50,
     )
-    templates = await _db.get_all(
+    templates = await db.get_all(
         "EmailTemplate",
         filters={"is_active": True},
         or_filters={"reference_doctype": doctype, "reference_doctype__is": "not set"},
@@ -299,7 +290,7 @@ async def render_email_template(doctype: str, doc_id: str, template: str) -> dic
     """An EmailTemplate filled with the document's values (``{field}``) - one
     bound to another DocType is not offered here, so it is not found."""
     await doc_guard(doctype, doc_id, "write")
-    bound = await _db.get_value("EmailTemplate", template, "reference_doctype")
+    bound = await db.get_value("EmailTemplate", template, "reference_doctype")
     if bound and bound != doctype:
         raise not_found(_("Email template “%(name)s” not found or disabled") % {"name": template})
     doc = await documents.get_doc(doctype, doc_id)
@@ -382,7 +373,7 @@ async def send_email(
         )
     if files:
         async with system_context(session):
-            rows = await _db.get_all(
+            rows = await db.get_all(
                 "File",
                 filters={
                     "name__in": list(files),

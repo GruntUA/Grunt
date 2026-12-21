@@ -1,5 +1,77 @@
 # Changelog
 
+## v0.31.0 - 2026-12-21
+
+### Features
+
+- **reports:** computed columns in List reports
+- **scripting:** base64, hashlib and hmac facades in the script sandbox
+- **reports:** send time, weekday and day of month for scheduled reports
+- **security:** configurable Content-Security-Policy (#479)
+- **metadata:** secret flag on fields; core secrets flagged (#462)
+- **scripting:** let an API Server Script open to website users
+- **auth:** website users reach only methods marked portal=True
+- **fixtures:** export a file per record into a folder per entry
+- **scripts:** on_change receives the new and the old value
+
+### Fixes
+
+- **release:** count a release tagged on its merge into master
+- **reports:** one send per slot, slots as UTC instants, back off after failures
+- review of the UX batch (#497)
+- **secrets:** address review of the secret flag (#495)
+- **setup:** keep an existing .env private too
+- **desk:** keep the current workspace in preview, search and table-widget links (#493)
+- **fixtures:** upsert reports the update's own error (#460)
+- **auth:** a restored user without an MFA secret has MFA off
+- **trash:** leave secrets out of deleted-document snapshots (#462)
+- **auth:** refuse another account's reset link; keep site .env private
+- **site:** read the pepper per site, check site keys at startup
+- **site:** sign with each site's own SECRET_KEY
+- **auth:** address pepper review - no public pepper, guarded rehash, restore
+- **auth:** cut a password to 72 bytes when checking a pre-bcrypt-5 hash
+- **auth:** hash passwords of any length, keyed with a per-site pepper
+- **reports:** skip a __child_of filter on a field the viewer can't see
+- **fixtures:** review fixes for per-record export
+- **query:** a filter on an unknown field is a 422, not dropped
+- review follow-ups - recoverable log reopen, system-column index declarations
+- lock-only startup retries, amp; repair before coercion, server-owned request
+- **logging:** rotate log files shared by several processes safely
+- **api:** drop unknown query params, 422 for unknown body params
+- **startup:** retry a site that fails to come up, then fail the boot
+- **permissions:** keep read-only fields a form sends back stale
+- **permissions:** change suggestions to hidden fields are not readable (#435)
+- **fixtures:** loop variable no longer shadows dataclasses.field
+
+### Performance
+
+- **schema:** index the retention date field of log DocTypes
+
+### Dependencies
+
+- css-what 8.1.0 under css-select 5 (dependabot #118)
+- update dependencies
+- bump astral-sh/setup-uv from 10.3.3 to 10.4.2
+- bump jdx/mise-action from 5.3.0 to 5.6.0
+- bump actions/create-github-app-token from 2 to 3
+
+### Other
+
+- add Grunt logo to README
+- **reports:** build computed columns from node attributes
+- serve the default CSP in tests so Postgres runs do not hang
+- **db:** one shared GruntDB instance instead of per-module _db
+- **tasks:** import task modules once through functools.cache, not a global flag
+- **document:** a secret Table is left out of the portable JSON
+- UX batch: @me filter, exact id first in search, email account check, job retry
+- **document:** one portable document JSON for fixtures, records and the trash (#463)
+- **i18n:** refresh catalogs
+- drop a module-wide asyncio mark that warned on a sync test
+
+### Database migrations
+
+- `0033_trash_without_secrets`
+
 ## v0.30.0 - 2026-12-10
 
 ### Breaking changes

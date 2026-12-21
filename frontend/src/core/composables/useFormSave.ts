@@ -24,7 +24,7 @@ interface UseFormSaveParams {
   save: () => Promise<unknown>
   /** Load the stored document into the form again, dropping the edits. */
   reload: () => Promise<void>
-  runScriptEvent: (event: 'validate' | 'before_save' | 'after_save', changedField?: string) => Promise<boolean>
+  runScriptEvent: (event: 'validate' | 'before_save' | 'after_save') => Promise<boolean>
   validateForm: () => boolean
   focusFirstError: () => void
   markAllowLeave: () => void

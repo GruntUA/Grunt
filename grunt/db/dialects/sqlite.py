@@ -190,6 +190,9 @@ class SqliteDialect(Dialect):
         fmt = {"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}
         return func.strftime(fmt[bucket], column)
 
+    def days_between(self, end: Any, start: Any) -> Any:
+        return func.julianday(end) - func.julianday(start)
+
     def group_concat_sql(self, expr: str) -> str:
         return f"GROUP_CONCAT({expr})"
 
@@ -368,6 +371,16 @@ class SqliteDialect(Dialect):
     def is_timeout(self, exc: BaseException) -> bool:
         orig = getattr(exc, "orig", None) or exc
         return isinstance(orig, sqlite3.OperationalError) and "interrupted" in str(orig)
+
+    def is_locked(self, exc: BaseException) -> bool:
+        orig = getattr(exc, "orig", None) or exc
+        if not isinstance(orig, sqlite3.OperationalError):
+            return False
+        # The primary result code (the low byte): SQLITE_BUSY / SQLITE_LOCKED.
+        code = getattr(orig, "sqlite_errorcode", None)
+        if code is not None:
+            return code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+        return "locked" in str(orig)
 
     # ── Maintenance ─────────────────────────────────────────────────────────
 

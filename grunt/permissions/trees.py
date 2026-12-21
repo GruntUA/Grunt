@@ -1,10 +1,8 @@
 """Subtrees of tree DocTypes - a scope (or a shared node) on a parent covers
 every node beneath it (an institution -> all its sub-departments)."""
 
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.metadata.registry import doctype_registry
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 
 async def expand_tree_values(doctype: str, values: set[str]) -> set[str]:
@@ -25,7 +23,7 @@ async def expand_tree_values(doctype: str, values: set[str]) -> set[str]:
     out = set(values)
     frontier = list(values)
     while frontier:
-        rows = await _db.get_all(
+        rows = await db.get_all(
             doctype,
             filters={f"{parent_field}__in": frontier},
             fields=["name"],

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+import grunt
 from grunt.i18n.values import ValueFormatter as _Formatter
 from grunt.io.exporters.html import HtmlExporter
 from grunt.io.exporters.registry import ListExportContext
@@ -24,14 +25,11 @@ async def _render(rows, fields, ctx=None, settings=None) -> str:
             "grunt.io.exporters.html.doctype_registry",
             SimpleNamespace(get_meta=AsyncMock(return_value=None)),
         ),
-        patch(
-            "grunt.i18n.values.GruntDB",
-            lambda: SimpleNamespace(
-                get_cached_doc=AsyncMock(
-                    return_value=AttrDict(
-                        settings or {"date_format": "dd.mm.yyyy", "timezone": "UTC"}
-                    )
-                )
+        patch.object(
+            grunt.db,
+            "get_cached_doc",
+            AsyncMock(
+                return_value=AttrDict(settings or {"date_format": "dd.mm.yyyy", "timezone": "UTC"})
             ),
         ),
     ):

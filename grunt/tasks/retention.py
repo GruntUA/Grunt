@@ -16,7 +16,7 @@
 from datetime import UTC, datetime, timedelta
 
 from grunt.claims import prune as prune_claims
-from grunt.db.api import GruntDB
+from grunt.db.api import db
 from grunt.local import require_session, system_context
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
@@ -24,8 +24,6 @@ from grunt.site.manager import site_manager
 from grunt.tasks.broker import retryable_task
 lazy from grunt.document.api import documents
 lazy from grunt.metadata.doctype import DocType
-
-_db = GruntDB()  # stateless: reads through the context's session
 
 DEFAULT_LOG_RETENTION_DAYS = 30
 MAX_DELETES_PER_RUN = 1000
@@ -39,15 +37,15 @@ async def _purge_log(dt: DocType, cutoff: datetime) -> int:
     filters = {f"{_date_field(dt)}__lt": cutoff}
     children = {f.options for f in dt.fields if f.has_trait("table") and f.options}
     if children:
-        names = await _db.get_all(dt.name, filters=filters, pluck="name", limit=None)
+        names = await db.get_all(dt.name, filters=filters, pluck="name", limit=None)
         for child in children if names else ():
-            await _db.delete(child, {"parent_doctype": dt.name, "parent_name__in": names})
-    return await _db.delete(dt.name, filters)
+            await db.delete(child, {"parent_doctype": dt.name, "parent_name__in": names})
+    return await db.delete(dt.name, filters)
 
 
 async def _purge_documents(dt: DocType, cutoff: datetime) -> int:
     field = _date_field(dt)
-    names = await _db.get_all(
+    names = await db.get_all(
         dt.name,
         filters={f"{field}__lt": cutoff},
         pluck="name",
@@ -92,7 +90,7 @@ async def purge_expired_documents() -> None:
     now = datetime.now(UTC)
 
     async with maker() as session, system_context(session, eng):
-        log_default = await _db.get_single_value(
+        log_default = await db.get_single_value(
             "SystemSettings", "log_retention_days", DEFAULT_LOG_RETENTION_DAYS
         )
 
