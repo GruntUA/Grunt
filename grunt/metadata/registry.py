@@ -889,23 +889,36 @@ class _DocTypeRegistryProxy:
     instance backs the call freshly on every access.
 
     ``__delattr__`` forwards too, for the same reason ``__setattr__`` does:
-    ``unittest.mock.patch("...doctype_registry.get", ...)`` sets the mock via
+    ``unittest.mock.patch("...doctype_registry.get", ...)`` and
+    ``monkeypatch.setattr(doctype_registry, "get", ...)`` set the patch via
     ``setattr`` (forwarded onto the real registry instance, shadowing its
-    class method) but decides at teardown - based on whether "get" was ever
-    in *this proxy's own* ``__dict__``, which it never is - to restore via
-    ``delattr`` rather than ``setattr``. Without forwarding that delete too,
-    teardown raises ``AttributeError`` on the proxy instead of removing the
-    shadowing attribute from the real registry object.
+    class method) but decide at teardown - based on whether "get" was ever in
+    *this proxy's own* ``__dict__``, which it never is - to restore via
+    ``delattr`` rather than ``setattr``.
+
+    That teardown may run under another site than the patch did (a fixture
+    that switched or reset the site context was torn down first), so an
+    attribute set through the proxy is deleted from the registry it was set
+    on, not from the current one: otherwise the delete misses (an
+    ``AttributeError`` at teardown) and the patch stays on the patched
+    registry for the rest of the process.
     """
+
+    def __init__(self) -> None:
+        # Attribute name -> the registry it was last set on through the proxy.
+        object.__setattr__(self, "_set_on", {})
 
     def __getattr__(self, item):
         return getattr(get_registry(), item)
 
     def __delattr__(self, item):
-        delattr(get_registry(), item)
+        target = self._set_on.pop(item, None)
+        delattr(target if target is not None else get_registry(), item)
 
     def __setattr__(self, item, value):
-        setattr(get_registry(), item, value)
+        reg = get_registry()
+        setattr(reg, item, value)
+        self._set_on[item] = reg
 
     def __repr__(self) -> str:
         return f"<doctype_registry proxy -> {get_registry()!r}>"
