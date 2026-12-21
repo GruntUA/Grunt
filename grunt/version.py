@@ -5,6 +5,10 @@ version is the next patch as a dev release, the way hatch-vcs builds the
 package metadata: ``v0.4.2`` + 3 commits -> ``0.4.3.dev3+gabc1234``, with
 ``.dYYYYMMDD`` added when the working tree has uncommitted changes.
 
+A release merged into master is tagged on the merge commit there, which
+develop never contains: develop counts from it all the same, as it holds the
+merged side (:func:`release_tag`).
+
 A repository without a tag counts from ``0.1``, also like hatch-vcs:
 ``0.1.dev12+gabc1234``. Without git (e.g. an unpacked archive) the framework
 falls back to its installed package metadata and an app to ``0.0.0``.
@@ -25,7 +29,6 @@ lazy from grunt.apps.manifest import read_manifest
 FRAMEWORK_DIR = Path(__file__).resolve().parent.parent  # apps/grunt
 
 TAG_PATTERN = "v[0-9]*"
-_DESCRIBE = re.compile(r"^v(?P<tag>.+)-(?P<distance>\d+)-g(?P<node>[0-9a-f]+)(?P<dirty>-dirty)?$")
 _UNTAGGED = re.compile(r"^(?P<node>[0-9a-f]+)(?P<dirty>-dirty)?$")
 
 
@@ -42,41 +45,68 @@ def _git(repo: Path, *args: str) -> str | None:
         return None
 
 
+def _is_ancestor(repo: Path, commit: str, ref: str) -> bool:
+    try:
+        return (
+            subprocess.run(
+                ["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, ref],
+                capture_output=True,
+                timeout=5,
+            ).returncode
+            == 0
+        )
+    except OSError, subprocess.SubprocessError:
+        return False
+
+
+def release_tag(repo: Path, ref: str = "HEAD") -> str | None:
+    """The latest ``vX.Y.Z`` tag released from ``ref``'s history, else ``None``.
+
+    A tag on a commit of that history - or on a merge whose merged side
+    (second parent) is in it: release.yml tags the merge of the release pull
+    request on master, and develop, which it merged, never contains that
+    merge itself. ``git describe`` sees only the former.
+    """
+    tags = _git(
+        repo,
+        "for-each-ref",
+        "--sort=-v:refname",
+        "--format=%(refname:short)",
+        f"refs/tags/{TAG_PATTERN}",
+    )
+    for tag in (tags or "").splitlines():
+        try:
+            Version(tag[1:])
+        except InvalidVersion:
+            continue
+        if _is_ancestor(repo, f"{tag}^{{commit}}", ref) or _is_ancestor(repo, f"{tag}^2", ref):
+            return tag
+    return None
+
+
 def git_version(repo: Path) -> str | None:
-    """Version of the checkout at ``repo`` from its latest ``v*`` tag, or None
-    without git or commits."""
+    """Version of the checkout at ``repo`` from its latest release tag
+    (:func:`release_tag`), or None without git or commits."""
     if not (repo / ".git").exists():
         return None
-    out = _git(
-        repo,
-        "describe",
-        "--tags",
-        "--long",
-        "--dirty",
-        "--always",
-        "--abbrev=7",
-        "--match",
-        TAG_PATTERN,
-    )
-    if not out:
+    # The commit and whether the tree is dirty - tags left to release_tag.
+    out = _git(repo, "describe", "--always", "--dirty", "--abbrev=7", "--exclude", "*")
+    m = _UNTAGGED.match(out or "")
+    if not m:
         return None
-    m = _DESCRIBE.match(out)
-    if m:
-        try:
-            tag = Version(m["tag"])
-        except InvalidVersion:
-            return None
-        distance, dirty = int(m["distance"]), bool(m["dirty"])
+    dirty = bool(m["dirty"])
+    tag = release_tag(repo)
+    count = _git(repo, "rev-list", "--count", f"{tag}..HEAD" if tag else "HEAD")
+    if not count:
+        return None
+    distance = int(count)
+    if tag:
+        version = Version(tag[1:])
         if not distance and not dirty:
-            return str(tag)
-        major, minor, patch = (*tag.release, 0, 0)[:3]
+            return str(version)
+        major, minor, patch = (*version.release, 0, 0)[:3]
         base = f"{major}.{minor}.{patch + 1}"
     else:
-        m = _UNTAGGED.match(out)
-        count = _git(repo, "rev-list", "--count", "HEAD")
-        if not m or not count:
-            return None
-        distance, dirty = int(count), bool(m["dirty"])
         base = "0.1"
     local = f"g{m['node']}" + (f".d{date.today():%Y%m%d}" if dirty else "")
     return f"{base}.dev{distance}+{local}"
