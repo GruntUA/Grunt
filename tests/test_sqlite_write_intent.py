@@ -201,9 +201,9 @@ async def test_a_connection_opened_while_another_writes_is_set_up_at_once(tmp_pa
             # Never analysed: the connect-time optimize has work to do.
             await conn.execute(text("create index t_n on t (n)"))
             await conn.execute(text("insert into t values (1)"))
-        assert (
-            await (await eng.connect()).exec_driver_sql("PRAGMA auto_vacuum")
-        ).scalar() == 2  # a new database still gets it
+        async with eng.connect() as conn:
+            vacuum = await conn.exec_driver_sql("PRAGMA auto_vacuum")
+            assert vacuum.scalar() == 2  # a new database still gets it
         await eng.dispose()
 
         write_intent.set_write_intent(True)

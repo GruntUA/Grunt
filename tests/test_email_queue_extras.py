@@ -9,6 +9,7 @@ import aiosmtplib
 import pytest
 from fastapi import HTTPException
 
+from grunt.db.write_intent import write_intent
 from grunt.email import unsubscribe as unsub
 from grunt.email.service import EmailService, email_service, is_temporary
 from grunt.email.tasks import due_emails
@@ -71,7 +72,8 @@ def worker(ctx, monkeypatch):
 
     async def run() -> None:
         await ctx.db._session().commit()
-        await email_tasks.process_email_queue()
+        with write_intent():  # as the task worker runs it
+            await email_tasks.process_email_queue()
 
     return run
 

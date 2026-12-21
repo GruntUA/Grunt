@@ -361,7 +361,8 @@ def worker_database_url() -> str:
     url = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite://")
     dialect = dialect_for(url)
     if dialect.file_based:
-        return url if make_url(url).database else _temp_sqlite_url(url)
+        in_memory = make_url(url).database in (None, "", ":memory:")
+        return _temp_sqlite_url(url) if in_memory else url
     parsed = make_url(url)
     name = f"{parsed.database}_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
     asyncio.run(dialect.create_database(parsed, name, replace=True))
