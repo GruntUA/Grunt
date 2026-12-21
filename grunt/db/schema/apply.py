@@ -81,7 +81,7 @@ def _duplicates(
     if existing:
         cols = ", ".join(q(connection, c) for c in existing)
         nonempty = " AND ".join(
-            f"({q(connection, c)} IS NOT NULL AND {q(connection, c)} != '')" for c in existing
+            dialect.nonempty_sql(connection, c, text=c in change.text_columns) for c in existing
         )
         sql = (
             f"SELECT {cols}, {ids} FROM {table} WHERE {nonempty} "
@@ -168,7 +168,9 @@ def apply(
                     continue
                 dialect.alter_column_type(connection, table, column)
             case AddUnique(name=name, columns=columns):
-                dialect.create_unique(connection, table, name, columns)
+                dialect.create_unique(
+                    connection, table, name, columns, text_columns=change.text_columns
+                )
             case DropUnique(name=name, is_index=is_index):
                 if not dialect.drop_unique_index(connection, table, name, is_index=is_index):
                     inline_uniques.setdefault(table, []).append(name)

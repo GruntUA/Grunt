@@ -169,6 +169,10 @@ def diff(
         for c in table.constraints
         if isinstance(c, UniqueConstraint) and c.name
     }
+    # unique_together - a partial unique Index (compiler.unique_index)
+    for ix in table.indexes:
+        if ix.unique and ix.name:
+            desired_unique[str(ix.name)] = tuple(col.name for col in ix.columns)
     for name, cols in desired_unique.items():
         if name not in existing_unique:
             changes.append(AddUnique(table, name, cols))
@@ -179,7 +183,7 @@ def diff(
 
     # By name: a Table compiled again into the same MetaData (extend_existing,
     # after invalidate_table_cache) holds each Index twice.
-    by_name = {str(ix.name): ix for ix in table.indexes if ix.name}
+    by_name = {str(ix.name): ix for ix in table.indexes if ix.name and not ix.unique}
     desired_indexes = set(by_name)
     for name, ix in sorted(by_name.items()):
         if name not in actual.indexes and name not in existing_unique:

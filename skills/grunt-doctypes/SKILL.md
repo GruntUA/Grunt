@@ -52,6 +52,8 @@ description: Довідник по всіх типах полів, налашт�
 | `rows_threshold_for_grid_search` | int | Дочірній DocType: поле пошуку над таблицею, коли рядків більше (default 20, `0` — ніколи). Пошук — за показаними колонками |
 | `email_append_to` | bool | Вхідна пошта може створювати документи (скринька з `append_to` = цей DocType); див. `docs/guide/email.md` |
 | `sender_field` / `subject_field` | str | Куди записати адресу відправника / тему листа; на `sender_field` іде «Лист» з документа |
+| `indexes` | list[list[str]] | Складені індекси: `[["reference_doctype", "reference_id"]]`; одне поле — `index` поля |
+| `unique_together` | list[list[str]] | Унікальність кількох полів разом: `[["employee", "year"]]` — одна відпустка на працівника й рік. Два й більше різних збережених полів (дочірня таблиця може додати `parent_doctype`/`parent_name`/`parent_field` — «унікально в межах документа»); одне поле — `unique` поля. Рядок, де хоч одне з полів порожнє, не перевіряється. Sync відмовить додати, поки є дублікати (покаже їх); порушення при збереженні — 409 з мітками полів |
 | `storage` | `"sql"` \| `"virtual"` | Де лежать документи: `sql` (типово) — таблиця DocType; `virtual` — без таблиці, документи дає сховище контролера, `store_class` (див. нижче). `meta.has_table` — `storage == "sql"` |
 
 ### Віртуальний DocType — сховище `VirtualStore`

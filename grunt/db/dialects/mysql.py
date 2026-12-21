@@ -1,7 +1,7 @@
 """MySQL / MariaDB."""
 
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -85,7 +85,13 @@ class MysqlDialect(Dialect):
         )
 
     def create_unique(
-        self, connection: Any, table_name: str, name: str, columns: tuple[str, ...]
+        self,
+        connection: Any,
+        table_name: str,
+        name: str,
+        columns: tuple[str, ...],
+        *,
+        text_columns: Collection[str] | None = None,
     ) -> None:
         """MySQL has no partial indexes: a plain unique index. Many NULLs pass it,
         but two empty strings collide - a unique field stores a cleared value as

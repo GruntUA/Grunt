@@ -26,7 +26,13 @@ from grunt.i18n import _
 from grunt.local import _session_ctx
 from grunt.log import log
 from grunt.metadata import permission_layers, store
-from grunt.metadata.compiler import STANDARD_COLUMNS, invalidate_table_cache, sync_table
+from grunt.metadata.compiler import (
+    CHILD_COLUMNS,
+    STANDARD_COLUMNS,
+    SYSTEM_COLUMNS,
+    invalidate_table_cache,
+    sync_table,
+)
 from grunt.metadata.doctype import DocType
 from grunt.metadata.extensions import revert_properties
 from grunt.metadata.field import DocField
@@ -87,6 +93,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "app",
         # Physical schema the core relies on for speed - not a customization.
         "indexes",
+        "unique_together",
     }
 )
 
@@ -809,11 +816,41 @@ class DocTypeRegistry:
         self._validate_fields(doctype)
 
     @staticmethod
+    def _validate_unique_together(doctype: DocType) -> None:
+        """Each ``unique_together`` entry names two or more distinct stored
+        fields - a child table may add its ``parent_*`` columns. A misspelt
+        field would leave the constraint out without a word."""
+        allowed = {
+            f.fieldname
+            for f in doctype.fields
+            if f.is_physical and f.fieldname not in SYSTEM_COLUMNS
+        }
+        if doctype.is_child:
+            allowed |= {c for c in CHILD_COLUMNS if c.startswith("parent_")}
+        for entry in doctype.unique_together:
+            if len(entry) < 2 or len(set(entry)) != len(entry):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together %(fields)s in DocType “%(name)s” needs two or more "
+                        "different fields - a single field uses its own “Unique”"
+                    )
+                    % {"fields": entry, "name": doctype.name},
+                )
+            if unknown := [f for f in entry if f not in allowed]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("Unique together in DocType “%(name)s”: no stored field %(fields)s")
+                    % {"fields": ", ".join(unknown), "name": doctype.name},
+                )
+
+    @staticmethod
     def _validate_fields(doctype: DocType) -> None:
         """Check for duplicate, invalid, or oversized fieldnames - and that the
         fields permission rows hide or make read-only exist: a misspelt one
         would leave the real field open without a word."""
         DocTypeRegistry._validate_permission_fields(doctype)
+        DocTypeRegistry._validate_unique_together(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:
