@@ -152,34 +152,37 @@ def compile_expression(
     column); *days_between* is the dialect's ``Dialect.days_between``. A field
     missing from *columns* is an :class:`ExpressionError`."""
 
+    # Attributes of the node, not capture patterns: CodeQL takes a capture in
+    # a nested function for a local that may be unbound.
     def build(node: ast.expr) -> Any:
-        match node:
-            case ast.Constant(value=value):
-                return literal(value)
-            case ast.UnaryOp(op=ast.USub(), operand=operand):
-                return -build(operand)
-            case ast.UnaryOp(operand=operand):
-                return build(operand)
-            case ast.BinOp(left=left, op=op, right=right):
-                a, b = build(left), build(right)
-                if isinstance(op, ast.Add):
-                    return a + b
-                if isinstance(op, ast.Sub):
-                    return a - b
-                if isinstance(op, ast.Mult):
-                    return a * b
-                # True division (7 / 2 = 3.5 on every backend); by zero - empty.
-                return cast(a, Float) / func.nullif(b, 0)
-            case ast.Call(func=ast.Name(id="round"), args=args):
+        if isinstance(node, ast.Constant):
+            return literal(node.value)
+        if isinstance(node, ast.UnaryOp):
+            operand = build(node.operand)
+            return -operand if isinstance(node.op, ast.USub) else operand
+        if isinstance(node, ast.BinOp):
+            a, b = build(node.left), build(node.right)
+            if isinstance(node.op, ast.Add):
+                return a + b
+            if isinstance(node.op, ast.Sub):
+                return a - b
+            if isinstance(node.op, ast.Mult):
+                return a * b
+            # True division (7 / 2 = 3.5 on every backend); by zero - empty.
+            return cast(a, Float) / func.nullif(b, 0)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            # parse() has checked the function and the number of arguments.
+            args = node.args
+            if node.func.id == "round":
                 digits = args[1].value if len(args) == 2 else 0  # type: ignore[attr-defined]
                 # PostgreSQL rounds to digits only a numeric, not a double.
                 return func.round(cast(build(args[0]), Numeric), digits)
-            case ast.Call(func=ast.Name(id="abs"), args=[arg]):
-                return func.abs(build(arg))
-            case ast.Call(func=ast.Name(id="coalesce"), args=args):
+            if node.func.id == "abs":
+                return func.abs(build(args[0]))
+            if node.func.id == "coalesce":
                 return func.coalesce(*(build(a) for a in args))
-            case ast.Call(func=ast.Name(id="days"), args=[end, start]):
-                return days_between(build(end), build(start))
+            if node.func.id == "days":
+                return days_between(build(args[0]), build(args[1]))
         name = _field_name(node)
         if name is None or name not in columns:
             raise ExpressionError(_("unknown field “%(name)s”") % {"name": name})
