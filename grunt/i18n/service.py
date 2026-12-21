@@ -21,7 +21,7 @@ Usage:
 
 import gettext as _gettext
 import secrets
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from pathlib import Path
@@ -235,7 +235,7 @@ class TranslationService:
         return _current_lang.set(lang)
 
     @contextmanager
-    def use_language(self, lang: str | None) -> Iterator[None]:
+    def use_language(self, lang: str | None) -> Generator[None]:
         """Temporarily switch the language, e.g. to render mail in the recipient's.
 
         *lang* may be a locale tag (``en-US``); empty/unsupported -> unchanged.

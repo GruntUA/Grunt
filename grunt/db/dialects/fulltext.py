@@ -29,7 +29,7 @@ import hashlib
 import os
 import time
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncGenerator, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -137,7 +137,7 @@ _PROGRESS_EVERY = 20
 
 
 @asynccontextmanager
-async def _file_lock(path: str | None) -> AsyncIterator[None]:
+async def _file_lock(path: str | None) -> AsyncGenerator[None]:
     """Hold an exclusive lock on *path* (none for an in-memory database),
     waiting for another process that holds it without blocking the loop."""
     if not path:

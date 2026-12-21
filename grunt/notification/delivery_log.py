@@ -6,7 +6,7 @@ carried out, and must not import the channels that import them.
 """
 
 import secrets
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -28,7 +28,7 @@ _trial: ContextVar[list[dict[str, Any]] | None] = ContextVar("grunt_delivery_tri
 
 
 @contextmanager
-def trial() -> Iterator[list[dict[str, Any]]]:
+def trial() -> Generator[list[dict[str, Any]]]:
     """A trial run (an automation's - it is rolled back): the deliveries
     recorded inside the block are collected for its report, and a channel
     that sends at once instead of after the commit (not ``trial_safe``) is

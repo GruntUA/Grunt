@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -383,7 +383,7 @@ def _base_branch(repo: Path) -> str:
 
 
 @contextmanager
-def _worktree(repo: Path, ref: str) -> Iterator[Path]:
+def _worktree(repo: Path, ref: str) -> Generator[Path]:
     """A throwaway checkout of ``ref``: the repository's own tree (with its branch
     and uncommitted work) stays untouched."""
     path = Path(tempfile.mkdtemp(prefix="grunt-release-"))
