@@ -17,6 +17,11 @@ Usage in app hooks.py:
     async def specific_hook(doc, user, **kwargs):
         ...
 
+    # A hook that changes a value (see pipe()): return the new one, or None
+    @on_doc("SalesInvoice", "after_pdf")
+    async def sign(pdf: bytes, doc, print_format, **kwargs) -> bytes:
+        return add_signature(pdf, doc)
+
     # Or define as a dictionary:
     doc_events = {
         "SalesOrder": {
@@ -117,6 +122,39 @@ async def dispatch(**kwargs: Any) -> None:
     if doctype in DOC_EVENT_REGISTRY:
         for hook in DOC_EVENT_REGISTRY[doctype].get(event, []):
             await _call_hook(hook["handler"], f"{doctype}:{event}", strict=strict, **kwargs)
+
+
+async def pipe(event: str, name: str, value: Any, **kwargs: Any) -> Any:
+    """Pass *value* through every hook registered for *event*, in order.
+
+    The same order as :func:`dispatch` - global hooks, then the wildcard
+    ``"*"`` DocType, then ``kwargs["doctype"]`` (when given). Each hook gets
+    *value* as the keyword *name* (with ``event`` and *kwargs*) and returns the
+    new value, or ``None`` to leave it as it is. Fails closed: a hook that
+    raises fails the call - the value it was to change (a signature, a
+    watermark) must not go out without it.
+    """
+    doctype = kwargs.get("doctype")
+    hooks = list(HOOK_REGISTRY.get(event, []))
+    if doctype:
+        hooks += DOC_EVENT_REGISTRY.get("*", {}).get(event, [])
+        hooks += DOC_EVENT_REGISTRY.get(doctype, {}).get(event, [])
+    for hook in hooks:
+        fn = hook["handler"]
+        args = {"event": event, **kwargs, name: value}
+        accepted = _accepted(fn)
+        if accepted is not None:
+            args = {k: v for k, v in args.items() if k in accepted}
+        try:
+            result = fn(**args)
+            if inspect.isawaitable(result):
+                result = await result
+        except Exception:
+            log.exception("hook.error", hook_event=event, fn=getattr(fn, "__qualname__", str(fn)))
+            raise
+        if result is not None:
+            value = result
+    return value
 
 
 @functools.cache

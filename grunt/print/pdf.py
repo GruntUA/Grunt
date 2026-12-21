@@ -13,6 +13,9 @@ single source of whitespace.
 """
 
 import importlib.metadata
+from typing import Any
+
+from grunt import hooks
 
 _INSTALL_HINT = (
     "PDF generation is unavailable: Playwright / Chromium or its system libraries "
@@ -93,3 +96,21 @@ async def html_to_pdf(html: str) -> bytes:
         if err := _engine_error(exc):
             raise err from exc
         raise
+
+
+async def document_pdf(
+    doctype: str, doc: dict[str, Any], html: str, print_format: str | None = None
+) -> bytes:
+    """A document's print as PDF: *html* (``render_print_html``) rendered, then
+    passed through the ``after_pdf`` hooks of apps - a signature, a watermark,
+    merged attachments. Each hook gets ``pdf`` (bytes), ``doctype``, ``doc``
+    and ``print_format`` (``None`` - the default one) and returns new bytes or
+    ``None``; a hook that raises fails the print (:func:`grunt.hooks.pipe`).
+    """
+    pdf = await html_to_pdf(html)
+    result = await hooks.pipe(
+        "after_pdf", "pdf", pdf, doctype=doctype, doc=doc, print_format=print_format
+    )
+    if not isinstance(result, bytes):
+        raise TypeError(f"an after_pdf hook returned {type(result).__name__}, not bytes")
+    return result
