@@ -168,6 +168,11 @@ class Dialect(ABC):
     def date_bucket(self, column: Any, bucket: str) -> Any:
         """Label *column* with its day / month / quarter / year (``2026-Q4``)."""
 
+    @abstractmethod
+    def days_between(self, end: Any, start: Any) -> Any:
+        """Days from *start* to *end* (dates or datetimes; fractional for times,
+        negative when *end* is earlier) - a report's ``days(end, start)``."""
+
     def group_concat_sql(self, expr: str) -> str:
         """Raw-SQL aggregate joining *expr* values with commas."""
         return f"string_agg(CAST({expr} AS TEXT), ',')"

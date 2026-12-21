@@ -5,7 +5,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from sqlalchemy import String, Table, cast, func, literal, text
+from sqlalchemy import String, Table, cast, func, literal, literal_column, text
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.sql.dml import Insert
@@ -57,6 +57,9 @@ class MysqlDialect(Dialect):
             return func.concat(func.year(column), literal("-Q"), cast(func.quarter(column), String))
         fmt = {"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}
         return func.date_format(column, fmt[bucket])
+
+    def days_between(self, end: Any, start: Any) -> Any:
+        return func.timestampdiff(literal_column("SECOND"), start, end) / 86400
 
     def exact(self, col: Any) -> Any:
         return col.collate("utf8mb4_bin") if isinstance(col.type, String) else col

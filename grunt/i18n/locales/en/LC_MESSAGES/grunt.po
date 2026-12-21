@@ -19667,3 +19667,83 @@ msgstr ""
 
 #~ msgid "“%(name)s” not found"
 #~ msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed column"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field name"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Expression"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), days(end, start)."
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "Computed column “%(label)s”: %(problem)s"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name may hold only Latin letters, digits and _"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name “%(name)s” is already taken"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "only numbers may be written in an expression: %(value)s"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "only + - * / are allowed"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "a field is “fieldname” or “link.fieldname”"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown function “%(name)s”"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "wrong number of arguments to “%(name)s”"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the digits of “round” must be a whole number"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "not allowed in an expression: %(what)s"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is empty"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is longer than %(n)s characters"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "not a valid expression: %(error)s"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is too long"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown field “%(name)s”"
+msgstr ""

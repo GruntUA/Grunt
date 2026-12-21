@@ -190,6 +190,9 @@ class SqliteDialect(Dialect):
         fmt = {"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}
         return func.strftime(fmt[bucket], column)
 
+    def days_between(self, end: Any, start: Any) -> Any:
+        return func.julianday(end) - func.julianday(start)
+
     def group_concat_sql(self, expr: str) -> str:
         return f"GROUP_CONCAT({expr})"
 

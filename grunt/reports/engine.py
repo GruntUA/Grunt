@@ -14,7 +14,7 @@ from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.db.session import get_engine as _engine_factory
 from grunt.document.query import expand_child_of_filters
-from grunt.errors import ApplicationError, not_found
+from grunt.errors import ApplicationError, not_found, unprocessable
 from grunt.i18n import _
 from grunt.io.exporters.sanitize import escape_formula
 from grunt.log import log
@@ -25,6 +25,7 @@ from grunt.query.aggregates import DATE_BUCKETS
 from grunt.query.parse import split_key
 from grunt.query.sql import filter_expr, where
 from grunt.reports.access import ACCESS_FIELDS, require_runnable
+from grunt.reports.expressions import ExpressionError, compile_expression, fields_of
 from grunt.reports.joins import report_source
 from grunt.reports.list_options import compile_conditions
 from grunt.scripting.safe_globals import build_safe_globals, compile_script
@@ -328,6 +329,11 @@ class ReportEngine:
         Supported aggregations: ``count``, ``sum``, ``avg``, ``min``, ``max``.
         Columns without an aggregation are treated as GROUP BY columns when
         any aggregation column is present; otherwise a plain SELECT is used.
+
+        A column with an ``expression`` is computed from the fields
+        (:mod:`grunt.reports.expressions`); it sorts, filters and aggregates
+        like a stored one. One that reads a field the viewer may not see is
+        left out, like a field column.
         """
         dt = await doctype_registry.get_meta(doctype)
         if dt is None:
@@ -375,9 +381,25 @@ class ReportEngine:
         # What the viewer may read: the DocType's visible fields, and fields
         # through a Link (``customer.region``) joined with the target's rules.
         filters = {k: v for k, v in filters.items() if v not in (None, "", [])}
-        referenced = {c["fieldname"] for c in col_defs}
+        computed = {c["fieldname"]: c["expression"] for c in col_defs if c.get("expression")}
+        try:
+            reads = {c: fields_of(e) for c, e in computed.items()}
+        except ExpressionError as e:
+            raise unprocessable(str(e)) from None
+        referenced = {c["fieldname"] for c in col_defs if c["fieldname"] not in computed}
+        referenced |= {f for fields in reads.values() for f in fields}
         referenced |= {_filter_field(k) for f in (filters, *conditions) for k in f}
         source = await report_source(dt, user, referenced)
+        # A computed column joins the source, so filters, conditions and sorting
+        # reach it by its fieldname as they reach a stored field.
+        for fn, expression in computed.items():
+            if reads[fn] & source.withheld:
+                continue
+            try:
+                expr = compile_expression(expression, source.c, dialect.days_between)
+            except ExpressionError as e:
+                raise unprocessable(f"{fn}: {e}") from None
+            source.c.add(expr.label(fn), key=fn)
 
         for col_def in col_defs:
             fn = col_def["fieldname"]
@@ -473,8 +495,9 @@ class ReportEngine:
 
         meta: dict[str, Any] = {"rows": len(rows), "time_ms": elapsed}
         drill_keys = set(group_fields) | {split_key(k)[0] for c in conditions for k in c}
-        if group_by_cols and not drill_keys & source.joined:
-            # (A list can't filter through a Link - no drill-down then.)
+        if group_by_cols and not drill_keys & (source.joined | computed.keys()):
+            # (A list can't filter through a Link or by a computed column -
+            # no drill-down then.)
             # Each result row summarises the documents sharing these group
             # values - the client can open them as a filtered list. Date groups
             # are periods (the client turns the label into a date range), and

@@ -8,7 +8,7 @@ import { reportsApi } from '@/core/api/reports'
 import { FILTER_OPS, NO_VALUE_OPS, opLabel, type FilterOp } from '@/core/filterOps'
 import type { ReportChartConfig, ReportChartType } from '@/types'
 import {
-    Plus, Search, Save, Play, Trash2, ChevronRight,
+    Plus, Search, Save, Play, Trash2, ChevronRight, Calculator,
     Layout, Table as TableIcon, FileBarChart, Pencil, ChartColumn, ListFilter, ArrowDownUp
 } from '@lucide/vue'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -48,7 +48,7 @@ const reportTitle = ref(props.reportName || t('New report'))
 /** Internal doctype id (`name`) of the report being edited - resolved from
  *  `reportsApi.get()` by `report_name`, needed for the PUT call on save. */
 const reportDocName = ref<string | null>(null)
-const columns = ref<any[]>([]) // { fieldname, label, aggregation, fieldtype }
+const columns = ref<any[]>([]) // { fieldname, label, aggregation, fieldtype, expression? }
 const filterConfigs = ref<any[]>([]) // { fieldname, label, fieldtype } - whitelist of fields the viewer can filter on
 const chartEnabled = ref(false)
 const chart = ref<ReportChartConfig>({ type: 'bar', label_field: '', value_fields: [], stacked: false })
@@ -158,6 +158,30 @@ function addColumn(field: any) {
         aggregation: 'none'
     })
 }
+
+/** Types a computed column may show its number as. */
+const COMPUTED_TYPES = ['Float', 'Int', 'Currency', 'Percent']
+
+/** A column computed from the fields - an expression the server compiles to
+ *  SQL (grunt/reports/expressions.py), so it sorts, filters and aggregates. */
+function addComputedColumn() {
+    const taken = new Set([...columns.value.map(c => c.fieldname), ...fields.value.map(f => f.fieldname)])
+    let n = 1
+    while (taken.has(`computed_${n}`)) n++
+    columns.value.push({
+        fieldname: `computed_${n}`,
+        label: t('Computed'),
+        fieldtype: 'Float',
+        aggregation: 'none',
+        expression: '',
+    })
+}
+
+/** Conditions and sorting may use a computed column like a field. */
+const conditionFields = computed(() => [
+    ...fields.value,
+    ...columns.value.filter(c => c.expression !== undefined).map(c => ({ fieldname: c.fieldname, label: c.label })),
+])
 
 function removeColumn(index: number) {
     columns.value.splice(index, 1)
@@ -277,13 +301,16 @@ const displayFields = computed(() => {
                                 <TableIcon class="size-3.5" />
                                 {{ t('Selected columns') }} ({{ columns.length }})
                             </h4>
+                            <Button v-if="selectedDoctype" variant="ghost" size="sm" @click="addComputedColumn">
+                                <Calculator /> {{ t('Computed column') }}
+                            </Button>
                         </div>
 
                         <Empty v-if="columns.length === 0" class="border p-6">
                             <EmptyDescription>{{ t('Add fields from the list below') }}</EmptyDescription>
                         </Empty>
 
-                        <div v-for="(col, index) in columns" :key="col.fieldname"
+                        <div v-for="(col, index) in columns" :key="index"
                             class="group flex flex-col gap-2 p-3 rounded-lg border bg-background hover:border-primary/30 transition-all shadow-sm">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2 min-w-0">
@@ -295,6 +322,26 @@ const displayFields = computed(() => {
                                     <Trash2 />
                                 </Button>
                             </div>
+
+                            <template v-if="col.expression !== undefined">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <Input v-model="col.label" class="h-7 text-xs" :aria-label="t('Label')" :placeholder="t('Label')" />
+                                    <Input v-model="col.fieldname" class="h-7 text-xs font-mono" :aria-label="t('Field name')" :placeholder="t('Field name')" />
+                                </div>
+                                <Field>
+                                    <Input v-model="col.expression" class="h-7 text-xs font-mono" :aria-label="t('Expression')"
+                                        placeholder="round((price - cost) / price * 100, 1)" />
+                                    <FieldDescription>
+                                        {{ t('Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), days(end, start).') }}
+                                    </FieldDescription>
+                                </Field>
+                                <Select v-model="col.fieldtype">
+                                    <SelectTrigger class="h-7 text-xs w-full"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem v-for="ft in COMPUTED_TYPES" :key="ft" :value="ft">{{ ft }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </template>
 
                             <div class="flex items-center gap-2">
                                 <Select v-model="col.aggregation">
@@ -337,7 +384,7 @@ const displayFields = computed(() => {
                                 <Select v-model="cond.fieldname">
                                     <SelectTrigger class="h-7 text-xs flex-1"><SelectValue :placeholder="t('Field')" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem v-for="f in fields" :key="f.fieldname" :value="f.fieldname">{{ f.label }}</SelectItem>
+                                        <SelectItem v-for="f in conditionFields" :key="f.fieldname" :value="f.fieldname">{{ f.label }}</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Button variant="ghost" size="icon-sm" :aria-label="t('Remove')" @click="removeCondition(i)">

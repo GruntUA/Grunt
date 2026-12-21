@@ -32,6 +32,7 @@ from grunt.permissions.access_log import record_access
 from grunt.permissions.rbac import permission_checker
 from grunt.reports import prepared
 from grunt.reports.engine import report_engine
+from grunt.reports.expressions import ExpressionError, fields_of
 from grunt.reports.joins import report_fields
 
 
@@ -66,6 +67,37 @@ class Report(Document):
     # end: auto-generated types
 
     roles: list[str] | None
+
+    async def validate(self) -> None:
+        if self.report_type == "List":
+            await self._validate_computed_columns()
+
+    async def _validate_computed_columns(self) -> None:
+        """A computed column needs its own fieldname (not one of the DocType's
+        fields, not repeated) and an expression that parses."""
+        meta = await doctype_registry.get_meta(self.ref_doctype or "")
+        taken = set(meta.columns) if meta is not None else set()
+        for col in self.columns or []:
+            if not isinstance(col, dict) or not col.get("expression"):
+                continue
+            fn = col.get("fieldname") or ""
+            problem = None
+            if not fn.isidentifier() or not fn.isascii():
+                problem = _("the field name may hold only Latin letters, digits and _")
+            elif fn in taken:
+                problem = _("the field name “%(name)s” is already taken") % {"name": fn}
+            else:
+                try:
+                    fields_of(col["expression"])
+                except ExpressionError as e:
+                    problem = str(e)
+            if problem:
+                label = col.get("label") or fn
+                throw(
+                    _("Computed column “%(label)s”: %(problem)s")
+                    % {"label": label, "problem": problem}
+                )
+            taken.add(fn)
 
 
 @whitelist(method="GET")
