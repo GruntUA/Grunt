@@ -83,6 +83,25 @@ async def test_a_hook_must_return_bytes(registered, rendered):
         await pdf_mod.document_pdf("Invoice", {"name": "INV-1"}, "<p>x</p>")
 
 
+async def test_the_next_hook_never_sees_a_non_bytes_pdf(registered, rendered):
+    """Checked after each hook, not only at the end: a later hook that turns
+    the value back into bytes does not hide the earlier one's bytearray."""
+    seen = []
+
+    @hooks.on("after_pdf")
+    def loose(pdf: bytes) -> bytearray:
+        return bytearray(pdf)
+
+    @hooks.on_doc("Invoice", "after_pdf")
+    def strict(pdf: bytes) -> bytes:
+        seen.append(type(pdf))
+        return bytes(pdf)
+
+    with pytest.raises(TypeError, match="loose.*bytearray"):
+        await pdf_mod.document_pdf("Invoice", {"name": "INV-1"}, "<p>x</p>")
+    assert seen == []
+
+
 async def test_the_print_endpoint_serves_the_hooked_pdf(ctx, registered, rendered):
     from grunt.api.v1.document.export import print as print_doc
 

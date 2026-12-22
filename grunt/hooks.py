@@ -124,7 +124,15 @@ async def dispatch(**kwargs: Any) -> None:
             await _call_hook(hook["handler"], f"{doctype}:{event}", strict=strict, **kwargs)
 
 
-async def pipe(event: str, name: str, value: Any, **kwargs: Any) -> Any:
+async def pipe(
+    event: str,
+    name: str,
+    value: Any,
+    /,
+    *,
+    check: Callable[[Any, Callable], None] | None = None,
+    **kwargs: Any,
+) -> Any:
     """Pass *value* through every hook registered for *event*, in order.
 
     The same order as :func:`dispatch` - global hooks, then the wildcard
@@ -132,7 +140,9 @@ async def pipe(event: str, name: str, value: Any, **kwargs: Any) -> Any:
     *value* as the keyword *name* (with ``event`` and *kwargs*) and returns the
     new value, or ``None`` to leave it as it is. Fails closed: a hook that
     raises fails the call - the value it was to change (a signature, a
-    watermark) must not go out without it.
+    watermark) must not go out without it. *check*, when given, is called with
+    each new value and the hook that returned it, before the next hook sees it:
+    it raises to reject a value of the wrong kind.
     """
     doctype = kwargs.get("doctype")
     hooks = list(HOOK_REGISTRY.get(event, []))
@@ -153,6 +163,8 @@ async def pipe(event: str, name: str, value: Any, **kwargs: Any) -> Any:
             log.exception("hook.error", hook_event=event, fn=getattr(fn, "__qualname__", str(fn)))
             raise
         if result is not None:
+            if check is not None:
+                check(result, fn)
             value = result
     return value
 

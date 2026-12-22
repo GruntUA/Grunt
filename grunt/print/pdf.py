@@ -108,9 +108,19 @@ async def document_pdf(
     ``None``; a hook that raises fails the print (:func:`grunt.hooks.pipe`).
     """
     pdf = await html_to_pdf(html)
-    result = await hooks.pipe(
-        "after_pdf", "pdf", pdf, doctype=doctype, doc=doc, print_format=print_format
+    return await hooks.pipe(
+        "after_pdf",
+        "pdf",
+        pdf,
+        check=_check_pdf,
+        doctype=doctype,
+        doc=doc,
+        print_format=print_format,
     )
-    if not isinstance(result, bytes):
-        raise TypeError(f"an after_pdf hook returned {type(result).__name__}, not bytes")
-    return result
+
+
+def _check_pdf(value: Any, fn: Any) -> None:
+    """Every hook in the chain gets ``bytes``, not only the caller at its end."""
+    if not isinstance(value, bytes):
+        name = getattr(fn, "__qualname__", str(fn))
+        raise TypeError(f"after_pdf hook {name} returned {type(value).__name__}, not bytes")
