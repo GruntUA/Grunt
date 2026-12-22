@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from grunt.metadata.compiler import OUTBOX_TABLE
 from grunt.notification import rules as rules_mod
 from grunt.notification.date_rules import moment_window, run_minute_rule
+from grunt.print import pdf as pdf_mod
 from tests.test_notification_rules import OWNER, _rule, _run, _ticket, tickets  # noqa: F401
 
 # The ticket DocType, its users and an outgoing mailbox (test_notification_rules).
@@ -48,7 +49,7 @@ async def test_email_with_the_pdf_files_and_a_chosen_mailbox(ctx, monkeypatch):
     async def fake_pdf(html: str) -> bytes:
         return b"%PDF-1.4 " + html[:20].encode()
 
-    monkeypatch.setattr(rules_mod, "html_to_pdf", fake_pdf)
+    monkeypatch.setattr(pdf_mod, "html_to_pdf", fake_pdf)
 
     async def fake_render(doctype, doc, print_format=None):
         return f"<h1>{doc['title']}</h1>"

@@ -34,7 +34,7 @@ from grunt.permissions.rbac import permission_checker
 from grunt.utils.sanitize import sanitize_html
 from grunt.validators.email import EmailValidator
 lazy from grunt.document.api import documents
-lazy from grunt.print.pdf import html_to_pdf
+lazy from grunt.print.pdf import document_pdf
 lazy from grunt.print.renderer import render_print_html
 lazy from grunt.storage.files import read as read_file
 
@@ -366,7 +366,7 @@ async def send_email(
         full = await documents.get_doc(doctype, doc_id)
         async with system_context(session):
             html = await render_print_html(doctype, dict(full))
-        pdf = await html_to_pdf(html)
+        pdf = await document_pdf(doctype, dict(full), html)
         total += len(pdf)
         attachments.append(
             {"filename": f"{doc_id}.pdf", "mimetype": "application/pdf", "content": pdf}
