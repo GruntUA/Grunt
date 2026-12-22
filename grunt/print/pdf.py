@@ -15,7 +15,7 @@ single source of whitespace.
 import importlib.metadata
 from typing import Any
 
-from grunt import hooks
+import grunt.hooks as hooks
 
 _INSTALL_HINT = (
     "PDF generation is unavailable: Playwright / Chromium or its system libraries "
