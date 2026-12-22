@@ -109,6 +109,9 @@ class MysqlDialect(Dialect):
             )
         )
 
+    #: No partial indexes (:meth:`create_unique`)
+    partial_unique = False
+
     #: InnoDB with DYNAMIC rows (the default since MySQL 5.7)
     max_key_bytes = 3072
 

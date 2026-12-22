@@ -301,3 +301,106 @@ async def test_a_column_changing_type_is_checked_as_it_is_now(engine):
         actual = await conn.run_sync(read_actual, "grunt_test_ut_retype")
     assert actual is not None
     assert unique_together_name("grunt_test_ut_retype", ["qty", "code"]) in actual.unique_indexes
+
+
+def test_a_shortened_name_keeps_the_table_apart():
+    """Two long table names that start the same: the part cut off to fit 63
+    bytes must not make their indexes over the same fields one name."""
+    first = unique_together_name("grunt_" + "a" * 45 + "x", ["code", "year"])
+    second = unique_together_name("grunt_" + "a" * 45 + "y", ["code", "year"])
+    assert len(first.encode()) <= 63
+    assert first != second
+
+
+@pytest.mark.parametrize(("dialect", "found"), [(SqliteDialect(), 0), (MysqlDialect(), 1)])
+def test_an_empty_backfill_is_checked_where_the_index_compares_it(dialect, found):
+    """A new column filled with ``''``: the partial index leaves every row out,
+    MySQL's plain index compares them - the check must find the pair there."""
+    from sqlalchemy import Column, MetaData, String, Table, create_engine
+
+    from grunt.db.schema.apply import _duplicates
+    from grunt.db.schema.changes import AddUnique
+
+    table = Table(
+        "ut_backfill",
+        MetaData(),
+        Column("name", String(20), primary_key=True),
+        Column("code", String(20)),
+        Column("tag", String(20)),
+    )
+    change = AddUnique(table=table, name="uq_ut_backfill", columns=("code", "tag"))
+    with create_engine("sqlite://").connect() as conn:
+        conn.execute(text("CREATE TABLE ut_backfill (name TEXT PRIMARY KEY, code TEXT)"))
+        conn.execute(text("INSERT INTO ut_backfill VALUES ('a', 'A'), ('b', 'A')"))
+        duplicates = _duplicates(conn, dialect, change, {"tag": ""}, {})
+    assert len(duplicates) == found
+    if found:
+        assert duplicates[0]["value"] == ("A", "")
+
+
+@pytest.mark.asyncio
+async def test_a_column_turning_into_a_number_keeps_its_empty_text(engine):
+    """``qty`` turns from Data into Int in the same sync that adds the pair:
+    the index over a number compares ``''``, so the check must too - not leave
+    those rows out as the text column now would."""
+    from grunt.db.schema.apply import DuplicateDataError
+
+    fields = [DocField(fieldname="code", label="Code", fieldtype="Data")]
+    dt = DocType(
+        name="UtRetypeNum",
+        label="Retype Num",
+        module="test",
+        fields=[*fields, DocField(fieldname="qty", label="Qty", fieldtype="Data")],
+    )
+    await sync_table(dt, engine)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO grunt_test_ut_retype_num (name, owner, code, qty) "
+                "VALUES ('a', 'x', 'A', ''), ('b', 'x', 'A', '')"
+            )
+        )
+    changed = dt.model_copy(
+        update={
+            "fields": [*fields, DocField(fieldname="qty", label="Qty", fieldtype="Int")],
+            "unique_together": [["qty", "code"]],
+        }
+    )
+    invalidate_table_cache(dt.name)
+    with pytest.raises(DuplicateDataError):
+        await sync_table(changed, engine, rebuild=True)
+
+
+@pytest.mark.asyncio
+async def test_a_child_field_named_parent_something_is_named_in_the_message(ctx):
+    """Only the structural ``parent_*`` columns are hidden - a field of the
+    child DocType that starts with ``parent_`` is the user's own."""
+    child = {
+        "name": "UtPartLine",
+        "label": "Ut Part Line",
+        "module": "core",
+        "is_child": True,
+        "fields": [
+            {"fieldname": "parent_code", "label": "Parent Code", "fieldtype": "Data"},
+            {"fieldname": "item", "label": "Item", "fieldtype": "Data"},
+        ],
+        "unique_together": [
+            ["parent_doctype", "parent_name", "parent_field", "parent_code", "item"]
+        ],
+    }
+    parent = {
+        "name": "UtPartOrder",
+        "label": "Ut Part Order",
+        "module": "core",
+        "fields": [
+            {"fieldname": "lines", "label": "Lines", "fieldtype": "Table", "options": "UtPartLine"}
+        ],
+    }
+    await _save(ctx, child, new=True)
+    await _save(ctx, parent, new=True)
+    row = {"parent_code": "P", "item": "x"}
+    with pytest.raises(HTTPException) as exc:
+        await ctx.new_doc("UtPartOrder", {"lines": [row, dict(row)]})
+    assert exc.value.status_code == 409
+    assert "Parent Code" in str(exc.value.detail)
+    assert "Item" in str(exc.value.detail)

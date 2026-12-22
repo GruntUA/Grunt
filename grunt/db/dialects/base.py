@@ -236,6 +236,10 @@ class Dialect(ABC):
         col = self.quote(connection, column)
         return f"({col} IS NOT NULL AND {col} != '')" if text else f"({col} IS NOT NULL)"
 
+    #: A unique index leaves a row with ``''`` in a text column out (a partial
+    #: index) - not on MySQL, where only NULL is left out.
+    partial_unique: ClassVar[bool] = True
+
     #: The most bytes the key of an index may take - ``None``: no limit a
     #: Grunt column reaches.
     max_key_bytes: ClassVar[int | None] = None

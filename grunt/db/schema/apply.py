@@ -76,10 +76,13 @@ def _duplicates(
     migrate adds (name -> backfill): they are not in the table yet, so they are
     not queried - a new column holds its backfill in every row, or nothing.
     *retyped* - columns of its table whose type the same migrate changes (name
-    -> current type): queried as they are now, before the change."""
+    -> current type): queried as they are now, before the change. A row is left
+    out as the index will leave it out - ``''`` only in a column that is text
+    in the new table (``change.text_columns``) - and ``''`` is looked for only
+    in a column that holds text now (PostgreSQL refuses ``''`` as a number)."""
     backfills = {c: added[c] for c in change.columns if c in added}
-    if any(v is None or v == "" for v in backfills.values()):
-        return []  # empty in every row - the partial index leaves those out
+    if any(v is None or (v == "" and dialect.partial_unique) for v in backfills.values()):
+        return []  # empty in every row - the index leaves those out
     existing = [c for c in change.columns if c not in backfills]
     q = dialect.quote
     ids = f"{dialect.group_concat_sql(q(connection, 'name'))} AS ids"
@@ -88,9 +91,9 @@ def _duplicates(
         cols = ", ".join(q(connection, c) for c in existing)
 
         def is_text(c: str) -> bool:
-            if c in retyped:  # compared with '' only if the column holds text now
-                return isinstance(retyped[c], String)
-            return c in change.text_columns
+            if c not in change.text_columns:
+                return False
+            return c not in retyped or isinstance(retyped[c], String)
 
         nonempty = " AND ".join(
             dialect.nonempty_sql(connection, c, text=is_text(c)) for c in existing

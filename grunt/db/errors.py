@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from grunt.db.dialects import dialect_for
 from grunt.document.meta import Meta
 from grunt.i18n import _
-from grunt.metadata.compiler import unique_together_columns
+from grunt.metadata.compiler import CHILD_COLUMNS, unique_together_columns
 
 
 def _field_label(dt: Any, col_name: str) -> str:
@@ -68,7 +68,7 @@ def friendly_integrity_error(exc: IntegrityError, dt: Any, bind: Any) -> HTTPExc
     columns = _unique_columns(violation, dt) if violation and kind == "unique" else ()
     if dt is not None and dt.is_child:
         # Unique within one document: its parent_* columns are not for the user
-        columns = tuple(c for c in columns if not c.startswith("parent_")) or columns
+        columns = tuple(c for c in columns if c not in CHILD_COLUMNS) or columns
     if len(columns) == 1 and dt is not None:
         label = _field_label(dt, columns[0])
         message = _("The value of field “%(label)s” already exists. Enter a unique value.") % {

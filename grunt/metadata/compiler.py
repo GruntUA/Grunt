@@ -283,10 +283,13 @@ def index_name(table_name: str, *columns: str) -> str:
 
 
 def unique_together_name(table_name: str, columns: Collection[str]) -> str:
-    """``uq_<table>_<columns>_<hash>`` - the hash of the exact field list keeps
-    it apart from a unique field's ``uq_<table>_<field>`` (a field ``a_b`` and
-    the pair ``a``, ``b``) and from another pair (``a_b, c`` / ``a, b_c``)."""
-    digest = hashlib.sha1(",".join(columns).encode(), usedforsecurity=False).hexdigest()[:8]
+    """``uq_<table>_<columns>_<hash>`` - the hash of the table and the exact
+    field list keeps it apart from a unique field's ``uq_<table>_<field>`` (a
+    field ``a_b`` and the pair ``a``, ``b``), from another pair (``a_b, c`` /
+    ``a, b_c``) and, once the name is cut to 63 bytes, from the same pair of
+    another table whose name starts the same."""
+    key = f"{table_name}:" + ",".join(columns)
+    digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:8]
     name = f"uq_{table_name}_" + "_".join(columns)
     if len(name.encode()) > _MAX_IDENTIFIER - 9:
         name = _shortened(name)[:-9]
