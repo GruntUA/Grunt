@@ -98,13 +98,16 @@ export const useBuilderStore = defineStore('builder', () => {
     const idx = doctype.value.fields.findIndex((f) => f.fieldname === fieldname)
     if (idx === -1) return
 
-    const renamed = patch.fieldname && patch.fieldname !== fieldname
     const next: DocType = {
       ...doctype.value,
       fields: doctype.value.fields.map((f, i) => (i === idx ? { ...f, ...patch } : f)),
     }
-    // A renamed field stays in the composite constraints that name it.
-    doctype.value = renamed ? { ...next, ...renameConstraints(next, fieldname, patch.fieldname!) } : next
+    // A renamed field stays in the composite constraints that name it - unless
+    // another field holds the old or the new name (a fieldname typed letter by
+    // letter may pass through one): the entries are that field's.
+    const to = patch.fieldname
+    const clash = !!to && doctype.value.fields.some((f, i) => i !== idx && (f.fieldname === fieldname || f.fieldname === to))
+    doctype.value = to && to !== fieldname && !clash ? { ...next, ...renameConstraints(next, fieldname, to) } : next
 
     // Keep the selection pinned to a field that was just renamed.
     if (patch.fieldname && patch.fieldname !== fieldname && selectedFieldName.value === fieldname) {

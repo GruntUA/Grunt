@@ -20,6 +20,10 @@ from grunt.db.dialects.archive import BackupError
 from grunt.db.dialects.fulltext import FullText, FullTextSpec
 from grunt.i18n import _
 
+#: What :meth:`Dialect.group_concat_sql` joins values with - the ASCII unit
+#: separator: unlike a comma, never part of a name.
+GROUP_SEPARATOR = "\x1f"
+
 LIKE_ESCAPE = "\\"
 
 
@@ -180,8 +184,9 @@ class Dialect(ABC):
         negative when *end* is earlier) - a report's ``days(end, start)``."""
 
     def group_concat_sql(self, expr: str) -> str:
-        """Raw-SQL aggregate joining *expr* values with commas."""
-        return f"string_agg(CAST({expr} AS TEXT), ',')"
+        """Raw-SQL aggregate joining *expr* values with :data:`GROUP_SEPARATOR` -
+        a character no name holds (a name may hold a comma)."""
+        return f"string_agg(CAST({expr} AS TEXT), chr(31))"
 
     # ── Schema (sync connection, inside ``run_sync``) ───────────────────────
     # The DDL of grunt.db.schema's changes; identifiers quoted the backend's way.

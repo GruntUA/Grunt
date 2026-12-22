@@ -101,7 +101,7 @@ def test_group_concat_is_string_agg_on_postgres():
     # GROUP_CONCAT does not exist in PostgreSQL - the unique-index duplicate
     # check in the compiler used to fail there.
     assert PostgresDialect().group_concat_sql("name").startswith("string_agg(")
-    assert SqliteDialect().group_concat_sql("name") == "GROUP_CONCAT(name)"
+    assert SqliteDialect().group_concat_sql("name") == "GROUP_CONCAT(name, char(31))"
 
 
 def test_only_sqlite_cannot_alter_column_type_and_vacuums_whole_db():

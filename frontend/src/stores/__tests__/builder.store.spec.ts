@@ -269,6 +269,32 @@ describe('builder store — composite constraints follow the fields', () => {
     expect(b.doctype!.indexes).toEqual([['employee', 'kind']])
   })
 
+  it('a removal that makes two entries the same keeps one', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), indexes: [['employee', 'year', 'kind'], ['employee', 'year']] }
+
+    b.removeField('kind')
+
+    expect(b.doctype!.indexes).toEqual([['employee', 'year']])
+  })
+
+  it('a rename through another field\'s name leaves that field\'s entries alone', () => {
+    const b = useBuilderStore()
+    b.doctype = {
+      ...seed([
+        { fieldname: 'a', label: 'A', fieldtype: 'Data' },
+        { fieldname: 'ab', label: 'AB', fieldtype: 'Data' },
+        { fieldname: 'c', label: 'C', fieldtype: 'Data' },
+      ]),
+      unique_together: [['ab', 'c']],
+    }
+
+    b.updateField('a', { fieldname: 'ab' }) // typing "b" after "a"
+    b.updateField('ab', { fieldname: 'abc' }) // finds the first "ab" - the renamed one
+
+    expect(b.doctype!.unique_together).toEqual([['ab', 'c']])
+  })
+
   it('fields removed with their section leave the entries too', () => {
     const b = useBuilderStore()
     b.doctype = { ...seed(fields), unique_together: [['employee', 'kind']], indexes: [['employee', 'year']] }

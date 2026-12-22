@@ -53,10 +53,20 @@ export function renameInEntries(entries: string[][] | undefined, from: string, t
 }
 
 /** *entries* without the *removed* fields; an entry left with fewer than two
- *  fields is dropped (it would fail validation). `undefined` when none changed. */
-export function dropFromEntries(entries: string[][] | undefined, removed: Set<string>): string[][] | undefined {
+ *  fields is dropped (it would fail validation), and one left the same as
+ *  another. `undefined` when none changed. */
+export function dropFromEntries(
+  kind: ConstraintKind,
+  entries: string[][] | undefined,
+  removed: Set<string>,
+): string[][] | undefined {
   if (!removed.size || !entries?.some((e) => e.some((f) => removed.has(f)))) return undefined
-  return entries.map((e) => e.filter((f) => !removed.has(f))).filter((e) => e.length >= 2)
+  const out: string[][] = []
+  for (const e of entries.map((e) => e.filter((f) => !removed.has(f)))) {
+    // [a, b, c] and [a, b] without c: one entry - two would be one index name twice
+    if (e.length >= 2 && !out.some((o) => sameEntry(kind, o, e))) out.push(e)
+  }
+  return out
 }
 
 /** `{unique_together, indexes}` changes for a field renamed from *from* to *to*. */
@@ -75,8 +85,8 @@ export function pruneConstraints(doctype: DocType, before: Set<string>): Partial
   const now = new Set(doctype.fields.map((f) => f.fieldname))
   const removed = new Set([...before].filter((f) => !now.has(f)))
   const patch: Partial<DocType> = {}
-  const unique = dropFromEntries(doctype.unique_together, removed)
-  const indexes = dropFromEntries(doctype.indexes, removed)
+  const unique = dropFromEntries('unique_together', doctype.unique_together, removed)
+  const indexes = dropFromEntries('indexes', doctype.indexes, removed)
   if (unique) patch.unique_together = unique
   if (indexes) patch.indexes = indexes
   return patch

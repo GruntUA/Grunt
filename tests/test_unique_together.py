@@ -336,7 +336,14 @@ def test_a_shortened_name_keeps_the_table_apart():
     assert first != second
 
 
-@pytest.mark.parametrize(("dialect", "found"), [(SqliteDialect(), 0), (MysqlDialect(), 1)])
+class _MysqlOnSqlite(MysqlDialect):
+    """MySQL's rules, run on SQLite - its GROUP_CONCAT ... SEPARATOR is not SQLite's."""
+
+    def group_concat_sql(self, expr: str) -> str:
+        return SqliteDialect().group_concat_sql(expr)
+
+
+@pytest.mark.parametrize(("dialect", "found"), [(SqliteDialect(), 0), (_MysqlOnSqlite(), 1)])
 def test_an_empty_backfill_is_checked_where_the_index_compares_it(dialect, found):
     """A new column filled with ``''``: the partial index leaves every row out,
     MySQL's plain index compares them - the check must find the pair there."""

@@ -153,7 +153,7 @@ async def test_unique_new_column_backfilled_into_several_rows_is_refused(engine)
     with pytest.raises(DuplicateDataError) as exc:
         await _sync(engine, _backfilled_unique("X"))
     assert exc.value.duplicates[0]["value"] == "X"
-    assert sorted(str(exc.value.duplicates[0]["ids"]).split(",")) == ["a", "b"]
+    assert sorted(exc.value.duplicates[0]["ids"]) == ["a", "b"]
     assert "code" not in (await _actual(engine)).columns
 
 
@@ -302,3 +302,25 @@ def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
             assert sa.inspect(engine).get_table_names() == []
         finally:
             engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_duplicate_names_holding_a_comma_stay_whole(engine):
+    """The names are joined with a character no name holds - a comma split
+    ``part,one`` into two names that do not exist."""
+    await _bare_table_with_rows(engine, "part,one", "part,two")
+    with pytest.raises(DuplicateDataError) as exc:
+        await _sync(engine, _backfilled_unique("X"))
+    assert sorted(exc.value.duplicates[0]["ids"]) == ["part,one", "part,two"]
+    assert exc.value.details[0]["duplicates"][0]["ids"] == exc.value.duplicates[0]["ids"]
+
+
+def test_duplicate_details_are_json():
+    """A Float group of inf / nan: JSON has neither - the 409 would not render."""
+    import json
+
+    err = DuplicateDataError(
+        NAME, f"uq_{NAME}_x", ["x", "y"], [{"value": (float("inf"), 2), "ids": ["a", "b"]}]
+    )
+    json.dumps(err.details, allow_nan=False)
+    assert err.details[0]["duplicates"][0]["value"] == ["inf", 2]
