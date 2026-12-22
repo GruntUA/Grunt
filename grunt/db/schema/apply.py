@@ -25,15 +25,18 @@ from grunt.db.schema.changes import (
     DropUnique,
 )
 from grunt.db.schema.diff import is_varchar_reduction
+from grunt.errors import APIError
 from grunt.i18n import _
 from grunt.log import log
 
 
-class DuplicateDataError(Exception):
+class DuplicateDataError(APIError):
     """A unique index can't be added: rows already share a value.
 
     ``table``, ``constraint``, ``columns`` - what was to be unique; ``duplicates`` -
-    ``{value, ids}`` of every offending group.
+    ``{value, ids}`` of every offending group. Over HTTP a 409 ``DUPLICATE_DATA``
+    whose one detail is ``{columns, duplicates: [{value, ids: [...]}]}`` - for
+    the client to list the records to fix.
     """
 
     def __init__(
@@ -47,7 +50,24 @@ class DuplicateDataError(Exception):
         self.constraint = constraint
         self.columns = columns
         self.duplicates = duplicates
-        super().__init__(self._format())
+        self.message = self._format()
+        super().__init__(
+            409,
+            "DUPLICATE_DATA",
+            self.message,
+            details=[
+                {
+                    "columns": columns,
+                    "duplicates": [
+                        {"value": _json_value(d["value"]), "ids": _ids(d["ids"])}
+                        for d in duplicates
+                    ],
+                }
+            ],
+        )
+
+    def __str__(self) -> str:
+        return self.message
 
     def _format(self) -> str:
         col_label = ", ".join(self.columns)
@@ -63,6 +83,20 @@ class DuplicateDataError(Exception):
             )
         lines.append(_("Fix the duplicates and try again."))
         return "\n".join(lines)
+
+
+def _json_value(value: object) -> object:
+    """*value* as JSON - a tuple (several columns) as a list, a date as text."""
+    if isinstance(value, tuple):
+        return [_json_value(v) for v in value]
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    return str(value)
+
+
+def _ids(ids: object) -> list[str]:
+    """The names a group-concat joined with commas."""
+    return [] if ids is None else [i for i in str(ids).split(",") if i]
 
 
 def _duplicates(

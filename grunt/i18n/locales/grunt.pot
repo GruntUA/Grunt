@@ -616,6 +616,12 @@ msgstr ""
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"A unique value or an index on one field is set in the field’s own properties"
+" - «Unique» and «Index»."
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 msgid ""
 "A user can close the banner; it shows again when the announcement changes."
@@ -910,6 +916,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Add"
 msgstr ""
 
@@ -1452,6 +1459,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Applied to the table when the DocType is saved."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -3184,6 +3195,10 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Composite indexes"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Compress existing images"
 msgstr ""
@@ -3406,6 +3421,10 @@ msgid ""
 "Connections to external storage (Google Drive, Dropbox, OneDrive, MEGA, S3, "
 "WebDAV/Nextcloud, SFTP, SMB) through rclone: backup copies and moving old "
 "files off the server disk."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Constraints and indexes"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
@@ -5141,6 +5160,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/TableRowActions.vue
 msgid "Duplicate row"
+msgstr ""
+
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Duplicate values"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
@@ -7642,6 +7665,10 @@ msgstr ""
 msgid "Increase indent"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Index"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Index documents for the global search (Ctrl+K). Turn off for plumbing, "
@@ -9739,6 +9766,11 @@ msgstr ""
 msgid "No shading"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No stored field “{field}” - remove the entry or the save will be refused"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/doc_type.py
 msgid "No such role: %(roles)s"
 msgstr ""
@@ -9757,6 +9789,12 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "No total"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No two records may have the same values in all of these fields. A record "
+"with any of them empty is not checked."
 msgstr ""
 
 #: grunt/grunt/email/diagnostics.py
@@ -9811,6 +9849,7 @@ msgid "Node title field"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "None"
 msgstr ""
 
@@ -10259,6 +10298,7 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
 msgid "OK"
 msgstr ""
 
@@ -10921,6 +10961,10 @@ msgstr ""
 msgid "Parameters %(items)s cannot be passed in a request"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Parent document ({column})"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Parent field"
 msgstr ""
@@ -11204,6 +11248,14 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Pick an App first"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields, in the order of the index."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields."
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -11813,6 +11865,12 @@ msgstr ""
 msgid "Recording stopped"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
+msgid ""
+"Records already repeat the values of {fields} - the unique constraint cannot"
+" be added. Fix the records and save again."
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Records marked standard ship with their app as JSON files (saved there in "
@@ -12022,6 +12080,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 #: grunt/frontend/src/pages/app/AppPage.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Remove"
 msgstr ""
 
@@ -14059,6 +14118,10 @@ msgstr ""
 msgid "Signup state"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Single fields"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Singleton"
 msgstr ""
@@ -14243,6 +14306,12 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/CommentReaction/comment_reaction.py
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
 msgid "Specify a user"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"Speed up lists and reports filtered or sorted by these fields together. The "
+"order matters: put the field filtered most often first."
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -15924,6 +15993,10 @@ msgstr ""
 msgid "This email is already used by another account"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "This entry already exists."
+msgstr ""
+
 #: grunt/grunt/tasks/retry.py
 msgid "This error did not come from a background task"
 msgstr ""
@@ -16463,11 +16536,23 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Unique"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Unique together"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
+"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
+"fields."
 msgstr ""
 
 #: grunt/grunt/metadata/registry.py
@@ -16478,6 +16563,12 @@ msgstr ""
 
 #: grunt/grunt/metadata/registry.py
 msgid "Unique together in DocType “%(name)s”: no stored field %(fields)s"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together in DocType “%(name)s”: this database cannot index %(fields)s"
+" (long text or JSON)"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py

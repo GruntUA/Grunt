@@ -112,6 +112,30 @@ async def test_added_over_duplicates_is_refused_then_added_once_fixed(ctx, engin
 
 
 @pytest.mark.asyncio
+async def test_the_doctype_form_save_lists_the_duplicates(ctx):
+    """Saved from the DocType form (the document path, not save_doctype): a
+    409 DUPLICATE_DATA whose detail names the columns, values and records -
+    for Studio to link the records to fix."""
+    from grunt.errors import APIError
+
+    await _save(ctx, _ALLOCATION, new=True)
+    first = await ctx.new_doc("UtAllocation", {"employee": "A", "year": 2026})
+    second = await ctx.new_doc("UtAllocation", {"employee": "A", "year": 2026})
+    await ctx.db._session().commit()
+
+    with pytest.raises(APIError) as exc:
+        await ctx.save_doc("DocType", "UtAllocation", _UNIQUE)
+    await ctx.db._session().rollback()
+    assert exc.value.status_code == 409
+    assert exc.value.code == "DUPLICATE_DATA"
+    (detail,) = exc.value.details
+    assert detail["columns"] == ["employee", "year"]
+    (dup,) = detail["duplicates"]
+    assert dup["value"] == ["A", 2026]
+    assert sorted(dup["ids"]) == sorted([first["name"], second["name"]])
+
+
+@pytest.mark.asyncio
 async def test_removed_entry_drops_the_index(ctx, engine, allocation):
     await _save(ctx, _ALLOCATION, new=False)
     assert _INDEX not in await _unique_indexes(engine)

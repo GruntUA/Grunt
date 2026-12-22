@@ -6,6 +6,7 @@ vi.mock('@/core/scripting/executor', () => ({ clearScriptCache: vi.fn() }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({ markStale: vi.fn() }) }))
 
 import { useFormSave } from '../useFormSave'
+import { useDialog } from '../useDialog'
 
 beforeEach(() => setActivePinia(createPinia()))
 
@@ -15,7 +16,7 @@ function rejectWith(status: number, code: string) {
   })
 }
 
-function setup(error: unknown) {
+function setup(error: unknown, overrides: Partial<Parameters<typeof useFormSave>[0]> = {}) {
   const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
   const queryClient = { invalidateQueries: vi.fn() }
   const reload = vi.fn(async () => {})
@@ -36,6 +37,7 @@ function setup(error: unknown) {
     dtStore: { invalidate: vi.fn() },
     router: {} as never,
     toast,
+    ...overrides,
   })
   return { handleSave, toast, reload }
 }
@@ -61,6 +63,32 @@ describe('form save conflicts', () => {
 
     expect(toast.warning).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('server says no')
+  })
+})
+
+describe('form save over duplicate data', () => {
+  it('a DocType save refused by DUPLICATE_DATA lists the records of the DocType edited', async () => {
+    const detail = { columns: ['employee', 'year'], duplicates: [{ value: ['A', 2026], ids: ['a1', 'a2'] }] }
+    const error = Object.assign(new Error('save failed'), {
+      response: { status: 409, data: { error: { code: 'DUPLICATE_DATA', message: 'dup', details: [detail] } } },
+    })
+    const form = ref({
+      name: 'Allocation',
+      fields: [{ fieldname: 'employee', label: 'Employee', fieldtype: 'Data' }],
+    })
+    const { handleSave, toast } = setup(error, { doctype: 'DocType', id: 'Allocation', form })
+    await handleSave()
+
+    expect(toast.error).not.toHaveBeenCalled()
+    const { state } = useDialog()
+    expect(state.type).toBe('component')
+    expect(state.componentProps).toMatchObject({
+      doctype: 'Allocation',
+      data: detail,
+      labels: { employee: 'Employee' },
+      linkable: true,
+    })
+    useDialog().close()
   })
 })
 
