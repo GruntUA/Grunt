@@ -111,6 +111,31 @@ def test_uniques_are_added_and_stale_ones_dropped():
     assert _plan(_actual(unique_indexes=foreign)) == []
 
 
+def test_a_unique_index_is_planned_as_a_unique_with_a_text_aware_check():
+    """``unique_together`` compiles to a unique Index: added as a unique (so the
+    data is checked first), never as a plain index; ``''`` counts as empty only
+    in a text column."""
+    table = _desired()
+    table.append_constraint(
+        sa.Index("uq_grunt_test_item_code_qty", table.c.code, table.c.qty, unique=True)
+    )
+    [add] = diff(table, _actual(), sa_dialect=PG, can_alter_type=True)
+    assert isinstance(add, AddUnique)
+    assert (add.name, add.columns) == ("uq_grunt_test_item_code_qty", ("code", "qty"))
+    assert add.text_columns == {"code"}
+
+    in_place = _actual(
+        unique_indexes={
+            "uq_grunt_test_item_code": ("code",),
+            "uq_grunt_test_item_code_qty": ("code", "qty"),
+        }
+    )
+    assert diff(table, in_place, sa_dialect=PG, can_alter_type=True) == []
+    # gone from the definition - dropped
+    [drop] = _plan(in_place)
+    assert isinstance(drop, DropUnique) and drop.name == "uq_grunt_test_item_code_qty"
+
+
 def test_indexes_are_added_and_stale_ones_dropped_only_when_asked():
     [add] = _plan(_actual(indexes={}))
     assert isinstance(add, AddIndex) and add.index.name == "ix_grunt_test_item_status"

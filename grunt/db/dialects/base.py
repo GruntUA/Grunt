@@ -7,7 +7,7 @@ PostgreSQL-like behaviour several backends share: ``lower()`` for sorting,
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, ClassVar, Literal, NamedTuple
@@ -230,14 +230,46 @@ class Dialect(ABC):
         ).scalar()
         return int(result or 0)
 
+    def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
+        """SQL true when *column* holds a value: not NULL, and - a *text*
+        column - not ``''`` (PostgreSQL refuses ``''`` as a number or a date)."""
+        col = self.quote(connection, column)
+        return f"({col} IS NOT NULL AND {col} != '')" if text else f"({col} IS NOT NULL)"
+
+    #: A unique index leaves a row with ``''`` in a text column out (a partial
+    #: index) - not on MySQL, where only NULL is left out.
+    partial_unique: ClassVar[bool] = True
+
+    #: The most bytes the key of an index may take - ``None``: no limit a
+    #: Grunt column reaches.
+    max_key_bytes: ClassVar[int | None] = None
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """The names of *columns* this backend cannot put in a plain index key.
+        SQLite and PostgreSQL index every column type Grunt makes."""
+        return []
+
+    def key_bytes(self, columns: Collection[Any]) -> int:
+        """Bytes an index key over *columns* takes - counted where
+        :attr:`max_key_bytes` is set."""
+        return 0
+
     def create_unique(
-        self, connection: Any, table_name: str, name: str, columns: tuple[str, ...]
+        self,
+        connection: Any,
+        table_name: str,
+        name: str,
+        columns: tuple[str, ...],
+        *,
+        text_columns: Collection[str] | None = None,
     ) -> None:
-        """A unique index on *columns* that leaves empty values (NULL, ``''``) out."""
+        """A unique index on *columns* that leaves a row with an empty value
+        out: NULL, or ``''`` in one of *text_columns* (``None`` - all of them)."""
         q = self.quote
         cols = ", ".join(q(connection, c) for c in columns)
         nonempty = " AND ".join(
-            f"({q(connection, c)} IS NOT NULL AND {q(connection, c)} != '')" for c in columns
+            self.nonempty_sql(connection, c, text=text_columns is None or c in text_columns)
+            for c in columns
         )
         connection.execute(
             text(

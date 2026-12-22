@@ -304,7 +304,7 @@ def test_mysql_primary_key_columns_come_from_the_table():
 
 
 def test_friendly_error_names_the_field_on_every_backend():
-    from grunt.db.errors import _unique_column
+    from grunt.db.errors import _unique_columns
 
     pg = PostgresDialect().integrity_violation(
         _pg(
@@ -314,13 +314,13 @@ def test_friendly_error_names_the_field_on_every_backend():
         )
     )
     # No column reported - read off the uq_<table>_<field> index name, whole field
-    assert _unique_column(pg) == "route"
+    assert _unique_columns(pg, None) == ("route",)
     from sqlalchemy.exc import IntegrityError
 
     my = MysqlDialect().integrity_violation(
         IntegrityError("", {}, Exception(1062, "Duplicate entry 'x' for key 't.uq_t_route_name'"))
     )
-    assert _unique_column(my) == "route_name"
+    assert _unique_columns(my, None) == ("route_name",)
 
 
 def test_postgres_violation_from_psycopg_diag():
@@ -424,3 +424,19 @@ def test_sqlite_compares_column_types_by_affinity():
     assert not d.same_column_type(sa.Text(), sa.BLOB(), lite)
     assert not d.same_column_type(sa.Integer(), sa.BLOB(), lite)
     assert d.same_column_type(sa.Integer(), sa.FLOAT(), lite)
+
+
+def test_empty_text_counts_as_empty_only_where_the_unique_index_is_partial():
+    """PostgreSQL/SQLite leave ``''`` out of a unique index (partial), MySQL's
+    index is plain and compares it - the duplicate check follows each."""
+    from types import SimpleNamespace
+
+    def conn(sa_dialect):
+        return SimpleNamespace(dialect=sa_dialect)
+
+    pg = PostgresDialect().nonempty_sql(conn(postgresql.dialect()), "code")
+    assert pg == "(code IS NOT NULL AND code != '')"
+    assert PostgresDialect().nonempty_sql(conn(postgresql.dialect()), "qty", text=False) == (
+        "(qty IS NOT NULL)"
+    )
+    assert MysqlDialect().nonempty_sql(conn(mysql.dialect()), "code") == "(code IS NOT NULL)"

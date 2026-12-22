@@ -10,7 +10,7 @@ the caller allows it (``grunt migrate``) - otherwise logged and left for then.
 
 from typing import Any
 
-from sqlalchemy import text, update
+from sqlalchemy import String, text, update
 
 from grunt.db.dialects import Dialect
 from grunt.db.schema.changes import (
@@ -66,22 +66,37 @@ class DuplicateDataError(Exception):
 
 
 def _duplicates(
-    connection: Any, dialect: Dialect, change: AddUnique, added: dict[str, Any]
+    connection: Any,
+    dialect: Dialect,
+    change: AddUnique,
+    added: dict[str, Any],
+    retyped: dict[str, Any],
 ) -> list[dict[str, object]]:
     """Rows *change* would refuse. *added* - the columns of its table this same
     migrate adds (name -> backfill): they are not in the table yet, so they are
-    not queried - a new column holds its backfill in every row, or nothing."""
+    not queried - a new column holds its backfill in every row, or nothing.
+    *retyped* - columns of its table whose type the same migrate changes (name
+    -> current type): queried as they are now, before the change. A row is left
+    out as the index will leave it out - ``''`` only in a column that is text
+    in the new table (``change.text_columns``) - and ``''`` is looked for only
+    in a column that holds text now (PostgreSQL refuses ``''`` as a number)."""
     backfills = {c: added[c] for c in change.columns if c in added}
-    if any(v is None or v == "" for v in backfills.values()):
-        return []  # empty in every row - the partial index leaves those out
+    if any(v is None or (v == "" and dialect.partial_unique) for v in backfills.values()):
+        return []  # empty in every row - the index leaves those out
     existing = [c for c in change.columns if c not in backfills]
     q = dialect.quote
     ids = f"{dialect.group_concat_sql(q(connection, 'name'))} AS ids"
     table = q(connection, change.table.name)
     if existing:
         cols = ", ".join(q(connection, c) for c in existing)
+
+        def is_text(c: str) -> bool:
+            if c not in change.text_columns:
+                return False
+            return c not in retyped or isinstance(retyped[c], String)
+
         nonempty = " AND ".join(
-            f"({q(connection, c)} IS NOT NULL AND {q(connection, c)} != '')" for c in existing
+            dialect.nonempty_sql(connection, c, text=is_text(c)) for c in existing
         )
         sql = (
             f"SELECT {cols}, {ids} FROM {table} WHERE {nonempty} "
@@ -104,13 +119,22 @@ def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Chan
     unique index over duplicates; leaves out a VARCHAR shortening that would cut
     stored values (logged)."""
     added: dict[str, dict[str, Any]] = {}
+    retyped: dict[str, dict[str, Any]] = {}
     for change in changes:
         if isinstance(change, AddColumn):
             added.setdefault(change.table.name, {})[change.column.name] = change.backfill
+        elif isinstance(change, AlterType):
+            retyped.setdefault(change.table.name, {})[change.column.name] = change.current
     allowed: list[Change] = []
     for change in changes:
         if isinstance(change, AddUnique):
-            duplicates = _duplicates(connection, dialect, change, added.get(change.table.name, {}))
+            duplicates = _duplicates(
+                connection,
+                dialect,
+                change,
+                added.get(change.table.name, {}),
+                retyped.get(change.table.name, {}),
+            )
             if duplicates:
                 raise DuplicateDataError(
                     change.table.name, change.name, list(change.columns), duplicates
@@ -168,7 +192,9 @@ def apply(
                     continue
                 dialect.alter_column_type(connection, table, column)
             case AddUnique(name=name, columns=columns):
-                dialect.create_unique(connection, table, name, columns)
+                dialect.create_unique(
+                    connection, table, name, columns, text_columns=change.text_columns
+                )
             case DropUnique(name=name, is_index=is_index):
                 if not dialect.drop_unique_index(connection, table, name, is_index=is_index):
                     inline_uniques.setdefault(table, []).append(name)

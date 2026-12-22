@@ -540,6 +540,14 @@ msgid "A real run would not start; the trial ran the steps anyway."
 msgstr "Справжній запуск не почався б; проба все одно виконала кроки."
 
 #: grunt/grunt/db/errors.py
+msgid ""
+"A record with the same values of fields %(labels)s already exists. Change at"
+" least one of them."
+msgstr ""
+"Запис з такими самими значеннями полів %(labels)s вже існує. Змініть хоча б "
+"одне з них."
+
+#: grunt/grunt/db/errors.py
 msgid "A record with this value already exists. Enter a unique value."
 msgstr "Запис з таким значенням вже існує. Введіть унікальне значення."
 
@@ -2325,7 +2333,10 @@ msgid ""
 "Browsers only report what the extra directives would block (Content-"
 "Security-Policy-Report-Only) - try a policy before enforcing it. Add report-"
 "uri to collect the reports."
-msgstr "Браузери лише повідомляють, що заблокували б додаткові директиви (Content-Security-Policy-Report-Only), — спробуйте політику, перш ніж вмикати її. Щоб збирати звіти, додайте report-uri."
+msgstr ""
+"Браузери лише повідомляють, що заблокували б додаткові директиви (Content-"
+"Security-Policy-Report-Only), — спробуйте політику, перш ніж вмикати її. Щоб"
+" збирати звіти, додайте report-uri."
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.js
 msgid "Buffer cleared"
@@ -3365,6 +3376,18 @@ msgstr "Стиснення бази даних"
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Compression level"
 msgstr "Рівень стиснення"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed"
+msgstr "Обчислювана"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed column"
+msgstr "Обчислювана колонка"
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "Computed column “%(label)s”: %(problem)s"
+msgstr "Обчислювана колонка «%(label)s»: %(problem)s"
 
 #: grunt/frontend/src/pages/studio/builder/sections/FormulaSection.vue
 msgid ""
@@ -4810,7 +4833,11 @@ msgid ""
 " one per line, e.g. img-src 'self' data: https://tile.openstreetmap.org. A "
 "directive here replaces the default one of the same name; frame-ancestors "
 "follows X-Frame-Options and cannot be set."
-msgstr "Директиви, що додаються до типової політики (object-src 'none'; base-uri 'self'): по одній на рядок, напр. img-src 'self' data: https://tile.openstreetmap.org. Директива тут замінює типову з тією самою назвою; frame-ancestors іде за X-Frame-Options, задати її не можна."
+msgstr ""
+"Директиви, що додаються до типової політики (object-src 'none'; base-uri "
+"'self'): по одній на рядок, напр. img-src 'self' data: "
+"https://tile.openstreetmap.org. Директива тут замінює типову з тією самою "
+"назвою; frame-ancestors іде за X-Frame-Options, задати її не можна."
 
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid ""
@@ -6082,6 +6109,10 @@ msgstr "Експорт GeoJSON"
 msgid "Export HTML"
 msgstr "Експорт HTML"
 
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Expression"
+msgstr "Вираз"
+
 #: grunt/frontend/src/pages/studio/builder/sections/FormulaSection.vue
 msgid "Expression (Python)"
 msgstr "Вираз (Python)"
@@ -6218,10 +6249,22 @@ msgstr "Список полів"
 msgid "Field mapping (JSON)"
 msgstr "Маппінг полів (JSON)"
 
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field name"
+msgstr "Назва поля"
+
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field name, e.g. status"
 msgstr "Назва поля, напр. status"
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid ""
+"Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), "
+"days(end, start)."
+msgstr ""
+"Назви полів, числа, + - * / і round(x, знаки), abs(x), coalesce(x, 0), "
+"days(кінець, початок)."
 
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Field of the linked document"
@@ -8458,6 +8501,7 @@ msgstr "Корейська"
 #: grunt/grunt/metadata/doctypes/DocTypeStatusIndicator/DocTypeStatusIndicator.json
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
 #: grunt/frontend/src/core/composables/useFormValidation.ts
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 #: grunt/frontend/src/pages/studio/builder/sections/CoreSection.vue
 msgid "Label"
@@ -17194,6 +17238,37 @@ msgstr "Унікальне"
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
 msgstr "Унікальний ідентифікатор у URL: POST /api/v1/webhooks/incoming/{slug}"
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs two or more different"
+" fields - a single field uses its own “Unique”"
+msgstr ""
+"Спільна унікальність %(fields)s у DocType «%(name)s» потребує двох або "
+"більше різних полів — для одного поля є його власне «Унікальне»"
+
+#: grunt/grunt/metadata/registry.py
+msgid "Unique together in DocType “%(name)s”: no stored field %(fields)s"
+msgstr ""
+"Спільна унікальність у DocType «%(name)s»: немає збереженого поля %(fields)s"
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together in DocType “%(name)s”: this database cannot index "
+"%(fields)s (long text or JSON)"
+msgstr ""
+"Спільна унікальність у DocType «%(name)s»: ця база даних не може "
+"проіндексувати %(fields)s (довгий текст або JSON)"
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
+"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
+"fields."
+msgstr ""
+"Спільна унікальність %(fields)s у DocType «%(name)s» потребує ключа на "
+"%(size)s байт — ця база даних дозволяє %(limit)s. Зменште «Макс. довжину» "
+"її текстових полів."
+
 #: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue
 #: grunt/grunt/notification/doctypes/ServiceLevel/ServiceLevel.json
@@ -18676,6 +18751,10 @@ msgstr ""
 msgid "`grunt update` removes: %(list)s."
 msgstr "`grunt update` видалить: %(list)s."
 
+#: grunt/grunt/reports/expressions.py
+msgid "a field is “fieldname” or “link.fieldname”"
+msgstr "поле пишеться як «fieldname» або «link.fieldname»"
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "active"
 msgstr "активний"
@@ -19228,6 +19307,14 @@ msgstr "немає відповіді"
 msgid "none"
 msgstr "нема"
 
+#: grunt/grunt/reports/expressions.py
+msgid "not a valid expression: %(error)s"
+msgstr "неправильний вираз: %(error)s"
+
+#: grunt/grunt/reports/expressions.py
+msgid "not allowed in an expression: %(what)s"
+msgstr "у виразі не можна: %(what)s"
+
 #: grunt/grunt/monitoring/health.py
 msgid "not checked"
 msgstr "не перевірено"
@@ -19295,6 +19382,14 @@ msgstr "офлайн"
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "online"
 msgstr "онлайн"
+
+#: grunt/grunt/reports/expressions.py
+msgid "only + - * / are allowed"
+msgstr "дозволено лише + - * /"
+
+#: grunt/grunt/reports/expressions.py
+msgid "only numbers may be written in an expression: %(value)s"
+msgstr "у виразі можна писати лише числа: %(value)s"
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "only this role changes: {k}"
@@ -19530,9 +19625,33 @@ msgstr "template обов'язковий"
 msgid "text"
 msgstr "текст"
 
+#: grunt/grunt/reports/expressions.py
+msgid "the digits of “round” must be a whole number"
+msgstr "кількість знаків у «round» має бути цілим числом"
+
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "the document itself"
 msgstr "сам документ"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is empty"
+msgstr "вираз порожній"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is longer than %(n)s characters"
+msgstr "вираз довший за %(n)s символів"
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is too long"
+msgstr "вираз задовгий"
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name may hold only Latin letters, digits and _"
+msgstr "у назві поля можуть бути лише латинські літери, цифри й _"
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name “%(name)s” is already taken"
+msgstr "назва поля «%(name)s» уже зайнята"
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "the user lacks this role"
@@ -19573,6 +19692,14 @@ msgstr "недоступне"
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "unknown"
 msgstr "невідомо"
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown field “%(name)s”"
+msgstr "невідоме поле «%(name)s»"
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown function “%(name)s”"
+msgstr "невідома функція «%(name)s»"
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "unknown step “%(step)s”"
@@ -19667,6 +19794,10 @@ msgstr "працює"
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "write"
 msgstr "Редагування"
+
+#: grunt/grunt/reports/expressions.py
+msgid "wrong number of arguments to “%(name)s”"
+msgstr "неправильна кількість аргументів у «%(name)s»"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "wrote a letter"
@@ -20013,6 +20144,10 @@ msgstr "«%(field)s» — не числове поле"
 #: grunt/grunt/document/validation.py
 msgid "“%(fields)s” can't be changed once set"
 msgstr "«%(fields)s» не можна змінити після встановлення"
+
+#: grunt/grunt/db/errors.py
+msgid "“%(label)s”"
+msgstr "«%(label)s»"
 
 #: grunt/grunt/middleware/security.py
 msgid "“%(name)s” follows X-Frame-Options and cannot be set here"
@@ -20942,83 +21077,3 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
-
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
-msgid "Computed column"
-msgstr "Обчислювана колонка"
-
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
-msgid "Computed"
-msgstr "Обчислювана"
-
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
-msgid "Field name"
-msgstr "Назва поля"
-
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
-msgid "Expression"
-msgstr "Вираз"
-
-#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
-msgid "Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), days(end, start)."
-msgstr "Назви полів, числа, + - * / і round(x, знаки), abs(x), coalesce(x, 0), days(кінець, початок)."
-
-#: grunt/grunt/reports/doctypes/Report/report.py
-msgid "Computed column “%(label)s”: %(problem)s"
-msgstr "Обчислювана колонка «%(label)s»: %(problem)s"
-
-#: grunt/grunt/reports/doctypes/Report/report.py
-msgid "the field name may hold only Latin letters, digits and _"
-msgstr "у назві поля можуть бути лише латинські літери, цифри й _"
-
-#: grunt/grunt/reports/doctypes/Report/report.py
-msgid "the field name “%(name)s” is already taken"
-msgstr "назва поля «%(name)s» уже зайнята"
-
-#: grunt/grunt/reports/expressions.py
-msgid "only numbers may be written in an expression: %(value)s"
-msgstr "у виразі можна писати лише числа: %(value)s"
-
-#: grunt/grunt/reports/expressions.py
-msgid "only + - * / are allowed"
-msgstr "дозволено лише + - * /"
-
-#: grunt/grunt/reports/expressions.py
-msgid "a field is “fieldname” or “link.fieldname”"
-msgstr "поле пишеться як «fieldname» або «link.fieldname»"
-
-#: grunt/grunt/reports/expressions.py
-msgid "unknown function “%(name)s”"
-msgstr "невідома функція «%(name)s»"
-
-#: grunt/grunt/reports/expressions.py
-msgid "wrong number of arguments to “%(name)s”"
-msgstr "неправильна кількість аргументів у «%(name)s»"
-
-#: grunt/grunt/reports/expressions.py
-msgid "the digits of “round” must be a whole number"
-msgstr "кількість знаків у «round» має бути цілим числом"
-
-#: grunt/grunt/reports/expressions.py
-msgid "not allowed in an expression: %(what)s"
-msgstr "у виразі не можна: %(what)s"
-
-#: grunt/grunt/reports/expressions.py
-msgid "the expression is empty"
-msgstr "вираз порожній"
-
-#: grunt/grunt/reports/expressions.py
-msgid "the expression is longer than %(n)s characters"
-msgstr "вираз довший за %(n)s символів"
-
-#: grunt/grunt/reports/expressions.py
-msgid "not a valid expression: %(error)s"
-msgstr "неправильний вираз: %(error)s"
-
-#: grunt/grunt/reports/expressions.py
-msgid "the expression is too long"
-msgstr "вираз задовгий"
-
-#: grunt/grunt/reports/expressions.py
-msgid "unknown field “%(name)s”"
-msgstr "невідоме поле «%(name)s»"

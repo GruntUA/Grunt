@@ -21,12 +21,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.cache import bus
-from grunt.db.dialects import dialect_for
+from grunt.db.dialects import Dialect, dialect_for
 from grunt.i18n import _
 from grunt.local import _session_ctx
 from grunt.log import log
 from grunt.metadata import permission_layers, store
-from grunt.metadata.compiler import STANDARD_COLUMNS, invalidate_table_cache, sync_table
+from grunt.metadata.compiler import (
+    CHILD_COLUMNS,
+    STANDARD_COLUMNS,
+    SYSTEM_COLUMNS,
+    invalidate_table_cache,
+    key_columns,
+    sync_table,
+)
 from grunt.metadata.doctype import DocType
 from grunt.metadata.extensions import revert_properties
 from grunt.metadata.field import DocField
@@ -87,6 +94,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "app",
         # Physical schema the core relies on for speed - not a customization.
         "indexes",
+        "unique_together",
     }
 )
 
@@ -669,6 +677,7 @@ class DocTypeRegistry:
     ) -> None:
         """Validate, persist, sync table, and cache a new DocType."""
         self._validate_new(doctype)
+        self._validate_unique_keys(doctype, dialect_for(async_engine))
         if doctype.permissions_base is None:
             doctype.permissions_base = list(doctype.permissions)
 
@@ -733,6 +742,7 @@ class DocTypeRegistry:
                 )
             await self._lazy_load(doctype.name)
         self._validate_fields(doctype)
+        self._validate_unique_keys(doctype, dialect_for(async_engine))
         previous = self._doctypes.get(doctype.name)
         self._keep_source_app(doctype, previous)
         if previous is not None and not sync:
@@ -809,11 +819,69 @@ class DocTypeRegistry:
         self._validate_fields(doctype)
 
     @staticmethod
+    def _validate_unique_together(doctype: DocType) -> None:
+        """Each ``unique_together`` entry names two or more distinct stored
+        fields - a child table may add its ``parent_*`` columns. A misspelt
+        field would leave the constraint out without a word."""
+        allowed = {
+            f.fieldname
+            for f in doctype.fields
+            if f.is_physical and f.fieldname not in SYSTEM_COLUMNS
+        }
+        if doctype.is_child:
+            allowed |= {c for c in CHILD_COLUMNS if c.startswith("parent_")}
+        for entry in doctype.unique_together:
+            if len(entry) < 2 or len(set(entry)) != len(entry):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together %(fields)s in DocType “%(name)s” needs two or more "
+                        "different fields - a single field uses its own “Unique”"
+                    )
+                    % {"fields": entry, "name": doctype.name},
+                )
+            if unknown := [f for f in entry if f not in allowed]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("Unique together in DocType “%(name)s”: no stored field %(fields)s")
+                    % {"fields": ", ".join(unknown), "name": doctype.name},
+                )
+
+    @staticmethod
+    def _validate_unique_keys(doctype: DocType, dialect: Dialect) -> None:
+        """Each ``unique_together`` entry fits an index key of *dialect* - on
+        MySQL no long text or JSON, at most 3072 bytes. Otherwise the schema
+        sync would fail with a bare database error."""
+        for entry in doctype.unique_together:
+            columns = key_columns(doctype, entry)
+            if bad := dialect.unindexable(columns):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together in DocType “%(name)s”: this database cannot index "
+                        "%(fields)s (long text or JSON)"
+                    )
+                    % {"fields": ", ".join(bad), "name": doctype.name},
+                )
+            limit = dialect.max_key_bytes
+            if limit is not None and (size := dialect.key_bytes(columns)) > limit:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together %(fields)s in DocType “%(name)s” needs a key of "
+                        "%(size)s bytes - this database allows %(limit)s. Lower the “Max "
+                        "Length” of its text fields."
+                    )
+                    % {"fields": entry, "name": doctype.name, "size": size, "limit": limit},
+                )
+
+    @staticmethod
     def _validate_fields(doctype: DocType) -> None:
         """Check for duplicate, invalid, or oversized fieldnames - and that the
         fields permission rows hide or make read-only exist: a misspelt one
         would leave the real field open without a word."""
         DocTypeRegistry._validate_permission_fields(doctype)
+        DocTypeRegistry._validate_unique_together(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:

@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.document.meta import Meta
@@ -16,6 +17,7 @@ from grunt.log import log
 from grunt.metadata.field import get_storage_class
 from grunt.metadata.registry import doctype_registry
 from grunt.utils.attr_dict import AttrDict
+lazy from grunt.db.errors import friendly_integrity_error
 lazy from grunt.metadata.doctype import DocType
 
 # Target-doctype fields auto-injected alongside a Link field's __label (as
@@ -441,4 +443,9 @@ async def _save_child_tables(
             apply_field_values(child_dt.fields, child_data, row, fill_empty=True)
             rows_to_insert.append(row)
         if rows_to_insert:
-            await session.execute(child_table.insert(), rows_to_insert)
+            try:
+                await session.execute(child_table.insert(), rows_to_insert)
+            except IntegrityError as exc:
+                # Told about with the child DocType's fields, not the parent's -
+                # a unique_together of rows within one document.
+                raise friendly_integrity_error(exc, child_dt, session) from exc

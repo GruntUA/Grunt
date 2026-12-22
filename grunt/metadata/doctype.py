@@ -457,6 +457,13 @@ class DocType(BaseModel):
     # instead. Each entry is an ordered list of fieldnames, e.g.
     # [["reference_doctype", "reference_id"]].
     indexes: list[list[str]] = []
+    # Composite unique constraints - single-field ones use field.unique instead.
+    # Each entry is a list of two or more fieldnames whose values together may
+    # not repeat, e.g. [["employee", "year"]]. A row with any of them empty is
+    # left out (as for field.unique) - on MySQL only NULL is: its index is not
+    # partial, so '' is a value there. Created as a unique index by the schema
+    # sync, which refuses it while existing rows repeat the values.
+    unique_together: list[list[str]] = []
 
     # Override physical table name - used to pin core/system DocTypes to their
     # legacy ORM table names (e.g. "grunt_server_script" instead of "grunt_core_server_script").

@@ -12,12 +12,13 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    and_,
 )
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.db.dialects import dialect_for
 from grunt.db.schema.apply import apply, check
-from grunt.db.schema.changes import Change
+from grunt.db.schema.changes import Change, nonempty
 from grunt.db.schema.diff import describe, diff, read_actual
 from grunt.db.types import UtcDateTime
 from grunt.log import log
@@ -58,9 +59,17 @@ def get_compiled_metadata(site: str | None = None) -> MetaData:
 
 
 def invalidate_table_cache(doctype_name: str) -> None:
-    """Remove a cached Table for the given DocType (call on update/delete)."""
+    """Remove a cached Table for the given DocType (call on update/delete).
 
-    _TABLE_CACHE.get(site_cache_key(), {}).pop(doctype_name, None)
+    The Table leaves the site's MetaData too: compiled again into it
+    (``extend_existing``) it would keep the indexes and unique constraints the
+    new definition no longer has - and the sync would keep them as well.
+    """
+    key = site_cache_key()
+    table = _TABLE_CACHE.get(key, {}).pop(doctype_name, None)
+    metadata = _SA_METADATA.get(key)
+    if table is not None and metadata is not None and metadata.tables.get(table.key) is table:
+        metadata.remove(table)
 
 
 def clear_table_cache(site: str) -> None:
@@ -147,7 +156,7 @@ STANDARD_COLUMNS = ("name", "owner", "created_at", "modified_at", "modified_by")
 
 # Names already claimed by system columns - a user field that would conflict is
 # skipped, its column and its unique/index declaration with it.
-_SYSTEM_COLUMNS = frozenset(
+SYSTEM_COLUMNS = frozenset(
     {
         "name",
         "owner",
@@ -195,14 +204,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 
     # Child-table specific columns
     if doctype.is_child:
-        columns.extend(
-            [
-                Column("parent_name", String(255), nullable=False),
-                Column("parent_doctype", String(255), nullable=False),
-                Column("parent_field", String(255), nullable=False),
-                Column("idx", Integer, default=0),
-            ]
-        )
+        columns.extend(_child_columns())
 
     # track_seen -> JSON list of the ids of users that have opened this document.
     if getattr(doctype, "track_seen", False) and not doctype.is_child:
@@ -214,7 +216,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
             continue
         if field.is_virtual:  # computed on read (read_formula) - no stored column
             continue
-        if field.fieldname in _SYSTEM_COLUMNS:
+        if field.fieldname in SYSTEM_COLUMNS:
             continue
 
         try:
@@ -236,7 +238,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
     # Per-field unique constraints (named so they can be synced on ALTER)
     constraints: list = []
     for field in doctype.fields:
-        if field.fieldname in _SYSTEM_COLUMNS:
+        if field.fieldname in SYSTEM_COLUMNS:
             continue
         if field.unique:
             uq_name = f"uq_{table_name}_{field.fieldname}"
@@ -244,7 +246,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 
     # Non-unique indexes
     for field in doctype.fields:
-        if field.fieldname in _SYSTEM_COLUMNS:
+        if field.fieldname in SYSTEM_COLUMNS:
             continue
         if field.index and not field.unique:
             constraints.append(Index(index_name(table_name, field.fieldname), field.fieldname))
@@ -252,6 +254,12 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
     # Composite indexes (doctype.indexes)
     for idx_fields in doctype.indexes:
         constraints.append(Index(index_name(table_name, *idx_fields), *idx_fields))
+
+    # Composite unique constraints (doctype.unique_together)
+    by_name = {c.name: c for c in columns}
+    for uq_fields in doctype.unique_together:
+        if all(f in by_name for f in uq_fields):
+            constraints.append(unique_index(table_name, [by_name[f] for f in uq_fields]))
 
     constraints.extend(_implicit_indexes(doctype, table_name, columns))
 
@@ -271,11 +279,75 @@ def index_name(table_name: str, *columns: str) -> str:
     name = f"ix_{table_name}_" + "_".join(columns)
     if len(name.encode()) <= _MAX_IDENTIFIER:  # the limit is in bytes
         return name
+    return _shortened(name)
+
+
+def unique_together_name(table_name: str, columns: Collection[str]) -> str:
+    """``uq_<table>_<columns>_<hash>`` - the hash of the table and the exact
+    field list keeps it apart from a unique field's ``uq_<table>_<field>`` (a
+    field ``a_b`` and the pair ``a``, ``b``), from another pair (``a_b, c`` /
+    ``a, b_c``) and, once the name is cut to 63 bytes, from the same pair of
+    another table whose name starts the same."""
+    key = f"{table_name}:" + ",".join(columns)
+    digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:8]
+    name = f"uq_{table_name}_" + "_".join(columns)
+    if len(name.encode()) > _MAX_IDENTIFIER - 9:
+        name = _shortened(name)[:-9]
+    return f"{name}_{digest}"
+
+
+def _shortened(name: str) -> str:
+    """*name* cut to fit 63 bytes, with a hash of the whole of it."""
     digest = hashlib.sha1(name.encode(), usedforsecurity=False).hexdigest()[:8]
     head = name
     while len(head.encode()) > _MAX_IDENTIFIER - 9:
         head = head[:-1]
     return f"{head}_{digest}"
+
+
+def _child_columns() -> list[Column]:
+    """The columns of a child table that tie a row to its parent document."""
+    return [
+        Column("parent_name", String(255), nullable=False),
+        Column("parent_doctype", String(255), nullable=False),
+        Column("parent_field", String(255), nullable=False),
+        Column("idx", Integer, default=0),
+    ]
+
+
+def key_columns(doctype: DocType, fieldnames: Collection[str]) -> list[Column]:
+    """The columns of *fieldnames* (stored fields, or a child table's
+    ``parent_*``) as the table is to have them - for checks made before the
+    schema sync."""
+    own = {c.name: c for c in _child_columns()} if doctype.is_child else {}
+    fields = {f.fieldname: f for f in doctype.fields}
+    return [own[n] if n in own else fields[n].to_sa_column() for n in fieldnames]
+
+
+def unique_index(table_name: str, columns: list[Column]) -> Index:
+    """A composite unique index (:func:`unique_together_name`) that leaves out a row
+    with any of *columns* empty (NULL, or ``''`` in a text column) - as the
+    unique index of a single field (``Dialect.create_unique``) does. MySQL has
+    no partial indexes: there it is a plain unique index."""
+    where = and_(*(nonempty(c) for c in columns))
+    return Index(
+        unique_together_name(table_name, [c.name for c in columns]),
+        *columns,
+        unique=True,
+        sqlite_where=where,
+        postgresql_where=where,
+    )
+
+
+def unique_together_columns(
+    doctype: DocType, table_name: str, constraint: str
+) -> tuple[str, ...] | None:
+    """The fields of the ``unique_together`` entry whose index on *table_name*
+    is *constraint*."""
+    for fields in doctype.unique_together:
+        if unique_together_name(table_name, fields) == constraint:
+            return tuple(fields)
+    return None
 
 
 def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) -> list[Index]:
@@ -299,7 +371,7 @@ def _implicit_indexes(doctype: DocType, table_name: str, columns: list[Column]) 
     leading |= {
         f.fieldname
         for f in doctype.fields
-        if (f.unique or f.index) and f.fieldname not in _SYSTEM_COLUMNS
+        if (f.unique or f.index) and f.fieldname not in SYSTEM_COLUMNS
     }
     leading |= {cols[0] for cols in doctype.indexes if cols}
 
