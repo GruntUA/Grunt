@@ -8,7 +8,7 @@ whatever Grunt makes.
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import Column, Double, Numeric, String
+from sqlalchemy import Column, Double, Numeric, String, Time
 
 from grunt.db.dialects.mysql import MysqlDialect
 from grunt.db.dialects.postgresql import PostgresDialect
@@ -121,6 +121,18 @@ def test_an_index_needs_a_stored_column(extra, named):
 def test_an_index_may_name_standard_and_child_columns():
     child = _doctype(is_child=True, indexes=[["parent_name", "code"], ["modified_at"]])
     DocTypeRegistry._validate_fields(child)
+    DocTypeRegistry._validate_fields(_doctype(track_seen=True, indexes=[["_seen"]]))
+
+
+def test_a_field_named_like_a_system_column_has_no_column_of_its_own():
+    """build_table skips it - ``parent_name`` exists only in a child table,
+    ``_seen`` only with ``track_seen``."""
+    fields = [*_FIELDS, {"fieldname": "parent_name", "label": "Parent", "fieldtype": "Data"}]
+    data = {"name": "IkThing", "label": "Ik Thing", "module": "core", "fields": fields}
+    for indexes in ([["parent_name"]], [["_seen"]]):
+        with pytest.raises(HTTPException) as exc:
+            DocTypeRegistry._validate_fields(DocType.model_validate({**data, "indexes": indexes}))
+        assert exc.value.status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -134,6 +146,7 @@ def test_an_index_may_name_standard_and_child_columns():
         (Numeric(65, 30), 30),
         (Double(), 8),
         (String(100), 400),
+        (Time(), 3),  # what a Time field emits: TIME, no fractional seconds
     ],
 )
 def test_mysql_key_part_sizes(sa_type, size):
