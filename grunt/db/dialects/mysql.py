@@ -26,7 +26,7 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.sql.dml import Insert
 
-from grunt.db.dialects.base import ConstraintViolation, Dialect
+from grunt.db.dialects.base import GROUP_SEPARATOR, ConstraintViolation, Dialect
 from grunt.db.dialects.fulltext import FullText, FullTextSpec, MysqlFulltext
 
 # error code -> kind; "Column 'x' cannot be null", "Duplicate entry 'v' for key 't.uq_t_x'"
@@ -166,7 +166,7 @@ class MysqlDialect(Dialect):
         connection.execute(text(f"DROP INDEX {q(connection, name)} ON {q(connection, table_name)}"))
 
     def group_concat_sql(self, expr: str) -> str:
-        return f"GROUP_CONCAT({expr})"
+        return f"GROUP_CONCAT({expr} SEPARATOR '{GROUP_SEPARATOR}')"
 
     def compaction_command(self, quoted_table: str) -> str:
         return f"OPTIMIZE TABLE {quoted_table}"

@@ -5,6 +5,7 @@ import { parseLayout } from '@/core/composables/useFormLayout'
 import type { FormLayout } from '@/core/composables/useFormLayout'
 import { useBuilderLayout, newDesignerField } from '@/core/composables/builder/useBuilderLayout'
 import { computeIndexHints } from '@/core/indexHints'
+import { pruneConstraints, renameConstraints } from '@/core/constraints'
 import type { IndexHint } from '@/types'
 
 /**
@@ -63,14 +64,32 @@ export const useBuilderStore = defineStore('builder', () => {
     generateFieldname,
     rebuildFlatFields,
     addTab,
-    removeTab,
+    removeTab: removeTabLayout,
     addSection,
     promoteImplicitSection,
-    removeSection,
+    removeSection: removeSectionLayout,
     setSectionColumns,
     setColumnWidth,
     addFieldToColumn,
   } = useBuilderLayout({ doctype, selectField })
+
+  // A removed field leaves the composite constraints that named it - the saved
+  // definition would otherwise fail validation.
+  function keepConstraints(remove: () => void) {
+    const before = new Set(doctype.value?.fields.map((f) => f.fieldname) ?? [])
+    remove()
+    if (!doctype.value) return
+    const patch = pruneConstraints(doctype.value, before)
+    if (Object.keys(patch).length) doctype.value = { ...doctype.value, ...patch }
+  }
+
+  function removeTab(tabFieldname: string) {
+    keepConstraints(() => removeTabLayout(tabFieldname))
+  }
+
+  function removeSection(sectionFieldname: string) {
+    keepConstraints(() => removeSectionLayout(sectionFieldname))
+  }
 
   // Field CRUD (by fieldname)
 
@@ -79,10 +98,16 @@ export const useBuilderStore = defineStore('builder', () => {
     const idx = doctype.value.fields.findIndex((f) => f.fieldname === fieldname)
     if (idx === -1) return
 
-    doctype.value = {
+    const next: DocType = {
       ...doctype.value,
       fields: doctype.value.fields.map((f, i) => (i === idx ? { ...f, ...patch } : f)),
     }
+    // A renamed field stays in the composite constraints that name it - unless
+    // another field holds the old or the new name (a fieldname typed letter by
+    // letter may pass through one): the entries are that field's.
+    const to = patch.fieldname
+    const clash = !!to && doctype.value.fields.some((f, i) => i !== idx && (f.fieldname === fieldname || f.fieldname === to))
+    doctype.value = to && to !== fieldname && !clash ? { ...next, ...renameConstraints(next, fieldname, to) } : next
 
     // Keep the selection pinned to a field that was just renamed.
     if (patch.fieldname && patch.fieldname !== fieldname && selectedFieldName.value === fieldname) {
@@ -94,10 +119,12 @@ export const useBuilderStore = defineStore('builder', () => {
     if (!doctype.value) return
     if (!doctype.value.fields.some((f) => f.fieldname === fieldname)) return
 
-    doctype.value = {
-      ...doctype.value,
-      fields: doctype.value.fields.filter((f) => f.fieldname !== fieldname),
-    }
+    keepConstraints(() => {
+      doctype.value = {
+        ...doctype.value!,
+        fields: doctype.value!.fields.filter((f) => f.fieldname !== fieldname),
+      }
+    })
     // Orphaned selection is cleared by the watcher above.
   }
 

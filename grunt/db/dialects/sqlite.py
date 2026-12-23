@@ -234,7 +234,7 @@ class SqliteDialect(Dialect):
         return func.julianday(end) - func.julianday(start)
 
     def group_concat_sql(self, expr: str) -> str:
-        return f"GROUP_CONCAT({expr})"
+        return f"GROUP_CONCAT({expr}, char(31))"
 
     def same_column_type(self, desired: Any, current: Any, sa_dialect: Any) -> bool:
         """SQLite stores by type affinity, not by the declared type: VARCHAR(140)

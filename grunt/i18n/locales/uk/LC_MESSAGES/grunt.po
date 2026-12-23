@@ -693,6 +693,12 @@ msgstr ""
 msgid "A tour the user has been through (instead of a checklist)"
 msgstr "Тур, який користувач пройшов (замість чеклиста)"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"A unique value or an index on one field is set in the field’s own properties"
+" - «Unique» and «Index»."
+msgstr "Унікальне значення чи індекс одного поля задають у властивостях самого поля - «Унікальне» та «Індекс»."
+
 #: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
 msgid ""
 "A user can close the banner; it shows again when the announcement changes."
@@ -1001,6 +1007,7 @@ msgstr "Фактична"
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Add"
 msgstr "Додати"
 
@@ -1579,6 +1586,10 @@ msgstr "Додаток «%(app)s» не знайдено"
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
 msgstr "Додається в кінець кожного вихідного листа."
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Applied to the table when the DocType is saved."
+msgstr "Застосовуються до таблиці під час збереження DocType."
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Applied when a password is created or changed."
@@ -3353,6 +3364,10 @@ msgstr ""
 msgid "Completed"
 msgstr "Завершено"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Composite indexes"
+msgstr "Складені індекси"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Compress existing images"
 msgstr "Стиснути наявні зображення"
@@ -3580,6 +3595,10 @@ msgstr ""
 "Підключення до зовнішніх сховищ (Google Drive, Dropbox, OneDrive, MEGA, S3, "
 "WebDAV/Nextcloud, SFTP, SMB) через rclone: копії резервних копій і "
 "перенесення старих файлів з диска сервера."
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Constraints and indexes"
+msgstr "Обмеження й індекси"
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
 msgid "Consumer name the worker process registered with in the queue."
@@ -5366,6 +5385,10 @@ msgstr "Дубльоване поле «%(fieldname)s» у DocType «%(name)s»"
 #: grunt/frontend/src/components/fields/Table/TableRowActions.vue
 msgid "Duplicate row"
 msgstr "Дублювати рядок"
+
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Duplicate values"
+msgstr "Повторювані значення"
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 msgid "Duration (ms)"
@@ -7977,6 +8000,10 @@ msgstr "Невірна електронна пошта або пароль"
 msgid "Increase indent"
 msgstr "Збільшити відступ"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Index"
+msgstr "Індекс"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Index documents for the global search (Ctrl+K). Turn off for plumbing, "
@@ -10149,6 +10176,11 @@ msgstr "Скрипт не вказано"
 msgid "No shading"
 msgstr "Без заливки"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No stored field “{field}” - remove the entry or the save will be refused"
+msgstr "Немає збережуваного поля «{field}» - видаліть запис, інакше збереження буде відхилено"
+
 #: grunt/grunt/metadata/doctypes/DocType/doc_type.py
 msgid "No such role: %(roles)s"
 msgstr "Немає такої ролі: %(roles)s"
@@ -10168,6 +10200,12 @@ msgstr "Немає плиток — натисніть «Додати»"
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "No total"
 msgstr "Без підсумку"
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No two records may have the same values in all of these fields. A record "
+"with any of them empty is not checked."
+msgstr "Два записи не можуть мати однакові значення в усіх цих полях. Запис, у якого хоч одне з них порожнє, не перевіряється."
 
 #: grunt/grunt/email/diagnostics.py
 msgid "No user name or password"
@@ -10222,6 +10260,7 @@ msgid "Node title field"
 msgstr "Поле назви вузла"
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "None"
 msgstr "Немає"
 
@@ -10690,6 +10729,7 @@ msgstr "OAuth-токен"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
 msgid "OK"
 msgstr "OK"
 
@@ -11407,6 +11447,10 @@ msgstr "Параметри"
 msgid "Parameters %(items)s cannot be passed in a request"
 msgstr "Параметри %(items)s не можна передавати в запиті"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Parent document ({column})"
+msgstr "Батьківський документ ({column})"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Parent field"
 msgstr "Батьківське поле"
@@ -11707,6 +11751,14 @@ msgstr "Обрати колір"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Pick an App first"
 msgstr "Спочатку оберіть Додаток"
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields, in the order of the index."
+msgstr "Виберіть два чи більше полів у порядку індексу."
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields."
+msgstr "Виберіть два чи більше полів."
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Pie"
@@ -12350,6 +12402,12 @@ msgstr "Запис розпочато"
 msgid "Recording stopped"
 msgstr "Запис зупинено"
 
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
+msgid ""
+"Records already repeat the values of {fields} - the unique constraint cannot"
+" be added. Fix the records and save again."
+msgstr "Записи вже повторюють значення полів {fields} - обмеження унікальності не можна додати. Виправте записи й збережіть ще раз."
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Records marked standard ship with their app as JSON files (saved there in "
@@ -12572,6 +12630,7 @@ msgstr "Нагадування: %(title)s"
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 #: grunt/frontend/src/pages/app/AppPage.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Remove"
 msgstr "Прибрати"
 
@@ -14693,6 +14752,10 @@ msgstr ""
 msgid "Signup state"
 msgstr "Стан реєстрації"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Single fields"
+msgstr "Окремі поля"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Singleton"
 msgstr "Одинарний (Singleton)"
@@ -14885,6 +14948,12 @@ msgstr "Вкажіть тип документа і шаблон для пере
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
 msgid "Specify a user"
 msgstr "Вкажіть користувача"
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"Speed up lists and reports filtered or sorted by these fields together. The "
+"order matters: put the field filtered most often first."
+msgstr "Пришвидшують списки й звіти, що фільтрують чи сортують за цими полями разом. Порядок важливий: першим ставте поле, за яким фільтрують найчастіше."
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Split cell"
@@ -16669,6 +16738,10 @@ msgstr "Цей документ створено не за пропозиціє�
 msgid "This email is already used by another account"
 msgstr "Ця адреса вже використовується іншим обліковим записом"
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "This entry already exists."
+msgstr "Такий запис уже є."
+
 #: grunt/grunt/tasks/retry.py
 msgid "This error did not come from a background task"
 msgstr "Ця помилка не з фонової задачі"
@@ -17231,12 +17304,27 @@ msgstr ""
 "→ Обслуговування)."
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Unique"
 msgstr "Унікальне"
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
 msgstr "Унікальний ідентифікатор у URL: POST /api/v1/webhooks/incoming/{slug}"
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Unique together"
+msgstr "Унікальні разом"
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
+"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
+"fields."
+msgstr ""
+"Спільна унікальність %(fields)s у DocType «%(name)s» потребує ключа на "
+"%(size)s байт — ця база даних дозволяє %(limit)s. Зменште «Макс. довжину» її"
+" текстових полів."
 
 #: grunt/grunt/metadata/registry.py
 msgid ""
@@ -17253,21 +17341,11 @@ msgstr ""
 
 #: grunt/grunt/metadata/registry.py
 msgid ""
-"Unique together in DocType “%(name)s”: this database cannot index "
-"%(fields)s (long text or JSON)"
+"Unique together in DocType “%(name)s”: this database cannot index %(fields)s"
+" (long text or JSON)"
 msgstr ""
 "Спільна унікальність у DocType «%(name)s»: ця база даних не може "
 "проіндексувати %(fields)s (довгий текст або JSON)"
-
-#: grunt/grunt/metadata/registry.py
-msgid ""
-"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
-"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
-"fields."
-msgstr ""
-"Спільна унікальність %(fields)s у DocType «%(name)s» потребує ключа на "
-"%(size)s байт — ця база даних дозволяє %(limit)s. Зменште «Макс. довжину» "
-"її текстових полів."
 
 #: grunt/grunt/automation/builtin.py
 #: grunt/frontend/src/components/fields/Duration/PropertySection.vue

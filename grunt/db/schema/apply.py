@@ -8,11 +8,13 @@ backend's DDL. A type change that needs a table rebuild is applied only when
 the caller allows it (``grunt migrate``) - otherwise logged and left for then.
 """
 
-from typing import Any
+import math
+from typing import Any, TypedDict
 
 from sqlalchemy import String, text, update
 
 from grunt.db.dialects import Dialect
+from grunt.db.dialects.base import GROUP_SEPARATOR
 from grunt.db.schema.changes import (
     AddColumn,
     AddIndex,
@@ -25,15 +27,26 @@ from grunt.db.schema.changes import (
     DropUnique,
 )
 from grunt.db.schema.diff import is_varchar_reduction
+from grunt.errors import APIError
 from grunt.i18n import _
 from grunt.log import log
 
 
-class DuplicateDataError(Exception):
+class Duplicate(TypedDict):
+    """Rows repeating one value: the value (a tuple for several columns) and
+    the names of the rows."""
+
+    value: object
+    ids: list[str]
+
+
+class DuplicateDataError(APIError):
     """A unique index can't be added: rows already share a value.
 
     ``table``, ``constraint``, ``columns`` - what was to be unique; ``duplicates`` -
-    ``{value, ids}`` of every offending group.
+    every offending group (:class:`Duplicate`). Over HTTP a 409 ``DUPLICATE_DATA``
+    whose one detail is ``{columns, duplicates: [{value, ids: [...]}]}`` - for
+    the client to list the records to fix.
     """
 
     def __init__(
@@ -41,13 +54,29 @@ class DuplicateDataError(Exception):
         table: str,
         constraint: str,
         columns: list[str],
-        duplicates: list[dict[str, object]],
+        duplicates: list[Duplicate],
     ) -> None:
         self.table = table
         self.constraint = constraint
         self.columns = columns
         self.duplicates = duplicates
-        super().__init__(self._format())
+        self.message = self._format()
+        super().__init__(
+            409,
+            "DUPLICATE_DATA",
+            self.message,
+            details=[
+                {
+                    "columns": columns,
+                    "duplicates": [
+                        {"value": _json_value(d["value"]), "ids": d["ids"]} for d in duplicates
+                    ],
+                }
+            ],
+        )
+
+    def __str__(self) -> str:
+        return self.message
 
     def _format(self) -> str:
         col_label = ", ".join(self.columns)
@@ -59,10 +88,26 @@ class DuplicateDataError(Exception):
             lines.append(
                 "  • "
                 + _("value %(value)s, records: %(ids)s")
-                % {"value": repr(dup["value"]), "ids": dup["ids"]}
+                % {"value": repr(dup["value"]), "ids": ", ".join(dup["ids"])}
             )
         lines.append(_("Fix the duplicates and try again."))
         return "\n".join(lines)
+
+
+def _json_value(value: object) -> object:
+    """*value* as JSON - a tuple (several columns) as a list, a date as text."""
+    if isinstance(value, tuple):
+        return [_json_value(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)  # JSON has no inf / nan
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    return str(value)
+
+
+def _ids(ids: object) -> list[str]:
+    """The names a group-concat joined (:data:`GROUP_SEPARATOR`)."""
+    return [] if ids is None else [i for i in str(ids).split(GROUP_SEPARATOR) if i]
 
 
 def _duplicates(
@@ -71,7 +116,7 @@ def _duplicates(
     change: AddUnique,
     added: dict[str, Any],
     retyped: dict[str, Any],
-) -> list[dict[str, object]]:
+) -> list[Duplicate]:
     """Rows *change* would refuse. *added* - the columns of its table this same
     migrate adds (name -> backfill): they are not in the table yet, so they are
     not queried - a new column holds its backfill in every row, or nothing.
@@ -111,7 +156,7 @@ def _duplicates(
         values = [backfills[c] if c in backfills else next(own) for c in change.columns]
         return values[0] if len(values) == 1 else tuple(values)
 
-    return [{"value": value(row), "ids": row[len(existing)]} for row in rows]
+    return [{"value": value(row), "ids": _ids(row[len(existing)])} for row in rows]
 
 
 def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Change]:
