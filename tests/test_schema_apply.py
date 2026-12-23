@@ -404,11 +404,53 @@ def test_retyped_sql_per_backend():
     text_, number = sa.String(140), sa.Integer()
     my, pg, lite = MysqlDialect(), PostgresDialect(), SqliteDialect()
     on_my = _Conn(mysql.dialect())
-    assert my.retyped_sql(on_my, "qty", text_, number) == "CAST(qty AS SIGNED INTEGER)"
-    assert my.retyped_sql(on_my, "qty", text_, sa.String(10)) == "CAST(qty AS CHAR(10))"
+    rounded = "CAST(ROUND(CAST(qty AS DECIMAL(65, 10))) AS SIGNED)"
+    assert my.retyped_sql(on_my, "qty", text_, number) == rounded
+    assert my.retyped_sql(on_my, "qty", sa.Float(), number) == rounded
+    assert my.retyped_sql(on_my, "qty", text_, sa.String(10)) == "qty"  # no cut
     on_pg = _Conn(postgresql.dialect())
     assert pg.retyped_sql(on_pg, "qty", text_, number) == "qty"
     assert pg.retyped_sql(on_pg, "qty", sa.Float(), number) == "CAST(qty AS INTEGER)"
     on_lite = _Conn(sqlite.dialect())
     assert lite.retyped_sql(on_lite, "qty", number, text_) == "CAST(qty AS TEXT)"
     assert "CAST(qty AS NUMERIC)" in lite.retyped_sql(on_lite, "qty", text_, number)
+    assert "THEN CAST(qty AS REAL)" in lite.retyped_sql(on_lite, "qty", text_, sa.Float())
+
+
+@pytest.mark.asyncio
+async def test_text_shortened_below_its_values_is_left_out_not_cut(engine):
+    """TEXT -> VARCHAR(5) over values longer than that: the shortening is left
+    out (logged) - not cut in the check, where two values sharing their first
+    five characters would look like duplicates."""
+    await _sync(engine, _table(qty_type=sa.Text, unique=False, index=False))
+    async with engine.begin() as conn:
+        await conn.execute(
+            sa.text(f"INSERT INTO {NAME} (name, qty) VALUES ('a', 'abcde-1'), ('b', 'abcde-2')")
+        )
+
+    await _sync(engine, _unique_qty(lambda: sa.String(5)), rebuild=True)
+    actual = await _actual(engine)
+    assert f"uq_{NAME}_qty" in actual.unique_indexes | actual.uniques
+    assert sorted(await _rows(engine, f"SELECT qty FROM {NAME}")) == [("abcde-1",), ("abcde-2",)]
+
+
+def test_text_to_a_varchar_is_a_reduction():
+    from grunt.db.schema.diff import is_varchar_reduction
+
+    assert is_varchar_reduction(sa.String(5), sa.Text())
+    assert is_varchar_reduction(sa.String(5), sa.String(10))
+    assert not is_varchar_reduction(sa.String(10), sa.String(5))
+    assert not is_varchar_reduction(sa.Text(), sa.String(5))
+    assert not is_varchar_reduction(sa.String(5), sa.Integer())
+
+
+@pytest.mark.asyncio
+async def test_long_numbers_turning_into_a_float_are_checked_as_doubles(engine):
+    """2**53 + 1 and 2**53 are two integers but one double."""
+    if await _backend(engine) != "sqlite":
+        pytest.skip("PostgreSQL does not turn text into a number by ALTER")
+    await _text_qty_rows(engine, "9007199254740993", "9007199254740992")
+
+    with pytest.raises(DuplicateDataError) as exc:
+        await _sync(engine, _unique_qty(sa.Float), rebuild=True)
+    assert sorted(exc.value.duplicates[0]["ids"]) == ["r0", "r1"]

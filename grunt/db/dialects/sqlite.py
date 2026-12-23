@@ -265,9 +265,11 @@ class SqliteDialect(Dialect):
         if affinity == "BLOB":
             return col
         # A text that reads as a number compares equal to its NUMERIC cast
-        # (the comparison applies NUMERIC affinity to it) - stored as that number.
+        # (the comparison applies NUMERIC affinity to it) - stored as that
+        # number; REAL affinity keeps it as a double, where long integers merge.
         number = f"CAST({col} AS NUMERIC)"
-        return f"(CASE WHEN {col} = {number} THEN {number} ELSE {col} END)"
+        stored = f"CAST({col} AS REAL)" if affinity == "REAL" else number
+        return f"(CASE WHEN {col} = {number} THEN {stored} ELSE {col} END)"
 
     # ── Schema ──────────────────────────────────────────────────────────────
 

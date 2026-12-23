@@ -89,8 +89,8 @@ class PostgresDialect(Dialect):
         """ALTER ... TYPE converts by an assignment cast: from text to a number
         or a date there is none - the ALTER refuses with its own error, and an
         explicit cast here would only stop the check first on a value it can't
-        read. Compared as it is now then."""
-        if isinstance(current, String) and not isinstance(desired, String):
+        read. A text column is compared as it is now then."""
+        if isinstance(current, String):
             return self.quote(connection, column)
         return super().retyped_sql(connection, column, current, desired)
 

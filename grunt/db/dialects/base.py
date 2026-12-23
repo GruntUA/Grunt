@@ -245,7 +245,11 @@ class Dialect(ABC):
         """SQL for the value *column* (now of type *current*) will hold once a
         migrate gives it the type *desired* - what a unique index over it will
         compare: ``"1"`` and ``"01"`` turned into a number are one value.
-        Here an explicit cast, as an in-place ALTER converts."""
+        Here an explicit cast, as an in-place ALTER converts - but not from text
+        to text: a cast to a shorter VARCHAR cuts values the ALTER refuses,
+        and two values sharing a start would look like duplicates."""
+        if isinstance(current, String) and isinstance(desired, String):
+            return self.quote(connection, column)
         expr = cast(literal_column(self.quote(connection, column)), desired)
         return str(expr.compile(dialect=connection.dialect))
 

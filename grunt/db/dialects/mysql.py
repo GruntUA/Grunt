@@ -156,6 +156,15 @@ class MysqlDialect(Dialect):
             )
         )
 
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """Into an integer MODIFY rounds (``'1.8'`` -> ``2``), CAST AS SIGNED
+        cuts the fraction (``1``): rounded here, through an exact DECIMAL - a
+        double would merge long numbers that stay apart."""
+        if isinstance(desired, Integer) and not isinstance(current, Integer):
+            col = self.quote(connection, column)
+            return f"CAST(ROUND(CAST({col} AS DECIMAL(65, 10))) AS SIGNED)"
+        return super().retyped_sql(connection, column, current, desired)
+
     def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
         """Only NULL is empty here: the unique index is not partial, so ``''``
         is a value it compares - the duplicate check must see those rows too."""
