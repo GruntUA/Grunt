@@ -116,6 +116,7 @@ def _duplicates(
     change: AddUnique,
     added: dict[str, Any],
     retyped: dict[str, Any],
+    converted: dict[str, AlterType] | None = None,
 ) -> list[Duplicate]:
     """Rows *change* would refuse. *added* - the columns of its table this same
     migrate adds (name -> backfill): they are not in the table yet, so they are
@@ -124,7 +125,10 @@ def _duplicates(
     -> current type): queried as they are now, before the change. A row is left
     out as the index will leave it out - ``''`` only in a column that is text
     in the new table (``change.text_columns``) - and ``''`` is looked for only
-    in a column that holds text now (PostgreSQL refuses ``''`` as a number)."""
+    in a column that holds text now (PostgreSQL refuses ``''`` as a number).
+    *converted* - the type changes of *retyped* this migrate carries out: such
+    a column is compared as the new type (:meth:`Dialect.retyped_sql`), as the
+    index will compare it - ``"1"`` and ``"01"`` turned into a number collide."""
     backfills = {c: added[c] for c in change.columns if c in added}
     if any(v is None or (v == "" and dialect.partial_unique) for v in backfills.values()):
         return []  # empty in every row - the index leaves those out
@@ -133,7 +137,15 @@ def _duplicates(
     ids = f"{dialect.group_concat_sql(q(connection, 'name'))} AS ids"
     table = q(connection, change.table.name)
     if existing:
-        cols = ", ".join(q(connection, c) for c in existing)
+        converted = converted or {}
+
+        def as_indexed(c: str) -> str:
+            if c not in converted:
+                return q(connection, c)
+            alter = converted[c]
+            return dialect.retyped_sql(connection, c, alter.current, alter.column.type)
+
+        cols = ", ".join(as_indexed(c) for c in existing)
 
         def is_text(c: str) -> bool:
             if c not in change.text_columns:
@@ -159,18 +171,45 @@ def _duplicates(
     return [{"value": value(row), "ids": _ids(row[len(existing)])} for row in rows]
 
 
-def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Change]:
+def _cuts_values(connection: Any, dialect: Dialect, change: AlterType) -> bool:
+    """*change* shortens a VARCHAR below the longest value it holds (logged)."""
+    if not is_varchar_reduction(change.column.type, change.current):
+        return False
+    longest = dialect.max_text_length(connection, change.table.name, change.column.name)
+    length = getattr(change.column.type, "length", None)
+    if length is None or longest <= length:
+        return False
+    log.warning(
+        "schema.skip_varchar_reduction",
+        table=change.table.name,
+        column=change.column.name,
+        current_max=longest,
+        new_length=length,
+    )
+    return True
+
+
+def check(
+    connection: Any, dialect: Dialect, changes: list[Change], *, rebuild: bool = False
+) -> list[Change]:
     """*changes* that the data allows - raises :class:`DuplicateDataError` for a
     unique index over duplicates; leaves out a VARCHAR shortening that would cut
-    stored values (logged)."""
+    stored values (logged). *rebuild* - as for :func:`apply`: whether type
+    changes that rebuild the table are carried out, so a unique index over such
+    a column compares the new type."""
     added: dict[str, dict[str, Any]] = {}
     retyped: dict[str, dict[str, Any]] = {}
+    converted: dict[str, dict[str, AlterType]] = {}
+    skipped: list[Change] = []
     for change in changes:
         if isinstance(change, AddColumn):
             added.setdefault(change.table.name, {})[change.column.name] = change.backfill
         elif isinstance(change, AlterType):
             retyped.setdefault(change.table.name, {})[change.column.name] = change.current
-    allowed: list[Change] = []
+            if _cuts_values(connection, dialect, change):
+                skipped.append(change)
+            elif rebuild or not change.rebuild:
+                converted.setdefault(change.table.name, {})[change.column.name] = change
     for change in changes:
         if isinstance(change, AddUnique):
             duplicates = _duplicates(
@@ -179,27 +218,13 @@ def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Chan
                 change,
                 added.get(change.table.name, {}),
                 retyped.get(change.table.name, {}),
+                converted.get(change.table.name, {}),
             )
             if duplicates:
                 raise DuplicateDataError(
                     change.table.name, change.name, list(change.columns), duplicates
                 )
-        if isinstance(change, AlterType) and is_varchar_reduction(
-            change.column.type, change.current
-        ):
-            longest = dialect.max_text_length(connection, change.table.name, change.column.name)
-            length = getattr(change.column.type, "length", None)
-            if length is not None and longest > length:
-                log.warning(
-                    "schema.skip_varchar_reduction",
-                    table=change.table.name,
-                    column=change.column.name,
-                    current_max=longest,
-                    new_length=length,
-                )
-                continue
-        allowed.append(change)
-    return allowed
+    return [change for change in changes if not any(change is s for s in skipped)]
 
 
 def apply(

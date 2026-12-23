@@ -85,6 +85,15 @@ class PostgresDialect(Dialect):
 
     compaction_scope = "table"
 
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """ALTER ... TYPE converts by an assignment cast: from text to a number
+        or a date there is none - the ALTER refuses with its own error, and an
+        explicit cast here would only stop the check first on a value it can't
+        read. Compared as it is now then."""
+        if isinstance(current, String) and not isinstance(desired, String):
+            return self.quote(connection, column)
+        return super().retyped_sql(connection, column, current, desired)
+
     def engine_kwargs(self) -> dict[str, Any]:
         return {"pool_size": 20, "max_overflow": 10}
 

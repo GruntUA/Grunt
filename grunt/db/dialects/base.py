@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, ClassVar, Literal, NamedTuple
 
-from sqlalchemy import String, Table, func, text
+from sqlalchemy import String, Table, cast, func, literal_column, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.sql.dml import Insert
 
@@ -240,6 +240,14 @@ class Dialect(ABC):
         column - not ``''`` (PostgreSQL refuses ``''`` as a number or a date)."""
         col = self.quote(connection, column)
         return f"({col} IS NOT NULL AND {col} != '')" if text else f"({col} IS NOT NULL)"
+
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """SQL for the value *column* (now of type *current*) will hold once a
+        migrate gives it the type *desired* - what a unique index over it will
+        compare: ``"1"`` and ``"01"`` turned into a number are one value.
+        Here an explicit cast, as an in-place ALTER converts."""
+        expr = cast(literal_column(self.quote(connection, column)), desired)
+        return str(expr.compile(dialect=connection.dialect))
 
     #: A unique index leaves a row with ``''`` in a text column out (a partial
     #: index) - not on MySQL, where only NULL is left out.

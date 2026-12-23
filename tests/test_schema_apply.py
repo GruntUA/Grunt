@@ -49,7 +49,7 @@ async def _sync(engine, table, **kw) -> list:
             can_alter_type=dialect.can_alter_column_type,
             **kw,
         )
-        apply(conn, dialect, check(conn, dialect, changes), rebuild=rebuild)
+        apply(conn, dialect, check(conn, dialect, changes, rebuild=rebuild), rebuild=rebuild)
         return changes
 
     async with engine.begin() as conn:
@@ -324,3 +324,91 @@ def test_duplicate_details_are_json():
     )
     json.dumps(err.details, allow_nan=False)
     assert err.details[0]["duplicates"][0]["value"] == ["inf", 2]
+
+
+def _unique_qty(qty_type: Callable[[], Any]) -> sa.Table:
+    unique = sa.UniqueConstraint("qty", name=f"uq_{NAME}_qty")
+    return _table(qty_type=qty_type, unique=False, index=False, extra=[unique])
+
+
+async def _backend(engine) -> str:
+    async with engine.connect() as conn:
+        return conn.dialect.name
+
+
+async def _text_qty_rows(engine, *values: str) -> None:
+    await _sync(engine, _table(qty_type=lambda: sa.String(140), unique=False, index=False))
+    async with engine.begin() as conn:
+        for i, value in enumerate(values):
+            await conn.execute(
+                sa.text(f"INSERT INTO {NAME} (name, qty) VALUES (:n, :v)"),
+                {"n": f"r{i}", "v": value},
+            )
+
+
+@pytest.mark.asyncio
+async def test_a_retyped_column_is_checked_as_its_new_type(engine):
+    """``'1'`` and ``'01'`` differ as text, but the rebuild stores both as ``1``:
+    the check must say so before the unique index fails on raw SQL."""
+    if await _backend(engine) != "sqlite":
+        pytest.skip("PostgreSQL does not turn text into a number by ALTER")
+    await _text_qty_rows(engine, "1", "01", "abc", "xyz")
+
+    with pytest.raises(DuplicateDataError) as exc:
+        await _sync(engine, _unique_qty(sa.Integer), rebuild=True)
+    found = [(d["value"], sorted(d["ids"])) for d in exc.value.duplicates]
+    assert found == [(1, ["r0", "r1"])]  # 'abc' and 'xyz' stay text - not both 0
+    assert isinstance((await _actual(engine)).columns["qty"], sa.String)
+
+
+@pytest.mark.asyncio
+async def test_a_retype_left_for_migrate_is_checked_as_it_is(engine):
+    """The rebuild waits for ``grunt migrate``: the index goes on the text as it
+    is now, where ``'1'`` and ``'01'`` are two values."""
+    if await _backend(engine) != "sqlite":
+        pytest.skip("PostgreSQL alters the type in place")
+    await _text_qty_rows(engine, "1", "01")
+
+    await _sync(engine, _unique_qty(sa.Integer))
+    assert f"uq_{NAME}_qty" in (await _actual(engine)).unique_indexes
+
+
+@pytest.mark.asyncio
+async def test_a_float_turning_into_an_integer_is_checked_rounded(engine):
+    """PostgreSQL's ALTER rounds 1.2 and 0.8 into one 1."""
+    if await _backend(engine) != "postgresql":
+        pytest.skip("SQLite stores a REAL and an INTEGER alike - no change")
+    await _sync(engine, _table(qty_type=sa.Float, unique=False, index=False))
+    async with engine.begin() as conn:
+        await conn.execute(sa.text(f"INSERT INTO {NAME} (name, qty) VALUES ('a', 1.2), ('b', 0.8)"))
+
+    with pytest.raises(DuplicateDataError) as exc:
+        await _sync(engine, _unique_qty(sa.Integer))
+    assert exc.value.duplicates[0]["value"] == 1
+
+
+class _Conn:
+    """What ``retyped_sql`` reads of a connection - its SQLAlchemy dialect."""
+
+    def __init__(self, sa_dialect: Any) -> None:
+        self.dialect = sa_dialect
+
+
+def test_retyped_sql_per_backend():
+    from sqlalchemy.dialects import mysql, postgresql, sqlite
+
+    from grunt.db.dialects.mysql import MysqlDialect
+    from grunt.db.dialects.postgresql import PostgresDialect
+    from grunt.db.dialects.sqlite import SqliteDialect
+
+    text_, number = sa.String(140), sa.Integer()
+    my, pg, lite = MysqlDialect(), PostgresDialect(), SqliteDialect()
+    on_my = _Conn(mysql.dialect())
+    assert my.retyped_sql(on_my, "qty", text_, number) == "CAST(qty AS SIGNED INTEGER)"
+    assert my.retyped_sql(on_my, "qty", text_, sa.String(10)) == "CAST(qty AS CHAR(10))"
+    on_pg = _Conn(postgresql.dialect())
+    assert pg.retyped_sql(on_pg, "qty", text_, number) == "qty"
+    assert pg.retyped_sql(on_pg, "qty", sa.Float(), number) == "CAST(qty AS INTEGER)"
+    on_lite = _Conn(sqlite.dialect())
+    assert lite.retyped_sql(on_lite, "qty", number, text_) == "CAST(qty AS TEXT)"
+    assert "CAST(qty AS NUMERIC)" in lite.retyped_sql(on_lite, "qty", text_, number)
