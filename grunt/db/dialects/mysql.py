@@ -10,12 +10,16 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Date,
+    Float,
     Integer,
     LargeBinary,
+    Numeric,
     SmallInteger,
     String,
     Table,
     Text,
+    Time,
+    TypeDecorator,
     cast,
     func,
     literal,
@@ -41,7 +45,33 @@ _KEY_BYTES: tuple[tuple[type, int], ...] = (
     (BigInteger, 8),
     (Integer, 4),
     (Date, 3),
+    (Time, 6),  # TIME(6) at most
 )
+
+# DECIMAL packs each 9 digits in 4 bytes; leftover digits (index) take these
+_DECIMAL_LEFTOVER = (0, 1, 1, 2, 2, 3, 3, 4, 4)
+
+
+def _decimal_bytes(precision: int, scale: int) -> int:
+    """Bytes of a ``DECIMAL(precision, scale)`` - the integer and the fraction
+    digits are packed apart."""
+
+    def digits(n: int) -> int:
+        return n // 9 * 4 + _DECIMAL_LEFTOVER[n % 9]
+
+    return digits(precision - scale) + digits(scale)
+
+
+def _key_part_bytes(t: Any) -> int:
+    """Bytes a column of type *t* takes in an index key (utf8mb4)."""
+    if isinstance(t, TypeDecorator):  # CheckBool, IsoDate, UtcDateTime ...
+        t = t.impl_instance
+    if isinstance(t, String):
+        return (t.length or 0) * 4  # up to 4 bytes a character
+    if isinstance(t, Numeric) and not isinstance(t, Float) and t.precision:
+        return _decimal_bytes(t.precision, t.scale or 0)
+    return next((n for kind, n in _KEY_BYTES if isinstance(t, kind)), 8)
+
 
 _SIZE_SQL = (
     "SELECT data_length, index_length, data_free FROM information_schema.tables "
@@ -120,6 +150,8 @@ class MysqlDialect(Dialect):
         a unique index over a prefix would refuse values that differ past it."""
 
         def keyable(t: Any) -> bool:
+            if isinstance(t, TypeDecorator):
+                t = t.impl_instance
             if isinstance(t, (Text, JSON, LargeBinary)):
                 return False
             return not isinstance(t, String) or bool(t.length)
@@ -127,14 +159,8 @@ class MysqlDialect(Dialect):
         return [c.name for c in columns if not keyable(c.type)]
 
     def key_bytes(self, columns: Collection[Any]) -> int:
-        """utf8mb4: up to 4 bytes a character of a VARCHAR."""
-
-        def size(t: Any) -> int:
-            if isinstance(t, String):
-                return (t.length or 0) * 4
-            return next((n for kind, n in _KEY_BYTES if isinstance(t, kind)), 8)
-
-        return sum(size(c.type) for c in columns)
+        """The bytes of each key part (:func:`_key_part_bytes`), added up."""
+        return sum(_key_part_bytes(c.type) for c in columns)
 
     def create_unique(
         self,

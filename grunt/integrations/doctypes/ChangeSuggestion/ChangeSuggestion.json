@@ -64,6 +64,7 @@
       "fieldname": "source",
       "label": "Source",
       "fieldtype": "Data",
+      "max_length": 140,
       "required": true,
       "in_list_view": true,
       "in_filter": true,

@@ -192,6 +192,14 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
     if cached is not None and cached.name in metadata.tables:
         return cached
 
+    table = build_table(doctype, metadata)
+    cache[doctype.name] = table
+    return table
+
+
+def build_table(doctype: DocType, metadata: MetaData) -> Table:
+    """*doctype*'s table in *metadata*, uncached - :func:`compile_doctype_to_table`
+    puts it in the site's; checks made before a save pass a scratch one."""
     table_name = doctype.table_name or get_table_name(doctype.module, doctype.name)
 
     columns: list[Column] = [
@@ -263,9 +271,7 @@ def compile_doctype_to_table(doctype: DocType) -> Table:
 
     constraints.extend(_implicit_indexes(doctype, table_name, columns))
 
-    table = Table(table_name, metadata, *columns, *constraints, extend_existing=True)
-    cache[doctype.name] = table
-    return table
+    return Table(table_name, metadata, *columns, *constraints, extend_existing=True)
 
 
 #: PostgreSQL cuts identifiers at 63 bytes - silently, so a longer name would
@@ -313,15 +319,6 @@ def _child_columns() -> list[Column]:
         Column("parent_field", String(255), nullable=False),
         Column("idx", Integer, default=0),
     ]
-
-
-def key_columns(doctype: DocType, fieldnames: Collection[str]) -> list[Column]:
-    """The columns of *fieldnames* (stored fields, or a child table's
-    ``parent_*``) as the table is to have them - for checks made before the
-    schema sync."""
-    own = {c.name: c for c in _child_columns()} if doctype.is_child else {}
-    fields = {f.fieldname: f for f in doctype.fields}
-    return [own[n] if n in own else fields[n].to_sa_column() for n in fieldnames]
 
 
 def unique_index(table_name: str, columns: list[Column]) -> Index:

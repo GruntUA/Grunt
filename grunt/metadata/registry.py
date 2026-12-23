@@ -17,6 +17,7 @@ import re
 from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, status
+from sqlalchemy import MetaData, UniqueConstraint
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -30,8 +31,8 @@ from grunt.metadata.compiler import (
     CHILD_COLUMNS,
     STANDARD_COLUMNS,
     SYSTEM_COLUMNS,
+    build_table,
     invalidate_table_cache,
-    key_columns,
     sync_table,
 )
 from grunt.metadata.doctype import DocType
@@ -677,7 +678,7 @@ class DocTypeRegistry:
     ) -> None:
         """Validate, persist, sync table, and cache a new DocType."""
         self._validate_new(doctype)
-        self._validate_unique_keys(doctype, dialect_for(async_engine))
+        self._validate_index_keys(doctype, dialect_for(async_engine))
         if doctype.permissions_base is None:
             doctype.permissions_base = list(doctype.permissions)
 
@@ -742,7 +743,7 @@ class DocTypeRegistry:
                 )
             await self._lazy_load(doctype.name)
         self._validate_fields(doctype)
-        self._validate_unique_keys(doctype, dialect_for(async_engine))
+        self._validate_index_keys(doctype, dialect_for(async_engine))
         previous = self._doctypes.get(doctype.name)
         self._keep_source_app(doctype, previous)
         if previous is not None and not sync:
@@ -848,31 +849,69 @@ class DocTypeRegistry:
                 )
 
     @staticmethod
-    def _validate_unique_keys(doctype: DocType, dialect: Dialect) -> None:
-        """Each ``unique_together`` entry fits an index key of *dialect* - on
-        MySQL no long text or JSON, at most 3072 bytes. Otherwise the schema
-        sync would fail with a bare database error."""
-        for entry in doctype.unique_together:
-            columns = key_columns(doctype, entry)
+    def _validate_index_fields(doctype: DocType) -> None:
+        """``unique`` / ``index`` only on a stored field, each ``indexes`` entry
+        naming columns the table has - else building the table fails."""
+        for f in doctype.fields:
+            if (f.unique or f.index) and not f.is_physical and f.fieldname not in SYSTEM_COLUMNS:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Field “%(field)s” of DocType “%(name)s” stores no value - it "
+                        "cannot be “Unique” or “Index”"
+                    )
+                    % {"field": f.fieldname, "name": doctype.name},
+                )
+        columns = {f.fieldname for f in doctype.fields if f.is_physical} | set(STANDARD_COLUMNS)
+        if doctype.is_child:
+            columns |= set(CHILD_COLUMNS)
+        for entry in doctype.indexes:
+            if not entry:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("An index in DocType “%(name)s” names no fields")
+                    % {"name": doctype.name},
+                )
+            if unknown := [c for c in entry if c not in columns]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s")
+                    % {"fields": entry, "name": doctype.name, "unknown": ", ".join(unknown)},
+                )
+
+    @staticmethod
+    def _validate_index_keys(doctype: DocType, dialect: Dialect) -> None:
+        """Each index of *doctype*'s table fits a key of *dialect* - unique and
+        indexed fields, ``indexes``, ``unique_together`` and the indexes the
+        table gets by itself. On MySQL: no long text or JSON, at most 3072
+        bytes. Otherwise the schema sync would fail with a bare database error."""
+        if not doctype.has_table:
+            return
+        table = build_table(doctype, MetaData())
+        keys = [list(ix.columns) for ix in table.indexes]
+        keys += [list(c.columns) for c in table.constraints if isinstance(c, UniqueConstraint)]
+        limit = dialect.max_key_bytes
+        for columns in keys:
+            fields = ", ".join(c.name for c in columns)
             if bad := dialect.unindexable(columns):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=_(
-                        "Unique together in DocType “%(name)s”: this database cannot index "
-                        "%(fields)s (long text or JSON)"
+                        "DocType “%(name)s”: this database cannot index %(fields)s (long "
+                        "text or JSON) - take it out of “Unique”, “Index”, indexes and "
+                        "unique together"
                     )
                     % {"fields": ", ".join(bad), "name": doctype.name},
                 )
-            limit = dialect.max_key_bytes
             if limit is not None and (size := dialect.key_bytes(columns)) > limit:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=_(
-                        "Unique together %(fields)s in DocType “%(name)s” needs a key of "
+                        "An index on %(fields)s in DocType “%(name)s” needs a key of "
                         "%(size)s bytes - this database allows %(limit)s. Lower the “Max "
                         "Length” of its text fields."
                     )
-                    % {"fields": entry, "name": doctype.name, "size": size, "limit": limit},
+                    % {"fields": fields, "name": doctype.name, "size": size, "limit": limit},
                 )
 
     @staticmethod
@@ -882,6 +921,7 @@ class DocTypeRegistry:
         would leave the real field open without a word."""
         DocTypeRegistry._validate_permission_fields(doctype)
         DocTypeRegistry._validate_unique_together(doctype)
+        DocTypeRegistry._validate_index_fields(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:
