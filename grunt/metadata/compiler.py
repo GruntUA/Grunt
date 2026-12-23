@@ -501,7 +501,7 @@ async def sync_table(
     def _sync(connection) -> bool:
         dialect = dialect_for(connection)
         planned = plan_sync(connection, table, drop_indexes=drop_indexes, keep=keep)
-        changes = check(connection, dialect, planned)
+        changes = check(connection, dialect, planned, rebuild=rebuild)
         return apply(connection, dialect, changes, rebuild=rebuild) > 0
 
     if session is not None:

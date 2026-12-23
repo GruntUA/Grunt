@@ -254,6 +254,23 @@ class SqliteDialect(Dialect):
         ).scalar()
         return int(result or 0)
 
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """The value as the table rebuild stores it - by the new column's
+        affinity, not by CAST: ``'01'`` into a number column becomes ``1``, but
+        ``'abc'`` stays ``'abc'`` (CAST would make it ``0``, as ``'xyz'``)."""
+        col = self.quote(connection, column)
+        affinity = _affinity(desired.compile(connection.dialect))
+        if affinity == "TEXT":
+            return f"CAST({col} AS TEXT)"
+        if affinity == "BLOB":
+            return col
+        # A text that reads as a number compares equal to its NUMERIC cast
+        # (the comparison applies NUMERIC affinity to it) - stored as that
+        # number; REAL affinity keeps it as a double, where long integers merge.
+        number = f"CAST({col} AS NUMERIC)"
+        stored = f"CAST({col} AS REAL)" if affinity == "REAL" else number
+        return f"(CASE WHEN {col} = {number} THEN {stored} ELSE {col} END)"
+
     # ── Schema ──────────────────────────────────────────────────────────────
 
     def drop_unique_index(

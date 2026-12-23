@@ -76,12 +76,13 @@ def _scale_changed(desired: Any, current: Any, sa_dialect: Any) -> bool:
 
 
 def is_varchar_reduction(desired: Any, current: Any) -> bool:
-    """Both are strings and the desired length is shorter than the current one."""
-    if not isinstance(desired, String):
+    """Both are strings and the desired length is shorter than the current one
+    - a current string without a length (TEXT) is longer than any."""
+    if not isinstance(desired, String) or not isinstance(current, String):
         return False
-    current_len = getattr(current, "length", None)
-    desired_len = getattr(desired, "length", None)
-    return bool(current_len and desired_len and desired_len < current_len)
+    current_len = current.length
+    desired_len = desired.length
+    return bool(desired_len and (not current_len or desired_len < current_len))
 
 
 @dataclass(frozen=True)
