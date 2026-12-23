@@ -1340,6 +1340,16 @@ msgid ""
 "An event the framework or an app raises from code, e.g. a task assigned"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid "An index in DocType “%(name)s” names no fields"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"An index on %(fields)s in DocType “%(name)s” needs a key of %(size)s bytes -"
+" this database allows %(limit)s. Lower the “Max Length” of its text fields."
+msgstr ""
+
 #: grunt/frontend/src/components/ErrorBoundary.vue
 msgid "An unexpected error occurred."
 msgstr ""
@@ -4798,6 +4808,12 @@ msgstr ""
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"DocType “%(name)s”: this database cannot index %(fields)s (long text or "
+"JSON) - take it out of “Unique”, “Index”, indexes and unique together"
+msgstr ""
+
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 msgid "DocTypes"
 msgstr ""
@@ -6068,6 +6084,12 @@ msgstr ""
 
 #: grunt/grunt/automation/builtin.py
 msgid "Field values must be an object {field: value}"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Field “%(field)s” of DocType “%(name)s” stores no value - it cannot be "
+"“Unique” or “Index”"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -7667,6 +7689,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Index"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid "Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -16550,25 +16576,12 @@ msgstr ""
 
 #: grunt/grunt/metadata/registry.py
 msgid ""
-"Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
-"bytes - this database allows %(limit)s. Lower the “Max Length” of its text "
-"fields."
-msgstr ""
-
-#: grunt/grunt/metadata/registry.py
-msgid ""
 "Unique together %(fields)s in DocType “%(name)s” needs two or more different"
 " fields - a single field uses its own “Unique”"
 msgstr ""
 
 #: grunt/grunt/metadata/registry.py
 msgid "Unique together in DocType “%(name)s”: no stored field %(fields)s"
-msgstr ""
-
-#: grunt/grunt/metadata/registry.py
-msgid ""
-"Unique together in DocType “%(name)s”: this database cannot index %(fields)s"
-" (long text or JSON)"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py

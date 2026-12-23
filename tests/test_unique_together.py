@@ -183,16 +183,16 @@ def _with(entry: list[str], **extra) -> DocType:
 
 @pytest.mark.parametrize("dialect", [SqliteDialect(), PostgresDialect()])
 def test_any_column_fits_a_key_elsewhere(dialect):
-    DocTypeRegistry._validate_unique_keys(_with(["employee", "notes"]), dialect)
+    DocTypeRegistry._validate_index_keys(_with(["employee", "notes"]), dialect)
 
 
 def test_mysql_cannot_index_long_text():
     """A TEXT column takes part in a MySQL key only by a prefix: refused before
     the sync, with the field named - not a bare database error."""
     with pytest.raises(HTTPException, match="notes") as exc:
-        DocTypeRegistry._validate_unique_keys(_with(["employee", "notes"]), MysqlDialect())
+        DocTypeRegistry._validate_index_keys(_with(["employee", "notes"]), MysqlDialect())
     assert exc.value.status_code == 422
-    DocTypeRegistry._validate_unique_keys(_with(["employee", "year"]), MysqlDialect())
+    DocTypeRegistry._validate_index_keys(_with(["employee", "year"]), MysqlDialect())
 
 
 def test_mysql_refuses_a_key_past_3072_bytes():
@@ -200,10 +200,10 @@ def test_mysql_refuses_a_key_past_3072_bytes():
     and a field are 4 x 1020 bytes in utf8mb4."""
     child = _with(["parent_name", "parent_doctype", "parent_field", "employee"], is_child=True)
     with pytest.raises(HTTPException, match="4080") as exc:
-        DocTypeRegistry._validate_unique_keys(child, MysqlDialect())
+        DocTypeRegistry._validate_index_keys(child, MysqlDialect())
     assert exc.value.status_code == 422
     # three of them and a number fit: 3060 + 4
-    DocTypeRegistry._validate_unique_keys(
+    DocTypeRegistry._validate_index_keys(
         _with(["parent_name", "parent_doctype", "parent_field", "year"], is_child=True),
         MysqlDialect(),
     )
