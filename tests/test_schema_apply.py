@@ -204,6 +204,25 @@ async def test_type_change_keeps_the_rows(engine):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("longest", "length"), [(100, 140), (200, 255)])
+async def test_a_shorter_string_length_is_applied_unless_the_data_is_longer(
+    engine, longest, length
+):
+    async with engine.connect() as conn:
+        if not dialect_for(conn).can_alter_column_type:
+            pytest.skip("SQLite does not enforce a VARCHAR length")
+    await _sync(engine, _table(qty_type=lambda: sa.String(255)))
+    async with engine.begin() as conn:
+        await conn.execute(
+            sa.text(f"INSERT INTO {NAME} (name, qty) VALUES ('a', :v)"), {"v": "x" * longest}
+        )
+
+    plan = await _sync(engine, _table(qty_type=lambda: sa.String(140)))
+    assert [type(c) for c in plan] == [AlterType]
+    assert (await _actual(engine)).columns["qty"].length == length
+
+
+@pytest.mark.asyncio
 async def test_a_rebuild_waits_for_migrate(engine):
     await _sync(engine, _table(qty_type=sa.Integer))
     async with engine.connect() as conn:
