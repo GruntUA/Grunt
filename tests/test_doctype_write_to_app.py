@@ -336,14 +336,16 @@ async def test_choice_naming_a_field_left_out_is_refused(box, db_session):
 
 
 @pytest.mark.asyncio
-async def test_python_keywords(box, db_session):
+async def test_python_keywords(box, db_session, engine):
     dt = DocType(name="None", label="x", module="writeapp", app="writeapp", fields=[])
     await store.insert_doctype(db_session, dt)
     with pytest.raises(APIError) as e:
         await lc.write_to_app(db_session, "None")
     assert e.value.status_code == 422
 
-    await box.save(fields=[_f("title", label="nul\x00l"), _f("class"), _f("import")])
+    # A NUL would break the generated Python. PostgreSQL cannot store one.
+    label = "nul" if engine.dialect.name == "postgresql" else "nul\x00l"
+    await box.save(fields=[_f("title", label=label), _f("class"), _f("import")])
     await lc.write_to_app(db_session, "WriteBox")
     ast.parse((box.file.parent / "WriteBox.py").read_text())
     assert {f["fieldname"] for f in box.shipped()["fields"]} == {"title", "class", "import"}
