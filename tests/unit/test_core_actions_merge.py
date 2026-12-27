@@ -1,7 +1,7 @@
-"""Core DocType sync (`_inject_core`) merges new action bindings from the JSON source."""
+"""The first sync of a core DocType without a base merges new action bindings from the JSON."""
 
 from grunt.metadata.doctype import DocType
-from grunt.metadata.registry import DocTypeRegistry
+from grunt.metadata.first_sync import _merge_core_actions
 
 
 def _dt(actions: list[dict]) -> DocType:
@@ -14,7 +14,7 @@ def test_new_json_actions_are_appended():
     stored = _dt([{"action": "a.one"}])
     source = _dt([{"action": "a.one"}, {"action": "a.two", "variant": "outline"}])
 
-    added = DocTypeRegistry._merge_core_actions(stored, source)
+    added = _merge_core_actions(stored, source)
 
     assert added == ["a.two"]
     assert [a.action for a in stored.actions] == ["a.one", "a.two"]
@@ -25,6 +25,6 @@ def test_stored_overrides_are_kept():
     stored = _dt([{"action": "a.one", "label": "Custom", "hidden": True}])
     source = _dt([{"action": "a.one", "label": ""}])
 
-    assert DocTypeRegistry._merge_core_actions(stored, source) == []
+    assert _merge_core_actions(stored, source) == []
     assert stored.actions[0].label == "Custom"
     assert stored.actions[0].hidden is True

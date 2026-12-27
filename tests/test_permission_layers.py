@@ -105,15 +105,10 @@ async def _stored_rules(db_session) -> DocType:
 
 
 @pytest.mark.asyncio
-async def test_site_rules_survive_migrate_and_can_be_restored(
-    ctx, db_session, engine, bench, monkeypatch
-):
+async def test_site_rules_survive_migrate_and_can_be_restored(ctx, db_session, engine, bench):
     from grunt.api.v1.permission_layers import app_rules_diff, restore_app_rules
-    from grunt.config import settings
     from grunt.metadata.registry import doctype_registry
     from grunt.permissions.warnings import doctype_warnings
-
-    monkeypatch.setattr(settings, "debug", False)  # a production site: no app files written
 
     bench(READ, SITE)
     await _migrate(db_session)
@@ -156,43 +151,8 @@ async def test_site_rules_survive_migrate_and_can_be_restored(
 
 
 @pytest.mark.asyncio
-async def test_production_save_does_not_write_app_files(
-    ctx, db_session, engine, bench, monkeypatch
-):
-    """Outside developer mode a desk save stays in the site's database - the
-    app's checkout stays clean (``grunt update`` refuses a dirty one)."""
-    from grunt.config import settings
-
-    monkeypatch.setattr(settings, "debug", False)
-    path = bench(READ)
-    await _migrate(db_session)
-    before = path.read_text()
-    await ctx.save_doc("DocType", "LayerBox", {"permissions": [SITE]})
-    await db_session.commit()
-    assert path.read_text() == before
-    assert _dump((await _stored_rules(db_session)).permissions) == _dump(_rules(SITE))
-
-
-@pytest.mark.asyncio
-async def test_developer_mode_save_writes_the_app_rules(ctx, db_session, engine, bench):
-    """In developer mode the save goes into the app's JSON - the rules are the
-    app's, not a site customisation."""
-    path = bench(READ)
-    await _migrate(db_session)
-    await ctx.save_doc("DocType", "LayerBox", {"permissions": [SITE]})
-    await db_session.commit()
-    assert json.loads(path.read_text())["permissions"] == [SITE]
-    assert not customized(await _stored_rules(db_session))
-
-
-@pytest.mark.asyncio
-async def test_review_flag_clears_when_rules_meet_the_app(
-    ctx, db_session, engine, bench, monkeypatch
-):
+async def test_review_flag_clears_when_rules_meet_the_app(ctx, db_session, engine, bench):
     """Review: a release adopting the site's rules leaves nothing to review."""
-    from grunt.config import settings
-
-    monkeypatch.setattr(settings, "debug", False)
     bench(READ)
     await _migrate(db_session)
     await ctx.save_doc("DocType", "LayerBox", {"permissions": [SITE]})
@@ -204,12 +164,9 @@ async def test_review_flag_clears_when_rules_meet_the_app(
 
 
 @pytest.mark.asyncio
-async def test_a_client_cannot_move_the_baseline(ctx, db_session, engine, bench, monkeypatch):
+async def test_a_client_cannot_move_the_baseline(ctx, db_session, engine, bench):
     """Review: a stale baseline sent back with edited rules would make them look
     unchanged - and the next migrate would replace them."""
-    from grunt.config import settings
-
-    monkeypatch.setattr(settings, "debug", False)
     bench(READ)
     await _migrate(db_session)
     await ctx.save_doc("DocType", "LayerBox", {"permissions": [SITE], "permissions_base": [SITE]})
@@ -221,13 +178,10 @@ async def test_a_client_cannot_move_the_baseline(ctx, db_session, engine, bench,
 
 @pytest.mark.asyncio
 async def test_site_rule_naming_a_removed_field_does_not_block_migrate(
-    ctx, db_session, engine, bench, monkeypatch
+    ctx, db_session, engine, bench
 ):
     """Review: a kept site rule hiding a field the new release removed failed
     validation and blocked the whole DocType's update on every migrate."""
-    from grunt.config import settings
-
-    monkeypatch.setattr(settings, "debug", False)
     bench(READ)
     await _migrate(db_session)
     hides = {"role": "All", "actions": ["read"], "hidden_fields": ["salary", "title"]}

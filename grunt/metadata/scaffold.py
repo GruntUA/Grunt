@@ -1,7 +1,7 @@
 """DocType file scaffold - generates boilerplate files for new DocTypes.
 
-When a DocType is created or updated via the API, this module writes
-the colocated file structure to disk::
+Writes the colocated file structure of a DocType to disk, when asked
+(:func:`grunt.metadata.local_changes.write_to_app` - saving never does)::
 
     {package}/{module}/doctypes/{Name}/
         {Name}.json - DocType metadata (always overwritten)
@@ -11,9 +11,7 @@ the colocated file structure to disk::
 
 import json
 from pathlib import Path
-from typing import Any
 
-from grunt.config import settings
 from grunt.log import log
 from grunt.metadata.field import DocField
 from grunt.site.manager import site_manager
@@ -22,10 +20,10 @@ from grunt.utils.codegen import (
     render_template,
     sync_controller_types,
 )
+from grunt.utils.files import write_atomic
 from grunt.utils.strings import to_snake_case
-lazy from grunt.metadata import store
 lazy from grunt.metadata.doctype import DocType
-lazy from grunt.metadata.extensions import export_extensions, without_extensions
+lazy from grunt.metadata.extensions import export_extensions, extension_files, without_extensions
 
 
 def _build_scaffold_context(
@@ -61,7 +59,7 @@ def _json_module(path: Path) -> str | None:
         return None
 
 
-def _find_doctype_dir(dt: DocType, app_name: str | None = None) -> Path | None:
+def find_doctype_dir(dt: DocType, app_name: str | None = None) -> Path | None:
     """Directory for *dt*'s files: where its JSON already lives, else its module's ``doctypes/``.
 
     Without *app_name* every app package is scanned for the module.
@@ -86,10 +84,32 @@ def _find_doctype_dir(dt: DocType, app_name: str | None = None) -> Path | None:
     return None
 
 
+def owning_app(dt: DocType) -> str | None:
+    """The app whose package has *dt*'s module."""
+    folder = find_doctype_dir(dt)
+    if folder is None:
+        return None
+    if folder.is_relative_to(_GRUNT_ROOT):
+        return "grunt"
+    return folder.relative_to(site_manager.bench_dir / "apps").parts[0]
+
+
 def _controller_file(dt_dir: Path, name: str) -> Path:
     """Existing controller (``{snake}.py`` or ``{Name}.py``), else ``{Name}.py`` to create."""
     snake = dt_dir / f"{to_snake_case(name)}.py"
     return snake if snake.exists() else dt_dir / f"{name}.py"
+
+
+def doctype_files(dt: DocType) -> list[Path]:
+    """The files :func:`export_doctype_files` may write or remove."""
+    files = extension_files(dt)
+    if folder := find_doctype_dir(dt, app_name=dt.app or None):
+        files += [
+            folder / f"{dt.name}.json",
+            _controller_file(folder, dt.name),
+            folder / f"{dt.name}.js",
+        ]
+    return files
 
 
 def export_doctype_files(dt: DocType, app_name: str | None = None) -> str | None:
@@ -117,7 +137,7 @@ def export_doctype_files(dt: DocType, app_name: str | None = None) -> str | None
     """
     export_extensions(dt)
     dt = without_extensions(dt)
-    dt_dir = _find_doctype_dir(dt, app_name=app_name)
+    dt_dir = find_doctype_dir(dt, app_name=app_name)
     if not dt_dir:
         log.warning(
             "scaffold.export_skip",
@@ -132,7 +152,8 @@ def export_doctype_files(dt: DocType, app_name: str | None = None) -> str | None
     # exclude_defaults=True keeps only non-default values so the file stays
     # readable and diffs are meaningful (no noise from False/0/"" defaults).
     json_file = dt_dir / f"{dt.name}.json"
-    json_file.write_text(
+    write_atomic(
+        json_file,
         json.dumps(
             dt.model_dump(
                 exclude_defaults=True, exclude={"permissions_base", "permissions_outdated"}
@@ -149,38 +170,18 @@ def export_doctype_files(dt: DocType, app_name: str | None = None) -> str | None
         sync_controller_types(py_file, dt.name, [f.model_dump() for f in dt.fields])
     else:
         context = _build_scaffold_context(dt.name, dt.fields, py_file)
-        py_file.write_text(
+        write_atomic(
+            py_file,
             render_template("doctype/controller.py.jinja", context),
         )
 
     # Client script - only create if missing
     js_file = dt_dir / f"{dt.name}.js"
     if not js_file.exists():
-        js_file.write_text(
+        write_atomic(
+            js_file,
             render_template("doctype/client_script.js.jinja", {"name": dt.name}),
         )
 
     log.info("scaffold.exported", doctype=dt.name, path=str(dt_dir))
     return str(json_file.resolve())
-
-
-async def export_to_app(dt: DocType, session: Any, app_name: str | None = None) -> str | None:
-    """Write *dt* into its app's files - in developer mode only (``settings.debug``).
-
-    On a production site a definition saved through the desk stays in the
-    site's database: writing the app's JSON there would leave the app's
-    checkout dirty (``grunt update`` refuses to move it) and mix a site's
-    access rules into the app. Written to the app, the rules *are* the app's
-    now - ``permissions_base`` follows them (not a site customisation).
-    """
-    if not settings.debug:
-        return None
-    path = export_doctype_files(dt, app_name=app_name or dt.app or None)
-    if path is not None and (
-        dt.permissions_base is None
-        or [p.model_dump() for p in dt.permissions_base] != [p.model_dump() for p in dt.permissions]
-    ):
-        dt.permissions_base = list(dt.permissions)
-        dt.permissions_outdated = False
-        await store.update_doctype(session, dt)
-    return path

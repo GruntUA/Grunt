@@ -77,6 +77,12 @@ interface GruntMethods {
   "grunt.api.v1.docs.crud.bulk_update": { http: "POST"; args: { doctype: string; ids: string[]; field: string; value?: any }; result: Record<string, any> }
   /** Rename a document (change its id). RPC: grunt.api.v1.docs.crud.rename */
   "grunt.api.v1.docs.crud.rename": { http: "POST"; args: { doctype: string; doc_id: string; new_name: string }; result: Record<string, any> }
+  /** Put back the app's definition; returns :func:`get_changes`. Permission: grunt.manage_doctypes. */
+  "grunt.api.v1.doctype_layers.discard": { http: "POST"; args: { doctype: string }; result: Record<string, any> }
+  /** The site's changes of *doctype*: ``{app, is_new, conflicts, changes}``. ``is_new`` - it is in no app's files; ``conflict`` of a change - the app changed the same thing; ``unsure`` - maybe an old difference nobody made; ``chosen`` - written when no paths are given. Permission: grunt.manage_doctypes. */
+  "grunt.api.v1.doctype_layers.get_changes": { http: "GET"; args: { doctype: string }; result: Record<string, any> }
+  /** Write the changes *paths* (the ``chosen`` ones when not given) to the app's files. Permission: grunt.manage_doctypes. */
+  "grunt.api.v1.doctype_layers.write_to_app": { http: "POST"; args: { doctype: string; paths?: string[] | null }; result: Record<string, any> }
   /** Bookmark a document. */
   "grunt.api.v1.document.collaboration.add_bookmark": { http: "POST"; args: { doctype: string; doc_id: string; title?: string }; result: Record<string, any> }
   /** Add a comment to a document. Parses @email mentions and ``@[Group name]`` - every active member of the user group. */
@@ -260,7 +266,7 @@ interface GruntMethods {
   "grunt.api.v1.view_settings.get_view_settings": { http: "GET"; args: { doctype: string }; result: Record<string, any> }
   /** Create or update a DocType. Admin only. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.view_settings.save_doctype": { http: "POST"; args: { doctype_data: Record<string, any> }; result: Record<string, any> }
-  /** "Save as default for all": the current list settings become the DocType's own - ``list_columns``, ``sort_field`` / ``sort_order``, ``default_view`` and the fields' ``in_quick_filter``. Stored like any DocType change (exported to the app's file in developer mode). A user's own settings still win; their "Reset" goes back to these. Only the arguments given change. Permission: grunt.manage_doctypes. */
+  /** "Save as default for all": the current list settings become the DocType's own - ``list_columns``, ``sort_field`` / ``sort_order``, ``default_view`` and the fields' ``in_quick_filter``. Stored like any DocType change - on this site, until written to the app's files. A user's own settings still win; their "Reset" goes back to these. Only the arguments given change. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.view_settings.save_list_defaults": { http: "POST"; args: { doctype: string; columns?: string[] | null; sort_field?: string | null; sort_order?: string | null; default_view?: string | null; quick_filters?: string[] | null }; result: Record<string, any> }
   /** Store the current user's *settings* of *view* for *doctype*; ``None`` - back to the defaults (the row is removed). */
   "grunt.api.v1.view_settings.save_view_settings": { http: "POST"; args: { doctype: string; view: string; settings?: any }; result: null }

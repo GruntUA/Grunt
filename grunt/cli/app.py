@@ -3,6 +3,7 @@ import json
 import re
 import shutil
 import subprocess
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 lazy import tarfile
@@ -35,7 +36,9 @@ lazy from grunt.db.schema import column_drops, read_actual
 lazy from grunt.db.schema.apply import apply as apply_schema
 lazy from grunt.document.api import documents
 lazy from grunt.fixtures import fixture_files
+lazy from grunt.metadata import store
 lazy from grunt.metadata.compiler import SA_METADATA, compile_doctype_to_table
+lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.extensions import extensions_for_site, revert_properties
 lazy from grunt.metadata.field import is_physical_fieldtype
 lazy from grunt.metadata.registry import doctype_registry
@@ -481,15 +484,30 @@ async def _delete_shipped_records(records: list[tuple[str, str]]) -> None:
 
 
 async def _strip_extension_fields(session, eng, ext_fields: list, name: str = "") -> None:
-    for dt, fields in ext_fields:
-        base = dt.model_copy(deep=True)
-        drop = {f.fieldname for f in fields}
-        base.fields = [
+    """Take the fields and properties of the app *name* out of other DocTypes -
+    out of their ``base`` too, or they would look removed by the site."""
+
+    def strip(dt: DocType, drop: set[str]) -> DocType:
+        stripped = dt.model_copy(deep=True)
+        stripped.fields = [
             revert_properties(f, name) if name else f
-            for f in base.fields
+            for f in stripped.fields
             if f.fieldname not in drop
         ]
-        await doctype_registry.update(base, session, eng)
+        return stripped
+
+    for dt, fields in ext_fields:
+        await doctype_registry.update(strip(dt, {f.fieldname for f in fields}), session, eng)
+    # Every base: the site may have removed the app's field from the DocType itself.
+    for doctype in sorted(await store.names(session)) if name else []:
+        if base := await store.get_base(session, doctype):
+            was = DocType.model_validate(base.definition)
+            if was.app == name:
+                continue
+            now = strip(was, {f.fieldname for f in was.fields if f.source_app == name})
+            if now != was:
+                definition = now.model_dump(mode="json")
+                await store.set_base(session, doctype, replace(base, definition=definition))
 
 
 async def _drop_extension_columns(eng, ext_fields: list) -> None:

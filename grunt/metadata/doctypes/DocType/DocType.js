@@ -184,6 +184,119 @@ function _add_app_rules_actions(frm) {
     })
 }
 
+const LAYERS = 'grunt.api.v1.doctype_layers'
+
+const LOCAL_INDICATOR = 'local-changes'
+
+function _get_local_changes(frm) {
+    return grunt.call(`${LAYERS}.get_changes`, { doctype: frm.doc.name })
+}
+
+// What this site changed, compared with the app's files (grunt.metadata.local_changes).
+// Runs again after every save: the badge and the actions follow the stored DocType.
+async function _show_local_changes(frm) {
+    if (frm.is_new || !grunt.has_perm('grunt.manage_doctypes')) return
+    let local
+    try {
+        local = await _get_local_changes(frm)
+    } catch (e) {
+        return // A hint, not a requirement - the form works without it.
+    }
+    const state = frm.dashboard.state
+    state.indicators = state.indicators.filter((i) => i.key !== LOCAL_INDICATOR)
+    frm.actions.remove('write_to_app')
+    frm.actions.remove('discard_local_changes')
+    if (!local || !(local.is_new || local.changes.length)) return
+
+    state.indicators.push({
+        key: LOCAL_INDICATOR,
+        label: local.is_new
+            ? __('Not in the app files')
+            : __('Local changes: {n}', { n: local.changes.length }),
+        color: local.conflicts.length ? 'orange' : 'blue',
+    })
+    frm.actions.add({
+        id: 'write_to_app',
+        label: __('Write to app files…'),
+        icon: 'file-down',
+        placement: 'menu',
+        group: 'doctype',
+        order: 270,
+        action: _write_to_app,
+    })
+    if (local.is_new) return
+    frm.actions.add({
+        id: 'discard_local_changes',
+        label: __('Discard local changes'),
+        icon: 'undo-2',
+        placement: 'menu',
+        group: 'doctype',
+        order: 271,
+        action: _discard_local_changes,
+    })
+}
+
+function _is_unsaved(frm) {
+    if (!frm.is_dirty) return false
+    grunt.show_alert(__('Save the DocType first'), 'warning')
+    return true
+}
+
+async function _write_to_app(frm) {
+    if (_is_unsaved(frm)) return
+    const local = await _get_local_changes(frm) // as stored now, not when the form opened
+    const commit = __('Commit the files afterwards: `grunt update` stops at uncommitted changes.')
+    let paths = null
+    if (local.is_new) {
+        if (!(await grunt.confirm(commit, __('Write to app files')))) return
+    } else {
+        const kinds = { added: __('added'), removed: __('removed') }
+        const rows = local.changes.map((c) => ({
+            path: c.path,
+            chosen: c.chosen,
+            label: [
+                c.label,
+                c.conflict && `(${__('changed in the app too')})`,
+                c.unsure && `(${__('origin unknown')})`,
+            ].filter(Boolean).join(' '),
+            before: c.before,
+            after: c.kind === 'changed' ? c.after : kinds[c.kind],
+        }))
+        const chosen = await grunt.select({
+            title: __('Write to app files'),
+            description: commit,
+            columns: [
+                { key: 'label', label: __('Change') },
+                { key: 'before', label: __('Was'), width: '28%' },
+                { key: 'after', label: __('Now'), width: '28%' },
+            ],
+            rows,
+            rowKey: 'path',
+            selected: rows.filter((r) => r.chosen).map((r) => r.path),
+            primaryLabel: __('Write'),
+        })
+        if (!chosen || !chosen.length) return
+        paths = chosen.map((r) => r.path)
+    }
+    const { path } = await grunt.call(`${LAYERS}.write_to_app`, { doctype: frm.doc.name, paths })
+    grunt.show_alert(__('Written to {path}', { path }), 'success')
+    await frm.reload()
+    await _show_local_changes(frm)
+}
+
+async function _discard_local_changes(frm) {
+    if (_is_unsaved(frm)) return
+    const ok = await grunt.confirm(
+        __('Put back the app definition of this DocType? The data in its columns stays.'),
+        __('Discard local changes'),
+    )
+    if (!ok) return
+    await grunt.call(`${LAYERS}.discard`, { doctype: frm.doc.name })
+    grunt.show_alert(__('The app definition is back'), 'success')
+    await frm.reload()
+    await _show_local_changes(frm)
+}
+
 const NAMING = 'grunt.api.v1.naming'
 
 // The next name a new document would get (grunt.naming.service.preview).
@@ -228,6 +341,7 @@ function _escape(text) {
 export async function on_load(frm) {
     _refresh_field_selects(frm)
     _show_permission_warnings(frm)
+    _show_local_changes(frm)
     _show_next_name(frm)
 
     let apps
@@ -251,6 +365,10 @@ export async function on_load(frm) {
         frm.toggle_reqd('app', true)
         frm.toggle_reqd('module', true)
     }
+}
+
+export function after_save(frm) {
+    return _show_local_changes(frm)
 }
 
 export async function on_change(frm, fieldname) {

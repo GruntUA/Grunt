@@ -896,7 +896,7 @@ msgstr "Акаунт заблоковано до"
 msgid "Account temporarily locked. Try again later."
 msgstr "Обліковий запис тимчасово заблоковано. Спробуйте пізніше."
 
-#: grunt/grunt/automation/builtin.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
@@ -911,6 +911,10 @@ msgstr "Дія"
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Action (button text)"
 msgstr "Дія (текст кнопки)"
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Action order"
+msgstr "Порядок дій"
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
 msgid "Action taken"
@@ -2248,6 +2252,10 @@ msgstr "Стовпчиковий"
 msgid "Barcode not found in image."
 msgstr "На зображенні не знайдено штрихкоду."
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Base"
+msgstr "База"
+
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/assignment/doctypes/AssignmentLog/AssignmentLog.json
 msgid "Based on Field"
@@ -2633,6 +2641,10 @@ msgstr ""
 msgid "Cannot move a node into its own subtree (cycle detected)"
 msgstr "Не можна перемістити вузол у власне піддерево (виявлено цикл)"
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot read %(path)s: %(error)s"
+msgstr "Не вдалося прочитати %(path)s: %(error)s"
+
 #: grunt/grunt/document/collection.py
 msgid "Cannot rename virtual documents"
 msgstr "Віртуальні документи не можна перейменовувати"
@@ -2640,6 +2652,10 @@ msgstr "Віртуальні документи не можна переймен
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "Cannot replace with the document being deleted."
 msgstr "Не можна підставити той самий документ, що видаляється."
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot write to %(path)s: %(error)s"
+msgstr "Не вдалося записати в %(path)s: %(error)s"
 
 #: grunt/grunt/geo/doctypes/Region/Region.json
 msgid "Canton"
@@ -2670,6 +2686,7 @@ msgstr "Клітинка"
 
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 #: grunt/grunt/auth/doctypes/User/User.js
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
@@ -2985,6 +3002,10 @@ msgstr "Обрати зі списку"
 #: grunt/frontend/src/components/fields/MultiLink/MultiLink.vue
 msgid "Choose from the tree"
 msgstr "Вибрати з дерева"
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Choose the changes to write"
+msgstr "Виберіть зміни для запису"
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Choose the connected app first"
@@ -3357,6 +3378,12 @@ msgstr "Прокоментував(ла)"
 #: grunt/frontend/src/components/views/list/ListRowMeta.vue
 msgid "Comments"
 msgstr "Коментарі"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Commit the files afterwards: `grunt update` stops at uncommitted changes."
+msgstr ""
+"Потім закомітьте файли: `grunt update` зупиняється на незакомічених змінах."
 
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Compact"
@@ -4922,6 +4949,10 @@ msgstr "Відкинути"
 msgid "Discard changes"
 msgstr "Скасувати зміни"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Discard local changes"
+msgstr "Скасувати локальні зміни"
+
 #: grunt/grunt/actions/builtin.py
 msgid "Discard the changes made on this site and take the app's version?"
 msgstr "Відкинути зміни, зроблені на цьому сайті, і взяти версію з додатка?"
@@ -5027,16 +5058,25 @@ msgstr "DocType не знайдено"
 msgid "DocType “%(doctype)s” already exists"
 msgstr "DocType «%(doctype)s» вже існує"
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "DocType “%(doctype)s” is not in any app's files"
+msgstr "DocType «%(doctype)s» немає у файлах жодного додатка"
+
+#: grunt/grunt/metadata/local_changes.py
+msgid ""
+"DocType “%(doctype)s” is not in the app's files yet - it is written whole"
+msgstr "DocType «%(doctype)s» ще немає у файлах додатка - він записується цілком"
+
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "DocType “%(doctype)s” no longer exists"
 msgstr "DocType «%(doctype)s» більше не існує"
 
-#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
-#: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
-#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
-#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
-#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
+#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/local_changes.py
+#: grunt/grunt/metadata/registry.py grunt/grunt/automation/builtin.py
+#: grunt/grunt/store/virtual.py grunt/grunt/contacts/links.py
+#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
+#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
+#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
 msgid "DocType “%(doctype)s” not found"
 msgstr "DocType «%(doctype)s» не знайдено"
 
@@ -6271,7 +6311,8 @@ msgstr "Отримувати з (Fetch From)"
 msgid "Few"
 msgstr "Мало"
 
-#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/docs/utils.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
+#: grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/FilterBar.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -6326,6 +6367,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Field of the linked document"
 msgstr "Поле пов'язаного документа"
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Field order"
+msgstr "Порядок полів"
 
 #: grunt/frontend/src/core/composables/useFormInitialization.ts
 msgid "Field set: {value}"
@@ -6505,6 +6550,10 @@ msgstr ""
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
 msgstr "Поля"
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Fields belong to apps that are not on this site: %(apps)s"
+msgstr "Поля належать додаткам, яких немає на цьому сайті: %(apps)s"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
@@ -9023,6 +9072,10 @@ msgstr "Локальний кеш хмарних файлів"
 msgid "Local cache, MB"
 msgstr "Локальний кеш, МБ"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Local changes: {n}"
+msgstr "Локальні зміни: {n}"
+
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Location unavailable"
 msgstr "Геолокація недоступна"
@@ -9613,6 +9666,10 @@ msgstr "Перенести файли зараз"
 msgid "Move old files here"
 msgstr "Переносити старі файли сюди"
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Move the DocType's folder to another module by hand: it holds code"
+msgstr "Перенесіть теку DocType в інший модуль вручну: у ній є код"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 msgid "Move the files that fit the rules to the storage now?"
 msgstr "Перенести у сховище файли, що відповідають правилам, зараз?"
@@ -10119,6 +10176,10 @@ msgstr "Без історії"
 msgid "No icons found"
 msgstr "Іконок не знайдено"
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "No installed app has the module “%(module)s”"
+msgstr "Жоден встановлений додаток не має модуля «%(module)s»"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "No keys yet. Add one below."
 msgstr "Ще немає жодного ключа. Додайте нижче."
@@ -10432,6 +10493,10 @@ msgstr "Не дорівнює"
 msgid "Not found"
 msgstr "Не знайдено"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Not in the app files"
+msgstr "Немає у файлах додатка"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "Not included (need aggregation): {columns}"
 msgstr "Не включено (потребують агрегації): {columns}"
@@ -10742,6 +10807,10 @@ msgstr "Сповіщати власника правила про створен
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "November"
 msgstr "Листопад"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Now"
+msgstr "Стало"
 
 #: grunt/grunt/geo/doctypes/Currency/Currency.json
 msgid "Number of decimal places (0 for JPY, 2 for USD)"
@@ -11729,9 +11798,10 @@ msgstr "Журнал прав"
 msgid "Permission for “%(role)s” names unknown fields: %(fields)s"
 msgstr "Права для «%(role)s» згадують невідомі поля: %(fields)s"
 
+#: grunt/grunt/api/v1/doctype_layers.py
+#: grunt/frontend/src/components/views/permissions/index.ts
 #: grunt/grunt/auth/doctypes/Role/Role.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/permissions/index.ts
 msgid "Permissions"
 msgstr "Дозволи"
 
@@ -12160,6 +12230,13 @@ msgstr "Push-сервіс відхилив повідомлення: %(error)s"
 #: grunt/grunt/actions/builtin.py
 msgid "Push was not delivered: %(error)s"
 msgstr "Push не доставлено: %(error)s"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Put back the app definition of this DocType? The data in its columns stays."
+msgstr ""
+"Повернути визначення цього DocType з додатка? Дані в його колонках "
+"залишаться."
 
 #: grunt/grunt/monitoring/updates.py
 msgid "Python %(version)s is installed - restart the server to run on it."
@@ -13630,6 +13707,10 @@ msgstr ""
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "Save or discard your changes in the form first"
 msgstr "Спершу збережіть або скасуйте зміни у формі"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Save the DocType first"
+msgstr "Спершу збережіть DocType"
 
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Save the DocType to try it out."
@@ -15758,6 +15839,10 @@ msgstr ""
 "змінили на цьому сайті — перегляньте різницю."
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "The app definition is back"
+msgstr "Визначення з додатка повернуто"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "The app rules are back"
 msgstr "Правила застосунку повернуто"
 
@@ -15776,6 +15861,10 @@ msgid ""
 msgstr ""
 "Застосунок (інтеграція), від імені якого внесено зміну; порожньо для "
 "звичайної правки."
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The app's files changed - run `grunt migrate` first"
+msgstr "Файли додатка змінилися — спершу виконайте `grunt migrate`"
 
 #: grunt/grunt/api/v1/permission_layers.py
 msgid "The app's rules for this document type are not known"
@@ -15952,6 +16041,14 @@ msgstr "Поле строку має бути полем документа"
 msgid "The default language, time zone and date format for everyone."
 msgstr "Мова, часовий пояс і формат дати за замовчуванням для всіх."
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid ""
+"The definition the app's files gave at the last sync - local changes are the"
+" difference from it"
+msgstr ""
+"Визначення з файлів додатка на час останньої синхронізації — локальні зміни "
+"рахуються від нього"
+
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "The document had changed since the suggestion was made"
@@ -16074,6 +16171,10 @@ msgstr "Файл не прикріплений до документа"
 #: grunt/grunt/storage/remote.py grunt/grunt/storage/doctypes/File/file.py
 msgid "The file is too large (max %(size)s MB)"
 msgstr "Файл завеликий (макс. %(size)s МБ)"
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The files would not hold the fields: %(fields)s"
+msgstr "У файлах не буде полів: %(fields)s"
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 msgid ""
@@ -16711,6 +16812,10 @@ msgid ""
 "delivered."
 msgstr ""
 "Є з'єднання, але слухач не працює — повідомлення з Redis не доставляються."
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "These changes cannot be written on their own: %(error)s"
+msgstr "Ці зміни не можна записати окремо: %(error)s"
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid ""
@@ -18095,6 +18200,10 @@ msgstr "Увага"
 msgid "Warnings"
 msgstr "Попередження"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Was"
+msgstr "Було"
+
 #: grunt/frontend/src/components/desk/OnboardingChecklists.vue
 msgid "Watch"
 msgstr "Переглянути"
@@ -18607,6 +18716,7 @@ msgid "Would wait until %(when)s"
 msgstr "Чекав би до %(when)s"
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Write"
 msgstr "Запис"
 
@@ -18641,9 +18751,21 @@ msgstr "Напишіть шаблон тіла"
 msgid "Write the cron expression"
 msgstr "Напишіть вираз cron"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files"
+msgstr "Записати у файли додатка"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files…"
+msgstr "Записати у файли додатка…"
+
 #: grunt/grunt/api/v1/meta.py
 msgid "Written by the “%(app)s” integration"
 msgstr "Заповнює інтеграція «%(app)s»"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Written to {path}"
+msgstr "Записано в {path}"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
@@ -18876,6 +18998,10 @@ msgstr "поле пишеться як «fieldname» або «link.fieldname»"
 msgid "active"
 msgstr "активний"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "added"
+msgstr "додано"
+
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "all"
 msgstr "усі"
@@ -18968,6 +19094,10 @@ msgstr "може поширювати"
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "cannot read"
 msgstr "не може читати"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "changed in the app too"
+msgstr "змінено і в додатку"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "changed the state"
@@ -19533,6 +19663,10 @@ msgstr "або"
 msgid "or enter your password"
 msgstr "або введіть пароль"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "origin unknown"
+msgstr "походження невідоме"
+
 #: grunt/grunt/monitoring/health.py
 msgid "outdated"
 msgstr "застарілий"
@@ -19631,6 +19765,7 @@ msgstr "записів"
 msgid "rejected"
 msgstr "Відхилено"
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "removed"
 msgstr "видалено"
@@ -20265,6 +20400,11 @@ msgstr "«%(fields)s» не можна змінити після встанов�
 #: grunt/grunt/db/errors.py
 msgid "“%(label)s”"
 msgstr "«%(label)s»"
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "“%(name)s” cannot name a file: use Latin letters, digits and _"
+msgstr ""
+"«%(name)s» не може бути назвою файлу: лише латинські літери, цифри та _"
 
 #: grunt/grunt/middleware/security.py
 msgid "“%(name)s” follows X-Frame-Options and cannot be set here"

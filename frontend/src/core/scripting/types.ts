@@ -302,6 +302,8 @@ export interface GruntProxy {
     columns: DialogTableColumn[]
     rows: Record<string, unknown>[]
     rowKey?: string
+    /** `rowKey` values of the rows checked at the start. */
+    selected?: string[]
     multiple?: boolean
     searchable?: boolean
     primaryLabel?: string

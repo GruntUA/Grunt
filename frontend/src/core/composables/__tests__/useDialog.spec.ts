@@ -28,6 +28,16 @@ describe('useDialog.select', () => {
     await expect(promise).resolves.toEqual([{ name: 'MR-1' }, { name: 'MR-2' }])
   })
 
+  it('starts with the `selected` rows checked', async () => {
+    const d = useDialog()
+    const rows = [{ path: 'a' }, { path: 'b' }]
+    const promise = d.select({ title: 't', columns: [], rows, rowKey: 'path', selected: ['a'] })
+    const checked = d.state.fields.at(-1)!.default
+    expect(checked).toEqual([{ path: 'a' }])
+    d.close({ __selection: checked })
+    await expect(promise).resolves.toEqual([{ path: 'a' }])
+  })
+
   it('resolves null when cancelled', async () => {
     const d = useDialog()
     const promise = d.select({ title: 't', columns: [], rows: [] })
