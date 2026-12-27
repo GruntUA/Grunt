@@ -133,6 +133,6 @@ async def bulk_restore(names: list[str], allow_rename: bool = False) -> dict[str
         try:
             doc = await restore(n, allow_rename=allow_rename)
             restored.append(doc["name"])
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             failed.append({"name": n, "error": str(getattr(e, "detail", e))})
     return {"restored": restored, "failed": failed}

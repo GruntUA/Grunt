@@ -232,7 +232,7 @@ async def record_view(
     """
     try:
         await _record_view(doctype, doc, user, method)
-    except Exception:  # noqa: BLE001 - see the docstring
+    except Exception:  # see the docstring
         log.exception("view.record_failed", doctype=doctype)
 
 

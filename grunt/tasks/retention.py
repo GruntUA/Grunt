@@ -61,7 +61,7 @@ async def _purge_documents(dt: DocType, cutoff: datetime) -> int:
             async with session.begin_nested():  # a failed delete rolls back alone
                 await documents.delete_doc(dt.name, name)
             deleted += 1
-        except Exception as e:  # noqa: BLE001 - one undeletable doc must not stop the rest
+        except Exception as e:  # one undeletable doc must not stop the rest
             log.warning("retention.delete_failed", doctype=dt.name, name=name, error=str(e))
     return deleted
 

@@ -102,7 +102,7 @@ def condition_holds(condition: str, data: dict[str, Any]) -> bool:
         return True
     try:
         return bool(simple_eval(condition, names={"doc": _Doc(data)}))
-    except Exception:  # noqa: BLE001 - any failure of a user-written expression
+    except Exception:  # any failure of a user-written expression
         log.warning("naming.rule_condition_failed", condition=condition[:200], exc_info=True)
         return False
 

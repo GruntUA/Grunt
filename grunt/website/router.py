@@ -478,7 +478,7 @@ async def sitemap_entries() -> list[SitemapEntry]:
             continue
         try:
             entries.extend(await source())
-        except Exception as e:  # noqa: BLE001 - one app's bug must not drop the sitemap
+        except Exception as e:  # one app's bug must not drop the sitemap
             log.warning("website.sitemap.source_failed", source=repr(source), error=str(e))
     return entries
 

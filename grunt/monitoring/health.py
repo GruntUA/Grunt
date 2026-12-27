@@ -353,7 +353,7 @@ async def _api_keys_row(cat: str) -> Row:
     failing scan doesn't hide the rest of the section."""
     try:
         legacy = await legacy_api_keys()
-    except Exception as e:  # noqa: BLE001 - a broken scan is a finding, not a crash
+    except Exception as e:  # a broken scan is a finding, not a crash
         return row(cat, _("API keys in the old format"), ERROR, "—", str(e))
     hint = (
         _("These keys no longer work: reissue the ones still needed, deactivate the rest: %(keys)s")
@@ -1029,7 +1029,7 @@ async def _safe(category: str, fn: Callable[[], Awaitable[Any]]) -> Any:
         # Savepoint: on PostgreSQL a failed query would poison the whole transaction.
         async with _session().begin_nested():
             return await fn()
-    except Exception as e:  # noqa: BLE001 - a broken subsystem is a finding, not a crash
+    except Exception as e:  # a broken subsystem is a finding, not a crash
         log.warning("health.check_failed", check=fn.__name__, error=str(e))
         return [
             row(_(category), fn.__name__.removeprefix("check_"), ERROR, _("check failed"), str(e))
@@ -1039,7 +1039,7 @@ async def _safe(category: str, fn: Callable[[], Awaitable[Any]]) -> Any:
 async def _items(fn: Callable[[], Awaitable[list[Row]]]) -> list[Row]:
     try:
         return await fn()
-    except Exception as e:  # noqa: BLE001 - the check rows already cover the subsystem
+    except Exception as e:  # the check rows already cover the subsystem
         log.warning("health.items_failed", source=fn.__name__, error=str(e))
         return []
 

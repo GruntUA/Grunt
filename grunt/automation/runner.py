@@ -215,7 +215,7 @@ async def _execute(
                 row["output"] = outcome["output"]
             if observer is not None:
                 await observer.after_step(ctx, row, mark, True)
-        except Exception as exc:  # noqa: BLE001 - a failed step is logged, not raised
+        except Exception as exc:  # a failed step is logged, not raised
             row.update(status=FAILED, message=error_message(exc)[:MAX_MESSAGE])
             if not isinstance(exc, StepError | ExpressionError | HTTPException | ApplicationError):
                 row["traceback"] = traceback.format_exc()[-8000:]

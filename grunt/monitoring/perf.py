@@ -331,7 +331,7 @@ async def flush() -> None:
             continue
         try:
             await _write_site(site, stats)
-        except Exception as e:  # noqa: BLE001 - metrics must never break the process
+        except Exception as e:  # metrics must never break the process
             log.warning("perf.flush_failed", site=site, keys=len(stats), error=str(e))
 
 

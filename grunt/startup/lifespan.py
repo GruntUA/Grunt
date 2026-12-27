@@ -153,7 +153,7 @@ async def backfill_search_indexes() -> None:
                 await search_index_service.backfill(site_manager.get_engine(site))
             except maintenance.MaintenanceModeError:
                 waiting.append(site)  # the mode began during the fill: go on after it
-            except Exception as e:  # noqa: BLE001 - retried at the next start
+            except Exception as e:  # retried at the next start
                 log.warning("search_index.backfill_failed", site=site, error=str(e))
             finally:
                 current_site.reset(token)
@@ -189,7 +189,7 @@ async def _seed_supported_languages() -> None:
             translation_service.set_language_names(
                 {r.code: r.get("native_name") or "" for r in rows if r.get("code")}
             )
-        except Exception as e:  # noqa: BLE001 - table may not exist yet
+        except Exception as e:  # table may not exist yet
             log.debug("i18n.seed_languages_skipped", site=site, error=str(e))
         finally:
             current_site.reset(token)

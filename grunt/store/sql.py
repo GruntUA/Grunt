@@ -489,7 +489,7 @@ async def delete_child_rows(session: AsyncSession, dt: Any, parent_ids: list[str
     for field in Meta(dt).get_child_table_fields():
         try:
             child_table = Meta(await doctype_registry.get(field.options)).table
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning(
                 "child_table.delete_skipped", doctype=dt.name, field=field.fieldname, error=str(e)
             )

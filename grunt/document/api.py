@@ -130,7 +130,7 @@ class DocumentAPI:
         through this API or past it (``await doc.save()``, ``grunt.db``)."""
         try:
             await self.query_cache.invalidate_doctype(doctype)
-        except Exception as exc:  # noqa: BLE001 - a cache must not fail the write
+        except Exception as exc:  # a cache must not fail the write
             log.warning("query_cache.invalidate_failed", doctype=doctype, error=str(exc))
         try:
             if names is None:
@@ -138,7 +138,7 @@ class DocumentAPI:
             else:
                 for name in names:
                     await self.doc_cache.invalidate(doctype, name)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("doc_cache.invalidate_failed", doctype=doctype, error=str(exc))
 
     async def _load(

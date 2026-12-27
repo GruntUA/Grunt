@@ -29,5 +29,5 @@ async def site_now() -> datetime:
     tz = await db.get_single_value("SystemSettings", "timezone") or settings.default_timezone
     try:
         return datetime.now(ZoneInfo(str(tz)))
-    except Exception:  # noqa: BLE001 - an unknown zone name falls back to the default
+    except Exception:  # an unknown zone name falls back to the default
         return datetime.now(ZoneInfo(settings.default_timezone))

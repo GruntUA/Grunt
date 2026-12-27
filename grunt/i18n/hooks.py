@@ -22,7 +22,7 @@ async def refresh_supported_languages(**_kwargs: object) -> None:
         rows = await db.get_all(
             Language, filters={"is_active": True}, fields=["code", "native_name"], limit=None
         )
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.debug("i18n.refresh_languages_skipped", error=str(e))
         return
 

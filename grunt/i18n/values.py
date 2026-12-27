@@ -180,7 +180,7 @@ async def site_value_formatter() -> ValueFormatter:
     tz_name = settings.timezone
     try:
         tz = ZoneInfo(tz_name) if tz_name else None
-    except Exception:  # noqa: BLE001 - an unknown zone name: times stay in UTC
+    except Exception:  # an unknown zone name: times stay in UTC
         tz = None
     return ValueFormatter(settings.date_format or "dd.mm.yyyy", tz, translation_service.get_lang())
 

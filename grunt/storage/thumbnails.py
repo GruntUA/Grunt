@@ -63,6 +63,6 @@ async def make_thumbnail(
     try:
         # Decoding / rendering is CPU work - keep it off the event loop.
         return await asyncio.to_thread(_render, content, content_type or "", width)
-    except Exception as e:  # noqa: BLE001 - a bad file just goes without a preview
+    except Exception as e:  # a bad file just goes without a preview
         log.warning("thumbnail.failed", content_type=content_type, error=str(e))
         return None

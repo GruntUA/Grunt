@@ -38,5 +38,5 @@ async def written(doctype: str, names: str | Iterable[str | None] | None = None)
     for name, listener in list(_listeners.items()):
         try:
             await listener(doctype, known)
-        except Exception as exc:  # noqa: BLE001 - a cache must not fail the write
+        except Exception as exc:  # a cache must not fail the write
             log.warning("written.listener_failed", listener=name, doctype=doctype, error=str(exc))

@@ -291,7 +291,7 @@ def _installed_apps() -> list[str]:
 
     try:
         return site_manager.get_installed_apps(site_manager.get_active_site())
-    except Exception:  # noqa: BLE001 - no site (tests, scripts): only write, never remove
+    except Exception:  # no site (tests, scripts): only write, never remove
         return []
 
 

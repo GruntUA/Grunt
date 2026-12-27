@@ -209,7 +209,7 @@ async def run_prepared(prepared_id: str) -> None:
             "rows": len(result.get("data") or []),
             "error": None,
         }
-    except Exception as exc:  # noqa: BLE001 - the error is the run's outcome
+    except Exception as exc:  # the error is the run's outcome
         await session.rollback()
         log.warning("reports.prepared_failed", report=report_name, user=user, error=str(exc))
         values = {"status": "Error", "error": _error_text(exc)}

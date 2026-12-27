@@ -50,7 +50,7 @@ async def _boot_worker(state: TaskiqState) -> None:
     try:
         if removed := await prune_dead_consumers():
             log.info("worker.dead_consumers_pruned", count=removed)
-    except Exception as e:  # noqa: BLE001 - housekeeping must not stop the worker
+    except Exception as e:  # housekeeping must not stop the worker
         log.warning("worker.prune_consumers_failed", error=str(e))
     state.perf_flush = asyncio.create_task(perf.run_flush_loop())
     state.search_backfill = asyncio.create_task(backfill_search_indexes())
@@ -64,5 +64,5 @@ async def _stop_worker(state: TaskiqState) -> None:
     await bus.stop()
     try:
         await unregister_consumer()
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.warning("worker.unregister_consumer_failed", error=str(e))

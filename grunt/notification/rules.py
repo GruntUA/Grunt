@@ -100,7 +100,7 @@ def eval_condition(condition: str | None, doc: dict[str, Any], user: str) -> boo
         from simpleeval import simple_eval
 
         return bool(simple_eval(condition, names={"doc": _Doc(doc), "user": user}))
-    except Exception:  # noqa: BLE001 - any failure of a user-written expression
+    except Exception:  # any failure of a user-written expression
         log.warning("notification.condition_failed", condition=condition[:200], exc_info=True)
         return False
 
@@ -320,7 +320,7 @@ async def _languages(recipients: list[str]) -> dict[str | None, list[str]]:
             limit=None,
         )
         language = {r["email"]: r.get("language") or None for r in rows}
-    except Exception:  # noqa: BLE001 - no language is no reason to stay silent
+    except Exception:  # no language is no reason to stay silent
         log.warning("notification.languages_failed", exc_info=True)
         language = {}
     groups: dict[str | None, list[str]] = {}
@@ -436,7 +436,7 @@ async def _attachments(
                     ),
                 }
             )
-        except Exception:  # noqa: BLE001 - no PDF is no reason to stay silent
+        except Exception:  # no PDF is no reason to stay silent
             log.exception("notification.attach_print_failed", rule=rule.get("name"))
     if rule.get("attach_files"):
         total = sum(len(f["content"]) for f in files)
@@ -455,7 +455,7 @@ async def _attachments(
                     break
                 try:
                     content = await read_file(row["name"])
-                except Exception:  # noqa: BLE001 - a missing blob drops that file only
+                except Exception:  # a missing blob drops that file only
                     log.warning("notification.attach_file_missing", file=row["name"])
                     continue
                 total += len(content)

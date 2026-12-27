@@ -196,7 +196,7 @@ def _iter_hooks_modules(app_dir: Path) -> Iterator[ModuleType]:
         import_path = _hooks_import_path(app_dir.name, hooks_file.parent.name)
         try:
             mod = importlib.import_module(import_path)
-        except Exception as e:  # noqa: BLE001 - one bad app must not break the rest
+        except Exception as e:  # one bad app must not break the rest
             log.warning("hooks.load_error", module=import_path, error=str(e))
             continue
         log.debug("hooks.loaded", module=import_path)
@@ -248,7 +248,7 @@ async def _run_on_startup(mod: object, ctx: LoadContext) -> None:
             if inspect.isawaitable(result):
                 await result
             log.debug("apps.on_startup.called", app=ctx.app_name, handler=path)
-        except Exception as e:  # noqa: BLE001 - one bad handler must not stop the rest
+        except Exception as e:  # one bad handler must not stop the rest
             log.warning("apps.on_startup.error", app=ctx.app_name, handler=path, error=str(e))
 
 
@@ -264,7 +264,7 @@ def _include_app_routers(ctx: LoadContext) -> None:
         )
         try:
             mod = importlib.import_module(import_path)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning("app_router.load_error", path=import_path, error=str(e))
             continue
         if hasattr(mod, "router"):

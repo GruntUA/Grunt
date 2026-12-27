@@ -109,7 +109,7 @@ async def site_policy() -> tuple[dict[str, str], bool]:
                     await cached.cached_value("SystemSettings", None, "csp_report_only")
                 )
         extra = parse_directives(text)
-    except Exception as exc:  # noqa: BLE001 - a header must never fail the response
+    except Exception as exc:  # a header must never fail the response
         log.warning("security.csp_settings_unreadable", site=site, error=str(exc))
         extra, report_only = {}, False
     _policies[site] = (generation, time.monotonic(), extra, report_only)
