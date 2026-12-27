@@ -35,6 +35,7 @@ const CACHE_PREFIXES = [
   'grunt_columns_v2_',
   'grunt_quick_filters_v1_',
   'grunt_report_v1_',
+  'grunt_grid_v1_',
   'grunt_list_prefs_',
   'grunt_recent_docs',
 ]

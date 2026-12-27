@@ -1,9 +1,12 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { Row } from './useTableRows'
 
 /** Defaults of the child DocType's grid_page_length / rows_threshold_for_grid_search. */
 export const DEFAULT_PAGE_LENGTH = 50
 export const DEFAULT_SEARCH_THRESHOLD = 20
+
+export type SortDir = 'asc' | 'desc'
+export interface TableSort { field: string; dir: SortDir }
 
 interface Options {
   /** Every row, in display order (grouped rows already together). */
@@ -14,11 +17,24 @@ interface Options {
   pageLength: () => number | null | undefined
   /** A search box above more rows than this; 0 - never. null/undefined - the default. */
   searchThreshold: () => number | null | undefined
+  /** What a cell shows - the values a column filter picks from. */
+  cellText?: (row: Row, fieldname: string) => string
+  /** Order of two rows by a column; null - one of the cells is empty (it goes last). */
+  compare?: (a: Row, b: Row, fieldname: string) => number | null
+  /** The group a row is shown under: sorting stays within it. */
+  groupOf?: (row: Row) => string
+  /** The search, a filter or the sorting changed: the rows that match now. */
+  onArrange?: (rows: Row[]) => void
 }
 
 /**
- * What part of a long child table is on screen: a search over the shown
- * columns and pages of rows. Positions stay those of the whole table.
+ * What part of a child table is on screen, and in what order: a search over the
+ * shown columns, column filters, sorting, pages. Only the view changes -
+ * positions and the stored order stay those of the whole table.
+ *
+ * Rows are matched and sorted when the search, a filter or the sorting changes,
+ * not on every edit: a row must not jump away from under the cursor. Rows added
+ * since are always shown.
  */
 export function useTableView(opts: Options) {
   const query = ref('')
@@ -29,12 +45,84 @@ export function useTableView(opts: Options) {
 
   const showSearch = computed(() => threshold.value > 0 && opts.rows().length > threshold.value)
   const needle = computed(() => (showSearch.value ? query.value.trim().toLowerCase() : ''))
-  const isFiltered = computed(() => !!needle.value)
-
   const positions = computed(() => new Map(opts.rows().map((row, i) => [row.__uid, i + 1])))
-  const filtered = computed(() =>
-    needle.value ? opts.rows().filter((row) => opts.matches(row, needle.value)) : opts.rows(),
-  )
+
+  const sort = ref<TableSort | null>(null)
+  /** Column -> the cell texts to show ('' - empty cells). */
+  const filters = ref<Record<string, string[]>>({})
+  const isFiltered = computed(() => !!needle.value || Object.keys(filters.value).length > 0)
+
+  /** Row uid -> its place in the view, null - hidden; as of the last change of the view. */
+  const places = shallowRef<Map<string, number | null> | null>(null)
+
+  function isMatch(row: Row): boolean {
+    if (needle.value && !opts.matches(row, needle.value)) return false
+    return Object.entries(filters.value).every(([f, texts]) => texts.includes(opts.cellText?.(row, f) ?? ''))
+  }
+
+  function sorted(rows: Row[], { field, dir }: TableSort): Row[] {
+    const isBlank = (row: Row) => (opts.cellText?.(row, field) ?? '') === ''
+    return [...rows].sort((a, b) => {
+      const order = opts.compare?.(a, b, field) ?? null
+      if (order === null) return Number(isBlank(a)) - Number(isBlank(b))
+      return dir === 'asc' ? order : -order
+    })
+  }
+
+  function arrange() {
+    if (!isFiltered.value && !sort.value) {
+      places.value = null
+      return
+    }
+    const matching = opts.rows().filter(isMatch)
+    const next = new Map<string, number | null>(opts.rows().map((row) => [row.__uid, null]))
+    const inOrder = sort.value ? sorted(matching, sort.value) : matching
+    inOrder.forEach((row, i) => next.set(row.__uid, i))
+    places.value = next
+    opts.onArrange?.(matching)
+  }
+  watch([needle, filters, sort], arrange, { flush: 'sync' })
+
+  const filtered = computed(() => {
+    const at = places.value
+    if (!at) return opts.rows()
+    const visible = opts.rows().filter((row) => at.get(row.__uid) !== null)
+    if (!sort.value) return visible
+    const groups = new Map<string, number>()
+    const { groupOf } = opts
+    if (groupOf) for (const row of opts.rows()) if (!groups.has(groupOf(row))) groups.set(groupOf(row), groups.size)
+    const group = (row: Row) => (groupOf ? groups.get(groupOf(row))! : 0)
+    const place = (row: Row) => at.get(row.__uid) ?? at.size // a new row - at the end
+    return visible.sort((a, b) => group(a) - group(b) || place(a) - place(b))
+  })
+
+  function setSort(field: string | null, dir: SortDir = 'asc') {
+    sort.value = field ? { field, dir } : null
+  }
+
+  function setFilter(fieldname: string, texts: string[]) {
+    const { [fieldname]: _old, ...rest } = filters.value
+    filters.value = texts.length ? { ...rest, [fieldname]: texts } : rest
+  }
+
+  /** Show every row: no search, no column filters. */
+  function clear() {
+    query.value = ''
+    filters.value = {}
+  }
+
+  /** The view of another document: as the table is stored. */
+  function reset() {
+    clear()
+    sort.value = null
+    page.value = 0
+  }
+
+  // A column taken out of the grid must not go on hiding or ordering rows.
+  function dropColumnsExcept(fieldnames: string[]) {
+    for (const f of Object.keys(filters.value)) if (!fieldnames.includes(f)) setFilter(f, [])
+    if (sort.value && !fieldnames.includes(sort.value.field)) sort.value = null
+  }
 
   const pageCount = computed(() =>
     pageLength.value > 0 ? Math.max(1, Math.ceil(filtered.value.length / pageLength.value)) : 1,
@@ -43,9 +131,9 @@ export function useTableView(opts: Options) {
   watch(pageCount, (count) => {
     if (page.value > count - 1) page.value = count - 1
   })
-  watch(needle, () => {
+  watch([needle, filters, sort], () => {
     page.value = 0
-  })
+  }, { flush: 'sync' })
 
   const shown = computed(() => {
     if (pageCount.value <= 1) return filtered.value
@@ -67,10 +155,10 @@ export function useTableView(opts: Options) {
     return positions.value.get(row.__uid) ?? 0
   }
 
-  /** Show the page with this row (a new row at the end, a duplicated one) - the search cleared. */
+  /** Show the page with this row; the search and filters are cleared if they hide it. */
   function reveal(uid: string) {
-    query.value = ''
-    const index = opts.rows().findIndex((r) => r.__uid === uid)
+    if (!filtered.value.some((r) => r.__uid === uid)) clear()
+    const index = filtered.value.findIndex((r) => r.__uid === uid)
     if (index >= 0 && pageLength.value > 0) page.value = Math.floor(index / pageLength.value)
   }
 
@@ -92,6 +180,14 @@ export function useTableView(opts: Options) {
     showSearch,
     isFiltered,
     isPartial,
+    filtered,
+    sort,
+    filters,
+    setSort,
+    setFilter,
+    clear,
+    reset,
+    dropColumnsExcept,
     shown,
     range,
     positionOf,

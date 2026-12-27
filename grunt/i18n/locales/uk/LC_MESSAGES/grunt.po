@@ -199,6 +199,10 @@ msgstr "%(user)s: «%(action)s» — %(from)s → %(to)s"
 msgid "'%(name)s' is a singleton."
 msgstr "«%(name)s» — singleton (єдиний запис)."
 
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
+msgid "(empty)"
+msgstr "(порожньо)"
+
 #: grunt/grunt/email/routing.py grunt/grunt/api/v1/email.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "(no subject)"
@@ -1743,6 +1747,7 @@ msgstr "Як текст"
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Ascending"
 msgstr "За зростанням"
@@ -3119,6 +3124,7 @@ msgstr "Очищення хмарного сховища"
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr "Очистити"
@@ -3131,6 +3137,10 @@ msgstr "Скинути фільтри"
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Clear cache"
 msgstr "Очистити кеш"
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Clear filters"
+msgstr "Скинути фільтри"
 
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
@@ -3323,6 +3333,7 @@ msgstr "Ширина колонки"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/frontend/src/pages/studio/builder/CanvasSection.vue
 msgid "Columns"
@@ -4804,6 +4815,7 @@ msgstr "Підпорядковано"
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Descending"
 msgstr "За спаданням"
@@ -10285,6 +10297,10 @@ msgid "No rows"
 msgstr "Немає рядків"
 
 #: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the filter"
+msgstr "Немає рядків за цим фільтром"
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "No rows match the search"
 msgstr "Немає рядків, що відповідають пошуку"
 
@@ -10704,6 +10720,7 @@ msgstr "Ніщо не чекає на вашу дію"
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/components/fields/RichText/ui/SlashMenu.vue
 msgid "Nothing found"
 msgstr "Нічого не знайдено"
@@ -13099,6 +13116,7 @@ msgid "Reset the status to \"Pending\" and run again?"
 msgstr "Скинути статус до \"Очікування\" та запустити знову?"
 
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 msgid "Reset to default"
 msgstr "Скинути до типових"
 
@@ -14023,6 +14041,7 @@ msgstr "Пошук…"
 #: grunt/frontend/src/components/common/multi-select/MultiSelect.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 msgid "Search…"
 msgstr "Пошук…"
 
