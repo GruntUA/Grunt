@@ -116,7 +116,7 @@ def _run(source: str) -> dict:
     assert not result.errors, result.errors
     assert result.code is not None
     g = build_safe_globals()
-    exec(result.code, g)  # noqa: S102 - restricted code under the sandbox globals
+    exec(result.code, g)  # restricted code under the sandbox globals
     return g
 
 

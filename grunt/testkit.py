@@ -431,16 +431,14 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
             sys.path.insert(0, str(path))
 
     test_engine = create_test_engine(worker_database_url())
-    TestSessionLocal = async_sessionmaker(  # noqa: N806 - sessionmaker factory, PascalCase by convention
-        test_engine, class_=AsyncSession, expire_on_commit=False
-    )
-    bind_test_site(test_engine, TestSessionLocal)
+    session_maker = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
+    bind_test_site(test_engine, session_maker)
     test_schema = TestSchema(test_engine)
     hold_task_queue()
     isolate_from_redis()
 
     async def override_get_session():
-        async with TestSessionLocal() as session:
+        async with session_maker() as session:
             try:
                 yield session
                 await session.commit()
@@ -517,7 +515,7 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
 
     @pytest_asyncio.fixture
     async def db_session(setup_db):
-        async with TestSessionLocal() as session:
+        async with session_maker() as session:
             yield session
 
     @pytest.fixture

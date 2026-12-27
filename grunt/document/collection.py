@@ -49,7 +49,7 @@ from grunt.query.sql import filter_expr, where
 from grunt.search.service import search_index_service
 from grunt.store.base import BULK, REFERENCES, SQL
 from grunt.store.lookup import store_for, supports
-from grunt.store.virtual import Unavailable
+from grunt.store.virtual import UnavailableError
 
 
 def _encode_cursor(sort_val: Any, doc_id: str) -> str:
@@ -190,7 +190,7 @@ async def list_documents(
     )
     try:
         rows, total = await reads.page(query, user=user, with_total=include_total, session=session)
-    except Unavailable as exc:
+    except UnavailableError as exc:
         # The source can't be reached - an empty list that says so.
         return DocumentList(
             data=[],
@@ -240,7 +240,7 @@ async def count_documents(
     query = Query(dt.name, where=await list_where(session, dt, filters), search=search or None)
     try:
         return await reads.count(query, user=user, session=session)
-    except Unavailable:
+    except UnavailableError:
         return 0
 
 

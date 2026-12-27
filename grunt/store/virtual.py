@@ -25,7 +25,7 @@ from grunt.store.base import AUDIT_COLUMNS, Store
 from grunt.store.lookup import store_for
 
 
-class Unavailable(Exception):  # noqa: N818 - a state of the source, not a failure of the code
+class UnavailableError(Exception):
     """The source of a virtual DocType can't be reached (Redis down, not
     configured): its list is empty *because* of that, not because there is
     nothing. The message is shown to the user as it is - mark it for
@@ -110,7 +110,7 @@ class VirtualStore(Store):
     async def rows(self, query: Query) -> list[dict[str, Any]]:
         """Every row of the source. *query* is a hint (see :func:`equals`): the
         store filters, sorts and pages the result itself. Raise
-        :class:`Unavailable` when the source can't be reached."""
+        :class:`UnavailableError` when the source can't be reached."""
         return []
 
     def _search_fields(self) -> list[str]:
@@ -162,9 +162,9 @@ class VirtualStore(Store):
     async def get(self, name: str, *, expand: list[str] | None = None) -> dict[str, Any] | None:
         try:
             rows = await self.rows(Query(self.doctype, where=q.Cmp("name", "eq", name)))
-        except Unavailable:
+        except UnavailableError:
             return None
         return next((_standard(r) for r in rows if str(r.get("name")) == name), None)
 
 
-__all__ = ["Unavailable", "VirtualStore", "equals", "resolve_linked", "sort_rows"]
+__all__ = ["UnavailableError", "VirtualStore", "equals", "resolve_linked", "sort_rows"]

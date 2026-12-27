@@ -21,12 +21,12 @@ from grunt.testkit import (
     TestSchema,
     bind_test_site,
     create_test_engine,
-    default_csp,  # noqa: F401 - an autouse fixture
     hold_task_queue,
     isolate_from_redis,
-    read_by_default,  # noqa: F401 - an autouse fixture
     worker_database_url,
 )
+from grunt.testkit import default_csp as default_csp  # an autouse fixture
+from grunt.testkit import read_by_default as read_by_default  # an autouse fixture
 
 # Disable rate limiting for tests
 settings.rate_limit_enabled = False

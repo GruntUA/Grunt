@@ -194,7 +194,7 @@ def test_another_receiver_stays(app: Path):
 
 def test_import_cycle_is_reported_not_rewritten(app: Path):
     order = app / "doctypes" / "Order" / "order.py"
-    order.write_text(ORDER + "\nfrom shop import service  # noqa\n")
+    order.write_text(ORDER + "\nfrom shop import service\n")
     out, n, result = _rewrite(
         app, 'import grunt\n\n\nasync def f():\n    return (await grunt.get_doc("Order")).status\n'
     )

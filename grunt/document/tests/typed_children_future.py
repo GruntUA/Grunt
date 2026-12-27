@@ -3,7 +3,14 @@ annotations are strings (test_typed_children)."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from grunt.document.base import Document
+
+if TYPE_CHECKING:  # not defined at run time
+
+    class FutNamed(Document):
+        """Named by ``FutOrder`` only."""
 
 
 class FutLine(Document):
@@ -12,5 +19,5 @@ class FutLine(Document):
 
 class FutOrder(Document):
     lines: list[FutLine] = []
-    named: list[FutNamed] = []  # noqa: F821  # pyright: ignore[reportUndefinedVariable]
+    named: list[FutNamed] = []
     notes: list[dict] = []

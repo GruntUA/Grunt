@@ -81,7 +81,7 @@ description: Довідник по всіх типах полів, налашт�
 from grunt.document.base import Document
 from grunt.query.query import Query, Sort
 from grunt.store.base import DELETE, INSERT, UPDATE
-from grunt.store.virtual import Unavailable, VirtualStore
+from grunt.store.virtual import UnavailableError, VirtualStore
 
 
 class ExternalCustomerStore(VirtualStore):
@@ -95,7 +95,7 @@ class ExternalCustomerStore(VirtualStore):
         # області ролей) застосовує VirtualStore — так само, як SQL. query — лише підказка
         # (grunt.store.virtual.equals(query, "period") — значення фільтра field=value).
         if not api.ready():
-            raise Unavailable(_("API недоступне"))  # порожній список з поясненням
+            raise UnavailableError(_("API недоступне"))  # порожній список з поясненням
         return await api.list_customers()
 
     async def get(self, name, *, expand=None):  # необов'язково; за замовчуванням — пошук у rows()
