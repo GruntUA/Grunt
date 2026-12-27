@@ -5,12 +5,16 @@ Each DocType is one row: the full definition in the JSON column
 regular columns, so the DocType list filters, sorts and searches like any
 other table.
 
+``base`` holds what the files gave at the last sync - see
+:mod:`grunt.metadata.local_changes`.
+
 The DocType DocType is the one bootstrap exception: its table has to be known
 before a single row can be read, so its shape always comes from the bundled
 ``DocType.json``, never from the database.
 """
 
 import json
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -22,8 +26,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from grunt.local import _user_ctx
 from grunt.metadata.compiler import compile_doctype_to_table, sync_table
 from grunt.metadata.doctype import DocType
+from grunt.metadata.layers import Definition
 
 DEFINITION = "definition"
+BASE = "base"
 
 _DOCTYPE_JSON = Path(__file__).parent / "doctypes" / "DocType" / "DocType.json"
 
@@ -82,6 +88,37 @@ async def get_row(session: AsyncSession, name: str) -> dict[str, Any] | None:
 async def get_definition(session: AsyncSession, name: str) -> dict[str, Any] | None:
     table = meta_table()
     return await session.scalar(select(table.c[DEFINITION]).where(table.c.name == name))
+
+
+@dataclass(frozen=True, slots=True)
+class Base:
+    """The definition the files gave at the last sync."""
+
+    definition: Definition
+    #: Paths both the site and the files changed (:func:`grunt.metadata.layers.merge`).
+    conflicts: list[str]
+    #: Paths that differed when the base was first recorded: the site's change or
+    #: an old difference from the files nobody made - unknown.
+    unsure: list[str] = field(default_factory=list)
+
+
+async def get_base(session: AsyncSession, name: str) -> Base | None:
+    """``None`` - the DocType is not in any app's files, or was not synced yet."""
+    table = meta_table()
+    stored = await session.scalar(select(table.c[BASE]).where(table.c.name == name))
+    if not stored:
+        return None
+    # Validated: a property the framework got since then is not a local change.
+    dt = DocType.model_validate(stored["definition"])
+    return Base(
+        dt.model_dump(mode="json"), list(stored["conflicts"]), list(stored.get("unsure") or [])
+    )
+
+
+async def set_base(session: AsyncSession, name: str, base: Base | None) -> None:
+    value = base and asdict(base)
+    table = meta_table()
+    await session.execute(update(table).where(table.c.name == name).values({BASE: value}))
 
 
 async def all_definitions(session: AsyncSession) -> list[dict[str, Any]]:

@@ -19,6 +19,8 @@
 import { reactive, type InjectionKey } from 'vue'
 
 export interface DashboardIndicator {
+  /** For a script that replaces its own badge later. */
+  key?: string
   label: string
   color: string
 }

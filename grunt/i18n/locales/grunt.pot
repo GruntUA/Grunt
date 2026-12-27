@@ -803,7 +803,7 @@ msgstr ""
 msgid "Account temporarily locked. Try again later."
 msgstr ""
 
-#: grunt/grunt/automation/builtin.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
@@ -817,6 +817,10 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Action (button text)"
+msgstr ""
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Action order"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -2097,6 +2101,10 @@ msgstr ""
 msgid "Barcode not found in image."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Base"
+msgstr ""
+
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/assignment/doctypes/AssignmentLog/AssignmentLog.json
 msgid "Based on Field"
@@ -2468,12 +2476,20 @@ msgstr ""
 msgid "Cannot move a node into its own subtree (cycle detected)"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot read %(path)s: %(error)s"
+msgstr ""
+
 #: grunt/grunt/document/collection.py
 msgid "Cannot rename virtual documents"
 msgstr ""
 
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "Cannot replace with the document being deleted."
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot write to %(path)s: %(error)s"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Region/Region.json
@@ -2505,6 +2521,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 #: grunt/grunt/auth/doctypes/User/User.js
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
@@ -2815,6 +2832,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/MultiLink/MultiLink.vue
 msgid "Choose from the tree"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Choose the changes to write"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
@@ -3182,6 +3203,11 @@ msgstr ""
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListRowMeta.vue
 msgid "Comments"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Commit the files afterwards: `grunt update` stops at uncommitted changes."
 msgstr ""
 
 #: grunt/frontend/src/components/views/form/FormHeader.vue
@@ -4700,6 +4726,10 @@ msgstr ""
 msgid "Discard changes"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Discard local changes"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid "Discard the changes made on this site and take the app's version?"
 msgstr ""
@@ -4802,16 +4832,25 @@ msgstr ""
 msgid "DocType “%(doctype)s” already exists"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "DocType “%(doctype)s” is not in any app's files"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid ""
+"DocType “%(doctype)s” is not in the app's files yet - it is written whole"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "DocType “%(doctype)s” no longer exists"
 msgstr ""
 
-#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
-#: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
-#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
-#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
-#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
+#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/local_changes.py
+#: grunt/grunt/metadata/registry.py grunt/grunt/automation/builtin.py
+#: grunt/grunt/store/virtual.py grunt/grunt/contacts/links.py
+#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
+#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
+#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
@@ -6009,7 +6048,8 @@ msgstr ""
 msgid "Few"
 msgstr ""
 
-#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/docs/utils.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
+#: grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/FilterBar.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -6061,6 +6101,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Field of the linked document"
+msgstr ""
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Field order"
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useFormInitialization.ts
@@ -6232,6 +6276,10 @@ msgstr ""
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Fields belong to apps that are not on this site: %(apps)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -8633,6 +8681,10 @@ msgstr ""
 msgid "Local cache, MB"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Local changes: {n}"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Location unavailable"
 msgstr ""
@@ -9211,6 +9263,10 @@ msgstr ""
 msgid "Move old files here"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Move the DocType's folder to another module by hand: it holds code"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 msgid "Move the files that fit the rules to the storage now?"
 msgstr ""
@@ -9697,6 +9753,10 @@ msgstr ""
 msgid "No icons found"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "No installed app has the module “%(module)s”"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "No keys yet. Add one below."
 msgstr ""
@@ -9989,6 +10049,10 @@ msgstr ""
 
 #: grunt/grunt/errors.py
 msgid "Not found"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Not in the app files"
 msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -10291,6 +10355,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/widgets/Calendar/Calendar.vue
 msgid "November"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Now"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Currency/Currency.json
@@ -11211,9 +11279,10 @@ msgstr ""
 msgid "Permission for “%(role)s” names unknown fields: %(fields)s"
 msgstr ""
 
+#: grunt/grunt/api/v1/doctype_layers.py
+#: grunt/frontend/src/components/views/permissions/index.ts
 #: grunt/grunt/auth/doctypes/Role/Role.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/permissions/index.ts
 msgid "Permissions"
 msgstr ""
 
@@ -11625,6 +11694,11 @@ msgstr ""
 
 #: grunt/grunt/actions/builtin.py
 msgid "Push was not delivered: %(error)s"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Put back the app definition of this DocType? The data in its columns stays."
 msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
@@ -13024,6 +13098,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "Save or discard your changes in the form first"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Save the DocType first"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
@@ -15075,6 +15153,10 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "The app definition is back"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "The app rules are back"
 msgstr ""
 
@@ -15090,6 +15172,10 @@ msgstr ""
 msgid ""
 "The app the change was made on behalf of (an integration); empty for a plain"
 " edit."
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The app's files changed - run `grunt migrate` first"
 msgstr ""
 
 #: grunt/grunt/api/v1/permission_layers.py
@@ -15258,6 +15344,12 @@ msgstr ""
 msgid "The default language, time zone and date format for everyone."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid ""
+"The definition the app's files gave at the last sync - local changes are the"
+" difference from it"
+msgstr ""
+
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "The document had changed since the suggestion was made"
@@ -15371,6 +15463,10 @@ msgstr ""
 
 #: grunt/grunt/storage/remote.py grunt/grunt/storage/doctypes/File/file.py
 msgid "The file is too large (max %(size)s MB)"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The files would not hold the fields: %(fields)s"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
@@ -15951,6 +16047,10 @@ msgstr ""
 msgid ""
 "There are connections but the listener is down: Redis messages are not "
 "delivered."
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "These changes cannot be written on their own: %(error)s"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
@@ -17281,6 +17381,10 @@ msgstr ""
 msgid "Warnings"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Was"
+msgstr ""
+
 #: grunt/frontend/src/components/desk/OnboardingChecklists.vue
 msgid "Watch"
 msgstr ""
@@ -17737,6 +17841,7 @@ msgid "Would wait until %(when)s"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Write"
 msgstr ""
 
@@ -17768,8 +17873,20 @@ msgstr ""
 msgid "Write the cron expression"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files…"
+msgstr ""
+
 #: grunt/grunt/api/v1/meta.py
 msgid "Written by the “%(app)s” integration"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Written to {path}"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -17992,6 +18109,10 @@ msgstr ""
 msgid "active"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "added"
+msgstr ""
+
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "all"
 msgstr ""
@@ -18081,6 +18202,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "cannot read"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "changed in the app too"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -18640,6 +18765,10 @@ msgstr ""
 msgid "or enter your password"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "origin unknown"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "outdated"
 msgstr ""
@@ -18736,6 +18865,7 @@ msgstr ""
 msgid "rejected"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "removed"
 msgstr ""
@@ -19353,6 +19483,10 @@ msgstr ""
 
 #: grunt/grunt/db/errors.py
 msgid "“%(label)s”"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "“%(name)s” cannot name a file: use Latin letters, digits and _"
 msgstr ""
 
 #: grunt/grunt/middleware/security.py

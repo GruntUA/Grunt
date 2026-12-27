@@ -241,6 +241,14 @@
       "description": "Full DocType definition - the source of truth the columns are copied from"
     },
     {
+      "fieldname": "base",
+      "label": "Base",
+      "fieldtype": "JSON",
+      "hidden": true,
+      "read_only": true,
+      "description": "The definition the app's files gave at the last sync - local changes are the difference from it"
+    },
+    {
       "fieldname": "col_sys_2",
       "label": "",
       "fieldtype": "Column"

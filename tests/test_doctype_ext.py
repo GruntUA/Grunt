@@ -192,7 +192,7 @@ async def test_core_doctype_extension_fields(ctx, db_session):
 def test_export_leaves_extension_fields_out(tmp_path, monkeypatch):
     from grunt.metadata import scaffold
 
-    monkeypatch.setattr(scaffold, "_find_doctype_dir", lambda dt, app_name=None: tmp_path)
+    monkeypatch.setattr(scaffold, "find_doctype_dir", lambda dt, app_name=None: tmp_path)
     merged = apply_extensions(_dt(TITLE), [_ext("a", {"fieldname": "a_x", "fieldtype": "Data"})])
 
     scaffold.export_doctype_files(merged)

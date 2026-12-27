@@ -36,103 +36,13 @@ from grunt.metadata.compiler import (
     sync_table,
 )
 from grunt.metadata.doctype import DocType
-from grunt.metadata.extensions import revert_properties
-from grunt.metadata.field import DocField
 from grunt.metadata.permission import has_old_permission_flags
+from grunt.metadata.source_sync import take_source
 from grunt.site.manager import site_cache_key, site_manager
 lazy from grunt.document.meta import Meta
 
 _FIELDNAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _MAX_FIELDNAME_LEN = 64
-
-# Top-level DocType properties that _inject_core() always overwrites from the
-# bundled core JSON on every load. Anything NOT listed here (permissions,
-# autoname, ...) is treated as a Studio/user
-# customization: the JSON only seeds it on first run and never touches it again.
-# Adding a new core-authoritative property to DocType? Add it here too.
-_CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
-    {
-        "is_child",
-        "is_singleton",
-        "storage",
-        "is_tree",
-        "is_log",
-        "in_global_search",
-        "track_seen",
-        "track_views",
-        "track_activity",
-        "hide_from_activity_feed",
-        "public_attachments",
-        "force_private_attachments",
-        "is_signable",
-        "standard_records",
-        "access_from",
-        "access_from_write",
-        "access_from_roles",
-        "access_from_doctype",
-        "access_from_fields",
-        "masked_fields",
-        "quick_entry",
-        "show_preview_popup",
-        "has_web_view",
-        "allow_guest_to_view",
-        "index_web_pages_for_search",
-        "web_route",
-        "is_published_field",
-        "beta",
-        "deprecated",
-        "title_field",
-        "description",
-        "tree_parent_field",
-        "tree_title_field",
-        "tree_as_of_date_field",
-        "tree_sort_by",
-        "tree_sort_order",
-        "shares_cover_subtree",
-        "search_fields",
-        "label",
-        "module",
-        "app",
-        # Physical schema the core relies on for speed - not a customization.
-        "indexes",
-        "unique_together",
-    }
-)
-
-# Per-field properties that _inject_core() always overwrites from the bundled
-# core JSON - same rationale as _CORE_SYNCED_DOCTYPE_ATTRS, at field level.
-_CORE_SYNCED_FIELD_ATTRS = frozenset(
-    {
-        "fieldtype",
-        "secret",
-        "options",
-        "options_source",
-        "label",
-        "default",
-        "read_only",
-        "required",
-        "hidden",
-        "in_list_view",
-        "in_filter",
-        "in_preview",
-        "description",
-        "depends_on",
-        "bold",
-        "in_quick_entry",
-        "in_quick_filter",
-        "quick_filter_mode",
-        "is_virtual",
-        "read_formula",
-        "validator",
-        "tab_component",
-        "collapsible",
-        "icon",
-        "placeholder",
-        "index",
-        "no_history",
-    }
-)
-
 
 #: ``(session, doctype, previous)`` after a DocType update is stored and its table
 #: synced; *previous* - the definition before (``None`` if it wasn't loaded).
@@ -447,53 +357,6 @@ class DocTypeRegistry:
     # Write
 
     @staticmethod
-    def _merge_core_fields(active_dt: DocType, doctype: DocType) -> list[DocField]:
-        """Return fields present in the bundled JSON but missing from the stored definition."""
-        stored_fieldnames = {f.fieldname for f in active_dt.fields}
-        return [f for f in doctype.fields if f.fieldname not in stored_fieldnames]
-
-    @staticmethod
-    def _merge_core_actions(active_dt: DocType, doctype: DocType) -> list[str]:
-        """Append JSON action bindings missing from the stored definition.
-
-        Matched by ``action`` key: stored rows (Studio overrides of label, variant,
-        condition, ``hidden``) are left as-is, so a binding an admin doesn't want
-        should be hidden rather than deleted - a deleted one comes back here.
-        """
-        stored = {a.action for a in active_dt.actions}
-        new = [a for a in doctype.actions if a.action and a.action not in stored]
-        active_dt.actions.extend(a.model_copy() for a in new)
-        return [a.action for a in new]
-
-    @staticmethod
-    def _sync_core_doctype_attrs(active_dt: DocType, doctype: DocType) -> None:
-        """Overwrite ``active_dt``'s always-synced top-level attrs from the JSON source.
-
-        Only ``_CORE_SYNCED_DOCTYPE_ATTRS`` is touched - everything else (permissions,
-        autoname, ...) is a Studio/user customization and is left as-is.
-        """
-        for attr in _CORE_SYNCED_DOCTYPE_ATTRS:
-            json_val = getattr(doctype, attr, None)
-            if json_val is not None and getattr(active_dt, attr, None) != json_val:
-                setattr(active_dt, attr, json_val)
-
-    @staticmethod
-    def _sync_core_field_attrs(active_dt: DocType, doctype: DocType) -> None:
-        """Overwrite each stored field's always-synced attrs from its JSON counterpart.
-
-        Only ``_CORE_SYNCED_FIELD_ATTRS`` is touched, same rationale as
-        :meth:`_sync_core_doctype_attrs`.
-        """
-        stored_fields = {f.fieldname: f for f in active_dt.fields}
-        for json_field in doctype.fields:
-            stored_field = stored_fields.get(json_field.fieldname)
-            if stored_field is None:
-                continue
-            for attr in _CORE_SYNCED_FIELD_ATTRS:
-                if getattr(stored_field, attr, None) != getattr(json_field, attr, None):
-                    setattr(stored_field, attr, getattr(json_field, attr, None))
-
-    @staticmethod
     def _keep_source_app(doctype: DocType, previous: DocType | None) -> None:
         """A field that came from another app's ``doctype_ext/`` stays marked so
         when an editor (Studio) sends it back without ``source_app`` /
@@ -520,64 +383,17 @@ class DocTypeRegistry:
                 field.ext_base = kept or None
 
     @staticmethod
-    def _sync_extension_fields(active_dt: DocType, doctype: DocType) -> None:
-        """Fields installed apps add (``source_app``, merged into *doctype* by
-        :func:`grunt.metadata.extensions.apply_extensions`) come from their
-        extension files as a whole; one whose app no longer provides it is dropped.
-        Properties they change are applied from *doctype* on top of the stored
-        (maybe Studio-customised) values - :meth:`_inject_core` has undone the old ones.
-
-        Studio-added fields have no ``source_app`` and stay, like any local field.
-        """
-        merged = {f.fieldname: f for f in doctype.fields}
-        fields = []
-        for field in active_dt.fields:
-            source = merged.get(field.fieldname)
-            if source is not None and source.source_app:
-                fields.append(source.model_copy())
-                continue
-            if field.source_app:
-                continue
-            if source is not None and source.ext_base:
-                ext_base = {
-                    app: {attr: getattr(field, attr) for attr in vals}
-                    for app, vals in source.ext_base.items()
-                }
-                changed = {
-                    attr: getattr(source, attr) for vals in ext_base.values() for attr in vals
-                }
-                field = field.model_copy(update={**changed, "ext_base": ext_base})
-            fields.append(field)
-        active_dt.fields = fields
-
-    @staticmethod
-    def _sync_core_permissions(active_dt: DocType, doctype: DocType) -> None:
-        """Take a core DocType's JSON `permissions` unless the site changed
-        them - the site layer (:mod:`grunt.metadata.permission_layers`), the
-        same rule app DocTypes follow on `grunt migrate`."""
-        before = permission_layers.dump(active_dt.permissions)
-        rules = permission_layers.take_json_rules(active_dt, doctype.permissions)
-        permission_layers.apply(active_dt, rules)
-        dropped = permission_layers.drop_missing_fields(active_dt)
-        if dropped:
-            log.warning(
-                "registry.core_permissions_fields_dropped", name=doctype.name, fields=dropped
-            )
-        if rules.kept_site_rules and rules.permissions_outdated:
+    def _log_core_permissions(dt: DocType, before: list[dict] | None) -> None:
+        """*before* - the rules the site had until this sync."""
+        if permission_layers.customized(dt) and dt.permissions_outdated:
             log.warning(
                 "registry.core_permissions_drifted",
-                name=doctype.name,
+                name=dt.name,
                 hint="the site changed these rules and the JSON changed too - "
                 "review them on the DocType form",
             )
-        elif permission_layers.dump(active_dt.permissions) != before:
-            log.info("registry.core_permissions_updated", name=doctype.name)
-
-    @staticmethod
-    def _reorder_core_fields(active_dt: DocType, doctype: DocType) -> None:
-        """Position JSON-defined fields per JSON order; locally-added fields sort last."""
-        json_order = {f.fieldname: i for i, f in enumerate(doctype.fields)}
-        active_dt.fields.sort(key=lambda f: json_order.get(f.fieldname, 9999))
+        elif permission_layers.dump(dt.permissions) != before:
+            log.info("registry.core_permissions_updated", name=dt.name)
 
     async def _inject_core(
         self,
@@ -587,9 +403,9 @@ class DocTypeRegistry:
     ) -> None:
         """Register a core DocType from JSON.
 
-        Loads the definition into the registry. If sync_db is True, keeps
-        the DocType table up to date (seeding on first run, merging new fields
-        on upgrades). If False, only merges new fields in memory.
+        Loads the definition into the registry: the JSON with what the site
+        changed (:mod:`grunt.metadata.source_sync`). If sync_db is True, keeps
+        the DocType table up to date; if False, only merges in memory.
         """
         existing = await store.get_definition(session, doctype.name)
         written = False
@@ -615,51 +431,35 @@ class DocTypeRegistry:
                 active_dt = doctype
                 if sync_db:
                     await store.update_doctype(session, doctype)
+                    await store.set_base(
+                        session, doctype.name, store.Base(doctype.model_dump(mode="json"), [])
+                    )
                     written = True
             else:
                 stored_state = active_dt.model_dump(mode="json")
-
-                self._sync_core_permissions(active_dt, doctype)
-
-                # Merge logic - on the DocType's own values: other apps'
-                # properties are undone here and applied again at the end.
-                active_dt.fields = [revert_properties(f) for f in active_dt.fields]
-                merged, doctype = (
-                    doctype,
-                    doctype.model_copy(
-                        update={"fields": [revert_properties(f) for f in doctype.fields]}
-                    ),
+                rules = permission_layers.dump(active_dt.permissions)
+                was = await store.get_base(session, doctype.name)
+                active_dt, base = take_source(
+                    active_dt, was, doctype, check=self.validate, core=True
                 )
-                new_fields = self._merge_core_fields(active_dt, doctype)
-                if new_fields:
-                    active_dt.fields.extend(new_fields)
-                    if sync_db:
-                        log.info(
-                            "registry.core_fields_merged",
-                            name=doctype.name,
-                            added=[f.fieldname for f in new_fields],
-                        )
-
-                new_actions = self._merge_core_actions(active_dt, doctype)
-                if new_actions and sync_db:
-                    log.info("registry.core_actions_merged", name=doctype.name, added=new_actions)
-
-                self._sync_core_doctype_attrs(active_dt, doctype)
-                self._sync_core_field_attrs(active_dt, doctype)
-                self._sync_extension_fields(active_dt, merged)
-                self._reorder_core_fields(active_dt, merged)
+                self._log_core_permissions(active_dt, rules)
 
                 # Unchanged against the stored row - nothing to write.
                 if sync_db and active_dt.model_dump(mode="json") != stored_state:
                     await store.update_doctype(session, active_dt)
-                    await session.flush()
                     written = True
+                if sync_db and base != was:
+                    await store.set_base(session, doctype.name, base)
+                await session.flush()
         else:
             # First run: seed from the bundled JSON file.
             active_dt = doctype
             active_dt.permissions_base = list(doctype.permissions)
             if sync_db:
                 await store.insert_doctype(session, doctype)
+                await store.set_base(
+                    session, doctype.name, store.Base(doctype.model_dump(mode="json"), [])
+                )
                 await session.flush()
                 written = True
 
@@ -793,6 +593,10 @@ class DocTypeRegistry:
         log.info("registry.deleted", name=name)
 
     # Validation helpers
+
+    def validate(self, doctype: DocType) -> None:
+        """Refuse (422) a definition whose fields, indexes or rules don't fit together."""
+        self._validate_fields(doctype)
 
     @staticmethod
     def _validate_permission_fields(doctype: DocType) -> None:

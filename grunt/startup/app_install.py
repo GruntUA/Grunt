@@ -28,11 +28,12 @@ lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
 lazy from grunt.fixtures import apply_doctype_fixture, read_fixture_dir
 lazy from grunt.integrations import field_sources
-lazy from grunt.metadata import permission_layers
+lazy from grunt.metadata import store
 lazy from grunt.metadata.compiler import get_table_name
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions, site_extensions
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.source_sync import take_source
 lazy from grunt.site.manager import site_manager
 lazy from grunt.standard_records import apply_records
 lazy from grunt.startup.workspaces import (
@@ -137,6 +138,9 @@ async def _register_app_doctypes(
                 if dt_name not in doctype_registry._doctypes:
                     async with session.begin_nested():
                         await doctype_registry.register(dt_obj, session, eng)
+                        await store.set_base(
+                            session, dt_name, store.Base(dt_obj.model_dump(mode="json"), [])
+                        )
                     synced.add(dt_name)
                     log.info("startup.app_doctype_registered", app=app_name, doctype=dt_name)
                 else:
@@ -192,21 +196,18 @@ async def _register_app_doctypes(
                             owned_by="site",
                         )
                         continue
-                    # The site's own rules survive the app's JSON (the site layer).
-                    permission_layers.apply(
-                        dt_obj, permission_layers.take_json_rules(existing_dt, dt_obj.permissions)
+                    # What the site changed survives the app's JSON.
+                    was = await store.get_base(session, dt_name)
+                    merged, base = take_source(
+                        existing_dt, was, dt_obj, check=doctype_registry.validate
                     )
-                    dropped = permission_layers.drop_missing_fields(dt_obj)
-                    if dropped:
-                        log.warning(
-                            "startup.app_doctype_rule_fields_dropped",
-                            app=app_name,
-                            doctype=dt_name,
-                            fields=dropped,
-                        )
-                    if existing_dt.model_dump(mode="json") != dt_obj.model_dump(mode="json"):
+                    changed = existing_dt.model_dump(mode="json") != merged.model_dump(mode="json")
+                    if changed or base != was:
                         async with session.begin_nested():
-                            await doctype_registry.update(dt_obj, session, eng, sync=True)
+                            if changed:
+                                await doctype_registry.update(merged, session, eng, sync=True)
+                            await store.set_base(session, dt_name, base)
+                    if changed:
                         synced.add(dt_name)
                         log.info("startup.app_doctype_updated", app=app_name, doctype=dt_name)
             except Exception as e:

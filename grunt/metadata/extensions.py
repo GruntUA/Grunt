@@ -27,8 +27,9 @@ refused (logged, skipped), like a DocType name owned by another app; so is an
 attribute another extension already changes, and a change of ``fieldname`` /
 ``fieldtype``.
 
-In developer mode, saving the DocType (Studio) writes the fields and
-properties back to the files of the apps they belong to (:func:`export_extensions`).
+Writing a DocType's local changes to the files (:mod:`grunt.metadata.local_changes`)
+puts the fields and properties into the files of the apps they belong to
+(:func:`export_extensions`).
 """
 
 import json
@@ -42,6 +43,7 @@ from pydantic import ValidationError
 from grunt.log import log
 from grunt.metadata.doctype import DocType
 from grunt.metadata.field import DocField
+from grunt.utils.files import write_atomic
 lazy from grunt.apps.manifest import is_app, read_manifest
 
 EXT_DIR = "doctype_ext"
@@ -103,7 +105,7 @@ def apply_extensions(dt: DocType, extensions: list[DoctypeExtension] | None) -> 
     (*dt* itself when none).
 
     A field goes right after its ``insert_after`` field (which may be one an
-    earlier extension added), else at the end.
+    earlier extension added), first when that is ``""``, else at the end.
     """
     if not extensions:
         return dt
@@ -196,7 +198,9 @@ def revert_properties(field: DocField, app: str | None = None) -> DocField:
 
 
 def _position(dt: DocType, field: DocField, app: str) -> int:
-    if not field.insert_after:
+    if field.insert_after == "":
+        return 0
+    if field.insert_after is None:
         return len(dt.fields)
     for i, existing in enumerate(dt.fields):
         if existing.fieldname == field.insert_after:
@@ -228,7 +232,7 @@ def _foreign(dt: DocType, field: DocField) -> bool:
 def export_extensions(dt: DocType) -> list[Path]:
     """Write the fields and properties other apps have in *dt* into their
     ``doctype_ext/<DocType>.json`` (Studio's "Customize": mark a field with the
-    app it belongs to and save). Returns the files written or removed.
+    app it belongs to and write the changes to the files). Returns the files written or removed.
 
     A field goes after the field it follows in *dt* now. The file of an app
     installed on the site that has nothing left in *dt* is removed - otherwise
@@ -246,8 +250,7 @@ def export_extensions(dt: DocType) -> list[Path]:
                 exclude_defaults=True,
                 exclude={"source_app", "ext_base", "insert_after"},
             )
-            if previous:
-                spec["insert_after"] = previous
+            spec["insert_after"] = previous or ""  # "" - the first field
             fields.setdefault(f.source_app, []).append(spec)
         for app, vals in (f.ext_base or {}).items():
             if app != dt.app:
@@ -256,10 +259,7 @@ def export_extensions(dt: DocType) -> list[Path]:
         previous = f.fieldname
 
     apps_dir = site_manager.bench_dir / "apps"
-    try:
-        installed = site_manager.get_installed_apps(site_manager.get_active_site())
-    except Exception:  # noqa: BLE001 - no site (tests, scripts): only write, never remove
-        installed = []
+    installed = _installed_apps()
     changed: list[Path] = []
     for app in sorted({*fields, *props, *(a for a in installed if a != dt.app)}):
         app_dir = apps_dir / app
@@ -279,11 +279,33 @@ def export_extensions(dt: DocType) -> list[Path]:
         text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
         if not path.exists() or path.read_text() != text:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            write_atomic(path, text)
             changed.append(path)
     for path in changed:
         log.info("doctype_ext.exported", doctype=dt.name, path=str(path))
     return changed
+
+
+def _installed_apps() -> list[str]:
+    from grunt.site.manager import site_manager
+
+    try:
+        return site_manager.get_installed_apps(site_manager.get_active_site())
+    except Exception:  # noqa: BLE001 - no site (tests, scripts): only write, never remove
+        return []
+
+
+def extension_files(dt: DocType) -> list[Path]:
+    """The files :func:`export_extensions` may write or remove for *dt*."""
+    from grunt.site.manager import site_manager
+
+    apps = {f.source_app for f in dt.fields if f.source_app}
+    apps |= {app for f in dt.fields for app in f.ext_base or {}}
+    dirs = [
+        site_manager.bench_dir / "apps" / app
+        for app in sorted((apps | set(_installed_apps())) - {dt.app, "grunt"})
+    ]
+    return [_ext_file(d, dt.name) for d in dirs if is_app(d)]
 
 
 def _ext_file(app_dir: Path, doctype: str) -> Path:

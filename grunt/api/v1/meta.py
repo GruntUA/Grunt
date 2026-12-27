@@ -6,7 +6,6 @@ import sqlalchemy as sa
 
 from grunt.actions import enrich_doctype_actions
 from grunt.api.context import whitelist
-from grunt.db.api import db
 from grunt.db.dialects import dialect_for
 from grunt.document import playground
 from grunt.document.validators import list_validators as _list
@@ -19,9 +18,7 @@ from grunt.metadata.compiler import get_table_name, sync_table
 from grunt.metadata.doctype import DocType
 from grunt.metadata.dump import dump_doctype
 from grunt.metadata.registry import doctype_registry
-from grunt.metadata.scaffold import export_to_app
 from grunt.permissions import audit
-from grunt.startup.doctypes.GruntInstalledApp.grunt_installed_app import GruntInstalledApp
 lazy from grunt.integrations.suggestions import source_titles
 
 
@@ -31,15 +28,6 @@ async def _dump_doctype(dt: DocType, *, translate: bool = False) -> dict[str, An
     data = await dump_doctype(dt, translate=translate)
     enrich_doctype_actions(data)
     return data
-
-
-async def _get_app_name_for_module(module: str) -> str | None:
-    """Return the installed app name that owns *module*, or None."""
-    rows = await db.get_all(GruntInstalledApp, fields=["name", "modules"])
-    for row in rows:
-        if module in (row.modules or []):
-            return row.name
-    return None
 
 
 @whitelist(method="GET")
@@ -119,9 +107,6 @@ async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
         await doctype_registry.register(dt, session, engine)
     # This path stores the definition past the document pipeline - log its rules here.
     await audit.record(session, "DocType", dt.name, before, _rules(dt), session_user() or "")
-
-    app_name = await _get_app_name_for_module(dt.module or "")
-    await export_to_app(dt, session, app_name=app_name)
 
     return await _dump_doctype(dt)
 

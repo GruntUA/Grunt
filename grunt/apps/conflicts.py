@@ -120,7 +120,7 @@ def registry_conflicts(apps_dir: Path, apps: Iterable[str]) -> list[DoctypeConfl
     """Names of the *apps*' DocTypes the site already stores for another owner.
 
     A stored DocType without an app belongs to the app owning its module (a
-    DocType made in the desk, then exported to the app in developer mode);
+    DocType made in the desk, then written to the app's files);
     otherwise it is the site's own. Needs the registry loaded (``load_all``).
     """
     conflicts = []
