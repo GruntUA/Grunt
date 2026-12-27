@@ -18,7 +18,7 @@ A DocType moving between apps (``adopts`` in the manifest of an app that
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,26 +47,20 @@ class DoctypeConflict:
 
 
 class DoctypeConflictError(Exception):
-    def __init__(self, conflicts: list[DoctypeConflict]) -> None:
+    summary = "DocType name conflict - each name is defined by more than one owner:"
+    advice = "Rename the DocType in one of them (DocType names are global)."
+
+    def __init__(self, conflicts: Sequence[DoctypeConflict | SharedColumnConflict]) -> None:
         self.conflicts = conflicts
         lines = "\n".join(f"  {c}" for c in conflicts)
-        super().__init__(
-            "DocType name conflict - each name is defined by more than one owner:\n"
-            f"{lines}\nRename the DocType in one of them (DocType names are global)."
-        )
+        super().__init__(f"{self.summary}\n{lines}\n{self.advice}")
 
 
 class SharedColumnError(DoctypeConflictError):
     """DocTypes on one table define a shared column differently."""
 
-    def __init__(self, conflicts: list[SharedColumnConflict]) -> None:
-        self.conflicts = conflicts
-        lines = "\n".join(f"  {c}" for c in conflicts)
-        Exception.__init__(
-            self,
-            "Shared table conflict - DocTypes on one table define a column differently:\n"
-            f"{lines}\nGive the field the same type and length in each of them.",
-        )
+    summary = "Shared table conflict - DocTypes on one table define a column differently:"
+    advice = "Give the field the same type and length in each of them."
 
 
 def app_doctype_names(app_dir: Path) -> dict[str, list[Path]]:
