@@ -11,7 +11,7 @@ from grunt.i18n import N_, _
 from grunt.log import log
 from grunt.query.query import Query
 from grunt.store.base import DELETE
-from grunt.store.virtual import Unavailable, VirtualStore
+from grunt.store.virtual import UnavailableError, VirtualStore
 from grunt.tasks.redis_introspect import (
     DEAD_CONSUMER_IDLE_MS,
     read_task_info,
@@ -39,7 +39,7 @@ class BackgroundWorkerStore(VirtualStore):
     async def rows(self, query: Query) -> list[dict[str, Any]]:
         rows, reason = await self._load_all()
         if reason:
-            raise Unavailable(unavailable_message(reason))
+            raise UnavailableError(unavailable_message(reason))
         return rows
 
     async def delete(self, name: str, *, before: dict[str, Any]) -> None:

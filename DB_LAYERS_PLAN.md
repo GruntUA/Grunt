@@ -336,7 +336,7 @@ shares, власник) — вузли AST; `SqlStore` компілює в SQLAl
     update / delete / output / distinct / columns`. `SqlStore` — код колишніх `mixins/read.py` і
     `write.py` (видалені); `update` повертає документ у вигляді `output` (дочірні перечитано).
   - `grunt/store/virtual.py` — `VirtualStore` (`rows(query)`, `search_fields`, `default_sort`),
-    `Unavailable` (джерело недосяжне → порожній список з `meta.unavailable_message`), `resolve_linked`,
+    `UnavailableError` (джерело недосяжне → порожній список з `meta.unavailable_message`), `resolve_linked`,
     `equals(query, field)` — підказка джерелу (період PerfTrend, ім'я ScheduledJob).
   - `store_for(meta)` — `store_class` контролера, інакше `SqlStore` / порожній `Store` (віртуальний).
   - **Один `Document`**, `BaseDocument` прибрано; `load_document` → `store.get` + read formulas;

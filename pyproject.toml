@@ -136,6 +136,9 @@ ignore = [
 [tool.ruff.lint.flake8-bandit]
 allowed-markup-calls = ["grunt.utils.sanitize.sanitize_html"]
 
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["N_", "NP_"]  # gettext's names
+
 [tool.ruff.lint.per-file-ignores]
 # SQL built from identifiers (tables, columns), which cannot be bind parameters.
 "grunt/db/dialects/*.py" = ["S608"]
@@ -147,6 +150,8 @@ allowed-markup-calls = ["grunt.utils.sanitize.sanitize_html"]
 "grunt/reports/engine.py" = ["S102"]
 "grunt/scripting/server_script.py" = ["S102"]
 "grunt/utils/shell.py" = ["S102"]
+"tests/unit/test_scripting_sandbox.py" = ["S102"]
+"tests/security/test_script_sandbox.py" = ["S102"]
 # Test databases on tmpfs.
 "grunt/testkit.py" = ["S108"]
 "tests/**" = ["S108", "S301", "S311", "S608", "S704"]

@@ -28,7 +28,7 @@ lazy from grunt.query import run
 lazy from grunt.query.query import Query
 lazy from grunt.store.base import SQL
 lazy from grunt.store.lookup import supports
-lazy from grunt.store.virtual import Unavailable
+lazy from grunt.store.virtual import UnavailableError
 
 
 async def _identifier_search(
@@ -126,7 +126,7 @@ async def link_search(
                 Query(doctype, search=search or None, limit=per_page),
                 ignore_permissions=True,
             )
-        except Unavailable:
+        except UnavailableError:
             rows = []
         title_field = dt.title_field or "name"
         items = []

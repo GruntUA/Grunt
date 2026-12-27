@@ -465,7 +465,7 @@ def pgettext(context: str, message: str) -> str:
     return translation_service.pgettext(context, message)
 
 
-def N_(message: str) -> str:  # noqa: N802 - gettext convention
+def N_(message: str) -> str:
     """Mark *message* for extraction without translating it (gettext_noop).
 
     For module-level constants, translated later where used: ``_(CONST)``.
@@ -473,6 +473,6 @@ def N_(message: str) -> str:  # noqa: N802 - gettext convention
     return message
 
 
-def NP_(context: str, message: str) -> str:  # noqa: N802
+def NP_(context: str, message: str) -> str:
     """Contextual :func:`N_` - translate later with ``pgettext(context, CONST)``."""
     return message
