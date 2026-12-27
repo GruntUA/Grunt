@@ -118,6 +118,7 @@ function rowDocId(row: Record<string, unknown>): string {
             :sort-order="sortOrder"
             :selected-ids="selection.selectedIds"
             :status-config="statusConfigOf(dt)"
+            pinnable
             @sort="(key) => emit('sort', key)"
             @select="(id) => selection.toggle(id)"
             @select-all="selection.toggleAll(rows.map((r) => rowDocId(r)).filter(Boolean))"

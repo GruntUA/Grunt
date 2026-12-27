@@ -5461,6 +5461,10 @@ msgstr "Перетягуйте, щоб змінити порядок стовп�
 msgid "Drag to move, click for options"
 msgstr "Перетягніть, щоб перемістити; клікніть для дій"
 
+#: grunt/frontend/src/components/views/GruntDataTable.vue
+msgid "Drag to resize, double-click for automatic width"
+msgstr "Тягніть, щоб змінити ширину; подвійний клік - автоматична ширина"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Drop a file or click to choose"
 msgstr "Перетягніть файл або натисніть, щоб вибрати"
@@ -11937,6 +11941,10 @@ msgstr "Виберіть два чи більше полів."
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Pie"
 msgstr "Кругова"
+
+#: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+msgid "Pin up to this column"
+msgstr "Закріпити до цієї колонки"
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "Ping → pong"

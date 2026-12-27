@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref, nextTick } from 'vue'
+import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import { ChevronUp, ChevronDown, ArrowUpDown } from '@lucide/vue'
 import type { DocField, DocTypeStatusConfig, PaginationMeta } from '@/types'
 import { systemListFields, type ListColumn } from '@/core/composables/useListColumns'
+import { COLUMN_LAYOUT, pinnedOffsets } from '@/core/composables/useColumnLayout'
 import { getListCell } from '@/core/listCellRegistry'
 import { getListInlineTypeSet, getStorageClass, hasTrait } from '@/core/fieldRegistry'
 import { useAuthStore } from '@/stores/auth'
@@ -32,6 +34,10 @@ const props = defineProps<{
   meta?: Pick<PaginationMeta, 'unavailable' | 'unavailable_message'>
   /** Set for DocType lists: adds the trailing system column (age · comments · like). */
   doctype?: string
+  /** One of several tables whose columns must line up: widths don't depend on the content. */
+  aligned?: boolean
+  /** Keep the first columns in place (COLUMN_LAYOUT) while the parent element scrolls sideways. */
+  pinnable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -57,6 +63,89 @@ const { badges, toggleLike } = useListBadges(
   () => props.rows.map(r => getRowDocId(r)).filter((id): id is string => !!id),
 )
 const colCount = computed(() => props.columns.length + 1 + (showMeta.value ? 1 : 0))
+
+// Column widths and pinned columns, when the page keeps them for the user
+const layout = inject(COLUMN_LAYOUT, null)
+const root = ref<{ $el?: HTMLElement } | null>(null)
+const headCells = shallowRef<HTMLElement[]>([])
+/** `left` of the checkbox column and of each pinned one; empty - none is pinned. */
+const offsets = ref<number[]>([])
+
+const ALIGNED_WIDTH = 96
+const widthOf = (col: ListColumn): number | undefined => layout?.widths.value[col.key]
+
+/**
+ * Aligned tables share the room equally among the columns without a width, and
+ * scroll once those get too narrow. Otherwise the table is as wide as its
+ * columns when each has a width - stretched, it would not keep them.
+ */
+const META_WIDTH = 160
+const tableMinWidth = computed(() => {
+  const columns = props.columns.reduce((sum, c) => sum + (widthOf(c) ?? ALIGNED_WIDTH), 0)
+  return `${48 + columns + (showMeta.value ? META_WIDTH : 0)}px`
+})
+const tableClass = computed(() => {
+  if (props.aligned) return 'table-fixed min-w-(--table-min-width)'
+  return props.columns.length && props.columns.every((c) => widthOf(c)) ? 'w-auto' : ''
+})
+const metaStyle = computed(() => (props.aligned ? { width: `${META_WIDTH}px` } : undefined))
+
+/** Style of cell *index*: 0 - the checkbox, then the columns. */
+function cellStyle(index: number) {
+  const col = index ? props.columns[index - 1] : undefined
+  const width = col && widthOf(col)
+  const left = offsets.value[index]
+  return {
+    ...(!col && { width: '3rem' }),
+    ...(width && { width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` }),
+    ...(left !== undefined && { left: `${left}px` }),
+  }
+}
+
+function pinClass(index: number, selected = false): string {
+  if (offsets.value[index] === undefined) return 'relative'
+  const edge = index === offsets.value.length - 1 ? 'shadow-[inset_-1px_0_0_var(--border)]' : ''
+  // Opaque, in the colours of the row: the other cells pass underneath.
+  const tint = selected
+    ? 'bg-[color-mix(in_oklab,var(--primary)_5%,var(--card))] group-hover/row:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))]'
+    : 'bg-card group-hover/row:bg-[color-mix(in_oklab,var(--primary)_5%,var(--card))]'
+  return `sticky z-[1] ${tint} ${edge}`
+}
+
+function measure() {
+  const scroller = root.value?.$el?.parentElement
+  if (!props.pinnable || !layout || !scroller) return
+  const widths = headCells.value.map((th) => th.offsetWidth)
+  offsets.value = pinnedOffsets(widths, Math.min(layout.pinned.value, props.columns.length), scroller.clientWidth)
+}
+watch(
+  [root, () => props.columns, () => layout?.pinned.value],
+  () => {
+    if (props.pinnable) headCells.value = [...(root.value?.$el?.querySelectorAll<HTMLElement>('thead th') ?? [])]
+    measure()
+  },
+  { flush: 'post', immediate: true },
+)
+useResizeObserver(headCells, measure)
+useResizeObserver(() => (props.pinnable ? root.value?.$el?.parentElement : null), measure)
+
+// Dragging a heading's edge
+let drag: { key: string; startX: number; startWidth: number } | null = null
+
+function startResize(event: PointerEvent, key: string) {
+  const th = (event.currentTarget as HTMLElement).closest('th')
+  if (event.button !== 0 || !th) return
+  drag = { key, startX: event.clientX, startWidth: th.offsetWidth }
+  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+}
+
+function resize(event: PointerEvent) {
+  if (drag) layout?.setWidth(drag.key, drag.startWidth + event.clientX - drag.startX)
+}
+
+function endResize() {
+  drag = null
+}
 
 // Seen / unseen (track_seen)
 // `_seen` is only present in the row when the DocType opts into track_seen and
@@ -161,28 +250,37 @@ function isRowSelected(row: Record<string, unknown>): boolean {
 </script>
 
 <template>
-  <Table class="w-full">
+  <Table ref="root" :class="tableClass" :style="{ '--table-min-width': tableMinWidth }">
     <TableHeader v-if="!hideHeader">
       <TableRow class="hover:bg-transparent border-0">
-        <TableHead style="width: 3rem" class="px-3 py-2.5 border-b border-border/40">
+        <TableHead :style="cellStyle(0)" class="px-3 py-2.5 border-b border-border/40" :class="pinClass(0)">
           <div class="flex items-center justify-center w-full">
             <Checkbox :model-value="isAllSelected()" @update:model-value="emit('selectAll')" />
           </div>
         </TableHead>
-        <TableHead v-for="col in columns" :key="col.key" :data-column="col.key"
+        <TableHead v-for="(col, ci) in columns" :key="col.key" :data-column="col.key" :style="cellStyle(ci + 1)"
           class="px-3 py-2.5 font-semibold border-b border-border/40 text-left transition-colors"
-          :class="sortKey === col.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80'"
+          :class="[
+            pinClass(ci + 1),
+            sortKey === col.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80',
+          ]"
           :role="col.sortable ? 'button' : undefined" @click="col.sortable && emit('sort', col.key)">
-          <span class="inline-flex items-center gap-1" :class="col.sortable && 'cursor-pointer select-none'">
-            {{ col.label }}
+          <span class="inline-flex max-w-full items-center gap-1" :class="col.sortable && 'cursor-pointer select-none'">
+            <span class="truncate" :title="aligned || widthOf(col) ? col.label : undefined">{{ col.label }}</span>
             <template v-if="col.sortable">
               <ChevronUp v-if="sortKey === col.key && sortOrder === 'asc'" class="size-3" />
               <ChevronDown v-else-if="sortKey === col.key" class="size-3" />
               <ArrowUpDown v-else class="size-3 opacity-40" />
             </template>
           </span>
+          <span v-if="layout" data-slot="column-resizer" aria-hidden="true"
+            class="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none border-r-2 border-transparent hover:border-primary active:border-primary"
+            :title="t('Drag to resize, double-click for automatic width')"
+            @pointerdown.stop.prevent="startResize($event, col.key)" @pointermove="resize"
+            @pointerup="endResize" @pointercancel="endResize"
+            @click.stop @dblclick.stop="layout.setWidth(col.key, null)" />
         </TableHead>
-        <TableHead v-if="showMeta" class="w-px border-b border-border/40 px-3 py-2.5">
+        <TableHead v-if="showMeta" :style="metaStyle" class="w-px border-b border-border/40 px-3 py-2.5">
           <span class="sr-only">{{ t('Last updated') }}</span>
         </TableHead>
       </TableRow>
@@ -207,10 +305,10 @@ function isRowSelected(row: Record<string, unknown>): boolean {
 
       <!-- Rows -->
       <TableRow v-for="(row, ri) in rows" :key="getRowDocId(row) ?? ri"
-        class="cursor-pointer border-b border-border/20 last:border-0 transition-colors hover:bg-primary/5"
+        class="group/row cursor-pointer border-b border-border/20 last:border-0 transition-colors hover:bg-primary/5"
         :class="{ 'bg-primary/5 hover:bg-primary/10': isRowSelected(row) }"
         @click="emit('rowClick', row)">
-        <TableCell class="relative px-3 py-2.5 border-b border-border/10">
+        <TableCell :style="cellStyle(0)" class="px-3 py-2.5 border-b border-border/10" :class="pinClass(0, isRowSelected(row))">
           <div v-if="isRowSelected(row)"
             class="absolute left-0 top-0 bottom-0 w-1 bg-primary rounded-r-full pointer-events-none" />
           <span v-else-if="seenState(row) === 'unseen'"
@@ -223,8 +321,9 @@ function isRowSelected(row: Record<string, unknown>): boolean {
           </div>
         </TableCell>
 
-        <TableCell v-for="(col, ci) in columns" :key="col.key"
-          class="px-3 py-2.5 border-b border-border/10 max-w-xs whitespace-normal wrap-break-word">
+        <TableCell v-for="(col, ci) in columns" :key="col.key" :style="cellStyle(ci + 1)"
+          class="px-3 py-2.5 border-b border-border/10 max-w-xs whitespace-normal wrap-break-word"
+          :class="[pinClass(ci + 1, isRowSelected(row)), (aligned || widthOf(col)) && 'overflow-hidden wrap-anywhere']">
           <div @dblclick.stop="ci > 0 && startEdit(row, col.key, getFieldType(col.key))">
             <!-- Inline edit input -->
             <template v-if="isEditing(getRowDocId(row) ?? '', col.key)">
@@ -251,7 +350,7 @@ function isRowSelected(row: Record<string, unknown>): boolean {
           </div>
         </TableCell>
 
-        <TableCell v-if="showMeta" class="w-px px-3 py-2.5 border-b border-border/10">
+        <TableCell v-if="showMeta" :style="metaStyle" class="w-px px-3 py-2.5 border-b border-border/10">
           <ListRowMeta :modified-at="row.modified_at" :badge="badges[getRowDocId(row) ?? '']"
             @like="toggleLike(getRowDocId(row) ?? '')" />
         </TableCell>

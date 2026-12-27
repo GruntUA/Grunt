@@ -5221,6 +5221,10 @@ msgstr ""
 msgid "Drag to move, click for options"
 msgstr ""
 
+#: grunt/frontend/src/components/views/GruntDataTable.vue
+msgid "Drag to resize, double-click for automatic width"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Drop a file or click to choose"
 msgstr ""
@@ -11410,6 +11414,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Pie"
+msgstr ""
+
+#: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+msgid "Pin up to this column"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts

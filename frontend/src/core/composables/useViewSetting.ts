@@ -33,6 +33,7 @@ function serverSettings(doctype: string): Promise<Record<string, unknown>> {
 // localStorage keys of the cached settings (the callers' cacheKey prefixes).
 const CACHE_PREFIXES = [
   'grunt_columns_v2_',
+  'grunt_column_layout_v1_',
   'grunt_quick_filters_v1_',
   'grunt_report_v1_',
   'grunt_grid_v1_',
