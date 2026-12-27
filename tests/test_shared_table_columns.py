@@ -206,9 +206,26 @@ async def test_doctype_sync_takes_a_column_widened_in_both_files(ctx, db_session
     assert await _sync_one("SharedB", db_session, engine)
 
 
+@pytest.mark.asyncio
+async def test_uninstall_takes_back_a_column_widened_in_both(ctx, db_session, engine):
+    """The DocTypes are restored one by one: they differ until the last one is."""
+    from grunt.cli.app import _extension_fields, _strip_extension_fields
+
+    widened = _f(max_length=255, ext_base={"addon": {"max_length": 140}})
+    for name in ("SharedA", "SharedB"):
+        await doctype_registry.register(_dt(name, widened), db_session, engine)
+
+    found = _extension_fields("addon", await doctype_registry.list_all(), skip=set())
+    await _strip_extension_fields(db_session, engine, found, "addon")
+
+    for name in ("SharedA", "SharedB"):
+        assert (await doctype_registry.get(name)).fields[0].max_length == 140
+
+
 def test_migrate_reports_a_stored_conflict_and_leaves_the_column(tmp_path, monkeypatch):
     """A conflict stored before the check: the same error on every run, and the
-    column keeps its type."""
+    column keeps its type. The rest of the migration still runs - the search
+    index does not read a column the skipped sync has not added."""
     import sqlite3
 
     from grunt.cli.db import db_migrate
@@ -232,7 +249,9 @@ def test_migrate_reports_a_stored_conflict_and_leaves_the_column(tmp_path, monke
 
     with sqlite3.connect(site / "grunt.db") as conn:
         conn.execute(f"CREATE TABLE {TABLE} (name VARCHAR(255) PRIMARY KEY, code INTEGER)")
-        for dt in (_dt("SharedA", _f()), _dt("SharedB", _f(fieldtype="Int"))):
+        hides = [{"role": "Guest", "actions": ["read"], "hidden_fields": ["added"]}]
+        a = _dt("SharedA", _f(), _f("added"), in_global_search=True, permissions=hides)
+        for dt in (a, _dt("SharedB", _f(fieldtype="Int"))):
             conn.execute(
                 "INSERT INTO grunt_metadata_doc_type (name, owner, label, module, definition)"
                 " VALUES (?, 'system', ?, 'test', ?)",
@@ -244,6 +263,7 @@ def test_migrate_reports_a_stored_conflict_and_leaves_the_column(tmp_path, monke
         assert result.exit_code != 0
         assert "SharedA" in result.output
         assert "SharedB" in result.output
+        assert "Fixtures applied." in result.output
         with sqlite3.connect(site / "grunt.db") as conn:
             columns = {r[1]: r[2] for r in conn.execute(f"PRAGMA table_info({TABLE})")}
         assert columns["code"] == "INTEGER"

@@ -497,7 +497,9 @@ async def _strip_extension_fields(session, eng, ext_fields: list, name: str = ""
         return stripped
 
     for dt, fields in ext_fields:
-        await doctype_registry.update(strip(dt, {f.fieldname for f in fields}), session, eng)
+        # sync: DocTypes on one table differ until the last of them is restored.
+        restored = strip(dt, {f.fieldname for f in fields})
+        await doctype_registry.update(restored, session, eng, sync=True)
     # Every base: the site may have removed the app's field from the DocType itself.
     for doctype in sorted(await store.names(session)) if name else []:
         if base := await store.get_base(session, doctype):
