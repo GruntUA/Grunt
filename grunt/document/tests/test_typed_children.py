@@ -20,7 +20,8 @@ from grunt.utils.attr_dict import AttrDict
 
 if TYPE_CHECKING:  # not defined at run time
 
-    class TcNamed(Document): ...
+    class TcNamed(Document):
+        """Named by ``TcForward`` only."""
 
 
 LINE = {

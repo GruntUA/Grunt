@@ -9,7 +9,8 @@ from grunt.document.base import Document
 
 if TYPE_CHECKING:  # not defined at run time
 
-    class FutNamed(Document): ...
+    class FutNamed(Document):
+        """Named by ``FutOrder`` only."""
 
 
 class FutLine(Document):
