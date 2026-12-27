@@ -8,6 +8,7 @@ can hold data nobody defines any more, and several DocTypes can share a table
 (``table_name``) - ``keep`` names what the others still need.
 """
 
+import re
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from typing import Any
@@ -156,11 +157,20 @@ def read_actual(connection: Any, table_name: str) -> Actual | None:
     )
 
 
-def _misses_empty_text(add: AddUnique, where: str | None) -> bool:
-    """The partial index was made while one of its text columns was not text:
-    its WHERE compares fewer columns with ``''`` than *add* would, so records
-    with that field empty collide."""
-    return where is not None and where.count("''") < len(add.text_columns)
+#: ``"code" != ''`` (SQLite, as we wrote it) or ``(code)::text <> ''::text``
+#: (PostgreSQL's own rendering) -> the column.
+_TEXT_COMPARED = re.compile(r"""(?:"([^"]+)"|(\w+))\)?(?:::[\w ]+)?\s*(?:!=|<>)\s*''""")
+
+
+def text_compared(where: str) -> set[str]:
+    """The columns the WHERE of a partial unique index compares with ``''``."""
+    return {quoted or bare for quoted, bare in _TEXT_COMPARED.findall(where)}
+
+
+def _other_empty_text(add: AddUnique, where: str | None) -> bool:
+    """The partial index was made when other columns of it were text: its WHERE
+    leaves out ``''`` where it is a value now, or compares it where it is empty."""
+    return where is not None and text_compared(where) != add.text_columns
 
 
 def diff(
@@ -216,7 +226,7 @@ def diff(
         add = AddUnique(table, name, cols)
         if name not in existing_unique:
             changes.append(add)
-        elif _misses_empty_text(add, actual.unique_where.get(name)):
+        elif _other_empty_text(add, actual.unique_where.get(name)):
             changes += [DropUnique(table, name, is_index=True), add]
     uq_prefix = own_prefix("uq", table.name)
     for name in sorted(existing_unique):

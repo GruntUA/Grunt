@@ -16,6 +16,7 @@ from grunt.db.dialects.mysql import MysqlDialect
 from grunt.db.dialects.postgresql import PostgresDialect
 from grunt.db.dialects.sqlite import SqliteDialect
 from grunt.db.schema import read_actual
+from grunt.db.schema.diff import text_compared
 from grunt.metadata.compiler import (
     compile_doctype_to_table,
     invalidate_table_cache,
@@ -476,6 +477,59 @@ async def test_a_number_turned_into_text_leaves_its_empty_text_out(engine):
                 "VALUES ('a', 'x', 'A', ''), ('b', 'x', 'A', '')"
             )
         )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("swap", [False, True])
+async def test_text_turned_into_a_number_replaces_the_index(engine, swap):
+    """The index made while ``qty`` was text leaves its ``''`` out - over a
+    number ``''`` is a value. *swap*: ``code`` goes the other way in the same
+    sync, so the WHERE still names as many columns."""
+
+    def field(name: str, number: bool) -> DocField:
+        return DocField(fieldname=name, label=name, fieldtype="Int" if number else "Data")
+
+    if engine.dialect.name == "postgresql":
+        pytest.skip("PostgreSQL refuses to turn text into a number in place")
+    dt = _pair("UtToNum", field("code", swap), field("qty", False))
+    dt = dt.model_copy(update={"unique_together": [["qty", "code"]]})
+    await sync_table(dt, engine)
+    changed = dt.model_copy(update={"fields": [field("code", False), field("qty", True)]})
+    invalidate_table_cache(dt.name)
+    await sync_table(changed, engine, rebuild=True)
+    table = compile_doctype_to_table(changed)
+    async with engine.connect() as conn:
+        assert await conn.run_sync(lambda c: plan_sync(c, table)) == []
+        actual = await conn.run_sync(read_actual, table.name)
+    assert actual is not None
+    [name] = [n for n, cols in actual.unique_indexes.items() if cols == ("qty", "code")]
+    if dialect_for(engine).partial_unique:
+        assert text_compared(actual.unique_where[name]) == {"code"}
+
+
+@pytest.mark.asyncio
+async def test_text_turned_into_a_number_over_empty_duplicates_is_refused(engine):
+    """Two records with an empty ``qty`` were fine as text - as a number they
+    collide, and the sync says so instead of keeping the old index."""
+    from grunt.db.schema.apply import DuplicateDataError
+
+    if engine.dialect.name != "sqlite":
+        pytest.skip("only SQLite keeps '' in a number column")
+    dt = _pair("UtToNumDup", _CODE, DocField(fieldname="qty", label="Qty", fieldtype="Data"))
+    dt = dt.model_copy(update={"unique_together": [["qty", "code"]]})
+    await sync_table(dt, engine)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO grunt_test_ut_to_num_dup (name, owner, code, qty) "
+                "VALUES ('a', 'x', 'A', ''), ('b', 'x', 'A', '')"
+            )
+        )
+    number = DocField(fieldname="qty", label="Qty", fieldtype="Int")
+    invalidate_table_cache(dt.name)
+    with pytest.raises(DuplicateDataError) as exc:
+        await sync_table(dt.model_copy(update={"fields": [_CODE, number]}), engine, rebuild=True)
+    assert sorted(exc.value.duplicates[0]["ids"]) == ["a", "b"]
 
 
 @pytest.mark.asyncio

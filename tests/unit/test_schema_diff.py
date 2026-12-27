@@ -1,5 +1,6 @@
 """``grunt.db.schema.diff`` - the plan for a table, worked out without a database."""
 
+import pytest
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql, sqlite
 
@@ -17,6 +18,7 @@ from grunt.db.schema import (
     diff,
     read_actual,
 )
+from grunt.db.schema.diff import text_compared
 
 PG = postgresql.dialect()
 LITE = sqlite.dialect()
@@ -226,3 +228,17 @@ def test_an_index_held_twice_is_added_once():
     plan = diff(table, _actual(indexes={}), sa_dialect=PG, can_alter_type=True)
     assert [c.index.name for c in plan if isinstance(c, AddIndex)] == ["ix_grunt_test_item_status"]
     assert len(adds) == 1
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        """("code" IS NOT NULL AND "code" != '') AND ("qty" IS NOT NULL)""",
+        """((code IS NOT NULL) AND ((code)::text <> ''::text) AND (qty IS NOT NULL))""",
+        """((code IS NOT NULL) AND (code <> ''::text) AND (qty IS NOT NULL))""",
+        """(("code" IS NOT NULL) AND (("code")::text <> ''::text) AND (qty IS NOT NULL))""",
+    ],
+)
+def test_the_columns_a_partial_index_compares_with_empty_text(where):
+    """As SQLite keeps the WHERE and as PostgreSQL writes it back."""
+    assert text_compared(where) == {"code"}
