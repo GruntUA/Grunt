@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { constraintFields, duplicateDataOf, formatDuplicateValue, sameEntry } from '@/core/constraints'
+import { allowedColumns, constraintFields, duplicateDataOf, formatDuplicateValue, sameEntry } from '@/core/constraints'
 
 const NON_PHYSICAL = new Set(['Section', 'Column', 'Tab', 'Table', 'Button'])
 
@@ -22,6 +22,20 @@ describe('constraintFields', () => {
       'parent_name',
       'parent_field',
     ])
+  })
+})
+
+describe('reserved columns', () => {
+  it('a field named like a parent column has no column of its own', () => {
+    const fields = [{ fieldname: 'parent_name', label: 'P', fieldtype: 'Data' }]
+    expect(constraintFields({ fields }, NON_PHYSICAL)).toEqual([])
+    expect(constraintFields({ fields, is_child: true }, NON_PHYSICAL).filter((f) => f.fieldname === 'parent_name')).toHaveLength(1)
+  })
+
+  it('an index may name the standard columns, a unique constraint not', () => {
+    const dt = { fields: [{ fieldname: 'a', label: 'A', fieldtype: 'Data' }] }
+    expect(allowedColumns('indexes', dt, NON_PHYSICAL).has('owner')).toBe(true)
+    expect(allowedColumns('unique_together', dt, NON_PHYSICAL).has('owner')).toBe(false)
   })
 })
 

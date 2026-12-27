@@ -423,7 +423,7 @@ def test_retyped_sql_per_backend():
     text_, number = sa.String(140), sa.Integer()
     my, pg, lite = MysqlDialect(), PostgresDialect(), SqliteDialect()
     on_my = _Conn(mysql.dialect())
-    rounded = "CAST(ROUND(CAST(qty AS DECIMAL(65, 10))) AS SIGNED)"
+    rounded = "CAST(ROUND(CAST(qty AS DECIMAL(65, 30))) AS SIGNED)"
     assert my.retyped_sql(on_my, "qty", text_, number) == rounded
     assert my.retyped_sql(on_my, "qty", sa.Float(), number) == rounded
     assert my.retyped_sql(on_my, "qty", text_, sa.String(10)) == "qty"  # no cut

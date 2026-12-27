@@ -2457,6 +2457,13 @@ msgstr ""
 msgid "Cannot add a unique constraint on “%(field)s”: duplicates found:"
 msgstr ""
 
+#: grunt/grunt/db/schema/apply.py
+msgid ""
+"Cannot index %(fields)s: %(long)s holds values longer than its new “Max "
+"Length”, so it keeps the old one - the key needs %(size)s bytes, this "
+"database allows %(limit)s. Shorten the values and try again."
+msgstr ""
+
 #: grunt/grunt/document/tree.py
 msgid "Cannot move a node into its own subtree (cycle detected)"
 msgstr ""
@@ -9820,7 +9827,8 @@ msgstr ""
 #: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid ""
 "No two records may have the same values in all of these fields. A record "
-"with any of them empty is not checked."
+"with any of them empty is not checked (on MySQL an empty text counts as a "
+"value)."
 msgstr ""
 
 #: grunt/grunt/email/diagnostics.py

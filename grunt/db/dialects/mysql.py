@@ -73,6 +73,9 @@ def _key_part_bytes(t: Any) -> int:
     return next((n for kind, n in _KEY_BYTES if isinstance(t, kind)), 8)
 
 
+#: The longest GROUP_CONCAT result (``group_concat_max_len``).
+_GROUP_CONCAT_BYTES = 16 * 1024 * 1024
+
 _SIZE_SQL = (
     "SELECT data_length, index_length, data_free FROM information_schema.tables "
     "WHERE table_schema = DATABASE() AND table_name = :t"
@@ -98,7 +101,16 @@ class MysqlDialect(Dialect):
     compaction_scope = "table"
 
     def engine_kwargs(self) -> dict[str, Any]:
-        return {"pool_size": 20, "max_overflow": 10, "connect_args": {"charset": "utf8mb4"}}
+        return {
+            "pool_size": 20,
+            "max_overflow": 10,
+            "connect_args": {
+                "charset": "utf8mb4",
+                # MySQL cuts a GROUP_CONCAT at 1024 bytes without an error: the
+                # list of duplicate records would end in the middle of a name.
+                "init_command": f"SET SESSION group_concat_max_len = {_GROUP_CONCAT_BYTES}",
+            },
+        }
 
     def upsert(self, table: Table, row: dict[str, Any], key: list[str]) -> Insert:
         stmt = mysql_insert(table).values(**row)
@@ -187,10 +199,11 @@ class MysqlDialect(Dialect):
     def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
         """Into an integer MODIFY rounds (``'1.8'`` -> ``2``), CAST AS SIGNED
         cuts the fraction (``1``): rounded here, through an exact DECIMAL - a
-        double would merge long numbers that stay apart."""
+        double would merge long numbers that stay apart. With the most decimals
+        MySQL has: fewer would round ``1.49999999996`` up to ``1.5`` first."""
         if isinstance(desired, Integer) and not isinstance(current, Integer):
             col = self.quote(connection, column)
-            return f"CAST(ROUND(CAST({col} AS DECIMAL(65, 10))) AS SIGNED)"
+            return f"CAST(ROUND(CAST({col} AS DECIMAL(65, 30))) AS SIGNED)"
         return super().retyped_sql(connection, column, current, desired)
 
     def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
@@ -201,6 +214,14 @@ class MysqlDialect(Dialect):
     def drop_index(self, connection: Any, table_name: str, name: str) -> None:
         q = self.quote
         connection.execute(text(f"DROP INDEX {q(connection, name)} ON {q(connection, table_name)}"))
+
+    def drop_unique_index(
+        self, connection: Any, table_name: str, name: str, *, is_index: bool
+    ) -> bool:
+        """A unique constraint is an index here - one way to drop both. Without a
+        savepoint: DDL commits the transaction, the savepoint gone with it."""
+        self.drop_index(connection, table_name, name)
+        return True
 
     def group_concat_sql(self, expr: str) -> str:
         return f"GROUP_CONCAT({expr} SEPARATOR '{GROUP_SEPARATOR}')"
