@@ -364,7 +364,15 @@ async def _sync_fixture_record(dt: Meta, doctype_name: str, doc_id: str, rec: di
     # A fixture may provision a secret: compare it with the stored one.
     await _put_secrets(dt, current, stored, compare=True)
     desired = _without_doctype(json_compatible(rec))
-    changed = {k: v for k, v in desired.items() if k != "name" and not _matches(current.get(k), v)}
+    # The portable form leaves an empty table or MultiLink out: `[]` in the
+    # fixture is no change to a record that has no rows either.
+    lists = {*dt.get_table_fieldnames(), *(f.fieldname for f in dt.get_multilink_fields())}
+    both_empty = {k for k in lists if not desired.get(k) and not stored.get(k)}
+    changed = {
+        k: v
+        for k, v in desired.items()
+        if k != "name" and k not in both_empty and not _matches(current.get(k), v)
+    }
     if not changed:
         return False
 
