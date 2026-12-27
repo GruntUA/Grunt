@@ -28,6 +28,7 @@ lazy from grunt.metadata.compiler import (
 )
 lazy from grunt.metadata.extensions import extensions_for_site
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.shared_tables import shared_column_conflicts
 lazy from grunt.metadata.store import meta_table
 lazy from grunt.search.service import search_index_service
 lazy from grunt.site.manager import current_site, site_manager
@@ -221,12 +222,20 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                             others = defined.get(compile_doctype_to_table(dt).name, {})
                             return set().union(*(v for k, v in others.items() if k != dt.name))
 
+                        # DocTypes that disagree on a shared column are left as
+                        # they are: syncing each would alter it back and forth.
+                        disputed: set[str] = set()
+                        for conflict in shared_column_conflicts(all_dts):
+                            disputed |= {conflict.doctype, conflict.other}
+                            failed.append(f"{site_name}: {conflict}")
+                            click.echo(f"    [error] shared table: {conflict}", err=True)
+
                         async with cli_progress("DocType tables", unit=None) as progress:
                             progress.set(total=len(all_dts))
                             for dt in all_dts:
                                 progress.advance(1)
                                 try:
-                                    if dt.name in from_json:
+                                    if dt.name in from_json or dt.name in disputed:
                                         continue
                                     if not dt.has_table:
                                         skipped += 1

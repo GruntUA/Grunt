@@ -3304,6 +3304,16 @@ msgstr "Маппінг колонок"
 msgid "Column width"
 msgstr "Ширина колонки"
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Column “%(column)s” of table “%(table)s” is %(type)s in DocType "
+"“%(doctype)s” and %(other_type)s in “%(other)s” - DocTypes on one table must"
+" define it the same way"
+msgstr ""
+"Колонка «%(column)s» таблиці «%(table)s» має тип %(type)s у DocType "
+"«%(doctype)s» і %(other_type)s у «%(other)s» - DocType з однією таблицею мають "
+"визначати її однаково"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -5065,7 +5075,8 @@ msgstr "DocType «%(doctype)s» немає у файлах жодного дод
 #: grunt/grunt/metadata/local_changes.py
 msgid ""
 "DocType “%(doctype)s” is not in the app's files yet - it is written whole"
-msgstr "DocType «%(doctype)s» ще немає у файлах додатка - він записується цілком"
+msgstr ""
+"DocType «%(doctype)s» ще немає у файлах додатка - він записується цілком"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "DocType “%(doctype)s” no longer exists"

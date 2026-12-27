@@ -248,6 +248,12 @@ apps with `adopts` (in an app that `depends_on` the old owner), and a DocType
 made in the desk in one of the app's modules and written to the app's files -
 the app's JSON is that same DocType.
 
+DocTypes that share a table (the same `table_name`) must give a field they both
+have the same column type and length. Saving one that differs is refused (422),
+and files that differ stop the same three commands. A conflict the site already
+stores is an error on every `grunt migrate`, and the DocTypes in it are not
+synced until one of them is changed.
+
 `actions` lists what the role may do: `read`, `select` (search a Link field's
 values only), `write`, `create`, `delete`, and - granted separately from read -
 `export`, `import`, `print`, `share` and `report` (reports on this DocType).

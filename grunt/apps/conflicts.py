@@ -10,6 +10,9 @@ Checked before an app's DocTypes reach the database - on ``grunt app install``,
 * :func:`registry_conflicts` - the site's stored DocTypes: one created on the
   site, or left by an app no longer on disk.
 
+Files are also refused (:class:`SharedColumnError`) when DocTypes on one table
+define a shared column differently: :func:`ensure_shared_columns_agree`.
+
 A DocType moving between apps (``adopts`` in the manifest of an app that
 ``depends_on`` the old owner) is not a conflict, while both still ship it.
 """
@@ -21,8 +24,11 @@ from pathlib import Path
 
 from grunt.apps.manifest import is_app, module_names, read_manifest
 from grunt.apps.required import CORE_APP
+lazy from grunt.metadata.doctype import DocType
+lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions
 lazy from grunt.metadata.registry import doctype_registry
-lazy from grunt.startup.doctypes import _core_doctype_files
+lazy from grunt.metadata.shared_tables import SharedColumnConflict, shared_column_conflicts
+lazy from grunt.startup.doctypes import _core_doctype_files, bundled_core_doctypes
 
 SITE = "site"  # owner of a DocType created on the site (no app)
 
@@ -43,6 +49,19 @@ class DoctypeConflictError(Exception):
         super().__init__(
             "DocType name conflict - each name is defined by more than one owner:\n"
             f"{lines}\nRename the DocType in one of them (DocType names are global)."
+        )
+
+
+class SharedColumnError(DoctypeConflictError):
+    """DocTypes on one table define a shared column differently."""
+
+    def __init__(self, conflicts: list[SharedColumnConflict]) -> None:
+        self.conflicts = conflicts
+        lines = "\n".join(f"  {c}" for c in conflicts)
+        Exception.__init__(
+            self,
+            "Shared table conflict - DocTypes on one table define a column differently:\n"
+            f"{lines}\nGive the field the same type and length in each of them.",
         )
 
 
@@ -142,3 +161,27 @@ def registry_conflicts(apps_dir: Path, apps: Iterable[str]) -> list[DoctypeConfl
 def ensure_no_conflicts(conflicts: list[DoctypeConflict]) -> None:
     if conflicts:
         raise DoctypeConflictError(conflicts)
+
+
+def ensure_shared_columns_agree(
+    apps_dir: Path, apps: Iterable[str], extensions: dict[str, list[DoctypeExtension]]
+) -> None:
+    """Refuse (SharedColumnError) DocType files - the core's and the *apps*' -
+    that define a column of a shared table differently.
+
+    Files only: what the site stores may still be the previous release, and a
+    DocType made on the site can be fixed only once the app's own is stored.
+    """
+    doctypes = {dt.name: dt for dt in bundled_core_doctypes(extensions)}
+    apps = [a for a in dict.fromkeys(apps) if a != CORE_APP and is_app(apps_dir / a)]
+    for app in apps:
+        for name, files in app_doctype_names(apps_dir / app).items():
+            if any(takes_over(apps_dir, other, name, app) for other in apps if other != app):
+                continue  # the new owner's copy counts
+            try:
+                dt = DocType.model_validate(json.loads(files[0].read_text()))
+            except ValueError:
+                continue  # the install reports and skips it
+            doctypes[name] = apply_extensions(dt, extensions.get(name))
+    if conflicts := shared_column_conflicts(doctypes.values()):
+        raise SharedColumnError(conflicts)

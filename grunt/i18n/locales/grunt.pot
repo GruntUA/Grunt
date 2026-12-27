@@ -3131,6 +3131,13 @@ msgstr ""
 msgid "Column width"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Column “%(column)s” of table “%(table)s” is %(type)s in DocType "
+"“%(doctype)s” and %(other_type)s in “%(other)s” - DocTypes on one table must"
+" define it the same way"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue

@@ -121,7 +121,7 @@ async def _sync_one(name: str, session, eng) -> bool:
         action = "updated"
     else:
         base = store.Base(dt.model_dump(mode="json"), [])
-        await doctype_registry.register(dt, session, eng)
+        await doctype_registry.register(dt, session, eng, sync=True)
         action = "registered"
     await store.set_base(session, dt.name, base)
     await session.commit()

@@ -17,6 +17,7 @@ from grunt.log import log
 lazy from grunt.apps.conflicts import (
     doctype_conflicts,
     ensure_no_conflicts,
+    ensure_shared_columns_agree,
     registry_conflicts,
     takes_over,
 )
@@ -29,10 +30,10 @@ lazy from grunt.document.registry import document_registry
 lazy from grunt.fixtures import apply_doctype_fixture, read_fixture_dir
 lazy from grunt.integrations import field_sources
 lazy from grunt.metadata import store
-lazy from grunt.metadata.compiler import get_table_name
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions, site_extensions
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.shared_tables import table_of
 lazy from grunt.metadata.source_sync import take_source
 lazy from grunt.site.manager import site_manager
 lazy from grunt.standard_records import apply_records
@@ -137,7 +138,7 @@ async def _register_app_doctypes(
                 dt_obj = apply_extensions(dt_obj, (extensions or {}).get(dt_name))
                 if dt_name not in doctype_registry._doctypes:
                     async with session.begin_nested():
-                        await doctype_registry.register(dt_obj, session, eng)
+                        await doctype_registry.register(dt_obj, session, eng, sync=True)
                         await store.set_base(
                             session, dt_name, store.Base(dt_obj.model_dump(mode="json"), [])
                         )
@@ -150,14 +151,14 @@ async def _register_app_doctypes(
                         and dt_name in adopts
                         and existing_dt.app in dependencies
                     )
-                    if adopted and _table(existing_dt) != _table(dt_obj):
+                    if adopted and table_of(existing_dt) != table_of(dt_obj):
                         # The rows would be left behind in the old table.
                         log.error(
                             "startup.app_doctype_adopt_table_changed",
                             app=app_name,
                             doctype=dt_name,
-                            table=_table(existing_dt),
-                            hint=f'set "table_name": "{_table(existing_dt)}" in its JSON',
+                            table=table_of(existing_dt),
+                            hint=f'set "table_name": "{table_of(existing_dt)}" in its JSON',
                         )
                         continue
                     if adopted:
@@ -220,12 +221,16 @@ async def _register_app_doctypes(
     return synced
 
 
-def _check_conflicts(installed_apps: list[str]) -> None:
+def _check_conflicts(
+    installed_apps: list[str], extensions: dict[str, list[DoctypeExtension]]
+) -> None:
     """Refuse (DoctypeConflictError) before any app DocType is written when a
-    name is defined twice - on disk or against what the site stores."""
+    name is defined twice - on disk or against what the site stores - or the
+    files disagree on a column of a shared table."""
     apps_dir = site_manager.bench_dir / "apps"
     ensure_no_conflicts(doctype_conflicts(apps_dir, installed_apps))
     ensure_no_conflicts(registry_conflicts(apps_dir, installed_apps))
+    ensure_shared_columns_agree(apps_dir, installed_apps, extensions)
     field_sources.ensure_no_owner_conflicts(_declared_field_sources(apps_dir, installed_apps))
 
 
@@ -244,10 +249,6 @@ def _declared_field_sources(apps_dir: Path, apps: list[str]) -> dict[str, dict[s
         if merged:
             found[app] = merged
     return found
-
-
-def _table(dt: DocType) -> str:
-    return dt.table_name or get_table_name(dt.module, dt.name)
 
 
 async def register_installed_app_doctypes(session: AsyncSession, site_name: str) -> set[str]:
@@ -272,7 +273,7 @@ async def register_installed_app_doctypes(session: AsyncSession, site_name: str)
     synced: set[str] = set()
     async with system_context(session, eng):
         await doctype_registry.load_all(session)
-        _check_conflicts(installed_apps)
+        _check_conflicts(installed_apps, extensions)
         for app_name in installed_apps:
             app_dir = site_manager.bench_dir / "apps" / app_name
             if app_name == "grunt" or not is_app(app_dir):
@@ -419,7 +420,7 @@ async def sync_installed_apps(
     async with system_context(session, eng):
         if not doctypes_registered:
             await doctype_registry.load_all(session)
-            _check_conflicts(installed_apps)
+            _check_conflicts(installed_apps, extensions)
 
         for app_name in installed_apps:
             if app_name == "grunt":
