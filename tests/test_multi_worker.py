@@ -39,7 +39,7 @@ async def _redis_up() -> bool:
     client = aioredis.from_url(REDIS_URL, socket_connect_timeout=0.5)
     try:
         return bool(await client.ping())
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
     finally:
         await client.aclose()

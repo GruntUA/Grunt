@@ -79,7 +79,7 @@ async def create_document(
     try:
         async with session.begin_nested():
             doc = await documents.new_doc(doctype, data)
-    except Exception:  # noqa: BLE001 - a required field we can't fill: keep the letter
+    except Exception:  # a required field we can't fill: keep the letter
         log.exception("email.append_to_failed", doctype=doctype)
         return None
     return str(doc.name)
@@ -209,7 +209,7 @@ async def file_inbound(
         if created and ref and may_auto_reply(account, email_data):
             try:
                 await auto_reply(session, account, email_data, *ref)
-            except Exception:  # noqa: BLE001 - the letter is filed; the reply is a courtesy
+            except Exception:  # the letter is filed; the reply is a courtesy
                 log.exception("email.auto_reply_failed", doctype=ref[0], name=ref[1])
 
     return {

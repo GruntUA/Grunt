@@ -52,7 +52,7 @@ def import_task_modules(apps_dir: Path | None = None) -> list[str]:
             try:
                 importlib.import_module(name)
                 loaded.append(name)
-            except Exception as e:  # noqa: BLE001 - one broken app must not stop the worker
+            except Exception as e:  # one broken app must not stop the worker
                 log.warning("worker.task_module_failed", module=name, error=str(e))
     log.info("worker.tasks_registered", modules=len(loaded), tasks=len(broker.get_all_tasks()))
     return loaded

@@ -1,5 +1,6 @@
 """HTTP request helpers."""
 
+import contextlib
 from urllib.parse import urlparse
 
 from fastapi import Request
@@ -17,13 +18,12 @@ def _is_trusted_host(host: str | None) -> bool:
     name = (host or "").split(":")[0].strip().lower()
     if not name:
         return False
-    try:
+    # No site registry (CLI, early startup): the configured origins decide.
+    with contextlib.suppress(Exception):
         from grunt.site.manager import site_manager
 
         if name in site_manager.get_sites():
             return True
-    except Exception:
-        pass  # no site registry here (CLI, early startup): the configured origins decide
     known = [settings.app_url, *settings.allowed_origins]
     return any((urlparse(o).hostname or "").lower() == name for o in known)
 

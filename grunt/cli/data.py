@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import click
-from sqlalchemy import bindparam, inspect, text
+import sqlalchemy as sa
 
 from grunt.cli.progress import cli_progress
 from grunt.cli.utils import _site_session
@@ -198,10 +198,7 @@ def data_import(bundle: Path, site: str | None, yes: bool):
             names = [f["name"] for f in payload["files"]]
             for chunk in _chunks(names):
                 await session.execute(
-                    text(f'DELETE FROM "{file_table}" WHERE name IN :names').bindparams(
-                        _expanding("names")
-                    ),
-                    {"names": chunk},
+                    sa.delete(sa.table(file_table)).where(sa.column("name").in_(chunk))
                 )
             await _insert(session, file_table, payload["files"])
             await session.commit()
@@ -248,61 +245,42 @@ def _check_ident(name: str) -> str:
     return name
 
 
-def _expanding(name: str):
+def _where(filters: dict[str, Any]) -> list[sa.ColumnElement[bool]]:
+    return [sa.column(_check_ident(k)) == v for k, v in filters.items()]
 
-    return bindparam(name, expanding=True)
 
-
-def _where(filters: dict[str, Any], extra: tuple[str, list] | None) -> tuple[str, list]:
-    clauses = [f'"{_check_ident(k)}" = :f_{k}' for k in filters]
-    binds = []
+async def _select(session, name: str, filters: dict, extra: tuple[str, list] | None = None):
+    stmt = sa.select(sa.literal_column("*")).select_from(sa.table(name)).where(*_where(filters))
     if extra:
-        clauses.append(f'"{_check_ident(extra[0])}" IN :extra')
-        binds.append(_expanding("extra"))
-    return (" WHERE " + " AND ".join(clauses) if clauses else ""), binds
-
-
-async def _select(session, table: str, filters: dict, extra: tuple[str, list] | None = None):
-    where, binds = _where(filters, extra)
-    params: dict[str, Any] = {f"f_{k}": v for k, v in filters.items()}
-    if extra:
-        params["extra"] = extra[1]
-    stmt = text(f'SELECT * FROM "{table}"{where}')
-    if binds:
-        stmt = stmt.bindparams(*binds)
-    result = await session.execute(stmt, params)
+        field, values = extra
+        stmt = stmt.where(sa.column(_check_ident(field)).in_(values))
+    result = await session.execute(stmt)
     return [dict(r) for r in result.mappings()]
 
 
-async def _delete(session, table: str, filters: dict) -> int:
-    where, _ = _where(filters, None)
-    result = await session.execute(
-        text(f'DELETE FROM "{table}"{where}'), {f"f_{k}": v for k, v in filters.items()}
-    )
+async def _delete(session, name: str, filters: dict) -> int:
+    result = await session.execute(sa.delete(sa.table(name)).where(*_where(filters)))
     return result.rowcount or 0
 
 
 async def _columns(session, table: str) -> set[str]:
     def _inspect(conn):
 
-        return {c["name"] for c in inspect(conn).get_columns(table)}
+        return {c["name"] for c in sa.inspect(conn).get_columns(table)}
 
     conn = await session.connection()
     return await conn.run_sync(_inspect)
 
 
-async def _insert(session, table: str, rows: list[dict]) -> int:
+async def _insert(session, name: str, rows: list[dict]) -> int:
     if not rows:
         return 0
-    columns = await _columns(session, table)
+    columns = await _columns(session, name)
     dropped = sorted({k for r in rows for k in r} - columns)
     if dropped:
-        click.echo(f"  {table}: no such column(s) here, values skipped: {', '.join(dropped)}")
+        click.echo(f"  {name}: no such column(s) here, values skipped: {', '.join(dropped)}")
     keys = sorted({k for r in rows for k in r} & columns)
-    stmt = text(
-        f'INSERT INTO "{table}" ({", ".join(f"{chr(34)}{k}{chr(34)}" for k in keys)}) '
-        f"VALUES ({', '.join(f':{k}' for k in keys)})"
-    )
+    stmt = sa.insert(sa.table(name, *(sa.column(k) for k in keys)))
     for chunk in _chunks(rows, 500):
         await session.execute(stmt, [{k: r.get(k) for k in keys} for r in chunk])
     return len(rows)

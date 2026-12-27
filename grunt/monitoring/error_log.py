@@ -137,6 +137,6 @@ async def record_error(
         payload = {k: v for k, v in payload.items() if v is not None}
 
         return await _write_row(payload, session)
-    except Exception as log_exc:  # noqa: BLE001 - logging must never raise
+    except Exception as log_exc:  # logging must never raise
         log.warning("error_log.write_failed", error=str(log_exc))
         return None

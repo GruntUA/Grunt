@@ -17,5 +17,5 @@ async def language_of(user: str | None) -> str | None:
         return None
     try:
         return await db.get_value("User", user, "language")
-    except Exception:  # noqa: BLE001 - a missing user must not break delivery
+    except Exception:  # a missing user must not break delivery
         return None

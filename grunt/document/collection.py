@@ -365,7 +365,7 @@ async def bulk_delete(
                 try:
                     async with session.begin_nested():
                         state = await doc._prepare_delete(replace_with=replace_with)
-                except Exception as e:  # noqa: BLE001 - reported per document
+                except Exception as e:  # reported per document
                     errors.append(f"{doc_id}: {error_text(e)}")
                 else:
                     prepared.append((doc, state))

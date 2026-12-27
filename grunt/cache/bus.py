@@ -71,7 +71,7 @@ async def _send(message: str) -> None:
         return
     try:
         await client.publish(CHANNEL, message)
-    except Exception as exc:  # noqa: BLE001 - the TTL still bounds the staleness
+    except Exception as exc:  # the TTL still bounds the staleness
         shared.failed("cache_bus.publish_failed", exc)
 
 
@@ -137,7 +137,7 @@ async def handle(raw: str | bytes) -> None:
         result = handler(**message.get("kwargs") or {})
         if inspect.isawaitable(result):
             await _await_in_site(site, result)
-    except Exception as exc:  # noqa: BLE001 - one bad handler must not stop the listener
+    except Exception as exc:  # one bad handler must not stop the listener
         log.warning("cache_bus.handler_failed", topic=message.get("topic"), error=str(exc))
     finally:
         current_site.reset(token)
@@ -167,7 +167,7 @@ async def _listen() -> None:
                     await handle(msg["data"])
         except asyncio.CancelledError:
             raise
-        except Exception as exc:  # noqa: BLE001 - reconnect after a Redis restart
+        except Exception as exc:  # reconnect after a Redis restart
             log.warning("cache_bus.listener_error", error=str(exc))
             await asyncio.sleep(2)
         finally:

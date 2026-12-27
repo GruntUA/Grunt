@@ -72,7 +72,7 @@ async def deliver(
             else:
                 try:
                     outcome = await channel.send(session, recipient, message, delivery=delivery)
-                except Exception as exc:  # noqa: BLE001 - one channel must not stop the rest
+                except Exception as exc:  # one channel must not stop the rest
                     log.exception("notification.channel_failed", channel=name, recipient=recipient)
                     outcome = Outcome("Error", reason=str(exc))
             report.counts[outcome.status] = report.counts.get(outcome.status, 0) + 1

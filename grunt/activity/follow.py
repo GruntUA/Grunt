@@ -37,7 +37,7 @@ async def _doc(doctype: str, doc_id: str) -> dict[str, Any]:
     """The followed document's fields - the rule's recipients and conditions read them."""
     try:
         return dict(await db.get_doc(doctype, str(doc_id)) or {"name": str(doc_id)})
-    except Exception:  # noqa: BLE001 - a virtual / odd DocType: the name is enough
+    except Exception:  # a virtual / odd DocType: the name is enough
         return {"name": str(doc_id)}
 
 
@@ -174,7 +174,7 @@ async def _auto_follow(session: Any, user: Any, flag: str, doctype: Any, doc_id:
         async with system_context(session), session.begin_nested():
             if await _wants(str(user), flag):
                 await follow(str(user), str(doctype), str(doc_id))
-    except Exception:  # noqa: BLE001 - a follow is a nicety; never fail the save
+    except Exception:  # a follow is a nicety; never fail the save
         log.warning("follow.auto_failed", doctype=doctype, flag=flag, exc_info=True)
 
 

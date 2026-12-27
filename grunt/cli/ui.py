@@ -3,12 +3,11 @@
 import json
 import shutil
 import subprocess
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import click
+import httpx2
 
 # Helpers
 
@@ -53,19 +52,21 @@ def _installed_components(ui_dir: Path) -> list[str]:
 
 
 def _in_registry(style: str) -> bool:
-    # The registry answers 403 to urllib's default User-Agent.
-    request = urllib.request.Request(
-        _REGISTRY_STYLE_URL.format(style=style), headers={"User-Agent": "grunt-cli"}
-    )
+    # The registry answers 403 to a library's default User-Agent.
     try:
-        with urllib.request.urlopen(request, timeout=10):
-            return True
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return False
-        raise click.ClickException(f"shadcn-vue registry answered {e.code} for {style}") from e
-    except (urllib.error.URLError, TimeoutError) as e:
+        reply = httpx2.get(
+            _REGISTRY_STYLE_URL.format(style=style),
+            headers={"User-Agent": "grunt-cli"},
+            timeout=10,
+            follow_redirects=True,
+        )
+    except httpx2.HTTPError as e:
         raise click.ClickException(f"shadcn-vue registry is unreachable: {e}") from e
+    if reply.status_code == 404:
+        return False
+    if not reply.is_success:
+        raise click.ClickException(f"shadcn-vue registry answered {reply.status_code} for {style}")
+    return True
 
 
 def _available_styles(app_dir: Path) -> list[str]:

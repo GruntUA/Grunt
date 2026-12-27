@@ -8,8 +8,6 @@ With ``debug`` off there is no Vite dev server: the website catch-all serves
 import re
 from pathlib import Path
 
-from markupsafe import Markup
-
 from grunt.log import log
 
 DIST_DIR = Path(__file__).resolve().parent.parent.parent / "dist"  # apps/grunt/dist
@@ -20,10 +18,10 @@ _ASSET_TAG_RE = re.compile(
     r'|<link\b[^>]*\brel="(?:modulepreload|stylesheet)"[^>]*>'
 )
 
-_cache: tuple[float, Markup] | None = None
+_cache: tuple[float, str] | None = None
 
 
-def spa_assets() -> Markup:
+def spa_assets() -> str:
     """Entry ``<script>``/``<link>`` tags of the built SPA (cached per build)."""
     global _cache
     index = DIST_DIR / "index.html"
@@ -31,12 +29,12 @@ def spa_assets() -> Markup:
         mtime = index.stat().st_mtime
     except OSError:
         log.error("website.spa.not_built", dist=str(DIST_DIR))
-        return Markup("")
+        return ""
     if _cache is None or _cache[0] != mtime:
         html = index.read_text()
         # Only local assets - anything external belongs in _spa.html itself.
         tags = [t for t in _ASSET_TAG_RE.findall(html) if "://" not in t]
-        _cache = (mtime, Markup("\n".join(tags)))
+        _cache = (mtime, "\n".join(tags))
     return _cache[1]
 
 

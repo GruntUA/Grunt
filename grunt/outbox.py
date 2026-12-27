@@ -193,7 +193,7 @@ async def deliver_due(session: AsyncSession) -> int:
         error: Exception | None = None
         try:
             await _resolve(message["handler"])(message["payload"])
-        except Exception as exc:  # noqa: BLE001 - a failed delivery is retried, not raised
+        except Exception as exc:  # a failed delivery is retried, not raised
             await session.rollback()
             error = exc
             log.warning("outbox.delivery_failed", handler=message["handler"], error=str(exc))

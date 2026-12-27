@@ -64,7 +64,7 @@ async def watch_maintenance(interval: float = 3.0) -> None:
             log.info("maintenance.changed", site=site, active=state is not None)
             try:
                 await broadcast(event=EVENT, data={})
-            except Exception as e:  # noqa: BLE001 - the next change notifies again
+            except Exception as e:  # the next change notifies again
                 log.warning("maintenance.notify_failed", site=site, error=str(e))
 
 

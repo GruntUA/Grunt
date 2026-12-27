@@ -83,7 +83,7 @@ def start_shell(site: str | None = None) -> None:
         if sys.stdin.isatty():
             code.interact(banner=banner, local=namespace, exitmsg="")
         else:
-            exec(compile(sys.stdin.read(), "<stdin>", "exec"), namespace)  # noqa: S102
+            exec(compile(sys.stdin.read(), "<stdin>", "exec"), namespace)
     finally:
         loop.run_until_complete(session.close())
         loop.close()

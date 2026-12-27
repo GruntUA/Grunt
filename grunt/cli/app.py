@@ -527,7 +527,7 @@ async def _drop_extension_columns(eng, ext_fields: list) -> None:
                 try:
                     with conn.begin_nested():
                         apply_schema(conn, dialect_for(conn), [change])
-                except Exception as e:  # noqa: BLE001 - reported, the rest still go
+                except Exception as e:  # reported, the rest still go
                     failed.append(f"{table.name}.{change.name} not dropped: {e}")
             return failed
 

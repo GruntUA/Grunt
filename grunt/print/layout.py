@@ -16,10 +16,9 @@ field it would hide usually has no value anyway.
 
 import base64
 from dataclasses import dataclass, field
-from html import escape
 from typing import Any
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from grunt.db.api import db
 from grunt.i18n.meta import translate_doctype_meta
@@ -252,13 +251,11 @@ def _value_html(
         labels = caption.get("option_labels") or {}
         values = value if isinstance(value, list) else [value]
         captions = (str(labels.get(v, v)) for v in values if v not in (None, ""))
-        return Markup(escape(", ".join(captions)))
+        return escape(", ".join(captions))
     if f.has_trait("link") or f.has_trait("dynamic_link") or f.fieldtype == "MultiLink":
         target = _link_doctype(f, doc)
         names = value if isinstance(value, list) else [value]
-        return Markup(
-            escape(", ".join(ctx.titles.get((target, str(n)), str(n)) for n in names if n))
-        )
+        return escape(", ".join(ctx.titles.get((target, str(n)), str(n)) for n in names if n))
     if f.fieldtype == "Signature" or (f.has_trait("file") and f.fieldtype == "Image"):
         src = ctx.images.get(str(value)) or str(value)
         if not src.startswith(_IMAGE_SOURCES):
@@ -267,13 +264,13 @@ def _value_html(
     if f.has_trait("file"):
         ids = file_ids_in(str(value))
         name = ctx.file_names.get(next(iter(ids))) if ids else None
-        return Markup(escape(name or str(value).rsplit("/", 1)[-1]))
+        return escape(name or str(value).rsplit("/", 1)[-1])
     if f.fieldtype == "Code":
         return Markup("<pre>{}</pre>").format(str(value))
     text = ctx.fmt(value, f, doc)
     if f.fieldtype == "LongText":
         return Markup("<br>").join(text.splitlines())
-    return Markup(escape(text))
+    return escape(text)
 
 
 def _link_doctype(f: DocField, doc: dict[str, Any]) -> str:

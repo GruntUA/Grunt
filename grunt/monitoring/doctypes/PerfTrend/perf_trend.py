@@ -83,7 +83,8 @@ def _change(cur: dict[str, Any], prev: dict[str, Any] | None, field: str) -> flo
 
 
 def _row_name(kind: str, endpoint: str, ref_doctype: str | None, days: int) -> str:
-    digest = hashlib.sha1(f"{kind}|{endpoint}|{ref_doctype or ''}".encode()).hexdigest()[:12]
+    key_text = f"{kind}|{endpoint}|{ref_doctype or ''}"
+    digest = hashlib.sha1(key_text.encode(), usedforsecurity=False).hexdigest()[:12]
     return f"{days}d-{digest}"
 
 
