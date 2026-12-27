@@ -2619,6 +2619,16 @@ msgid "Cannot add a unique constraint on “%(field)s”: duplicates found:"
 msgstr ""
 "Неможливо додати унікальне обмеження на «%(field)s»: знайдено дублікати:"
 
+#: grunt/grunt/db/schema/apply.py
+msgid ""
+"Cannot index %(fields)s: %(long)s holds values longer than its new “Max "
+"Length”, so it keeps the old one - the key needs %(size)s bytes, this "
+"database allows %(limit)s. Shorten the values and try again."
+msgstr ""
+"Не вдалося проіндексувати %(fields)s: у %(long)s є значення, довші за нову "
+"«Максимальну довжину», тож лишається стара — ключ потребує %(size)s байт, а "
+"ця база даних дозволяє %(limit)s. Скоротіть значення й повторіть спробу."
+
 #: grunt/grunt/document/tree.py
 msgid "Cannot move a node into its own subtree (cycle detected)"
 msgstr "Не можна перемістити вузол у власне піддерево (виявлено цикл)"
@@ -6352,8 +6362,8 @@ msgid ""
 "Field “%(field)s” of DocType “%(name)s” stores no value - it cannot be "
 "“Unique” or “Index”"
 msgstr ""
-"Поле «%(field)s» DocType «%(name)s» не зберігає значення — воно не може бути "
-"«Унікальним» чи «Індексом»"
+"Поле «%(field)s» DocType «%(name)s» не зберігає значення — воно не може бути"
+" «Унікальним» чи «Індексом»"
 
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” does not match the format"
@@ -8038,7 +8048,8 @@ msgstr "Індекс"
 
 #: grunt/grunt/metadata/registry.py
 msgid "Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s"
-msgstr "Індекс %(fields)s у DocType «%(name)s»: немає збереженого поля %(unknown)s"
+msgstr ""
+"Індекс %(fields)s у DocType «%(name)s»: немає збереженого поля %(unknown)s"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
@@ -10242,10 +10253,12 @@ msgstr "Без підсумку"
 #: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid ""
 "No two records may have the same values in all of these fields. A record "
-"with any of them empty is not checked."
+"with any of them empty is not checked (on MySQL an empty text counts as a "
+"value)."
 msgstr ""
 "Два записи не можуть мати однакові значення в усіх цих полях. Запис, у якого"
-" хоч одне з них порожнє, не перевіряється."
+" хоч одне з них порожнє, не перевіряється (у MySQL порожній текст вважається"
+" значенням)."
 
 #: grunt/grunt/email/diagnostics.py
 msgid "No user name or password"
@@ -20981,6 +20994,13 @@ msgstr "Система"
 
 #~ msgid "No physical table — data comes from a controller"
 #~ msgstr "Без фізичної таблиці — дані з контролера"
+
+#~ msgid ""
+#~ "No two records may have the same values in all of these fields. A record "
+#~ "with any of them empty is not checked."
+#~ msgstr ""
+#~ "Два записи не можуть мати однакові значення в усіх цих полях. Запис, у якого"
+#~ " хоч одне з них порожнє, не перевіряється."
 
 #~ msgid "Notification “%(rule)s” → %(recipient)s (%(channel)s)"
 #~ msgstr "Сповіщення «%(rule)s» → %(recipient)s (%(channel)s)"

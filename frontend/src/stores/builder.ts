@@ -93,21 +93,49 @@ export const useBuilderStore = defineStore('builder', () => {
 
   // Field CRUD (by fieldname)
 
+  // A fieldname is typed letter by letter and may pass through another field's
+  // name. The rename in progress: which field, its first name, and the
+  // constraints as they were then - each letter renames in those.
+  type Constraints = Pick<DocType, 'unique_together' | 'indexes'>
+  interface Rename { index: number; count: number; from: string; now: string; before: Constraints; after: string }
+  let rename: Rename | null = null
+
+  const constraintsOf = (dt: DocType): Constraints => ({ unique_together: dt.unique_together, indexes: dt.indexes })
+
+  /** The rename going on for *fieldname* - unless the fields or the constraints
+   *  were changed otherwise since. */
+  function currentRename(dt: DocType, fieldname: string): Rename | null {
+    return rename &&
+      rename.now === fieldname &&
+      rename.count === dt.fields.length &&
+      dt.fields[rename.index]?.fieldname === fieldname &&
+      rename.after === JSON.stringify(constraintsOf(dt))
+      ? rename
+      : null
+  }
+
   function updateField(fieldname: string, patch: Partial<DocField>) {
     if (!doctype.value) return
-    const idx = doctype.value.fields.findIndex((f) => f.fieldname === fieldname)
+    const current = currentRename(doctype.value, fieldname)
+    const idx = current?.index ?? doctype.value.fields.findIndex((f) => f.fieldname === fieldname)
     if (idx === -1) return
 
     const next: DocType = {
       ...doctype.value,
       fields: doctype.value.fields.map((f, i) => (i === idx ? { ...f, ...patch } : f)),
     }
-    // A renamed field stays in the composite constraints that name it - unless
-    // another field holds the old or the new name (a fieldname typed letter by
-    // letter may pass through one): the entries are that field's.
+    // A renamed field stays in the composite constraints that name it. While
+    // another field holds the new name, they keep the first one.
     const to = patch.fieldname
-    const clash = !!to && doctype.value.fields.some((f, i) => i !== idx && (f.fieldname === fieldname || f.fieldname === to))
-    doctype.value = to && to !== fieldname && !clash ? { ...next, ...renameConstraints(next, fieldname, to) } : next
+    if (to !== undefined && to !== fieldname) {
+      const from = current?.from ?? fieldname
+      const before = current?.before ?? constraintsOf(doctype.value)
+      const taken = (name: string) => next.fields.some((f, i) => i !== idx && f.fieldname === name)
+      Object.assign(next, before)
+      if (to && !taken(to) && !taken(from)) Object.assign(next, renameConstraints(next, from, to))
+      rename = { index: idx, count: next.fields.length, from, now: to, before, after: JSON.stringify(constraintsOf(next)) }
+    }
+    doctype.value = next
 
     // Keep the selection pinned to a field that was just renamed.
     if (patch.fieldname && patch.fieldname !== fieldname && selectedFieldName.value === fieldname) {

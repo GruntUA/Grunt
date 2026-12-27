@@ -12,7 +12,12 @@ export type ConstraintKind = 'unique_together' | 'indexes'
 export const PARENT_COLUMNS = ['parent_doctype', 'parent_name', 'parent_field'] as const
 
 /** Columns every table has - never a field of a constraint. */
-const SYSTEM_COLUMNS = new Set(['id', 'name', 'owner', 'created_at', 'modified_at', 'modified_by', 'idx'])
+const SYSTEM_COLUMNS = new Set([
+  'id', 'name', 'owner', 'created_at', 'modified_at', 'modified_by', 'idx', '_seen', ...PARENT_COLUMNS,
+])
+
+/** Every table's own columns - an index may name them, a unique constraint not. */
+const INDEX_COLUMNS = ['name', 'owner', 'created_at', 'modified_at', 'modified_by']
 
 export interface ConstraintField {
   fieldname: string
@@ -37,6 +42,21 @@ export function constraintFields(
   return out
 }
 
+/** The columns an entry of *kind* may name - the server refuses any other. */
+export function allowedColumns(
+  kind: ConstraintKind,
+  doctype: Pick<DocType, 'fields' | 'is_child' | 'track_seen'> | null,
+  nonPhysical?: Set<string>,
+): Set<string> {
+  const out = new Set(constraintFields(doctype, nonPhysical).map((f) => f.fieldname))
+  if (kind === 'indexes' && doctype) {
+    for (const c of INDEX_COLUMNS) out.add(c)
+    if (doctype.is_child) out.add('idx')
+    else if (doctype.track_seen) out.add('_seen')
+  }
+  return out
+}
+
 /** Whether *a* and *b* are the same entry - a unique constraint ignores the
  *  order of its fields, an index does not. */
 export function sameEntry(kind: ConstraintKind, a: string[], b: string[]): boolean {
@@ -52,19 +72,20 @@ export function renameInEntries(entries: string[][] | undefined, from: string, t
   return entries.map((e) => e.map((f) => (f === from ? to : f)))
 }
 
-/** *entries* without the *removed* fields; an entry left with fewer than two
- *  fields is dropped (it would fail validation), and one left the same as
- *  another. `undefined` when none changed. */
+/** *entries* without the *removed* fields; a unique entry left with fewer than
+ *  two fields is dropped (it would fail validation; an index may have one), and
+ *  one left the same as another. `undefined` when none changed. */
 export function dropFromEntries(
   kind: ConstraintKind,
   entries: string[][] | undefined,
   removed: Set<string>,
 ): string[][] | undefined {
   if (!removed.size || !entries?.some((e) => e.some((f) => removed.has(f)))) return undefined
+  const least = kind === 'indexes' ? 1 : 2
   const out: string[][] = []
   for (const e of entries.map((e) => e.filter((f) => !removed.has(f)))) {
     // [a, b, c] and [a, b] without c: one entry - two would be one index name twice
-    if (e.length >= 2 && !out.some((o) => sameEntry(kind, o, e))) out.push(e)
+    if (e.length >= least && !out.some((o) => sameEntry(kind, o, e))) out.push(e)
   }
   return out
 }

@@ -295,6 +295,43 @@ describe('builder store — composite constraints follow the fields', () => {
     expect(b.doctype!.unique_together).toEqual([['ab', 'c']])
   })
 
+  it('a rename through another field\'s name keeps the entries of both', () => {
+    for (const order of [['a', 'ab', 'c'], ['ab', 'a', 'c']]) {
+      const b = useBuilderStore()
+      b.doctype = {
+        ...seed(order.map((f) => ({ fieldname: f, label: f, fieldtype: 'Data' }))),
+        unique_together: [['a', 'c'], ['ab', 'c']],
+        indexes: [['a']],
+      }
+
+      b.updateField('a', { fieldname: 'ab' })
+      b.updateField('ab', { fieldname: 'abc' })
+
+      expect(b.doctype!.fields.map((f) => f.fieldname)).toEqual(order.map((f) => (f === 'a' ? 'abc' : f)))
+      expect(b.doctype!.unique_together).toEqual([['abc', 'c'], ['ab', 'c']])
+      expect(b.doctype!.indexes).toEqual([['abc']])
+    }
+  })
+
+  it('a rename through an empty name keeps the entries', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), unique_together: [['employee', 'year']] }
+
+    b.updateField('employee', { fieldname: '' })
+    b.updateField('', { fieldname: 'person' })
+
+    expect(b.doctype!.unique_together).toEqual([['person', 'year']])
+  })
+
+  it('a removed field leaves single-column indexes alone', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), indexes: [['kind'], ['employee', 'year']] }
+
+    b.removeField('year')
+
+    expect(b.doctype!.indexes).toEqual([['kind'], ['employee']])
+  })
+
   it('fields removed with their section leave the entries too', () => {
     const b = useBuilderStore()
     b.doctype = { ...seed(fields), unique_together: [['employee', 'kind']], indexes: [['employee', 'year']] }

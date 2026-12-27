@@ -11,7 +11,7 @@ the caller allows it (``grunt migrate``) - otherwise logged and left for then.
 import math
 from typing import Any, TypedDict
 
-from sqlalchemy import String, text, update
+from sqlalchemy import Column, String, text, update
 
 from grunt.db.dialects import Dialect
 from grunt.db.dialects.base import GROUP_SEPARATOR
@@ -189,6 +189,46 @@ def _cuts_values(connection: Any, dialect: Dialect, change: AlterType) -> bool:
     return True
 
 
+def _check_kept_keys(dialect: Dialect, changes: list[Change], skipped: list[AlterType]) -> None:
+    """A new index over a column whose shortening was *skipped* takes the
+    column's current length: refused when that is past the backend's key limit
+    (MySQL) - the registry checked the shorter one."""
+    limit = dialect.max_key_bytes
+    if limit is None or not skipped:
+        return
+    kept = {(a.table.name, a.column.name): a.current for a in skipped}
+    for change in changes:
+        if isinstance(change, AddUnique):
+            columns = [change.table.c[c] for c in change.columns]
+        elif isinstance(change, AddIndex):
+            columns = list(change.index.columns)
+        else:
+            continue
+        table = change.table.name
+        long = [c.name for c in columns if (table, c.name) in kept]
+        if not long:
+            continue
+        size = dialect.key_bytes(
+            [Column(c.name, kept.get((table, c.name), c.type)) for c in columns]
+        )
+        if size > limit:
+            raise APIError(
+                422,
+                "VALIDATION_ERROR",
+                _(
+                    "Cannot index %(fields)s: %(long)s holds values longer than its new “Max "
+                    "Length”, so it keeps the old one - the key needs %(size)s bytes, this "
+                    "database allows %(limit)s. Shorten the values and try again."
+                )
+                % {
+                    "fields": ", ".join(c.name for c in columns),
+                    "long": ", ".join(long),
+                    "size": size,
+                    "limit": limit,
+                },
+            )
+
+
 def check(
     connection: Any, dialect: Dialect, changes: list[Change], *, rebuild: bool = False
 ) -> list[Change]:
@@ -200,7 +240,7 @@ def check(
     added: dict[str, dict[str, Any]] = {}
     retyped: dict[str, dict[str, Any]] = {}
     converted: dict[str, dict[str, AlterType]] = {}
-    skipped: list[Change] = []
+    skipped: list[AlterType] = []
     for change in changes:
         if isinstance(change, AddColumn):
             added.setdefault(change.table.name, {})[change.column.name] = change.backfill
@@ -210,6 +250,7 @@ def check(
                 skipped.append(change)
             elif rebuild or not change.rebuild:
                 converted.setdefault(change.table.name, {})[change.column.name] = change
+    _check_kept_keys(dialect, changes, skipped)
     for change in changes:
         if isinstance(change, AddUnique):
             duplicates = _duplicates(
