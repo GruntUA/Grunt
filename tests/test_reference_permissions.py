@@ -18,8 +18,8 @@ SECRET = {
 }
 
 
-@pytest.fixture
-async def cases(ctx):
+async def create_cases(ctx) -> tuple[str, str]:
+    """Two SecretCase documents - ann's and another's - with comments and files."""
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**SECRET, "__is_new": True})
@@ -44,6 +44,11 @@ async def cases(ctx):
     )
     await ctx.db._session().commit()
     return mine, other
+
+
+@pytest.fixture
+async def cases(ctx):
+    return await create_cases(ctx)
 
 
 def _ann():

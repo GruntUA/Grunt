@@ -102,8 +102,10 @@ async def test_contact_rejects_bad_email(ctx):
     from grunt.startup.validators import load_validators
 
     load_validators()  # the app does it at startup
-    with pytest.raises(Exception):  # noqa: B017 - validation error type varies
+    with pytest.raises(HTTPException) as exc:
         await ctx.new_doc("Contact", {"first_name": "X", "email_ids": [{"email": "nope"}]})
+    assert exc.value.status_code == 422
+    assert "email_ids" in str(exc.value.detail)
 
 
 # Primary per document
@@ -342,8 +344,9 @@ async def test_country_template_overrides_builtin(ctx, ukraine):
 
 
 async def test_country_rejects_broken_template(ctx, ukraine):
-    with pytest.raises(Exception):  # noqa: B017 - validation error type varies
+    with pytest.raises(HTTPException) as exc:
         await ctx.save_doc("Country", "PL", {"address_template": "{% if %}"})
+    assert exc.value.status_code == 422
 
 
 async def test_render_lines_drops_empty_parts():

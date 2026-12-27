@@ -34,8 +34,8 @@ CLIENT = "client@grunt.example.com"
 ROLE = "Ticket Reviewer"
 
 
-@pytest.fixture
-async def tickets(ctx):
+async def create_tickets(ctx) -> None:
+    """The ticket DocType, its users and an outgoing mailbox."""
     from grunt.api.v1.meta import save_doctype
 
     await save_doctype(doctype_data={**TICKET, "__is_new": True})
@@ -61,6 +61,11 @@ async def tickets(ctx):
         "assignee@grunt.example.com",
         "follower@grunt.example.com",
     )
+
+
+@pytest.fixture
+async def tickets(ctx):
+    await create_tickets(ctx)
 
 
 async def _rule(ctx, **values):
