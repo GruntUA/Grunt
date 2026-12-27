@@ -30,11 +30,19 @@ def _row_to_doc(row: Mapping[str, Any]) -> dict[str, Any]:
     # Virtual DocTypes have no table of their own - leave it blank.
     if data.get("storage", "sql") == "sql":
         data["table_name"] = data.get("table_name") or get_table_name(data["module"], row["name"])
+    return {**data, **_audit(row)}
+
+
+def _audit(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The table row's audit columns - the definition itself has none."""
     created_at = row.get("created_at")
     modified_at = row.get("modified_at")
-    data["created_at"] = created_at.isoformat() if created_at else None
-    data["modified_at"] = modified_at.isoformat() if modified_at else None
-    return data
+    return {
+        "owner": row.get("owner"),
+        "created_at": created_at.isoformat() if created_at else None,
+        "modified_at": modified_at.isoformat() if modified_at else None,
+        "modified_by": row.get("modified_by"),
+    }
 
 
 def _drop_default_table_name(dt: DocType) -> None:
@@ -73,7 +81,7 @@ class DocTypeStore(SqlStore):
         if dt.has_table and not dt.is_child:
             await sync_table(dt, engine, session=self.session)
         await export_to_app(dt, self.session)
-        return dt.model_dump()
+        return await self._saved(dt)
 
     async def update(
         self,
@@ -92,7 +100,12 @@ class DocTypeStore(SqlStore):
         if dt.has_table and not dt.is_child:
             await sync_table(dt, engine, session=self.session)
         await export_to_app(dt, self.session)
-        return await self.output(dt.model_dump())
+        return await self.output(await self._saved(dt))
+
+    async def _saved(self, dt: DocType) -> dict[str, Any]:
+        """*dt* as written, with its audit columns: ``after_save`` hooks and the
+        open form tell this save from another user's by them."""
+        return {**dt.model_dump(), **_audit(await store.get_row(self.session, dt.name) or {})}
 
     async def delete(self, name: str, *, before: dict[str, Any]) -> None:
         await doctype_registry.delete(name, self.session)
