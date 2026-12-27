@@ -7,7 +7,7 @@ above it - auth, the API, services that act for a user - gets the document here.
 ``grunt.get_user`` / ``grunt.context`` are these functions.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -62,7 +62,7 @@ async def user_context(
     session: AsyncSession,
     engine: AsyncEngine | None = None,
     user: User | str | None = None,
-) -> AsyncIterator[None]:
+) -> AsyncGenerator[None]:
     """Run the block with *session* / *engine* as *user* - a ``User`` document, an
     id or an email (``grunt.context``)::
 

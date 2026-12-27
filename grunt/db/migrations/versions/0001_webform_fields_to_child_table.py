@@ -19,6 +19,8 @@ from datetime import UTC, datetime
 import sqlalchemy as sa
 from alembic import op
 
+from grunt.db.types import UtcDateTime
+
 revision = "0001"
 down_revision = None
 branch_labels = None
@@ -43,8 +45,8 @@ def upgrade() -> None:
         _CHILD_TABLE,
         sa.column("name"),
         sa.column("owner"),
-        sa.column("created_at"),
-        sa.column("modified_at"),
+        sa.column("created_at", UtcDateTime()),
+        sa.column("modified_at", UtcDateTime()),
         sa.column("modified_by"),
         sa.column("docstatus"),
         sa.column("parent_name"),

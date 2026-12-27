@@ -27,7 +27,7 @@ from grunt.permissions.guards import doctype_guard
 from grunt.permissions.rbac import permission_checker
 lazy from grunt.api.v1.docs.utils import _generate_xlsx_single, _non_layout_fields, default_sort
 lazy from grunt.document.api import documents
-lazy from grunt.print.pdf import PdfEngineError, html_to_pdf
+lazy from grunt.print.pdf import PdfEngineError, document_pdf
 lazy from grunt.print.renderer import (
     apply_letter_head,
     load_letter_head,
@@ -204,7 +204,7 @@ async def print(
         # PDF via headless Chromium (Playwright)
 
         try:
-            pdf_bytes = await html_to_pdf(html)
+            pdf_bytes = await document_pdf(doctype, doc, html, print_format)
         except PdfEngineError as err:
             raise HTTPException(status_code=501, detail=str(err)) from err
         await record_access("Print", doctype, doc_id=doc_id, file_format=fmt)

@@ -1,22 +1,77 @@
 """MySQL / MariaDB."""
 
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from typing import Any
 
-from sqlalchemy import String, Table, cast, func, literal, literal_column, text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    Float,
+    Integer,
+    LargeBinary,
+    Numeric,
+    SmallInteger,
+    String,
+    Table,
+    Text,
+    Time,
+    TypeDecorator,
+    cast,
+    func,
+    literal,
+    literal_column,
+    text,
+)
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.sql.dml import Insert
 
-from grunt.db.dialects.base import ConstraintViolation, Dialect
+from grunt.db.dialects.base import GROUP_SEPARATOR, ConstraintViolation, Dialect
 from grunt.db.dialects.fulltext import FullText, FullTextSpec, MysqlFulltext
 
 # error code -> kind; "Column 'x' cannot be null", "Duplicate entry 'v' for key 't.uq_t_x'"
 _MYSQL_KINDS = {1048: "not_null", 1062: "unique", 1451: "foreign_key", 1452: "foreign_key"}
 _MYSQL_NULL_COLUMN = re.compile(r"Column '([^']+)' cannot be null")
 _MYSQL_DUP_KEY = re.compile(r"for key '([^']+)'")
+
+# bytes in an index key, by column type (the first match wins); others take 8
+_KEY_BYTES: tuple[tuple[type, int], ...] = (
+    (Boolean, 1),
+    (SmallInteger, 2),
+    (BigInteger, 8),
+    (Integer, 4),
+    (Date, 3),
+    (Time, 3),  # plain TIME - a Time field has no fractional seconds
+)
+
+# DECIMAL packs each 9 digits in 4 bytes; leftover digits (index) take these
+_DECIMAL_LEFTOVER = (0, 1, 1, 2, 2, 3, 3, 4, 4)
+
+
+def _decimal_bytes(precision: int, scale: int) -> int:
+    """Bytes of a ``DECIMAL(precision, scale)`` - the integer and the fraction
+    digits are packed apart."""
+
+    def digits(n: int) -> int:
+        return n // 9 * 4 + _DECIMAL_LEFTOVER[n % 9]
+
+    return digits(precision - scale) + digits(scale)
+
+
+def _key_part_bytes(t: Any) -> int:
+    """Bytes a column of type *t* takes in an index key (utf8mb4)."""
+    if isinstance(t, TypeDecorator):  # CheckBool, IsoDate, UtcDateTime ...
+        t = t.impl_instance
+    if isinstance(t, String):
+        return (t.length or 0) * 4  # up to 4 bytes a character
+    if isinstance(t, Numeric) and not isinstance(t, Float) and t.precision:
+        return _decimal_bytes(t.precision, t.scale or 0)
+    return next((n for kind, n in _KEY_BYTES if isinstance(t, kind)), 8)
+
 
 _SIZE_SQL = (
     "SELECT data_length, index_length, data_free FROM information_schema.tables "
@@ -84,8 +139,39 @@ class MysqlDialect(Dialect):
             )
         )
 
+    #: No partial indexes (:meth:`create_unique`)
+    partial_unique = False
+
+    #: InnoDB with DYNAMIC rows (the default since MySQL 5.7) and the default
+    #: 16 KiB pages - a server set to smaller pages allows less, and still
+    #: refuses such an index at the schema sync.
+    max_key_bytes = 3072
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """TEXT and BLOB take part in a key only by a prefix, JSON not at all -
+        a unique index over a prefix would refuse values that differ past it."""
+
+        def keyable(t: Any) -> bool:
+            if isinstance(t, TypeDecorator):
+                t = t.impl_instance
+            if isinstance(t, (Text, JSON, LargeBinary)):
+                return False
+            return not isinstance(t, String) or bool(t.length)
+
+        return [c.name for c in columns if not keyable(c.type)]
+
+    def key_bytes(self, columns: Collection[Any]) -> int:
+        """The bytes of each key part (:func:`_key_part_bytes`), added up."""
+        return sum(_key_part_bytes(c.type) for c in columns)
+
     def create_unique(
-        self, connection: Any, table_name: str, name: str, columns: tuple[str, ...]
+        self,
+        connection: Any,
+        table_name: str,
+        name: str,
+        columns: tuple[str, ...],
+        *,
+        text_columns: Collection[str] | None = None,
     ) -> None:
         """MySQL has no partial indexes: a plain unique index. Many NULLs pass it,
         but two empty strings collide - a unique field stores a cleared value as
@@ -98,12 +184,26 @@ class MysqlDialect(Dialect):
             )
         )
 
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """Into an integer MODIFY rounds (``'1.8'`` -> ``2``), CAST AS SIGNED
+        cuts the fraction (``1``): rounded here, through an exact DECIMAL - a
+        double would merge long numbers that stay apart."""
+        if isinstance(desired, Integer) and not isinstance(current, Integer):
+            col = self.quote(connection, column)
+            return f"CAST(ROUND(CAST({col} AS DECIMAL(65, 10))) AS SIGNED)"
+        return super().retyped_sql(connection, column, current, desired)
+
+    def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
+        """Only NULL is empty here: the unique index is not partial, so ``''``
+        is a value it compares - the duplicate check must see those rows too."""
+        return f"({self.quote(connection, column)} IS NOT NULL)"
+
     def drop_index(self, connection: Any, table_name: str, name: str) -> None:
         q = self.quote
         connection.execute(text(f"DROP INDEX {q(connection, name)} ON {q(connection, table_name)}"))
 
     def group_concat_sql(self, expr: str) -> str:
-        return f"GROUP_CONCAT({expr})"
+        return f"GROUP_CONCAT({expr} SEPARATOR '{GROUP_SEPARATOR}')"
 
     def compaction_command(self, quoted_table: str) -> str:
         return f"OPTIMIZE TABLE {quoted_table}"

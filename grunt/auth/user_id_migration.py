@@ -51,6 +51,7 @@ import sqlalchemy as sa
 from grunt.auth.addresses import normalize_email
 from grunt.auth.constants import GUEST_USER_ID, SYSTEM_USER_ID
 from grunt.auth.user_refs import DOC_REF_FIELDS, USER
+from grunt.db.types import UtcDateTime
 from grunt.metadata.compiler import MULTI_LINK_TABLE, get_table_name
 from grunt.metadata.doctype import DocType
 from grunt.metadata.field import DocField
@@ -317,13 +318,13 @@ class _Pass:
         now = datetime.now(UTC)
         users = sa.table(
             user_table,
+            sa.column("created_at", UtcDateTime()),
+            sa.column("modified_at", UtcDateTime()),
             *(
                 sa.column(c)
                 for c in (
                     "name",
                     "owner",
-                    "created_at",
-                    "modified_at",
                     "modified_by",
                     "email",
                     "full_name",

@@ -51,6 +51,8 @@ export interface DocType {
   search_fields?: string[]
   /** Composite (multi-column) indexes - [["reference_doctype", "reference_id"]]. */
   indexes?: string[][]
+  /** Composite unique constraints - [["employee", "year"]]; a single field uses `unique`. */
+  unique_together?: string[][]
   autoname?: string | null
   naming_date_field?: string | null
   default_view?: string | null

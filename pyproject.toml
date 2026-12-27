@@ -10,9 +10,9 @@ description = "Metadata-driven application framework"
 requires-python = ">=3.15"
 dependencies = [
     # Web framework
-    "fastapi>=0.168.1",
+    "fastapi>=0.168.3",
     "packaging>=26.4",         # versions and required_grunt specifiers
-    "uvicorn[standard]>=0.57.0",
+    "uvicorn[standard]>=0.58.0",
     "click>=8.5.1",
     # Database (core — SQLAlchemy multi-DB)
     "sqlalchemy[asyncio]>=2.1.10",
@@ -25,10 +25,10 @@ dependencies = [
     # Auth
     "pyjwt>=2.15.1",
     "bcrypt>=5.1.0",
-    "python-multipart>=0.0.34",
+    "python-multipart>=0.0.37",
     "pyotp>=2.12.5",              # MFA / TOTP
-    "authlib>=1.9.11",            # OIDC / OAuth login providers
-    "webauthn>=3.0.1",           # passkeys / WebAuthn
+    "authlib>=1.9.12",            # OIDC / OAuth login providers
+    "webauthn>=3.1.0",           # passkeys / WebAuthn
     # Logging
     "structlog>=26.1.0",
     # Logging output
@@ -40,12 +40,12 @@ dependencies = [
     # Background Jobs
     "taskiq[reload]>=0.13.0",
     "taskiq-redis>=1.2.4",
-    "apscheduler>=3.11.3",
+    "apscheduler>=3.11.4",
     "aiosmtplib>=5.1.3",
     "aioimaplib>=2.0.3",
     "pywebpush>=2.5.0",
     "jinja2>=3.1.6",
-    "playwright>=1.66.0",   # HTML→PDF via headless Chromium (grunt/print/pdf.py)
+    "playwright>=1.66.1",   # HTML→PDF via headless Chromium (grunt/print/pdf.py)
     "simpleeval>=1.0.8",
     # Ukrainian name/position declension for print filters (grunt/print/filters.py)
     "shevchenko>=1.0.0",
@@ -86,8 +86,8 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.9.0",   # -n auto --dist loadfile: each file stays on one worker
-    "ruff>=0.17.7",
-    "mypy>=2.4.1",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
 ]
 
 [tool.grunt]

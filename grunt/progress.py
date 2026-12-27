@@ -36,7 +36,7 @@ import contextvars
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
@@ -196,7 +196,7 @@ async def track_progress(
     unit: Unit = None,
     doctype: str | None = None,
     cancellable: bool = False,
-) -> AsyncIterator[Progress]:
+) -> AsyncGenerator[Progress]:
     """Report the progress of the enclosed work to *user* (see the module docstring)."""
     p = Progress(title, user=user, total=total, unit=unit, doctype=doctype)
     job = current_job.get()

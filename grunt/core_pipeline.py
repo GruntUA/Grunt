@@ -7,7 +7,7 @@ The pipeline imports this module by path before the first write; the document
 layer itself imports none of them.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -42,7 +42,7 @@ class _TransitionScope(UpdateScope):
         self._transition = transition
 
     @contextmanager
-    def active(self) -> Iterator[None]:
+    def active(self) -> Generator[None]:
         token = _active.set(self._transition)
         try:
             yield

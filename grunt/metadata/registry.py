@@ -17,16 +17,24 @@ import re
 from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, status
+from sqlalchemy import MetaData, UniqueConstraint
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.cache import bus
-from grunt.db.dialects import dialect_for
+from grunt.db.dialects import Dialect, dialect_for
 from grunt.i18n import _
 from grunt.local import _session_ctx
 from grunt.log import log
 from grunt.metadata import permission_layers, store
-from grunt.metadata.compiler import STANDARD_COLUMNS, invalidate_table_cache, sync_table
+from grunt.metadata.compiler import (
+    CHILD_COLUMNS,
+    STANDARD_COLUMNS,
+    SYSTEM_COLUMNS,
+    build_table,
+    invalidate_table_cache,
+    sync_table,
+)
 from grunt.metadata.doctype import DocType
 from grunt.metadata.extensions import revert_properties
 from grunt.metadata.field import DocField
@@ -87,6 +95,7 @@ _CORE_SYNCED_DOCTYPE_ATTRS = frozenset(
         "app",
         # Physical schema the core relies on for speed - not a customization.
         "indexes",
+        "unique_together",
     }
 )
 
@@ -669,6 +678,7 @@ class DocTypeRegistry:
     ) -> None:
         """Validate, persist, sync table, and cache a new DocType."""
         self._validate_new(doctype)
+        self._validate_index_keys(doctype, dialect_for(async_engine))
         if doctype.permissions_base is None:
             doctype.permissions_base = list(doctype.permissions)
 
@@ -733,6 +743,7 @@ class DocTypeRegistry:
                 )
             await self._lazy_load(doctype.name)
         self._validate_fields(doctype)
+        self._validate_index_keys(doctype, dialect_for(async_engine))
         previous = self._doctypes.get(doctype.name)
         self._keep_source_app(doctype, previous)
         if previous is not None and not sync:
@@ -809,11 +820,115 @@ class DocTypeRegistry:
         self._validate_fields(doctype)
 
     @staticmethod
+    def _validate_unique_together(doctype: DocType) -> None:
+        """Each ``unique_together`` entry names two or more distinct stored
+        fields - a child table may add its ``parent_*`` columns. A misspelt
+        field would leave the constraint out without a word."""
+        allowed = {
+            f.fieldname
+            for f in doctype.fields
+            if f.is_physical and f.fieldname not in SYSTEM_COLUMNS
+        }
+        if doctype.is_child:
+            allowed |= {c for c in CHILD_COLUMNS if c.startswith("parent_")}
+        for entry in doctype.unique_together:
+            if len(entry) < 2 or len(set(entry)) != len(entry):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Unique together %(fields)s in DocType “%(name)s” needs two or more "
+                        "different fields - a single field uses its own “Unique”"
+                    )
+                    % {"fields": entry, "name": doctype.name},
+                )
+            if unknown := [f for f in entry if f not in allowed]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("Unique together in DocType “%(name)s”: no stored field %(fields)s")
+                    % {"fields": ", ".join(unknown), "name": doctype.name},
+                )
+
+    @staticmethod
+    def _validate_index_fields(doctype: DocType) -> None:
+        """``unique`` / ``index`` only on a stored field, each ``indexes`` entry
+        naming columns the table has - else building the table fails."""
+        for f in doctype.fields:
+            if (f.unique or f.index) and not f.is_physical and f.fieldname not in SYSTEM_COLUMNS:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Field “%(field)s” of DocType “%(name)s” stores no value - it "
+                        "cannot be “Unique” or “Index”"
+                    )
+                    % {"field": f.fieldname, "name": doctype.name},
+                )
+        # The columns build_table makes: a field named like a system column is skipped
+        columns = {
+            f.fieldname
+            for f in doctype.fields
+            if f.is_physical and f.fieldname not in SYSTEM_COLUMNS
+        } | set(STANDARD_COLUMNS)
+        if doctype.is_child:
+            columns |= set(CHILD_COLUMNS)
+        elif doctype.track_seen:
+            columns.add("_seen")
+        for entry in doctype.indexes:
+            if not entry:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("An index in DocType “%(name)s” names no fields")
+                    % {"name": doctype.name},
+                )
+            if unknown := [c for c in entry if c not in columns]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_("Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s")
+                    % {"fields": entry, "name": doctype.name, "unknown": ", ".join(unknown)},
+                )
+
+    @staticmethod
+    def _validate_index_keys(doctype: DocType, dialect: Dialect) -> None:
+        """Each index of *doctype*'s table fits a key of *dialect* - unique and
+        indexed fields, ``indexes``, ``unique_together`` and the indexes the
+        table gets by itself. On MySQL: no long text or JSON, at most 3072
+        bytes. Otherwise the schema sync would fail with a bare database error."""
+        if not doctype.has_table:
+            return
+        table = build_table(doctype, MetaData())
+        keys = [list(ix.columns) for ix in table.indexes]
+        keys += [list(c.columns) for c in table.constraints if isinstance(c, UniqueConstraint)]
+        limit = dialect.max_key_bytes
+        for columns in keys:
+            fields = ", ".join(c.name for c in columns)
+            if bad := dialect.unindexable(columns):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "DocType “%(name)s”: this database cannot index %(fields)s (long "
+                        "text or JSON) - take it out of “Unique”, “Index”, indexes and "
+                        "unique together"
+                    )
+                    % {"fields": ", ".join(bad), "name": doctype.name},
+                )
+            if limit is not None and (size := dialect.key_bytes(columns)) > limit:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "An index on %(fields)s in DocType “%(name)s” needs a key of "
+                        "%(size)s bytes - this database allows %(limit)s. Lower the “Max "
+                        "Length” of its text fields."
+                    )
+                    % {"fields": fields, "name": doctype.name, "size": size, "limit": limit},
+                )
+
+    @staticmethod
     def _validate_fields(doctype: DocType) -> None:
         """Check for duplicate, invalid, or oversized fieldnames - and that the
         fields permission rows hide or make read-only exist: a misspelt one
         would leave the real field open without a word."""
         DocTypeRegistry._validate_permission_fields(doctype)
+        DocTypeRegistry._validate_unique_together(doctype)
+        DocTypeRegistry._validate_index_fields(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:
@@ -889,23 +1004,47 @@ class _DocTypeRegistryProxy:
     instance backs the call freshly on every access.
 
     ``__delattr__`` forwards too, for the same reason ``__setattr__`` does:
-    ``unittest.mock.patch("...doctype_registry.get", ...)`` sets the mock via
+    ``unittest.mock.patch("...doctype_registry.get", ...)`` and
+    ``monkeypatch.setattr(doctype_registry, "get", ...)`` set the patch via
     ``setattr`` (forwarded onto the real registry instance, shadowing its
-    class method) but decides at teardown - based on whether "get" was ever
-    in *this proxy's own* ``__dict__``, which it never is - to restore via
-    ``delattr`` rather than ``setattr``. Without forwarding that delete too,
-    teardown raises ``AttributeError`` on the proxy instead of removing the
-    shadowing attribute from the real registry object.
+    class method) but decide at teardown - based on whether "get" was ever in
+    *this proxy's own* ``__dict__``, which it never is - to restore via
+    ``delattr`` rather than ``setattr``.
+
+    That teardown may run under another site than the patch did (a fixture
+    that switched or reset the site context was torn down first), so an
+    attribute set through the proxy is deleted from a registry it was set on,
+    not blindly from the current one: otherwise the delete misses (an
+    ``AttributeError`` at teardown) and the patch stays on the patched
+    registry for the rest of the process.
+
+    The proxy keeps, per name, every registry still holding a value set
+    through it, so patches of one name on several sites are undone in any
+    order: the delete goes to the current registry when that one holds the
+    name, else to the most recently set registry that still does.
     """
+
+    def __init__(self) -> None:
+        # Attribute name -> registries holding a value set through the proxy,
+        # oldest first, each once.
+        object.__setattr__(self, "_set_on", {})
 
     def __getattr__(self, item):
         return getattr(get_registry(), item)
 
     def __delattr__(self, item):
-        delattr(get_registry(), item)
+        current = get_registry()
+        held = [r for r in self._set_on.pop(item, ()) if item in vars(r)]
+        target = current if not held or any(r is current for r in held) else held[-1]
+        if rest := [r for r in held if r is not target]:
+            self._set_on[item] = rest
+        delattr(target, item)
 
     def __setattr__(self, item, value):
-        setattr(get_registry(), item, value)
+        reg = get_registry()
+        setattr(reg, item, value)
+        held = [r for r in self._set_on.get(item, ()) if r is not reg]
+        self._set_on[item] = [*held, reg]
 
     def __repr__(self) -> str:
         return f"<doctype_registry proxy -> {get_registry()!r}>"

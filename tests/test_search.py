@@ -562,6 +562,7 @@ async def test_fts_table_rebuilt_when_out_of_sync(ctx):
     await session.execute(text("DELETE FROM grunt_search_fts"))
     await session.commit()
     assert not await global_search(q="Сидоренко")
+    await session.commit()  # a new read transaction sees the refill (SQLite: a new snapshot)
 
     await search_index_service.ensure_table(ctx.get_engine())
     assert [r["name"] for r in await global_search(q="Сидоренко")] == ["P-3"]
@@ -627,6 +628,7 @@ async def test_fts_out_of_step_at_boot_reports_progress_until_backfilled(ctx):
     total = len(await _index_keys(session))
     assert await search_index_status() == {"rebuilding": True, "done": 2, "total": total}
     assert not await global_search(q="Сидоренко")  # not indexed yet
+    await session.commit()  # a new read transaction sees the backfill (SQLite: a new snapshot)
 
     await search_index_service.backfill(ctx.get_engine())
     assert await _fts_keys(session) == await _index_keys(session)

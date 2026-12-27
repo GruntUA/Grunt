@@ -7,7 +7,7 @@ isn't Redis-backed (local dev's ``InMemoryBroker``) or Redis is unreachable -
 these are monitoring views, never a hard dependency.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -27,7 +27,7 @@ def stream_broker() -> RedisStreamBroker | None:
 
 
 @asynccontextmanager
-async def redis_conn() -> AsyncIterator[Redis | None]:
+async def redis_conn() -> AsyncGenerator[Redis | None]:
     """A connection borrowed from the broker's own pool, or ``None`` if unavailable."""
     sb = stream_broker()
     if sb is None:

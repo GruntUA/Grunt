@@ -8,7 +8,6 @@ from grunt.actions import enrich_doctype_actions
 from grunt.api.context import whitelist
 from grunt.db.api import db
 from grunt.db.dialects import dialect_for
-from grunt.db.schema.apply import DuplicateDataError
 from grunt.document import playground
 from grunt.document.validators import list_validators as _list
 from grunt.errors import not_found, throw
@@ -108,17 +107,16 @@ async def save_doctype(doctype_data: dict[str, Any]) -> dict[str, Any]:
     engine = require_engine()
 
     previous = await doctype_registry.get_or_none(dt.name)
-    try:
-        if previous is not None:
-            if doctype_data.get("__is_new"):
-                throw(_("DocType “%(doctype)s” already exists") % {"doctype": dt.name}, "CONFLICT")
-            before = _rules(previous)  # before update() replaces the definition
-            await doctype_registry.update(dt, session, engine)
-        else:
-            before = None
-            await doctype_registry.register(dt, session, engine)
-    except DuplicateDataError as exc:
-        throw(str(exc), "DUPLICATE_DATA")
+    # A unique index over duplicates: DuplicateDataError is a 409 DUPLICATE_DATA
+    # that lists them
+    if previous is not None:
+        if doctype_data.get("__is_new"):
+            throw(_("DocType “%(doctype)s” already exists") % {"doctype": dt.name}, "CONFLICT")
+        before = _rules(previous)  # before update() replaces the definition
+        await doctype_registry.update(dt, session, engine)
+    else:
+        before = None
+        await doctype_registry.register(dt, session, engine)
     # This path stores the definition past the document pipeline - log its rules here.
     await audit.record(session, "DocType", dt.name, before, _rules(dt), session_user() or "")
 
@@ -155,10 +153,7 @@ async def sync_doctype(name: str) -> dict[str, Any]:
     session = require_session()
     engine = require_engine()
 
-    try:
-        await sync_table(dt, engine, session=session)
-    except DuplicateDataError as exc:
-        throw(str(exc), "DUPLICATE_DATA")
+    await sync_table(dt, engine, session=session)  # DuplicateDataError: a 409 that lists them
     return {"name": dt.name, "table_name": get_table_name(dt.module, dt.name)}
 
 

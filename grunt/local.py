@@ -4,7 +4,7 @@ Both ``grunt.api.context`` and ``grunt.app`` import these objects so that
 setting session / engine / user in one place is immediately visible everywhere.
 """
 
-from collections.abc import AsyncIterator, Iterable, Iterator, Mapping
+from collections.abc import AsyncGenerator, Generator, Iterable, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from datetime import date, datetime
@@ -52,7 +52,7 @@ def notifications_muted() -> bool:
 
 
 @contextmanager
-def muted_notifications(muted: bool = True) -> Iterator[None]:
+def muted_notifications(muted: bool = True) -> Generator[None]:
     """Inside the block, document writes trigger no notification rules, outgoing
     webhooks or follower notifications (``muted=False`` - a no-op)."""
     token = _muted_ctx.set(muted or _muted_ctx.get())
@@ -68,7 +68,7 @@ def change_source() -> str | None:
 
 
 @contextmanager
-def with_change_source(source: str | None) -> Iterator[None]:
+def with_change_source(source: str | None) -> Generator[None]:
     """Inside the block, versions of saved documents name *source* as their origin."""
     token = _change_source_ctx.set(source)
     try:
@@ -188,7 +188,7 @@ def clear_context() -> None:
 
 
 @contextmanager
-def bound_session(session: AsyncSession, engine: AsyncEngine) -> Iterator[None]:
+def bound_session(session: AsyncSession, engine: AsyncEngine) -> Generator[None]:
     """Bind *session* / *engine* for the block - no user: for framework work that
     reads and writes tables on no one's behalf (metrics, cache invalidation)."""
     tokens = (_session_ctx.set(session), _engine_ctx.set(engine), _user_ctx.set(None))
@@ -201,7 +201,7 @@ def bound_session(session: AsyncSession, engine: AsyncEngine) -> Iterator[None]:
 
 
 @contextmanager
-def rebound(session: AsyncSession, engine: AsyncEngine | None = None) -> Iterator[None]:
+def rebound(session: AsyncSession, engine: AsyncEngine | None = None) -> Generator[None]:
     """Bind *session* (and *engine*, else the one in context) for the block,
     keeping the user the context runs as."""
     tokens = (
@@ -229,7 +229,7 @@ def use_system_user(user: Any) -> None:
 @contextmanager
 def as_system(
     session: AsyncSession | None = None, engine: AsyncEngine | None = None
-) -> Iterator[None]:
+) -> Generator[None]:
     """Run the block as the internal system identity - ``grunt.system_context``
     for the layers below the facade; without a *session* - the one in context.
     Refuses to run without the identity registered rather than run as nobody."""
@@ -251,7 +251,7 @@ def as_system(
 @asynccontextmanager
 async def system_context(
     session: AsyncSession | None = None, engine: AsyncEngine | None = None
-) -> AsyncIterator[None]:
+) -> AsyncGenerator[None]:
     """``async with`` form of :func:`as_system` - ``grunt.system_context`` for the
     layers below the facade. Without a *session* - the one in context: a block
     that steps past ``documents.*`` guards inside a request or hook is just
@@ -267,7 +267,7 @@ _actor_ctx: ContextVar[str | None] = ContextVar("grunt_actor", default=None)
 
 
 @contextmanager
-def ignoring_permissions() -> Iterator[None]:
+def ignoring_permissions() -> Generator[None]:
     """Run the block past the permission checks (as the system) while writes
     keep the name of the user it runs for - ``owner``, ``modified_by`` and the
     version author (:func:`stamp_user`). Without a real user in context

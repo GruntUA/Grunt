@@ -215,7 +215,9 @@ async def test_full_passkey_register_then_login(ctx, client: AsyncClient, monkey
     assert body["user"]["email"] == "pk@grunt.example.com"
     assert body["mfa_required"] is False
 
-    # sign_count advanced from the assertion
+    # sign_count advanced from the assertion - read in a new transaction
+    # (SQLite: the one above keeps the snapshot it started with)
+    await ctx.db._session().commit()
     async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
         row = (
             await ctx.db.get_all(

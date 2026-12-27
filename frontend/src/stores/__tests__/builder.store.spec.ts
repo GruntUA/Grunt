@@ -239,3 +239,69 @@ describe('builder store — promoteImplicitSection', () => {
     expect(secField?.fieldtype).toBe('Section')
   })
 })
+
+describe('builder store — composite constraints follow the fields', () => {
+  const fields: DocType['fields'] = [
+    { fieldname: 'sec_a', label: 'A', fieldtype: 'Section' },
+    { fieldname: 'employee', label: 'Employee', fieldtype: 'Data' },
+    { fieldname: 'year', label: 'Year', fieldtype: 'Int' },
+    { fieldname: 'sec_b', label: 'B', fieldtype: 'Section' },
+    { fieldname: 'kind', label: 'Kind', fieldtype: 'Data' },
+  ]
+
+  it('a renamed field is renamed in unique_together and indexes', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), unique_together: [['employee', 'year']], indexes: [['year', 'employee', 'kind']] }
+
+    b.updateField('employee', { fieldname: 'person' })
+
+    expect(b.doctype!.unique_together).toEqual([['person', 'year']])
+    expect(b.doctype!.indexes).toEqual([['year', 'person', 'kind']])
+  })
+
+  it('a removed field leaves its entries; one left with a single field is dropped', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), unique_together: [['employee', 'year']], indexes: [['employee', 'year', 'kind']] }
+
+    b.removeField('year')
+
+    expect(b.doctype!.unique_together).toEqual([])
+    expect(b.doctype!.indexes).toEqual([['employee', 'kind']])
+  })
+
+  it('a removal that makes two entries the same keeps one', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), indexes: [['employee', 'year', 'kind'], ['employee', 'year']] }
+
+    b.removeField('kind')
+
+    expect(b.doctype!.indexes).toEqual([['employee', 'year']])
+  })
+
+  it('a rename through another field\'s name leaves that field\'s entries alone', () => {
+    const b = useBuilderStore()
+    b.doctype = {
+      ...seed([
+        { fieldname: 'a', label: 'A', fieldtype: 'Data' },
+        { fieldname: 'ab', label: 'AB', fieldtype: 'Data' },
+        { fieldname: 'c', label: 'C', fieldtype: 'Data' },
+      ]),
+      unique_together: [['ab', 'c']],
+    }
+
+    b.updateField('a', { fieldname: 'ab' }) // typing "b" after "a"
+    b.updateField('ab', { fieldname: 'abc' }) // finds the first "ab" - the renamed one
+
+    expect(b.doctype!.unique_together).toEqual([['ab', 'c']])
+  })
+
+  it('fields removed with their section leave the entries too', () => {
+    const b = useBuilderStore()
+    b.doctype = { ...seed(fields), unique_together: [['employee', 'kind']], indexes: [['employee', 'year']] }
+
+    b.removeSection('sec_b')
+
+    expect(b.doctype!.unique_together).toEqual([])
+    expect(b.doctype!.indexes).toEqual([['employee', 'year']])
+  })
+})

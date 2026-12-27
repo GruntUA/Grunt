@@ -487,6 +487,12 @@ msgid "A real run would not start; the trial ran the steps anyway."
 msgstr ""
 
 #: grunt/grunt/db/errors.py
+msgid ""
+"A record with the same values of fields %(labels)s already exists. Change at"
+" least one of them."
+msgstr ""
+
+#: grunt/grunt/db/errors.py
 msgid "A record with this value already exists. Enter a unique value."
 msgstr ""
 
@@ -608,6 +614,12 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "A tour the user has been through (instead of a checklist)"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"A unique value or an index on one field is set in the field’s own properties"
+" - «Unique» and «Index»."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemAnnouncement/SystemAnnouncement.json
@@ -904,6 +916,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Add"
 msgstr ""
 
@@ -1327,6 +1340,16 @@ msgid ""
 "An event the framework or an app raises from code, e.g. a task assigned"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid "An index in DocType “%(name)s” names no fields"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"An index on %(fields)s in DocType “%(name)s” needs a key of %(size)s bytes -"
+" this database allows %(limit)s. Lower the “Max Length” of its text fields."
+msgstr ""
+
 #: grunt/frontend/src/components/ErrorBoundary.vue
 msgid "An unexpected error occurred."
 msgstr ""
@@ -1446,6 +1469,10 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Applied to the table when the DocType is saved."
 msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
@@ -3178,6 +3205,10 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Composite indexes"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Compress existing images"
 msgstr ""
@@ -3200,6 +3231,18 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Compression level"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Computed column"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "Computed column “%(label)s”: %(problem)s"
 msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/FormulaSection.vue
@@ -3388,6 +3431,10 @@ msgid ""
 "Connections to external storage (Google Drive, Dropbox, OneDrive, MEGA, S3, "
 "WebDAV/Nextcloud, SFTP, SMB) through rclone: backup copies and moving old "
 "files off the server disk."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/DesignerTab.vue
+msgid "Constraints and indexes"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/BackgroundWorker/BackgroundWorker.json
@@ -4761,6 +4808,12 @@ msgstr ""
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"DocType “%(name)s”: this database cannot index %(fields)s (long text or "
+"JSON) - take it out of “Unique”, “Index”, indexes and unique together"
+msgstr ""
+
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 msgid "DocTypes"
 msgstr ""
@@ -5123,6 +5176,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/TableRowActions.vue
 msgid "Duplicate row"
+msgstr ""
+
+#: grunt/frontend/src/core/composables/useFormSave.ts
+msgid "Duplicate values"
 msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
@@ -5843,6 +5900,10 @@ msgstr ""
 msgid "Export HTML"
 msgstr ""
 
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Expression"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/sections/FormulaSection.vue
 msgid "Expression (Python)"
 msgstr ""
@@ -5976,9 +6037,19 @@ msgstr ""
 msgid "Field mapping (JSON)"
 msgstr ""
 
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid "Field name"
+msgstr ""
+
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Field name, e.g. status"
+msgstr ""
+
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+msgid ""
+"Field names, numbers, + - * / and round(x, digits), abs(x), coalesce(x, 0), "
+"days(end, start)."
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
@@ -6013,6 +6084,12 @@ msgstr ""
 
 #: grunt/grunt/automation/builtin.py
 msgid "Field values must be an object {field: value}"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Field “%(field)s” of DocType “%(name)s” stores no value - it cannot be "
+"“Unique” or “Index”"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -7610,6 +7687,14 @@ msgstr ""
 msgid "Increase indent"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Index"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid "Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Index documents for the global search (Ctrl+K). Turn off for plumbing, "
@@ -8106,6 +8191,7 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/DocTypeStatusIndicator/DocTypeStatusIndicator.json
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
 #: grunt/frontend/src/core/composables/useFormValidation.ts
+#: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPropertiesPanel.vue
 #: grunt/frontend/src/pages/studio/builder/sections/CoreSection.vue
 msgid "Label"
@@ -9706,6 +9792,11 @@ msgstr ""
 msgid "No shading"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No stored field “{field}” - remove the entry or the save will be refused"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/doc_type.py
 msgid "No such role: %(roles)s"
 msgstr ""
@@ -9724,6 +9815,12 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 msgid "No total"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"No two records may have the same values in all of these fields. A record "
+"with any of them empty is not checked."
 msgstr ""
 
 #: grunt/grunt/email/diagnostics.py
@@ -9778,6 +9875,7 @@ msgid "Node title field"
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "None"
 msgstr ""
 
@@ -10226,6 +10324,7 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.json
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
 msgid "OK"
 msgstr ""
 
@@ -10888,6 +10987,10 @@ msgstr ""
 msgid "Parameters %(items)s cannot be passed in a request"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Parent document ({column})"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Parent field"
 msgstr ""
@@ -11171,6 +11274,14 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Pick an App first"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields, in the order of the index."
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Pick two or more fields."
 msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
@@ -11780,6 +11891,12 @@ msgstr ""
 msgid "Recording stopped"
 msgstr ""
 
+#: grunt/frontend/src/components/desk/dialogs/DuplicateDataDialog.vue
+msgid ""
+"Records already repeat the values of {fields} - the unique constraint cannot"
+" be added. Fix the records and save again."
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Records marked standard ship with their app as JSON files (saved there in "
@@ -11989,6 +12106,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/RichText/extensions/fileBlocks.ts
 #: grunt/frontend/src/pages/app/AppPage.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Remove"
 msgstr ""
 
@@ -14026,6 +14144,10 @@ msgstr ""
 msgid "Signup state"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Single fields"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Singleton"
 msgstr ""
@@ -14210,6 +14332,12 @@ msgstr ""
 #: grunt/grunt/activity/doctypes/CommentReaction/comment_reaction.py
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
 msgid "Specify a user"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid ""
+"Speed up lists and reports filtered or sorted by these fields together. The "
+"order matters: put the field filtered most often first."
 msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
@@ -15891,6 +16019,10 @@ msgstr ""
 msgid "This email is already used by another account"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "This entry already exists."
+msgstr ""
+
 #: grunt/grunt/tasks/retry.py
 msgid "This error did not come from a background task"
 msgstr ""
@@ -16430,11 +16562,26 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
 msgid "Unique"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhook/IncomingWebhook.json
 msgid "Unique identifier in the URL: POST /api/v1/webhooks/incoming/{slug}"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/ConstraintsPanel.vue
+msgid "Unique together"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Unique together %(fields)s in DocType “%(name)s” needs two or more different"
+" fields - a single field uses its own “Unique”"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid "Unique together in DocType “%(name)s”: no stored field %(fields)s"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -17829,6 +17976,10 @@ msgstr ""
 msgid "`grunt update` removes: %(list)s."
 msgstr ""
 
+#: grunt/grunt/reports/expressions.py
+msgid "a field is “fieldname” or “link.fieldname”"
+msgstr ""
+
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "active"
 msgstr ""
@@ -18374,6 +18525,14 @@ msgstr ""
 msgid "none"
 msgstr ""
 
+#: grunt/grunt/reports/expressions.py
+msgid "not a valid expression: %(error)s"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "not allowed in an expression: %(what)s"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "not checked"
 msgstr ""
@@ -18438,6 +18597,14 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "online"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "only + - * / are allowed"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "only numbers may be written in an expression: %(value)s"
 msgstr ""
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
@@ -18670,8 +18837,32 @@ msgstr ""
 msgid "text"
 msgstr ""
 
+#: grunt/grunt/reports/expressions.py
+msgid "the digits of “round” must be a whole number"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "the document itself"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is empty"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is longer than %(n)s characters"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "the expression is too long"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name may hold only Latin letters, digits and _"
+msgstr ""
+
+#: grunt/grunt/reports/doctypes/Report/report.py
+msgid "the field name “%(name)s” is already taken"
 msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
@@ -18712,6 +18903,14 @@ msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
 msgid "unknown"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown field “%(name)s”"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "unknown function “%(name)s”"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py
@@ -18806,6 +19005,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocPermission/DocPermission.json
 msgid "write"
+msgstr ""
+
+#: grunt/grunt/reports/expressions.py
+msgid "wrong number of arguments to “%(name)s”"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -19138,6 +19341,10 @@ msgstr ""
 
 #: grunt/grunt/document/validation.py
 msgid "“%(fields)s” can't be changed once set"
+msgstr ""
+
+#: grunt/grunt/db/errors.py
+msgid "“%(label)s”"
 msgstr ""
 
 #: grunt/grunt/middleware/security.py

@@ -12,7 +12,7 @@ so stdout keeps only the command's result:
 import asyncio
 import io
 import sys
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import IO, Any
 
@@ -68,7 +68,7 @@ class _StageLines(Progress):
 @asynccontextmanager
 async def cli_progress(
     title: str, *, unit: Unit = "bytes", stream: IO[str] | None = None
-) -> AsyncIterator[Progress]:
+) -> AsyncGenerator[Progress]:
     """A :class:`Progress` for the enclosed work, shown on *stream* (stderr) as it goes.
 
     *unit* - ``"bytes"`` (sizes and speed) or ``None`` (a count: «12/340»).

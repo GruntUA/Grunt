@@ -19,7 +19,7 @@ Which work intends to write:
 PostgreSQL ignores all of this.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -35,9 +35,10 @@ def set_write_intent(value: bool) -> None:
 
 
 @contextmanager
-def write_intent() -> Iterator[None]:
-    """Mark the enclosed work as going to write, restoring the previous mark after."""
-    token = _write_intent.set(True)
+def write_intent(value: bool = True) -> Generator[None]:
+    """Mark the enclosed work as going to write (or, with False, as reading
+    only), restoring the previous mark after."""
+    token = _write_intent.set(value)
     try:
         yield
     finally:

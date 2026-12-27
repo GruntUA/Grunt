@@ -6,7 +6,20 @@ checked and tested without a database.
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import Column, Index, Table
+from sqlalchemy import Column, ColumnElement, Index, String, Table
+
+
+def is_text(column: Column) -> bool:
+    """The column holds text - where ``''`` counts as empty, as NULL does."""
+    return isinstance(column.type, String)
+
+
+def nonempty(column: Column) -> ColumnElement[bool]:
+    """*column* holds a value: not NULL, and not ``''`` in a text column. A
+    unique index leaves out the rows where this is false."""
+    if is_text(column):
+        return column.isnot(None) & (column != "")
+    return column.isnot(None)
 
 
 @dataclass(frozen=True)
@@ -50,11 +63,19 @@ class AlterType:
 
 @dataclass(frozen=True)
 class AddUnique:
-    """A per-field unique index - partial: empty values (NULL, ``''``) are exempt."""
+    """A unique index - of one field or a ``unique_together`` entry - partial:
+    a row with an empty value (NULL, ``''`` in a text column) is exempt."""
 
     table: Table
     name: str
     columns: tuple[str, ...]
+
+    @property
+    def text_columns(self) -> frozenset[str]:
+        """Those of *columns* where ``''`` is empty too (not compared with ``''``
+        elsewhere: PostgreSQL refuses ``''`` as a number or a date)."""
+        c = self.table.c
+        return frozenset(n for n in self.columns if n not in c or is_text(c[n]))
 
     def describe(self) -> str:
         return f"add unique {self.name} ({', '.join(self.columns)})"

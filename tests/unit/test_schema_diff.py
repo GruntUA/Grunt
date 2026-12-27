@@ -86,6 +86,15 @@ def test_a_type_change_alters_or_rebuilds():
     assert "rebuild the table" in rebuild.describe()
 
 
+def test_a_string_length_change_alters_the_column():
+    for length in (255, 64):
+        columns = {**_actual().columns, "code": sa.VARCHAR(length)}
+        [alter] = _plan(_actual(columns=columns))
+        assert isinstance(alter, AlterType) and alter.column.name == "code"
+    # no length on one side - left be
+    assert _plan(_actual(columns={**_actual().columns, "code": sa.VARCHAR()})) == []
+
+
 def test_reflected_aliases_are_not_a_change():
     columns = {**_actual().columns, "qty": sa.BIGINT()}
     assert _plan(_actual(columns=columns)) == []
@@ -109,6 +118,31 @@ def test_uniques_are_added_and_stale_ones_dropped():
     # someone else's unique (no prefix of ours) is left alone
     foreign = {"uq_grunt_test_item_code": ("code",), "custom_unique": ("x",)}
     assert _plan(_actual(unique_indexes=foreign)) == []
+
+
+def test_a_unique_index_is_planned_as_a_unique_with_a_text_aware_check():
+    """``unique_together`` compiles to a unique Index: added as a unique (so the
+    data is checked first), never as a plain index; ``''`` counts as empty only
+    in a text column."""
+    table = _desired()
+    table.append_constraint(
+        sa.Index("uq_grunt_test_item_code_qty", table.c.code, table.c.qty, unique=True)
+    )
+    [add] = diff(table, _actual(), sa_dialect=PG, can_alter_type=True)
+    assert isinstance(add, AddUnique)
+    assert (add.name, add.columns) == ("uq_grunt_test_item_code_qty", ("code", "qty"))
+    assert add.text_columns == {"code"}
+
+    in_place = _actual(
+        unique_indexes={
+            "uq_grunt_test_item_code": ("code",),
+            "uq_grunt_test_item_code_qty": ("code", "qty"),
+        }
+    )
+    assert diff(table, in_place, sa_dialect=PG, can_alter_type=True) == []
+    # gone from the definition - dropped
+    [drop] = _plan(in_place)
+    assert isinstance(drop, DropUnique) and drop.name == "uq_grunt_test_item_code_qty"
 
 
 def test_indexes_are_added_and_stale_ones_dropped_only_when_asked():

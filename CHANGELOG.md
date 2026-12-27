@@ -1,5 +1,51 @@
 # Changelog
 
+## v0.32.0 - 2026-12-27
+
+### Features
+
+- **studio:** constraints and indexes section in the DocType builder
+- **print:** after_pdf hook - apps post-process a document's PDF
+- **doctype:** composite unique constraints (unique_together)
+
+### Fixes
+
+- **doctype:** saving a DocType announces the change to other open forms
+- **fixtures:** an empty child table in a fixture no longer re-saves the record on every migrate
+- **schema:** refuse an index on a plain json column on PostgreSQL
+- **schema:** a string column follows its max_length
+- **schema:** review fixes - plain TIME size, _seen and system-column names in indexes, source length on existing sites
+- **schema:** review fixes - no text-to-text cast, TEXT shortening, REAL and MySQL integer conversion
+- **schema:** check every index of a DocType against the backend's key limits
+- **schema:** duplicate preflight compares a retyped column in its new type
+- **studio-constraints:** review fixes - names with commas, non-finite values, collapsed entries, fieldname clashes
+- **doctype:** unique_together review fixes - index names keep the table, MySQL empty text, retyped columns
+- **print:** check each after_pdf result before the next hook sees it
+- **print:** import grunt.hooks directly, not via the facade
+- **unique_together:** review fixes - unambiguous index names, child-table errors, retyped columns, MySQL key limits
+- **unique_together:** MySQL duplicate check counts '', schema read on its own connection
+- **registry:** keep every registry a proxy patch is set on
+- **migrations:** bind timestamps through UtcDateTime
+- **registry:** undo a proxy patch on the registry it was set on
+- **db:** review fixes - in-memory test URL, worker write intent in email tests
+
+### Dependencies
+
+- bump jdx/mise-action from 5.6.0 to 5.6.2
+- bump peter-evans/create-pull-request from 8.1.3 to 8.1.4
+- update dependencies
+
+### Other
+
+- share the default CSP fixture with app suites, time out a hung pytest job
+- **unique_together:** read indexes as the schema sync does
+- Annotate context managers as Generator / AsyncGenerator
+- Tests: SQLite test engine set up as a site's, with explicit BEGIN (#504)
+
+### Database migrations
+
+- `0034_change_suggestion_source_length`
+
 ## v0.31.0 - 2026-12-21
 
 ### Features

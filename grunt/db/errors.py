@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from grunt.db.dialects import dialect_for
 from grunt.document.meta import Meta
 from grunt.i18n import _
+from grunt.metadata.compiler import CHILD_COLUMNS, unique_together_columns
 
 
 def _field_label(dt: Any, col_name: str) -> str:
@@ -17,15 +18,22 @@ def _field_label(dt: Any, col_name: str) -> str:
     return Meta(dt).get_label(col_name)
 
 
-def _unique_column(violation: Any) -> str | None:
-    """The field a unique violation is about - reported, or read off our
-    ``uq_<table>_<field>`` index name."""
-    if violation.column:
-        return violation.column
+def _unique_columns(violation: Any, dt: Any) -> tuple[str, ...]:
+    """The fields a unique violation is about - reported, or read off our index
+    name: a ``unique_together`` entry's, or ``uq_<table>_<field>``."""
+    if violation.columns:
+        return violation.columns
+    constraint = violation.constraint
+    if not constraint:
+        return ()
+    if dt is not None and dt.unique_together:
+        table_name = Meta(dt).table.name
+        if columns := unique_together_columns(dt, table_name, constraint):
+            return columns
     prefix = f"uq_{violation.table}_" if violation.table else None
-    if prefix and violation.constraint and violation.constraint.startswith(prefix):
-        return violation.constraint.removeprefix(prefix)
-    return None
+    if prefix and constraint.startswith(prefix):
+        return (constraint.removeprefix(prefix),)
+    return ()
 
 
 def friendly_integrity_error(exc: IntegrityError, dt: Any, bind: Any) -> HTTPException:
@@ -57,12 +65,21 @@ def friendly_integrity_error(exc: IntegrityError, dt: Any, bind: Any) -> HTTPExc
         return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=message)
 
     # unique - or a violation the dialect could not tell apart
-    col_name = _unique_column(violation) if violation and kind == "unique" else None
-    if col_name and dt is not None:
-        label = _field_label(dt, col_name)
+    columns = _unique_columns(violation, dt) if violation and kind == "unique" else ()
+    if dt is not None and dt.is_child:
+        # Unique within one document: its parent_* columns are not for the user
+        columns = tuple(c for c in columns if c not in CHILD_COLUMNS) or columns
+    if len(columns) == 1 and dt is not None:
+        label = _field_label(dt, columns[0])
         message = _("The value of field “%(label)s” already exists. Enter a unique value.") % {
             "label": _(label)
         }
+    elif columns and dt is not None:
+        labels = ", ".join(_("“%(label)s”") % {"label": _(_field_label(dt, c))} for c in columns)
+        message = _(
+            "A record with the same values of fields %(labels)s already exists. "
+            "Change at least one of them."
+        ) % {"labels": labels}
     else:
         message = _("A record with this value already exists. Enter a unique value.")
 

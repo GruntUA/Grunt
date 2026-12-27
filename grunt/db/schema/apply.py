@@ -8,11 +8,13 @@ backend's DDL. A type change that needs a table rebuild is applied only when
 the caller allows it (``grunt migrate``) - otherwise logged and left for then.
 """
 
-from typing import Any
+import math
+from typing import Any, TypedDict
 
-from sqlalchemy import text, update
+from sqlalchemy import String, text, update
 
 from grunt.db.dialects import Dialect
+from grunt.db.dialects.base import GROUP_SEPARATOR
 from grunt.db.schema.changes import (
     AddColumn,
     AddIndex,
@@ -25,15 +27,26 @@ from grunt.db.schema.changes import (
     DropUnique,
 )
 from grunt.db.schema.diff import is_varchar_reduction
+from grunt.errors import APIError
 from grunt.i18n import _
 from grunt.log import log
 
 
-class DuplicateDataError(Exception):
+class Duplicate(TypedDict):
+    """Rows repeating one value: the value (a tuple for several columns) and
+    the names of the rows."""
+
+    value: object
+    ids: list[str]
+
+
+class DuplicateDataError(APIError):
     """A unique index can't be added: rows already share a value.
 
     ``table``, ``constraint``, ``columns`` - what was to be unique; ``duplicates`` -
-    ``{value, ids}`` of every offending group.
+    every offending group (:class:`Duplicate`). Over HTTP a 409 ``DUPLICATE_DATA``
+    whose one detail is ``{columns, duplicates: [{value, ids: [...]}]}`` - for
+    the client to list the records to fix.
     """
 
     def __init__(
@@ -41,13 +54,29 @@ class DuplicateDataError(Exception):
         table: str,
         constraint: str,
         columns: list[str],
-        duplicates: list[dict[str, object]],
+        duplicates: list[Duplicate],
     ) -> None:
         self.table = table
         self.constraint = constraint
         self.columns = columns
         self.duplicates = duplicates
-        super().__init__(self._format())
+        self.message = self._format()
+        super().__init__(
+            409,
+            "DUPLICATE_DATA",
+            self.message,
+            details=[
+                {
+                    "columns": columns,
+                    "duplicates": [
+                        {"value": _json_value(d["value"]), "ids": d["ids"]} for d in duplicates
+                    ],
+                }
+            ],
+        )
+
+    def __str__(self) -> str:
+        return self.message
 
     def _format(self) -> str:
         col_label = ", ".join(self.columns)
@@ -59,29 +88,72 @@ class DuplicateDataError(Exception):
             lines.append(
                 "  • "
                 + _("value %(value)s, records: %(ids)s")
-                % {"value": repr(dup["value"]), "ids": dup["ids"]}
+                % {"value": repr(dup["value"]), "ids": ", ".join(dup["ids"])}
             )
         lines.append(_("Fix the duplicates and try again."))
         return "\n".join(lines)
 
 
+def _json_value(value: object) -> object:
+    """*value* as JSON - a tuple (several columns) as a list, a date as text."""
+    if isinstance(value, tuple):
+        return [_json_value(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)  # JSON has no inf / nan
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    return str(value)
+
+
+def _ids(ids: object) -> list[str]:
+    """The names a group-concat joined (:data:`GROUP_SEPARATOR`)."""
+    return [] if ids is None else [i for i in str(ids).split(GROUP_SEPARATOR) if i]
+
+
 def _duplicates(
-    connection: Any, dialect: Dialect, change: AddUnique, added: dict[str, Any]
-) -> list[dict[str, object]]:
+    connection: Any,
+    dialect: Dialect,
+    change: AddUnique,
+    added: dict[str, Any],
+    retyped: dict[str, Any],
+    converted: dict[str, AlterType] | None = None,
+) -> list[Duplicate]:
     """Rows *change* would refuse. *added* - the columns of its table this same
     migrate adds (name -> backfill): they are not in the table yet, so they are
-    not queried - a new column holds its backfill in every row, or nothing."""
+    not queried - a new column holds its backfill in every row, or nothing.
+    *retyped* - columns of its table whose type the same migrate changes (name
+    -> current type): queried as they are now, before the change. A row is left
+    out as the index will leave it out - ``''`` only in a column that is text
+    in the new table (``change.text_columns``) - and ``''`` is looked for only
+    in a column that holds text now (PostgreSQL refuses ``''`` as a number).
+    *converted* - the type changes of *retyped* this migrate carries out: such
+    a column is compared as the new type (:meth:`Dialect.retyped_sql`), as the
+    index will compare it - ``"1"`` and ``"01"`` turned into a number collide."""
     backfills = {c: added[c] for c in change.columns if c in added}
-    if any(v is None or v == "" for v in backfills.values()):
-        return []  # empty in every row - the partial index leaves those out
+    if any(v is None or (v == "" and dialect.partial_unique) for v in backfills.values()):
+        return []  # empty in every row - the index leaves those out
     existing = [c for c in change.columns if c not in backfills]
     q = dialect.quote
     ids = f"{dialect.group_concat_sql(q(connection, 'name'))} AS ids"
     table = q(connection, change.table.name)
     if existing:
-        cols = ", ".join(q(connection, c) for c in existing)
+        converted = converted or {}
+
+        def as_indexed(c: str) -> str:
+            if c not in converted:
+                return q(connection, c)
+            alter = converted[c]
+            return dialect.retyped_sql(connection, c, alter.current, alter.column.type)
+
+        cols = ", ".join(as_indexed(c) for c in existing)
+
+        def is_text(c: str) -> bool:
+            if c not in change.text_columns:
+                return False
+            return c not in retyped or isinstance(retyped[c], String)
+
         nonempty = " AND ".join(
-            f"({q(connection, c)} IS NOT NULL AND {q(connection, c)} != '')" for c in existing
+            dialect.nonempty_sql(connection, c, text=is_text(c)) for c in existing
         )
         sql = (
             f"SELECT {cols}, {ids} FROM {table} WHERE {nonempty} "
@@ -96,41 +168,63 @@ def _duplicates(
         values = [backfills[c] if c in backfills else next(own) for c in change.columns]
         return values[0] if len(values) == 1 else tuple(values)
 
-    return [{"value": value(row), "ids": row[len(existing)]} for row in rows]
+    return [{"value": value(row), "ids": _ids(row[len(existing)])} for row in rows]
 
 
-def check(connection: Any, dialect: Dialect, changes: list[Change]) -> list[Change]:
+def _cuts_values(connection: Any, dialect: Dialect, change: AlterType) -> bool:
+    """*change* shortens a VARCHAR below the longest value it holds (logged)."""
+    if not is_varchar_reduction(change.column.type, change.current):
+        return False
+    longest = dialect.max_text_length(connection, change.table.name, change.column.name)
+    length = getattr(change.column.type, "length", None)
+    if length is None or longest <= length:
+        return False
+    log.warning(
+        "schema.skip_varchar_reduction",
+        table=change.table.name,
+        column=change.column.name,
+        current_max=longest,
+        new_length=length,
+    )
+    return True
+
+
+def check(
+    connection: Any, dialect: Dialect, changes: list[Change], *, rebuild: bool = False
+) -> list[Change]:
     """*changes* that the data allows - raises :class:`DuplicateDataError` for a
     unique index over duplicates; leaves out a VARCHAR shortening that would cut
-    stored values (logged)."""
+    stored values (logged). *rebuild* - as for :func:`apply`: whether type
+    changes that rebuild the table are carried out, so a unique index over such
+    a column compares the new type."""
     added: dict[str, dict[str, Any]] = {}
+    retyped: dict[str, dict[str, Any]] = {}
+    converted: dict[str, dict[str, AlterType]] = {}
+    skipped: list[Change] = []
     for change in changes:
         if isinstance(change, AddColumn):
             added.setdefault(change.table.name, {})[change.column.name] = change.backfill
-    allowed: list[Change] = []
+        elif isinstance(change, AlterType):
+            retyped.setdefault(change.table.name, {})[change.column.name] = change.current
+            if _cuts_values(connection, dialect, change):
+                skipped.append(change)
+            elif rebuild or not change.rebuild:
+                converted.setdefault(change.table.name, {})[change.column.name] = change
     for change in changes:
         if isinstance(change, AddUnique):
-            duplicates = _duplicates(connection, dialect, change, added.get(change.table.name, {}))
+            duplicates = _duplicates(
+                connection,
+                dialect,
+                change,
+                added.get(change.table.name, {}),
+                retyped.get(change.table.name, {}),
+                converted.get(change.table.name, {}),
+            )
             if duplicates:
                 raise DuplicateDataError(
                     change.table.name, change.name, list(change.columns), duplicates
                 )
-        if isinstance(change, AlterType) and is_varchar_reduction(
-            change.column.type, change.current
-        ):
-            longest = dialect.max_text_length(connection, change.table.name, change.column.name)
-            length = getattr(change.column.type, "length", None)
-            if length is not None and longest > length:
-                log.warning(
-                    "schema.skip_varchar_reduction",
-                    table=change.table.name,
-                    column=change.column.name,
-                    current_max=longest,
-                    new_length=length,
-                )
-                continue
-        allowed.append(change)
-    return allowed
+    return [change for change in changes if not any(change is s for s in skipped)]
 
 
 def apply(
@@ -168,7 +262,9 @@ def apply(
                     continue
                 dialect.alter_column_type(connection, table, column)
             case AddUnique(name=name, columns=columns):
-                dialect.create_unique(connection, table, name, columns)
+                dialect.create_unique(
+                    connection, table, name, columns, text_columns=change.text_columns
+                )
             case DropUnique(name=name, is_index=is_index):
                 if not dialect.drop_unique_index(connection, table, name, is_index=is_index):
                     inline_uniques.setdefault(table, []).append(name)

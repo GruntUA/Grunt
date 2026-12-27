@@ -6,7 +6,7 @@ SQLite transaction holds the write lock from its first statement).
 """
 
 import contextlib
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -24,7 +24,7 @@ lazy from grunt.storage.cloud.files import offload, recall
 
 
 @contextlib.asynccontextmanager
-async def _site() -> AsyncIterator[str]:
+async def _site() -> AsyncGenerator[str]:
     site = site_manager.get_active_site()
     maker = site_manager.get_session_maker(site)
     async with maker() as session, system_context(session, site_manager.get_engine(site)):

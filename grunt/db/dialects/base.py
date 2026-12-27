@@ -7,18 +7,22 @@ PostgreSQL-like behaviour several backends share: ``lower()`` for sorting,
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, ClassVar, Literal, NamedTuple
 
-from sqlalchemy import String, Table, func, text
+from sqlalchemy import String, Table, cast, func, literal_column, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.sql.dml import Insert
 
 from grunt.db.dialects.archive import BackupError
 from grunt.db.dialects.fulltext import FullText, FullTextSpec
 from grunt.i18n import _
+
+#: What :meth:`Dialect.group_concat_sql` joins values with - the ASCII unit
+#: separator: unlike a comma, never part of a name.
+GROUP_SEPARATOR = "\x1f"
 
 LIKE_ESCAPE = "\\"
 
@@ -118,7 +122,13 @@ class Dialect(ABC):
 
     def setup_engine(self, engine: AsyncEngine) -> None:
         """Connection-level setup of a site engine (listeners, session settings)."""
+        self.setup_transactions(engine)
         self.attach_functions(engine)
+
+    def setup_transactions(self, engine: AsyncEngine) -> None:
+        """Transaction handling every engine needs (site and tests alike) -
+        e.g. SQLite's explicit ``BEGIN`` instead of the driver's implicit one."""
+        return None  # the driver's own transactions are right by default
 
     def attach_functions(self, engine: AsyncEngine) -> None:
         """Register Grunt's SQL functions on every connection (backends that need it)."""
@@ -174,8 +184,9 @@ class Dialect(ABC):
         negative when *end* is earlier) - a report's ``days(end, start)``."""
 
     def group_concat_sql(self, expr: str) -> str:
-        """Raw-SQL aggregate joining *expr* values with commas."""
-        return f"string_agg(CAST({expr} AS TEXT), ',')"
+        """Raw-SQL aggregate joining *expr* values with :data:`GROUP_SEPARATOR` -
+        a character no name holds (a name may hold a comma)."""
+        return f"string_agg(CAST({expr} AS TEXT), chr(31))"
 
     # ── Schema (sync connection, inside ``run_sync``) ───────────────────────
     # The DDL of grunt.db.schema's changes; identifiers quoted the backend's way.
@@ -224,14 +235,58 @@ class Dialect(ABC):
         ).scalar()
         return int(result or 0)
 
+    def nonempty_sql(self, connection: Any, column: str, *, text: bool = True) -> str:
+        """SQL true when *column* holds a value: not NULL, and - a *text*
+        column - not ``''`` (PostgreSQL refuses ``''`` as a number or a date)."""
+        col = self.quote(connection, column)
+        return f"({col} IS NOT NULL AND {col} != '')" if text else f"({col} IS NOT NULL)"
+
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """SQL for the value *column* (now of type *current*) will hold once a
+        migrate gives it the type *desired* - what a unique index over it will
+        compare: ``"1"`` and ``"01"`` turned into a number are one value.
+        Here an explicit cast, as an in-place ALTER converts - but not from text
+        to text: a cast to a shorter VARCHAR cuts values the ALTER refuses,
+        and two values sharing a start would look like duplicates."""
+        if isinstance(current, String) and isinstance(desired, String):
+            return self.quote(connection, column)
+        expr = cast(literal_column(self.quote(connection, column)), desired)
+        return str(expr.compile(dialect=connection.dialect))
+
+    #: A unique index leaves a row with ``''`` in a text column out (a partial
+    #: index) - not on MySQL, where only NULL is left out.
+    partial_unique: ClassVar[bool] = True
+
+    #: The most bytes the key of an index may take - ``None``: no limit a
+    #: Grunt column reaches.
+    max_key_bytes: ClassVar[int | None] = None
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """The names of *columns* this backend cannot put in a plain index key.
+        SQLite indexes every column type Grunt makes."""
+        return []
+
+    def key_bytes(self, columns: Collection[Any]) -> int:
+        """Bytes an index key over *columns* takes - counted where
+        :attr:`max_key_bytes` is set."""
+        return 0
+
     def create_unique(
-        self, connection: Any, table_name: str, name: str, columns: tuple[str, ...]
+        self,
+        connection: Any,
+        table_name: str,
+        name: str,
+        columns: tuple[str, ...],
+        *,
+        text_columns: Collection[str] | None = None,
     ) -> None:
-        """A unique index on *columns* that leaves empty values (NULL, ``''``) out."""
+        """A unique index on *columns* that leaves a row with an empty value
+        out: NULL, or ``''`` in one of *text_columns* (``None`` - all of them)."""
         q = self.quote
         cols = ", ".join(q(connection, c) for c in columns)
         nonempty = " AND ".join(
-            f"({q(connection, c)} IS NOT NULL AND {q(connection, c)} != '')" for c in columns
+            self.nonempty_sql(connection, c, text=text_columns is None or c in text_columns)
+            for c in columns
         )
         connection.execute(
             text(

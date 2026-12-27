@@ -7,7 +7,7 @@ A regular module avoids that entirely: import it like any other.
 """
 
 import contextlib
-from collections.abc import Iterator
+from collections.abc import Generator
 from typing import Any
 
 from grunt.local import _user_ctx
@@ -48,7 +48,7 @@ def make_user(
 
 
 @contextlib.contextmanager
-def acting_as(user: Any) -> Iterator[None]:
+def acting_as(user: Any) -> Generator[None]:
     """Run the block as *user* (a ``User`` document), as ``frappe.set_user``.
 
     Permission checks read the current user from the context, so a user that

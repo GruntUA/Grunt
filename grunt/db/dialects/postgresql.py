@@ -4,12 +4,14 @@ import os
 import re
 import shutil
 import subprocess
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import DateTime, String, Table, cast, extract, func, text
+from sqlalchemy import JSON, DateTime, String, Table, TypeDecorator, cast, extract, func, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import dialect as sa_pg_dialect
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -64,6 +66,9 @@ def _libpq_query(query: Any) -> dict[str, Any]:
     return out
 
 
+_PG = sa_pg_dialect()
+
+
 class PostgresDialect(Dialect):
     name = "postgresql"
 
@@ -84,6 +89,15 @@ class PostgresDialect(Dialect):
             await engine.dispose()
 
     compaction_scope = "table"
+
+    def retyped_sql(self, connection: Any, column: str, current: Any, desired: Any) -> str:
+        """ALTER ... TYPE converts by an assignment cast: from text to a number
+        or a date there is none - the ALTER refuses with its own error, and an
+        explicit cast here would only stop the check first on a value it can't
+        read. A text column is compared as it is now then."""
+        if isinstance(current, String):
+            return self.quote(connection, column)
+        return super().retyped_sql(connection, column, current, desired)
 
     def engine_kwargs(self) -> dict[str, Any]:
         return {"pool_size": 20, "max_overflow": 10}
@@ -110,6 +124,18 @@ class PostgresDialect(Dialect):
         await conn.execute(
             text(f"TRUNCATE {', '.join(quote(n) for n in names)} RESTART IDENTITY CASCADE")
         )
+
+    def unindexable(self, columns: Collection[Any]) -> list[str]:
+        """Plain ``json`` (``_seen``) has no btree operator class - a JSON
+        field is ``jsonb`` here and indexes like any other column."""
+
+        def keyable(t: Any) -> bool:
+            t = t.dialect_impl(_PG)
+            if isinstance(t, TypeDecorator):
+                t = t.impl_instance
+            return not isinstance(t, JSON) or isinstance(t, JSONB)
+
+        return [c.name for c in columns if not keyable(c.type)]
 
     def exact(self, col: Any) -> Any:
         return col.collate("C") if isinstance(col.type, String) else col

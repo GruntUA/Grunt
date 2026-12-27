@@ -30,7 +30,7 @@ from grunt.utils.undefined import RowUndefined
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.permissions.groups import group_users
 lazy from grunt.permissions.scopes import holders_for
-lazy from grunt.print.pdf import html_to_pdf
+lazy from grunt.print.pdf import document_pdf
 lazy from grunt.print.renderer import render_print_html
 lazy from grunt.site.manager import current_site
 lazy from grunt.storage.files import read as read_file
@@ -432,7 +432,9 @@ async def _attachments(
                 {
                     "filename": f"{name}.pdf",
                     "mimetype": "application/pdf",
-                    "content": await html_to_pdf(html),
+                    "content": await document_pdf(
+                        doctype, doc, html, rule.get("print_format") or None
+                    ),
                 }
             )
         except Exception:  # noqa: BLE001 - no PDF is no reason to stay silent

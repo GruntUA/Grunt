@@ -4,7 +4,9 @@ import type { Router } from 'vue-router'
 import { clearScriptCache } from '@/core/scripting/executor'
 import { useAppStore } from '@/stores/app'
 import { useMaintenanceStore } from '@/stores/maintenance'
-import type { DocType } from '@/types'
+import type { DocField, DocType } from '@/types'
+import { duplicateDataOf, type DuplicateData } from '@/core/constraints'
+import { useDialog } from '@/core/composables/useDialog'
 import type { QueryClient } from '@tanstack/vue-query'
 import { docUrl } from '@/core/workspaceUrl'
 import { rememberLastValues } from '@/core/lastSelected'
@@ -73,6 +75,23 @@ function makeDocTypeNameFromLabel(label: string): string {
 }
 
 export function useFormSave(params: UseFormSaveParams) {
+  /** The records a DocType save's new unique constraint refused. Saved from
+   *  the DocType form, they are records of the DocType being edited. */
+  function showDuplicates(data: DuplicateData) {
+    const form = params.form.value as { name?: unknown; is_child?: unknown; fields?: unknown }
+    const editing = params.doctype === 'DocType'
+    const target = editing ? String(form.name ?? '') : params.doctype
+    const fields = (editing ? form.fields : params.dt.value?.fields) as DocField[] | undefined
+    const labels: Record<string, string> = {}
+    for (const f of fields ?? []) if (f.fieldname) labels[f.fieldname] = f.label || f.fieldname
+    void useDialog().component({
+      title: t('Duplicate values'),
+      size: 'large',
+      component: () => import('@/components/desk/dialogs/DuplicateDataDialog.vue'),
+      props: { doctype: target, data, labels, linkable: !(editing && form.is_child) },
+    })
+  }
+
   async function handleSave() {
     // Ensure pending watcher/emit chains (e.g. builder tab -> form model) are applied.
     await nextTick()
@@ -156,7 +175,7 @@ export function useFormSave(params: UseFormSaveParams) {
             error?: {
               code?: string
               message?: string
-              details?: string[]
+              details?: unknown[]
             }
           }
         }
@@ -184,6 +203,16 @@ export function useFormSave(params: UseFormSaveParams) {
             },
           },
         )
+        return
+      }
+
+      // A unique constraint over records that repeat the values: list them,
+      // with links, for the user to fix and save again.
+      const duplicates = status === 409
+        ? duplicateDataOf(err?.response?.data?.error?.code, err?.response?.data?.error?.details)
+        : null
+      if (duplicates) {
+        showDuplicates(duplicates)
         return
       }
 
