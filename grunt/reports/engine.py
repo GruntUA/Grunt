@@ -260,7 +260,7 @@ class ReportEngine:
 
             start = time.time()
             try:
-                exec(compiled.code, extra_globals)  # noqa: S102 a script report is code by design
+                exec(compiled.code, extra_globals)
             except HTTPException:
                 raise
             except Exception as exc:

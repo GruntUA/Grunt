@@ -306,7 +306,7 @@ async def _evaluate_formulas(
         try:
             # Wrap formula in an async function to allow await of helpers
             code = compile(f"async def __f__(): return {formula}", "<string>", "exec")
-            exec(code, ns)  # noqa: S102 only what _formula_is_safe let through
+            exec(code, ns)
             result = await ns["__f__"]()
 
             # Auto-await if the formula returned a coroutine (e.g. from an async helper)

@@ -9,6 +9,7 @@ checks. Secrets are masked in everything reported.
 """
 
 import asyncio
+import contextlib
 import re
 import ssl
 from dataclasses import asdict, dataclass
@@ -177,11 +178,9 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
                 continue
             report.add("imap", "folder", reply.result == "OK", [f"{folder}:", *reply.lines])
     finally:
-        try:
+        with contextlib.suppress(Exception):  # closing anyway
             async with asyncio.timeout(TIMEOUT):
                 await imap.logout()
-        except Exception:  # noqa: BLE001, S110 - closing anyway
-            pass
         # LOGOUT is refused before the greeting and lost on a timeout: the
         # socket would stay open until the server drops it.
         transport = getattr(getattr(imap, "protocol", None), "transport", None)

@@ -605,7 +605,7 @@ class ServerScriptRunner:
 
         def _run_script() -> None:
             with contextlib.redirect_stdout(stdout_buf):
-                exec(compiled, script_globals)  # noqa: S102 a server script is code by design
+                exec(compiled, script_globals)
 
         try:
             await asyncio.to_thread(_run_script)

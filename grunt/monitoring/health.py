@@ -22,7 +22,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 from packaging.version import InvalidVersion, Version
-from sqlalchemy import inspect, text
+from sqlalchemy import func, inspect, literal_column, select, table, union_all
 
 from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
@@ -107,23 +107,24 @@ async def largest_tables() -> list[Row]:
     session = _session()
     existing = await session.run_sync(lambda s: set(inspect(s.connection()).get_table_names()))
     tables = [
-        (dt.name, table)
+        (dt.name, table_name)
         for dt in await doctype_registry.list_all()
         if dt.has_table
         and not dt.is_singleton
-        and (table := dt.table_name or get_table_name(dt.module, dt.name)) in existing
+        and (table_name := dt.table_name or get_table_name(dt.module, dt.name)) in existing
     ]
     # One UNION ALL per chunk instead of a count per DocType (SQLite caps a
     # compound SELECT at 500 terms).
-    quote = session.get_bind().dialect.identifier_preparer.quote
     counts: list[tuple[str, int]] = []
     for start in range(0, len(tables), COUNT_CHUNK):
         chunk = tables[start : start + COUNT_CHUNK]
-        sql = " union all ".join(
-            f"select {i} as i, count(*) as n from {quote(table)}"  # noqa: S608 table and column names, not values
-            for i, (_name, table) in enumerate(chunk)
+        stmt = union_all(
+            *(
+                select(literal_column(str(i)), func.count()).select_from(table(table_name))
+                for i, (_name, table_name) in enumerate(chunk)
+            )
         )
-        for i, n in (await session.execute(text(sql))).all():
+        for i, n in (await session.execute(stmt)).all():
             counts.append((chunk[i][0], n))
     counts.sort(key=lambda c: c[1], reverse=True)
     items = []

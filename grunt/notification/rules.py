@@ -7,6 +7,7 @@ own text). :func:`run` resolves all that and hands the result to the
 dispatcher (:func:`grunt.notification.delivery.deliver`).
 """
 
+import contextlib
 import json
 from collections.abc import Iterable
 from typing import Any
@@ -289,14 +290,12 @@ async def context(
 async def _title(doctype: str, doc: dict[str, Any]) -> str:
     """The document's title (its title field, else ``title``, else its name)."""
     field = "name"
-    try:
+    with contextlib.suppress(Exception):  # a title is a nicety
         meta = await doctype_registry.get_meta(doctype) if doctype else None
         if meta is not None:
             field = meta.get_title_field()
             if field == "name" and meta.has_field("title"):
                 field = "title"
-    except Exception:  # noqa: BLE001, S110 - a title is a nicety
-        pass
     return str(doc.get(field) or doc.get("name") or "")
 
 
