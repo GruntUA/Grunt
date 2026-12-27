@@ -152,6 +152,60 @@ async def test_an_app_may_widen_the_column_in_both_at_once(ctx, db_session, ship
     assert await _register(db_session) == {"SharedA", "SharedB", "SharedC"}
 
 
+@pytest.mark.asyncio
+async def test_a_new_app_doctype_conflicting_with_one_made_on_the_site_is_refused(
+    ctx, db_session, engine, ship
+):
+    await doctype_registry.register(_dt("SiteMade", _f(max_length=140)), db_session, engine)
+    ship(_data("SharedA", _f(max_length=255)))
+
+    with pytest.raises(SharedColumnError, match="SharedA.*SiteMade"):
+        await _register(db_session)
+
+    assert await doctype_registry.get_or_none("SharedA") is None
+
+
+@pytest.mark.asyncio
+async def test_an_update_conflicting_with_one_made_on_the_site_is_stored(
+    ctx, db_session, engine, ship
+):
+    """Refusing it would leave no way out: the site's DocType can't be saved with
+    the new length while the app's old one is stored."""
+    ship(_data("SharedA", _f(max_length=140)))
+    await _register(db_session)
+    await doctype_registry.register(_dt("SiteMade", _f(max_length=140)), db_session, engine)
+
+    ship(_data("SharedA", _f(max_length=255)))
+    assert await _register(db_session) == {"SharedA"}
+
+    await doctype_registry.update(_dt("SiteMade", _f(max_length=255)), db_session, engine)
+
+
+@pytest.mark.asyncio
+async def test_doctype_sync_refuses_a_conflict(ctx, db_session, engine, ship, capsys):
+    from grunt.cli.doctype import _sync_one
+
+    await doctype_registry.register(_dt("SiteMade", _f()), db_session, engine)
+    ship(_data("SharedA", _f(fieldtype="Int")))
+
+    assert not await _sync_one("SharedA", db_session, engine)
+
+    assert "SiteMade" in capsys.readouterr().err
+    assert await doctype_registry.get_or_none("SharedA") is None
+
+
+@pytest.mark.asyncio
+async def test_doctype_sync_takes_a_column_widened_in_both_files(ctx, db_session, engine, ship):
+    from grunt.cli.doctype import _sync_one
+
+    ship(_data("SharedA", _f(max_length=140)), _data("SharedB", _f(max_length=140)))
+    await _register(db_session)
+    ship(_data("SharedA", _f(max_length=255)), _data("SharedB", _f(max_length=255)))
+
+    assert await _sync_one("SharedA", db_session, engine)
+    assert await _sync_one("SharedB", db_session, engine)
+
+
 def test_migrate_reports_a_stored_conflict_and_leaves_the_column(tmp_path, monkeypatch):
     """A conflict stored before the check: the same error on every run, and the
     column keeps its type."""

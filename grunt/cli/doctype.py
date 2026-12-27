@@ -15,6 +15,11 @@ lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.field import get_registered_fieldtypes
 lazy from grunt.metadata.layers import Change
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.shared_tables import (
+    SharedColumnConflict,
+    shared_column_conflicts,
+    table_of,
+)
 lazy from grunt.metadata.source_sync import read_source, take_source
 lazy from grunt.site.manager import site_manager
 lazy from grunt.startup.doctypes import _find_doctype_dirs
@@ -88,6 +93,22 @@ def _app_doctype_names(app: str | None) -> list[str]:
 # sync / list
 
 
+async def _shared_column_conflicts(dt: DocType, session) -> list[SharedColumnConflict]:
+    """Conflicts of *dt* with the other DocTypes on its table - as their files
+    define them, so a column changed in several files syncs one by one; one made
+    on the site as it is stored."""
+    if not dt.has_table:
+        return []
+    await doctype_registry.load_all(session)
+    others = []
+    for other in await doctype_registry.list_all():
+        if other.name == dt.name or not other.has_table or table_of(other) != table_of(dt):
+            continue
+        found = _find_doctype_json(other.name)
+        others.append(read_source(*found) if found and found[1] == other.app else other)
+    return [c for c in shared_column_conflicts([dt, *others]) if dt.name in (c.doctype, c.other)]
+
+
 async def _sync_one(name: str, session, eng) -> bool:
     """Re-read one DocType's JSON from disk into the database, keeping what the
     site changed. False on a user error."""
@@ -101,6 +122,13 @@ async def _sync_one(name: str, session, eng) -> bool:
     json_file, owning_app = found
 
     dt = read_source(json_file, owning_app)
+    if conflicts := await _shared_column_conflicts(dt, session):
+        click.echo(
+            f"Error: DocType '{name}' defines a column of a shared table differently:", err=True
+        )
+        for conflict in conflicts:
+            click.echo(f"  {conflict}", err=True)
+        return False
 
     existing_data = await store.get_definition(session, dt.name)
     if existing_data is not None:

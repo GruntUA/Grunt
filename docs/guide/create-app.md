@@ -250,9 +250,10 @@ the app's JSON is that same DocType.
 
 DocTypes that share a table (the same `table_name`) must give a field they both
 have the same column type and length. Saving one that differs is refused (422),
-and files that differ stop the same three commands. A conflict the site already
-stores is an error on every `grunt migrate`, and the DocTypes in it are not
-synced until one of them is changed.
+and files that differ - from each other or, for a new DocType, from one made on
+the site - stop the same three commands; `grunt doctype sync` refuses them too.
+A conflict the site already stores is an error on every `grunt migrate`, and the
+DocTypes in it are not synced until one of them is changed.
 
 `actions` lists what the role may do: `read`, `select` (search a Link field's
 values only), `write`, `create`, `delete`, and - granted separately from read -

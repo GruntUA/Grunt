@@ -27,7 +27,11 @@ from grunt.apps.required import CORE_APP
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions
 lazy from grunt.metadata.registry import doctype_registry
-lazy from grunt.metadata.shared_tables import SharedColumnConflict, shared_column_conflicts
+lazy from grunt.metadata.shared_tables import (
+    SharedColumnConflict,
+    shared_column_conflicts,
+    table_of,
+)
 lazy from grunt.startup.doctypes import _core_doctype_files, bundled_core_doctypes
 
 SITE = "site"  # owner of a DocType created on the site (no app)
@@ -167,10 +171,8 @@ def ensure_shared_columns_agree(
     apps_dir: Path, apps: Iterable[str], extensions: dict[str, list[DoctypeExtension]]
 ) -> None:
     """Refuse (SharedColumnError) DocType files - the core's and the *apps*' -
-    that define a column of a shared table differently.
-
-    Files only: what the site stores may still be the previous release, and a
-    DocType made on the site can be fixed only once the app's own is stored.
+    that define a column of a shared table differently, or differently from a
+    DocType made on the site. Needs the registry loaded (``load_all``).
     """
     doctypes = {dt.name: dt for dt in bundled_core_doctypes(extensions)}
     apps = [a for a in dict.fromkeys(apps) if a != CORE_APP and is_app(apps_dir / a)]
@@ -183,5 +185,28 @@ def ensure_shared_columns_agree(
             except ValueError:
                 continue  # the install reports and skips it
             doctypes[name] = apply_extensions(dt, extensions.get(name))
-    if conflicts := shared_column_conflicts(doctypes.values()):
+    conflicts = shared_column_conflicts(doctypes.values())
+    if conflicts := conflicts or _conflicts_with_site(doctypes):
         raise SharedColumnError(conflicts)
+
+
+def _conflicts_with_site(shipped: dict[str, DocType]) -> list[SharedColumnConflict]:
+    """Conflicts of the *shipped* DocTypes with those made on the site - only on
+    a table no shipped DocType is stored on yet. Once one is, the site's DocType
+    can't be saved with a new release's column before that release is stored:
+    refusing it would leave no way out, so ``grunt migrate`` reports it instead.
+    """
+    stored = doctype_registry._doctypes
+    taken = {table_of(dt) for name, dt in stored.items() if name in shipped and dt.has_table}
+    made_here = [
+        dt
+        for name, dt in stored.items()
+        if name not in shipped and dt.has_table and table_of(dt) not in taken
+    ]
+    tables = {table_of(dt) for dt in made_here}
+    arriving = [dt for dt in shipped.values() if dt.has_table and table_of(dt) in tables]
+    return [
+        c
+        for c in shared_column_conflicts([*arriving, *made_here])
+        if c.doctype in shipped or c.other in shipped
+    ]
