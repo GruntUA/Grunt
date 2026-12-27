@@ -9,7 +9,7 @@ can hold data nobody defines any more, and several DocTypes can share a table
 """
 
 from collections.abc import Callable, Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import String, Table, UniqueConstraint, inspect
@@ -40,6 +40,17 @@ _TYPE_ALIASES: dict[str, str] = {
     "DECIMAL": "NUMERIC",
     "TIMESTAMP": "DATETIME",
 }
+
+
+#: An index name past 63 bytes is cut to this many, plus a hash
+#: (:func:`grunt.metadata.compiler.index_name`).
+_CUT_NAME_BYTES = 54
+
+
+def own_prefix(kind: str, table_name: str) -> str:
+    """What the names of our own indexes on *table_name* start with -
+    ``uq_<table>_`` / ``ix_<table>_``, as far as a shortened name keeps it."""
+    return f"{kind}_{table_name}_".encode()[:_CUT_NAME_BYTES].decode(errors="ignore")
 
 
 def _normalize_type(name: str) -> str:
@@ -109,6 +120,8 @@ class Actual:
     unique_indexes: dict[str, tuple[str, ...]]
     #: Other indexes -> their columns.
     indexes: dict[str, tuple[str, ...]]
+    #: Partial unique indexes -> their WHERE, as the database writes it.
+    unique_where: dict[str, str] = field(default_factory=dict)
 
 
 def read_actual(connection: Any, table_name: str) -> Actual | None:
@@ -123,18 +136,31 @@ def read_actual(connection: Any, table_name: str) -> Actual | None:
     }
     unique_indexes: dict[str, tuple[str, ...]] = {}
     indexes: dict[str, tuple[str, ...]] = {}
+    unique_where: dict[str, str] = {}
     for ix in insp.get_indexes(table_name):
         name = ix.get("name")
         if not name:
             continue
         cols = tuple(c for c in ix["column_names"] if c)
         (unique_indexes if ix.get("unique") else indexes)[name] = cols
+        options = ix.get("dialect_options") or {}
+        where = options.get("sqlite_where", options.get("postgresql_where"))
+        if ix.get("unique") and where is not None:
+            unique_where[name] = str(where)
     return Actual(
         columns={c["name"]: c["type"] for c in insp.get_columns(table_name)},
         uniques=uniques,
         unique_indexes=unique_indexes,
         indexes=indexes,
+        unique_where=unique_where,
     )
+
+
+def _misses_empty_text(add: AddUnique, where: str | None) -> bool:
+    """The partial index was made while one of its text columns was not text:
+    its WHERE compares fewer columns with ``''`` than *add* would, so records
+    with that field empty collide."""
+    return where is not None and where.count("''") < len(add.text_columns)
 
 
 def diff(
@@ -187,9 +213,12 @@ def diff(
         if ix.unique and ix.name:
             desired_unique[str(ix.name)] = tuple(col.name for col in ix.columns)
     for name, cols in desired_unique.items():
+        add = AddUnique(table, name, cols)
         if name not in existing_unique:
-            changes.append(AddUnique(table, name, cols))
-    uq_prefix = f"uq_{table.name}_"
+            changes.append(add)
+        elif _misses_empty_text(add, actual.unique_where.get(name)):
+            changes += [DropUnique(table, name, is_index=True), add]
+    uq_prefix = own_prefix("uq", table.name)
     for name in sorted(existing_unique):
         if name.startswith(uq_prefix) and name not in desired_unique and name not in keep:
             changes.append(DropUnique(table, name, is_index=name in actual.unique_indexes))
@@ -202,7 +231,7 @@ def diff(
         if name not in actual.indexes and name not in existing_unique:
             changes.append(AddIndex(table, ix))
     if drop_indexes:
-        ix_prefix = f"ix_{table.name}_"
+        ix_prefix = own_prefix("ix", table.name)
         for name in sorted(actual.indexes):
             if name.startswith(ix_prefix) and name not in desired_indexes and name not in keep:
                 changes.append(DropIndex(table, name))
@@ -237,6 +266,7 @@ __all__ = [
     "describe",
     "diff",
     "is_varchar_reduction",
+    "own_prefix",
     "read_actual",
     "type_changed",
 ]

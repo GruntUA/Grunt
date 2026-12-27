@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Plus, TriangleAlert, X } from '@lucide/vue'
 import type { DocType } from '@/types'
-import { constraintFields, sameEntry, type ConstraintKind } from '@/core/constraints'
+import { allowedColumns, constraintFields, sameEntry, type ConstraintKind } from '@/core/constraints'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemContent, ItemGroup } from '@/components/ui/item'
@@ -34,13 +34,17 @@ function label(fieldname: string): string {
 
 /** A field no longer stored (deleted, retyped to a layout / Table field): the
  *  save would refuse the entry. */
-const isUnknown = (fieldname: string) => !byName.value.has(fieldname)
+const allowed = computed(() => ({
+  unique_together: allowedColumns('unique_together', props.doctype),
+  indexes: allowedColumns('indexes', props.doctype),
+}))
+const isUnknown = (kind: ConstraintKind, fieldname: string) => !allowed.value[kind].has(fieldname)
 
 const kinds = computed(() => [
   {
     kind: 'unique_together' as ConstraintKind,
     title: t('Unique together'),
-    description: t('No two records may have the same values in all of these fields. A record with any of them empty is not checked.'),
+    description: t('No two records may have the same values in all of these fields. A record with any of them empty is not checked (on MySQL an empty text counts as a value).'),
     entries: props.doctype.unique_together ?? [],
   },
   {
@@ -114,8 +118,8 @@ const singleIndex = computed(() => props.doctype.fields.filter((f) => f.index &&
           <ItemContent class="flex-row flex-wrap items-center gap-1.5">
             <template v-for="(f, j) in entry" :key="f">
               <ArrowRight v-if="k.kind === 'indexes' && j" class="size-3 text-muted-foreground" />
-              <Badge :variant="isUnknown(f) ? 'destructive' : 'secondary'" :title="isUnknown(f) ? t('No stored field “{field}” - remove the entry or the save will be refused', { field: f }) : f">
-                <TriangleAlert v-if="isUnknown(f)" />
+              <Badge :variant="isUnknown(k.kind, f) ? 'destructive' : 'secondary'" :title="isUnknown(k.kind, f) ? t('No stored field “{field}” - remove the entry or the save will be refused', { field: f }) : f">
+                <TriangleAlert v-if="isUnknown(k.kind, f)" />
                 {{ label(f) }}
               </Badge>
             </template>

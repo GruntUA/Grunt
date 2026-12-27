@@ -11,6 +11,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import text
 
+from grunt.db.dialects import dialect_for
 from grunt.db.dialects.mysql import MysqlDialect
 from grunt.db.dialects.postgresql import PostgresDialect
 from grunt.db.dialects.sqlite import SqliteDialect
@@ -85,11 +86,17 @@ async def test_a_repeated_pair_is_refused_naming_the_fields(ctx, allocation):
 
 
 @pytest.mark.asyncio
-async def test_rows_with_an_empty_value_are_left_out(ctx, allocation):
-    await ctx.new_doc("UtAllocation", {"employee": "", "year": 2026})
-    await ctx.new_doc("UtAllocation", {"employee": "", "year": 2026})
+async def test_rows_with_an_empty_value_are_left_out(ctx, engine, allocation):
     await ctx.new_doc("UtAllocation", {"employee": "A"})
     await ctx.new_doc("UtAllocation", {"employee": "A"})
+    await ctx.new_doc("UtAllocation", {"employee": "", "year": 2026})
+    if dialect_for(engine).partial_unique:
+        await ctx.new_doc("UtAllocation", {"employee": "", "year": 2026})
+    else:  # MySQL has no partial indexes: '' is a value there, only NULL is empty
+        with pytest.raises(HTTPException) as exc:
+            await ctx.new_doc("UtAllocation", {"employee": "", "year": 2026})
+        assert exc.value.status_code == 409
+        return  # the refused insert has ended the transaction's savepoint
     rows = await ctx.db._session().execute(text(f"SELECT COUNT(*) FROM {_TABLE}"))
     assert rows.scalar() == 4
 
@@ -435,3 +442,121 @@ async def test_a_child_field_named_parent_something_is_named_in_the_message(ctx)
     assert exc.value.status_code == 409
     assert "Parent Code" in str(exc.value.detail)
     assert "Item" in str(exc.value.detail)
+
+
+def _pair(name: str, *fields: DocField, **extra) -> DocType:
+    """A DocType of *fields*: a text ``code`` and one more."""
+    return DocType(name=name, label=name, module="test", fields=list(fields), **extra)
+
+
+_CODE = DocField(fieldname="code", label="Code", fieldtype="Data")
+_YEAR = DocField(fieldname="year", label="Year", fieldtype="Int")
+
+
+@pytest.mark.asyncio
+async def test_a_number_turned_into_text_leaves_its_empty_text_out(engine):
+    """The index made while ``qty`` was a number does not know ``''`` as empty -
+    it is replaced once the column holds text, its name staying the same."""
+    number = DocField(fieldname="qty", label="Qty", fieldtype="Int")
+    dt = _pair("UtToText", _CODE, number, unique_together=[["qty", "code"]])
+    await sync_table(dt, engine)
+    as_text = DocField(fieldname="qty", label="Qty", fieldtype="Data")
+    changed = dt.model_copy(update={"fields": [_CODE, as_text]})
+    invalidate_table_cache(dt.name)
+    await sync_table(changed, engine, rebuild=True)
+    table = compile_doctype_to_table(changed)
+    async with engine.connect() as conn:
+        assert await conn.run_sync(lambda c: plan_sync(c, table)) == []
+    if not dialect_for(engine).partial_unique:
+        return
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                f"INSERT INTO {table.name} (name, owner, code, qty) "
+                "VALUES ('a', 'x', 'A', ''), ('b', 'x', 'A', '')"
+            )
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("length", [44, 51, 57])
+async def test_a_removed_entry_of_a_long_table_name_drops_the_index(engine, length):
+    """The index name is cut to 63 bytes - for a long table name before the end
+    of ``uq_<table>_``: it is still ours to drop."""
+    table = "grunt_" + "t" * (length - 6)
+    dt = _pair(
+        f"UtLong{length}",
+        _CODE,
+        _YEAR,
+        table_name=table,
+        unique_together=[["code", "year"]],
+        indexes=[["year", "code"]],
+    )
+    await sync_table(dt, engine)
+    bare = dt.model_copy(update={"unique_together": [], "indexes": []})
+    invalidate_table_cache(dt.name)
+    await sync_table(bare, engine, drop_indexes=True)
+    async with engine.connect() as conn:
+        actual = await conn.run_sync(read_actual, table)
+    assert actual is not None
+    assert actual.unique_indexes == {}
+    assert ("year", "code") not in actual.indexes.values()
+
+
+@pytest.mark.asyncio
+async def test_every_duplicate_is_listed(engine):
+    """MySQL cuts GROUP_CONCAT at 1024 bytes unless the session allows more."""
+    from grunt.db.schema.apply import DuplicateDataError
+
+    dt = _pair("UtMany", _CODE, _YEAR)
+    await sync_table(dt, engine)
+    names = [f"record-{i:04d}-{'n' * 20}" for i in range(100)]
+    insert = "INSERT INTO grunt_test_ut_many (name, owner, code, year) VALUES (:n, 'x', 'A', 1)"
+    async with engine.begin() as conn:
+        await conn.execute(text(insert), [{"n": n} for n in names])
+    invalidate_table_cache(dt.name)
+    with pytest.raises(DuplicateDataError) as exc:
+        await sync_table(dt.model_copy(update={"unique_together": [["code", "year"]]}), engine)
+    assert sorted(exc.value.duplicates[0]["ids"]) == names
+
+
+@pytest.mark.asyncio
+async def test_an_index_over_a_column_that_stays_long_is_refused(engine):
+    """A shortening that would cut stored values is skipped - on MySQL the
+    column's real length may then not fit the key the definition asks for."""
+    from grunt.errors import APIError
+
+    dt = _pair("UtKept", _CODE.model_copy(update={"max_length": 1000}), _YEAR)
+    await sync_table(dt, engine)
+    insert = "INSERT INTO grunt_test_ut_kept (name, owner, code, year) VALUES ('a', 'x', :c, 1)"
+    async with engine.begin() as conn:
+        await conn.execute(text(insert), {"c": "z" * 800})
+    short = _CODE.model_copy(update={"max_length": 100})
+    changed = dt.model_copy(
+        update={"fields": [short, _YEAR], "unique_together": [["code", "year"]]}
+    )
+    invalidate_table_cache(dt.name)
+    if dialect_for(engine).max_key_bytes is None:
+        await sync_table(changed, engine)
+        return
+    with pytest.raises(APIError) as exc:
+        await sync_table(changed, engine)
+    assert exc.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_retype_check_does_not_round_twice(engine):
+    """``1.49999999996`` becomes ``1``, not a duplicate of ``2``."""
+    dt = _pair("UtRound", _CODE, DocField(fieldname="qty", label="Qty", fieldtype="Float"))
+    await sync_table(dt, engine)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO grunt_test_ut_round (name, owner, code, qty) "
+                "VALUES ('a', 'x', 'A', 1.49999999996), ('b', 'x', 'A', 2)"
+            )
+        )
+    whole = DocField(fieldname="qty", label="Qty", fieldtype="Int")
+    changed = dt.model_copy(update={"fields": [_CODE, whole], "unique_together": [["code", "qty"]]})
+    invalidate_table_cache(dt.name)
+    await sync_table(changed, engine, rebuild=True)
