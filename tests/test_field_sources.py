@@ -112,7 +112,7 @@ def test_install_check_refuses_two_owners(monkeypatch):
         },
     )
     with pytest.raises(fs.FieldOwnerConflictError):
-        app_install._check_conflicts(["idoc", "cf"])
+        app_install._check_conflicts(["idoc", "cf"], {})
 
 
 async def test_form_meta_marks_owned_fields_read_only(ctx):

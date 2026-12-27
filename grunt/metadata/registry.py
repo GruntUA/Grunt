@@ -37,6 +37,7 @@ from grunt.metadata.compiler import (
 )
 from grunt.metadata.doctype import DocType
 from grunt.metadata.permission import has_old_permission_flags
+from grunt.metadata.shared_tables import shared_column_conflicts, table_of
 from grunt.metadata.source_sync import take_source
 from grunt.site.manager import site_cache_key, site_manager
 lazy from grunt.document.meta import Meta
@@ -475,10 +476,16 @@ class DocTypeRegistry:
         doctype: DocType,
         session: AsyncSession,
         async_engine: AsyncEngine,
+        *,
+        sync: bool = False,
     ) -> None:
-        """Validate, persist, sync table, and cache a new DocType."""
+        """Validate, persist, sync table, and cache a new DocType.
+
+        *sync* - the definition comes from the app's JSON, as in :meth:`update`."""
         self._validate_new(doctype)
         self._validate_index_keys(doctype, dialect_for(async_engine))
+        if not sync:
+            await self._validate_shared_columns(doctype, session)
         if doctype.permissions_base is None:
             doctype.permissions_base = list(doctype.permissions)
 
@@ -533,7 +540,9 @@ class DocTypeRegistry:
         *sync* - the definition comes from the app's / core's JSON
         (``grunt migrate``): its ``permissions_base`` / ``permissions_outdated``
         are taken as given. Otherwise (a desk or API save) they stay the stored
-        ones (:mod:`grunt.metadata.permission_layers`)."""
+        ones (:mod:`grunt.metadata.permission_layers`). The columns shared with
+        other DocTypes are not compared then: those may be stored as the previous
+        release had them - the whole set is checked by ``grunt migrate``."""
         if doctype.name not in self._doctypes:
             # DocType may be known but not yet lazy-loaded - check DB before failing.
             if not await store.exists(session, doctype.name):
@@ -544,6 +553,8 @@ class DocTypeRegistry:
             await self._lazy_load(doctype.name)
         self._validate_fields(doctype)
         self._validate_index_keys(doctype, dialect_for(async_engine))
+        if not sync:
+            await self._validate_shared_columns(doctype, session)
         previous = self._doctypes.get(doctype.name)
         self._keep_source_app(doctype, previous)
         if previous is not None and not sync:
@@ -688,6 +699,38 @@ class DocTypeRegistry:
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=_("Index %(fields)s in DocType “%(name)s”: no stored field %(unknown)s")
                     % {"fields": entry, "name": doctype.name, "unknown": ", ".join(unknown)},
+                )
+
+    async def _validate_shared_columns(self, doctype: DocType, session: AsyncSession) -> None:
+        """Refuse (422) a column another DocType on the same table defines with
+        another type or length."""
+        if not doctype.has_table:
+            return
+        if self._known_names:
+            await self.load_all(session)
+        table = table_of(doctype)
+        others = [
+            dt
+            for dt in self._doctypes.values()
+            if dt.name != doctype.name and dt.has_table and table_of(dt) == table
+        ]
+        for other in others:
+            for c in shared_column_conflicts([doctype, other]):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=_(
+                        "Column “%(column)s” of table “%(table)s” is %(type)s in DocType "
+                        "“%(doctype)s” and %(other_type)s in “%(other)s” - DocTypes on one "
+                        "table must define it the same way"
+                    )
+                    % {
+                        "column": c.column,
+                        "table": c.table,
+                        "type": c.type,
+                        "doctype": c.doctype,
+                        "other_type": c.other_type,
+                        "other": c.other,
+                    },
                 )
 
     @staticmethod

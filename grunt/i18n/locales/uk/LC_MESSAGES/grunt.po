@@ -3331,6 +3331,16 @@ msgstr "Маппінг колонок"
 msgid "Column width"
 msgstr "Ширина колонки"
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Column “%(column)s” of table “%(table)s” is %(type)s in DocType "
+"“%(doctype)s” and %(other_type)s in “%(other)s” - DocTypes on one table must"
+" define it the same way"
+msgstr ""
+"Колонка «%(column)s» таблиці «%(table)s» має тип %(type)s у DocType "
+"«%(doctype)s» і %(other_type)s у «%(other)s» - DocType з однією таблицею мають "
+"визначати її однаково"
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
