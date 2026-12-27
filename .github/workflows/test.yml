@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, develop] # develop: also what was pushed without a pull request
   pull_request:
   workflow_call: # release.yml runs it before publishing a tag
 
