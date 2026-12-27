@@ -8,6 +8,7 @@ import {
   ArrowUp,
   ArrowDown,
   GripVertical,
+  Pin,
   Plus,
   X,
   RotateCcw,
@@ -18,6 +19,7 @@ import {
 } from '@lucide/vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import type { DocField } from '@/types'
+import type { ColumnLayout } from '@/core/composables/useColumnLayout'
 import type { ListColumn } from '@/core/composables/useListColumns'
 import { Button } from '@/components/ui/button'
 import {
@@ -47,6 +49,7 @@ interface ListColumnsState {
 
 const props = defineProps<{
   columns: ListColumnsState
+  layout?: ColumnLayout
   groupableFields: DocField[]
   groupBy: string | null
   groupByField: DocField | null
@@ -66,7 +69,7 @@ defineOptions({ inheritAttrs: false })
 const isOpen = ref(false)
 const activeTab = ref('columns')
 
-const isCustomized = computed(() => props.columns.isCustomized.value || !!props.groupBy || !!props.sortKey)
+const isCustomized = computed(() => props.columns.isCustomized.value || !!props.layout?.isCustomized.value || !!props.groupBy || !!props.sortKey)
 
 const colSearch = ref('')
 const groupSearch = ref('')
@@ -161,6 +164,7 @@ async function onSaveDefaults() {
 
 function resetAll() {
   props.columns.resetCols?.()
+  props.layout?.reset()
   emit('update:groupBy', null)
   emit('sort', '')
 }
@@ -227,9 +231,22 @@ const rowClass = 'group flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-
                   class="space-y-0.5"
                   @end="onColReorder"
                 >
-                  <div v-for="col in columns.visibleColumns.value" :key="col.key" :class="rowClass">
+                  <div v-for="(col, i) in columns.visibleColumns.value" :key="col.key" :class="rowClass">
                     <GripVertical class="drag-handle size-4 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
                     <span class="flex-1 truncate">{{ col.label }}</span>
+                    <Button
+                      v-if="layout"
+                      variant="ghost"
+                      size="icon"
+                      class="size-6 shrink-0"
+                      :class="i < layout.pinned.value ? 'text-primary' : 'text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100'"
+                      :aria-pressed="i < layout.pinned.value"
+                      :title="t('Pin up to this column')"
+                      :aria-label="t('Pin up to this column')"
+                      @click="layout.togglePinned(i + 1)"
+                    >
+                      <Pin class="size-3.5" />
+                    </Button>
                     <Button
                       v-if="canHide"
                       variant="ghost"

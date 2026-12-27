@@ -14,6 +14,7 @@ import { useDocTypeStore } from '@/stores/doctype'
 import { useAuthStore } from '@/stores/auth'
 import { useWebSocket } from '@/core/composables/useWebSocket'
 import { useNotifications } from '@/core/composables/useNotifications'
+import { COLUMN_LAYOUT, useColumnLayout } from '@/core/composables/useColumnLayout'
 import { systemListFields, useListColumns } from '@/core/composables/useListColumns'
 import { resolveUserNames } from '@/core/users'
 import { useListViewState } from '@/core/composables/useListViewState'
@@ -129,6 +130,8 @@ const colState = useListColumns(
   () => dt.value?.title_field,
   () => dt.value?.list_columns,
 )
+const columnLayout = useColumnLayout(props.doctype)
+provide(COLUMN_LAYOUT, columnLayout)
 
 // "Save as default for all": the current columns, sort, view and quick filters
 // become the DocType's own (exported with the app in developer mode); the
@@ -443,6 +446,7 @@ void (async () => {
         sortKey,
         sortOrder,
         sortableColumns: colState.allAvailableColumns.value,
+        layout: columnLayout,
         defaultSortKey: dt?.sort_field || 'modified_at',
         defaultSortOrder: dt?.sort_field ? (dt.sort_order ?? 'desc') : 'desc',
         saveDefaults: auth.hasPerm('grunt.manage_doctypes') ? saveListDefaults : undefined,
