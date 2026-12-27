@@ -185,6 +185,10 @@ msgstr ""
 msgid "'%(name)s' is a singleton."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
+msgid "(empty)"
+msgstr ""
+
 #: grunt/grunt/email/routing.py grunt/grunt/api/v1/email.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "(no subject)"
@@ -1593,6 +1597,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Ascending"
 msgstr ""
@@ -2931,6 +2936,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr ""
@@ -2942,6 +2948,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Clear cache"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Clear filters"
 msgstr ""
 
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -3133,6 +3143,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/frontend/src/pages/studio/builder/CanvasSection.vue
 msgid "Columns"
@@ -4573,6 +4584,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Descending"
 msgstr ""
@@ -9839,6 +9851,10 @@ msgid "No rows"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the filter"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "No rows match the search"
 msgstr ""
 
@@ -10234,6 +10250,7 @@ msgstr ""
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/components/fields/RichText/ui/SlashMenu.vue
 msgid "Nothing found"
 msgstr ""
@@ -12484,6 +12501,7 @@ msgid "Reset the status to \"Pending\" and run again?"
 msgstr ""
 
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 msgid "Reset to default"
 msgstr ""
 
@@ -13373,6 +13391,7 @@ msgstr ""
 #: grunt/frontend/src/components/common/multi-select/MultiSelect.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 msgid "Search…"
 msgstr ""
 
