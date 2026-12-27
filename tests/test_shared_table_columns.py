@@ -166,6 +166,34 @@ async def test_a_new_app_doctype_conflicting_with_one_made_on_the_site_is_refuse
 
 
 @pytest.mark.asyncio
+async def test_a_new_app_doctype_is_compared_on_a_table_the_app_uses_already(
+    ctx, db_session, engine, ship
+):
+    ship(_data("SharedA", _f("title")))
+    await _register(db_session)
+    await doctype_registry.register(_dt("SiteMade", _f(max_length=255)), db_session, engine)
+    ship(_data("SharedB", _f(max_length=140)))
+
+    with pytest.raises(SharedColumnError, match="SharedB.*SiteMade"):
+        await _register(db_session)
+
+    assert await doctype_registry.get_or_none("SharedB") is None
+
+
+@pytest.mark.asyncio
+async def test_a_new_app_doctype_may_come_with_a_column_the_app_widens(
+    ctx, db_session, engine, ship
+):
+    """The site's DocType can't follow before the app's stored one is widened."""
+    ship(_data("SharedA", _f(max_length=140)))
+    await _register(db_session)
+    await doctype_registry.register(_dt("SiteMade", _f(max_length=140)), db_session, engine)
+    ship(_data("SharedA", _f(max_length=255)), _data("SharedB", _f(max_length=255)))
+
+    assert await _register(db_session) == {"SharedA", "SharedB"}
+
+
+@pytest.mark.asyncio
 async def test_an_update_conflicting_with_one_made_on_the_site_is_stored(
     ctx, db_session, engine, ship
 ):

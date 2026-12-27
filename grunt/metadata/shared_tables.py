@@ -59,7 +59,7 @@ def shared_column_conflicts(doctypes: Iterable[DocType]) -> list[SharedColumnCon
     for table, sharing in sorted(by_table.items()):
         if len(sharing) < 2:
             continue
-        columns = {dt.name: _column_types(dt) for dt in sharing}
+        columns = {dt.name: column_types(dt) for dt in sharing}
         for a, b in combinations(sorted(columns), 2):
             conflicts += [
                 SharedColumnConflict(table, column, a, columns[a][column], b, columns[b][column])
@@ -69,6 +69,7 @@ def shared_column_conflicts(doctypes: Iterable[DocType]) -> list[SharedColumnCon
     return conflicts
 
 
-def _column_types(dt: DocType) -> dict[str, str]:
+def column_types(dt: DocType) -> dict[str, str]:
+    """The type of each column of *dt*'s table, as compared."""
     table = build_table(dt, MetaData())
     return {c.name: c.type.compile(_DIALECT) for c in table.columns}

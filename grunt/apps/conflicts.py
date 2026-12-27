@@ -29,6 +29,7 @@ lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.metadata.shared_tables import (
     SharedColumnConflict,
+    column_types,
     shared_column_conflicts,
     table_of,
 )
@@ -185,22 +186,29 @@ def ensure_shared_columns_agree(
 
 
 def _conflicts_with_site(shipped: dict[str, DocType]) -> list[SharedColumnConflict]:
-    """Conflicts of the *shipped* DocTypes with those made on the site - only on
-    a table no shipped DocType is stored on yet. Once one is, the site's DocType
-    can't be saved with a new release's column before that release is stored:
+    """Conflicts of the *shipped* DocTypes new to their table with those made on
+    the site - except on a column a stored shipped DocType defines there. The
+    site's DocType can't follow a new release's column before that one is stored:
     refusing it would leave no way out, so ``grunt migrate`` reports it instead.
     """
-    stored = doctype_registry._doctypes
-    taken = {table_of(dt) for name, dt in stored.items() if name in shipped and dt.has_table}
-    made_here = [
-        dt
-        for name, dt in stored.items()
-        if name not in shipped and dt.has_table and table_of(dt) not in taken
-    ]
+    stored = {name: dt for name, dt in doctype_registry._doctypes.items() if dt.has_table}
+    made_here = [dt for name, dt in stored.items() if name not in shipped]
     tables = {table_of(dt) for dt in made_here}
-    arriving = [dt for dt in shipped.values() if dt.has_table and table_of(dt) in tables]
+    settled = {
+        (table_of(dt), column)
+        for name, dt in stored.items()
+        if name in shipped and table_of(dt) in tables
+        for column in column_types(dt)
+    }
+    arriving = {
+        name: dt
+        for name, dt in shipped.items()
+        if dt.has_table
+        and table_of(dt) in tables
+        and (name not in stored or table_of(stored[name]) != table_of(dt))
+    }
     return [
         c
-        for c in shared_column_conflicts([*arriving, *made_here])
-        if c.doctype in shipped or c.other in shipped
+        for c in shared_column_conflicts([*arriving.values(), *made_here])
+        if (c.doctype in arriving or c.other in arriving) and (c.table, c.column) not in settled
     ]

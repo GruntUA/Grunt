@@ -274,9 +274,9 @@ def db_migrate(dry_run: bool, site: str | None, no_alembic: bool) -> None:
                                 click.echo(f"    search index: removed {purged} entries")
                             # Entries built under other settings (a field hidden
                             # since, a search field added) - rebuilt per DocType.
-                            # Not of the skipped ones: their table may lack a column.
-                            synced = [dt for dt in all_dts if dt.name not in disputed]
-                            for name in await search_index_service.refresh_stale(session, synced):
+                            for name in await search_index_service.refresh_stale(
+                                session, all_dts, unsynced=disputed
+                            ):
                                 click.echo(f"    search index: reindexed {name}")
 
                         if dry_run:
