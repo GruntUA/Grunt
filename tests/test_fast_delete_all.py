@@ -92,6 +92,38 @@ async def test_fast_delete_respects_filters_and_search(ctx, db_session, engine, 
     assert done["data"]["deleted"] == 2
 
 
+async def test_fast_delete_with_an_or_group_keeps_the_other_rows(
+    ctx, db_session, engine, monkeypatch
+):
+    from grunt.api.v1.meta import save_doctype
+    from grunt.auth.doctypes.User.user import SYSTEM_USER
+    from grunt.document import bulk_ops
+
+    await save_doctype(doctype_data={**FAST_DT, "name": "FastDelGroup", "__is_new": True})
+    for title, kind in (("one", "a"), ("two", "b"), ("three", "c"), ("one", "c")):
+        await ctx.new_doc("FastDelGroup", {"title": title, "kind": kind})
+    await db_session.commit()
+
+    @asynccontextmanager
+    async def _session():
+        yield db_session
+
+    monkeypatch.setattr(bulk_ops, "async_session_factory", _session)
+    task = bulk_ops.BulkDeleteTask()
+    monkeypatch.setattr(task, "_manager", _Manager())
+
+    await task.run_fast_delete_all(
+        "FastDelGroup",
+        filters={"title__ne": "three", "$or": [{"kind": "b"}, {"kind": "a"}]},
+        search=None,
+        user=SYSTEM_USER.name,
+        engine=engine,
+    )
+
+    left = await ctx.get_list("FastDelGroup", fields=["title", "kind"], limit=100)
+    assert {(r["title"], r["kind"]) for r in left} == {("three", "c"), ("one", "c")}
+
+
 async def test_fast_delete_removes_child_rows(ctx, db_session, engine, monkeypatch):
     from grunt.api.v1.meta import save_doctype
     from grunt.auth.doctypes.User.user import SYSTEM_USER

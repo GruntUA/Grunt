@@ -58,7 +58,7 @@ lazy from grunt.permissions.query import read_predicate
 lazy from grunt.query import nodes as q
 lazy from grunt.query.aggregates import group_field, parse_aggregation
 lazy from grunt.query.nodes import linked_doctypes
-lazy from grunt.query.parse import FILTER_OPS
+lazy from grunt.query.parse import FILTER_OPS, filter_keys
 lazy from grunt.query.query import Query
 lazy from grunt.query.sql import filter_expr
 lazy from grunt.store.base import AGGREGATE, SQL
@@ -730,7 +730,11 @@ class DocumentAPI:
                 raise unprocessable(str(e)) from None
             if field and field != "*":
                 referenced.add(field)
-        for key in filters or {}:
+        try:
+            keys = list(filter_keys(filters or {}))
+        except ValueError as e:
+            raise unprocessable(str(e)) from None
+        for key in keys:
             field, _sep, op = key.rpartition("__")
             referenced.add(field if field and op in FILTER_OPS else key)
 

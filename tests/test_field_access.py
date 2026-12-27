@@ -305,3 +305,13 @@ def test_the_global_index_leaves_fields_hidden_from_some_role_out():
     dt = DocType(**{k: v for k, v in PERSON.items() if k != "search_fields"})
     content = _build_content(dt, {"name": "P1", "full_name": "Ivan", "note": "secret-word"})
     assert "secret-word" not in content
+
+
+@pytest.mark.asyncio
+async def test_a_hidden_field_in_a_filter_group_is_refused(ctx, db_session, engine, people):
+    async with ctx.context(db_session, engine, CLERK):
+        with pytest.raises(HTTPException) as e:
+            await ctx.get_list(
+                "FaPerson", filters={"$or": [{"full_name": "Olena"}, {"salary__gt": 6000}]}
+            )
+    assert e.value.status_code == 403

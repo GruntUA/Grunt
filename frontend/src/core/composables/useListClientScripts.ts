@@ -16,11 +16,25 @@ import {
   type ListViewState,
   type GruntProxy,
 } from '@/core/scripting/executor'
-import type { ActiveFilter } from '@/types'
+import type { ScriptFilter } from '@/core/scripting/types'
+import { normalizeFilters } from '@/core/filterGroups'
+import type { ListFilter } from '@/types'
+
+function scriptFilter(f: ScriptFilter): ListFilter {
+  if ('items' in f) return { match: f.match, items: f.items.map(scriptFilter) }
+  return {
+    fieldname: f.fieldname,
+    label: f.label ?? f.fieldname,
+    fieldtype: f.fieldtype,
+    op: f.op,
+    value: f.value,
+    displayValue: f.displayValue,
+  }
+}
 
 interface UseListClientScriptsParams {
   doctype: string
-  activeFilters: Ref<ActiveFilter[]>
+  activeFilters: Ref<ListFilter[]>
   quickFilterValues: Ref<Record<string, string>>
   setQuickFilterValue: (id: string, value: string) => void
   setQuickFilters: (values: Record<string, string>) => void
@@ -112,14 +126,7 @@ export function useListClientScripts(params: UseListClientScriptsParams) {
       createReport: params.ui.createReport,
       startTour: params.ui.startTour,
       setFilters(filters) {
-        params.activeFilters.value = filters.map((f) => ({
-          fieldname: f.fieldname,
-          label: f.label ?? f.fieldname,
-          fieldtype: f.fieldtype,
-          op: f.op,
-          value: f.value,
-          displayValue: f.displayValue,
-        }))
+        params.activeFilters.value = normalizeFilters(filters.map(scriptFilter))
         params.page.value = 1
       },
       setQuickFilterValue(id, value) {

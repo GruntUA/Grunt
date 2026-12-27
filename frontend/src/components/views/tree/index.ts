@@ -1,7 +1,7 @@
 import { N_ } from '@/plugins/i18n'
 import { GitBranch } from '@lucide/vue'
 import type { ViewDefinition } from '@/core/viewRegistry'
-import type { DocType, DocField, ActiveFilter } from '@/types'
+import type { DocType, DocField, ListFilter } from '@/types'
 import { hasTrait } from '@/core/fieldRegistry'
 
 const def: ViewDefinition = {
@@ -34,7 +34,7 @@ const def: ViewDefinition = {
     'onUpdate:quickFilterValues': (val: unknown) =>
       ctx.emit.updateQuickFilterValues(val as Record<string, string>),
     'onUpdate:activeFilters': (val: unknown) =>
-      ctx.emit.updateActiveFilters(val as ActiveFilter[]),
+      ctx.emit.updateActiveFilters(val as ListFilter[]),
   }),
 }
 

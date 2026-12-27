@@ -40,7 +40,7 @@
  */
 
 import type { Component } from 'vue'
-import type { DocType, DocField, ActiveFilter, QuickFilter, ScriptMenuItem } from '@/types'
+import type { DocType, DocField, ListFilter, QuickFilter, ScriptMenuItem } from '@/types'
 import type { ListColumn } from '@/core/composables/useListColumns'
 import type { GroupedRowBucket } from '@/core/composables/useGrouping'
 
@@ -64,7 +64,7 @@ export interface ViewEmit {
   registerMenuItems(items: ScriptMenuItem[]): void
   unregisterMenuItems(items: ScriptMenuItem[]): void
   updateQuickFilterValues(val: Record<string, string>): void
-  updateActiveFilters(val: ActiveFilter[]): void
+  updateActiveFilters(val: ListFilter[]): void
 }
 
 /**
@@ -107,7 +107,7 @@ export interface ViewContext {
   perPage: number
   // Filters
   search?: string
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   quickFilterDefs: QuickFilter[]
   quickFilterValues: Record<string, string>
   /**
@@ -207,7 +207,7 @@ export interface ViewDefinition {
 export interface ToolbarEmit {
   updateViewMode(val: string): void
   updateInlineSearch(val: string): void
-  updateActiveFilters(val: ActiveFilter[]): void
+  updateActiveFilters(val: ListFilter[]): void
   updateQuickFilterValues(val: Record<string, string>): void
   /** Emitted by view toolbar controls that need group-by (e.g. list). */
   updateGroupBy(val: string | null): void
@@ -225,7 +225,7 @@ export interface ToolbarContext {
   doctype: string
   viewMode: string
   inlineSearch: string
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   quickFilterDefs: QuickFilter[]
   quickFilterValues: Record<string, string>
   /**

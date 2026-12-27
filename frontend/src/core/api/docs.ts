@@ -1,7 +1,7 @@
 import { call } from '@/core/api/call'
 import client from './client'
-import type { ActiveFilter, GruntDocument, StandardListResponse } from '@/types'
-import { filterKey } from '@/core/filterOps'
+import type { ListFilter, GruntDocument, StandardListResponse } from '@/types'
+import { filtersToParams, filtersToRaw, type RawFilters } from '@/core/filterOps'
 
 export interface WorkflowTransitionItem {
   action: string
@@ -266,7 +266,7 @@ export interface ListParams {
   order?: 'asc' | 'desc'
   search?: string
   fields?: string
-  filters?: ActiveFilter[]
+  filters?: ListFilter[]
   /** Raw backend filters - keys may already contain __op suffixes (e.g. { 'date__lte': '2024-01-31' }) */
   rawFilters?: Record<string, string>
   /**
@@ -318,8 +318,8 @@ export const docsApi = {
     for (const [k, v] of Object.entries(quickFilters)) {
       filterParams[`quick_filter[${k}]`] = v
     }
-    for (const f of filters) {
-      filterParams[`filter[${filterKey(f.fieldname, f.op)}]`] = f.value
+    for (const [k, v] of Object.entries(filtersToParams(filters))) {
+      filterParams[`filter[${k}]`] = v
     }
     for (const [k, v] of Object.entries(rawFilters)) {
       filterParams[`filter[${k}]`] = v
@@ -374,7 +374,7 @@ export const docsApi = {
   bulkDelete: (
     doctype: string,
     ids: string[],
-    options?: { deleteAll?: boolean; rawFilters?: Record<string, string>; search?: string; fast?: boolean; replaceWith?: string }
+    options?: { deleteAll?: boolean; rawFilters?: RawFilters; search?: string; fast?: boolean; replaceWith?: string }
   ): Promise<{ started: boolean; total: number }> => {
     const body = options?.deleteAll
       ? { doctype, delete_all: true, filters: options.rawFilters ?? {}, search: options.search ?? null, fast: options.fast ?? false }
@@ -416,7 +416,7 @@ export const docsApi = {
     params?: {
       as_of?: string
       quickFilters?: Record<string, string>
-      filters?: ActiveFilter[]
+      filters?: ListFilter[]
       search?: string
       sort_by?: string
       sort_order?: 'asc' | 'desc'
@@ -424,10 +424,7 @@ export const docsApi = {
   ): Promise<any[]> => {
     // quick_filter[...] takes lower precedence than an explicit filter[...] for
     // the same key - merge fast filters first so filters can override them.
-    const merged: Record<string, string> = { ...(params?.quickFilters ?? {}) }
-    for (const f of params?.filters ?? []) {
-      merged[filterKey(f.fieldname, f.op)] = f.value
-    }
+    const merged: RawFilters = { ...(params?.quickFilters ?? {}), ...filtersToRaw(params?.filters ?? []) }
     const r = await call('grunt.api.v1.document.tree.get_tree', {
       doctype,
       as_of: params?.as_of || undefined,

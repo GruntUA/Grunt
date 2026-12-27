@@ -29,6 +29,15 @@ export interface ActiveFilter {
   displayValue?: string  // human-readable label (Link fields: title instead of name)
 }
 
+/** Conditions joined by AND (`all`) or OR (`any`). */
+export interface FilterGroup {
+  match: 'all' | 'any'
+  items: ListFilter[]
+}
+
+/** What a list is filtered by; an array of them is ANDed. */
+export type ListFilter = ActiveFilter | FilterGroup
+
 /** A menu item a list view (e.g. the map) contributes to the list's «⋯» menu. */
 export interface ScriptMenuItem {
   label: string

@@ -1,14 +1,14 @@
 import { onUnmounted, ref, type Ref } from 'vue'
 import type { QueryClient } from '@tanstack/vue-query'
 import { docsApi } from '@/core/api/docs'
-import { filtersToRaw } from '@/core/filterOps'
-import type { ActiveFilter } from '@/types'
+import { filtersToRaw, type RawFilters } from '@/core/filterOps'
+import type { ListFilter } from '@/types'
 
 interface UseBulkDeleteProgressParams {
   doctype: string
   metaTotal: Ref<number>
   selectedIds: Ref<string[]>
-  activeFilters: Ref<ActiveFilter[]>
+  activeFilters: Ref<ListFilter[]>
   /** Quick-filter values in backend format - part of what fast delete's «all matching» means. */
   quickFilters?: Ref<Record<string, string>>
   debouncedSearch: Ref<string>
@@ -22,7 +22,7 @@ export function useBulkDeleteProgress(params: UseBulkDeleteProgressParams) {
   const deleteProgress = ref({ active: false, total: 0, done: 0, errors: 0 })
 
   /** What the list shows: quick filters, then filters (they win). */
-  function listFilters(): Record<string, string> {
+  function listFilters(): RawFilters {
     return { ...(params.quickFilters?.value ?? {}), ...filtersToRaw(params.activeFilters.value) }
   }
 

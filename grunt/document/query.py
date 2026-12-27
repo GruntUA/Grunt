@@ -7,7 +7,9 @@ from typing import Any
 from sqlalchemy import select
 
 from grunt.document.meta import Meta
+from grunt.errors import unprocessable
 from grunt.metadata.registry import doctype_registry
+from grunt.query.parse import GROUP_KEYS, group_items
 lazy from grunt.metadata.doctype import DocType
 
 # Filters become a query predicate in grunt.query.sql.filter_expr (parsed by
@@ -17,14 +19,22 @@ lazy from grunt.metadata.doctype import DocType
 async def expand_child_of_filters(
     session: Any,
     dt: DocType,
-    filters: dict[str, str],
-) -> dict[str, str]:
-    """Expand ``field__child_of=X`` into ``field__in=X,child1,...`` via BFS.
+    filters: dict[str, Any],
+) -> dict[str, Any]:
+    """Expand ``field__child_of=X`` into ``field__in=X,child1,...`` via BFS, in
+    ``$and`` / ``$or`` groups too.
 
     Unknown fields or non-tree linked doctypes fall back to ``field__eq``.
     """
-    result: dict[str, str] = {}
+    result: dict[str, Any] = {}
     for key, value in filters.items():
+        if key in GROUP_KEYS:
+            try:
+                items = group_items(key, value)
+            except ValueError as e:
+                raise unprocessable(str(e)) from None
+            result[key] = [await expand_child_of_filters(session, dt, item) for item in items]
+            continue
         if not key.endswith("__child_of"):
             result[key] = value
             continue

@@ -204,3 +204,18 @@ async def test_mcp_aggregate_tool(deals, db_session, engine):
     assert not result["isError"], result
     rows = json.loads(result["content"][0]["text"])
     assert rows == [{"status": "Won", "count": 2}]
+
+
+@pytest.mark.asyncio
+async def test_aggregate_with_a_filter_group(ctx, db_session, engine):
+    await create_deals(db_session, engine)
+
+    rows = await ctx.aggregate(
+        "AggDeal", filters={"$or": [{"status": "Open"}, {"amount__gt": 500}]}
+    )
+    assert rows[0]["count"] == 2
+
+    async with ctx.context(db_session, engine, make_user(ALICE, roles=["Seller"])):
+        with pytest.raises(HTTPException) as e:
+            await ctx.aggregate("AggDeal", filters={"$or": [{"cost__gt": 1}, {"status": "Won"}]})
+    assert e.value.status_code == 403

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, watch, computed, inject, defineAsyncComponent } from 'vue'
+import { ref, watch, computed, inject, defineAsyncComponent, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search } from '@lucide/vue'
-import type { ActiveFilter, DocType, QuickFilter } from '@/types'
+import type { ListFilter, DocType, QuickFilter } from '@/types'
 import FilterBar from '@/components/views/FilterBar.vue'
+import FilterChips from '@/components/views/FilterChips.vue'
 import QuickFilterBar from '@/components/views/QuickFilterBar.vue'
 import { getViewDef, type ToolbarContext } from '@/core/viewRegistry'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ const props = defineProps<{
   doctype: string
   viewMode: string
   inlineSearch: string
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   quickFilterDefs: QuickFilter[]
   quickFilterValues: Record<string, string>
   /** Opaque view-specific data forwarded to the active view's toolbarControls. */
@@ -25,7 +26,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:viewMode': [val: string]
   'update:inlineSearch': [val: string]
-  'update:activeFilters': [val: ActiveFilter[]]
+  'update:activeFilters': [val: ListFilter[]]
   'update:quickFilterValues': [val: Record<string, string>]
   'update:groupBy': [val: string | null]
   sort: [key: string]
@@ -40,6 +41,10 @@ watch(localSearch, (v) => { emit('update:inlineSearch', v) })
 // Reset of search + filters + quick filters, provided by the list page -
 // wired into the ✕ of the Filter split button.
 const filterReset = inject(LIST_FILTER_RESET, null)
+
+const filterFields = computed(() =>
+  props.dt ? [...props.dt.fields, ...userFilterFields(props.dt.fields)] : [])
+const filterBar = useTemplateRef('filterBar')
 
 // Active view's toolbar controls
 
@@ -100,7 +105,9 @@ const toolbarControlsEvents = computed(() =>
         />
         <FilterBar
           v-if="dt"
-          :fields="[...dt.fields, ...userFilterFields(dt.fields)]"
+          ref="filterBar"
+          groups
+          :fields="filterFields"
           :doctype="doctype"
           :initial-filters="activeFilters"
           :reset="filterReset"
@@ -118,5 +125,13 @@ const toolbarControlsEvents = computed(() =>
         />
       </div>
     </div>
+    <FilterChips
+      v-if="dt && activeFilters.length"
+      class="mt-2"
+      :filters="activeFilters"
+      :fields="filterFields"
+      @change="emit('update:activeFilters', $event)"
+      @edit="filterBar?.open($event)"
+    />
   </div>
 </template>

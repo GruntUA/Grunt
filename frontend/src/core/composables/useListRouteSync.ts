@@ -1,8 +1,9 @@
 import { watch, nextTick } from 'vue'
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
-import type { DocType } from '@/types'
-import { displayOp, filterKey, splitFilterKey } from '@/core/filterOps'
+import type { DocType, ListFilter } from '@/types'
+import { filtersToParams } from '@/core/filterOps'
+import { rawToFilters } from '@/core/filterGroups'
 
 interface UseListRouteSyncOptions {
   route: RouteLocationNormalizedLoaded
@@ -11,7 +12,7 @@ interface UseListRouteSyncOptions {
   groupBy: Ref<string | null>
   sortKey: Ref<string>
   sortOrder: Ref<'asc' | 'desc'>
-  activeFilters: Ref<any[]>
+  activeFilters: Ref<ListFilter[]>
   quickFilterValues?: Ref<Record<string, string>>
   /** Search box text - set from `?q=` when a link is opened. */
   search?: Ref<string>
@@ -40,10 +41,8 @@ export function useListRouteSync(options: UseListRouteSyncOptions) {
     // entries (Object.fromEntries / spread define own properties - a key like
     // `__proto__` can't reach the prototype), not by assigning query[key].
     const owned = (k: string) => k.startsWith('filter[') || k.startsWith('ff[')
-    const filterEntries: [string, string][] = options.activeFilters.value.map(f => [
-      `filter[${filterKey(f.fieldname, f.op)}]`,
-      f.value,
-    ])
+    const filterEntries = Object.entries(filtersToParams(options.activeFilters.value))
+      .map(([key, val]): [string, string] => [`filter[${key}]`, val])
     const quickEntries: [string, string][] = Object.entries(options.quickFilterValues?.value ?? {})
       .filter(([, val]) => val !== '' && val != null)
       .map(([id, val]) => [`ff[${id}]`, val])
@@ -90,39 +89,20 @@ export function useListRouteSync(options: UseListRouteSyncOptions) {
       options.sortOrder.value = options.route.query.order as 'asc' | 'desc'
     }
 
-    // Parse filters from URL: filter[fieldname__op]=value
-    const filters: any[] = []
-    Object.entries(options.route.query).forEach(([key, value]) => {
-      const match = key.match(/^filter\[(.+)\]$/)
-      if (match && value) {
-        const [fieldname, backendOp] = splitFilterKey(match[1])
-
-        const field = options.dt.value?.fields.find(f => f.fieldname === fieldname)
-        const label = field?.label || fieldname
-        const fieldtype = field?.fieldtype
-        const op = displayOp(backendOp, String(value))
-
-        filters.push({
-          fieldname,
-          op,
-          value: String(value),
-          label,
-          fieldtype,
-        })
-      }
-    })
+    // Parse filters from URL: filter[fieldname__op]=value, filter[$or]=<JSON>
+    const raw = Object.fromEntries(
+      Object.entries(options.route.query).flatMap(([key, value]): [string, string][] => {
+        const match = key.match(/^filter\[(.+)\]$/)
+        return match && value ? [[match[1], String(value)]] : []
+      }),
+    )
+    const filters = rawToFilters(raw, options.dt.value?.fields ?? [])
 
     if (filters.length > 0) {
       // Only assign a new array when the filter content actually changed - avoids
       // triggering the state->URL sync watcher with an identical payload.
-      const same =
-        options.activeFilters.value.length === filters.length &&
-        options.activeFilters.value.every((f, i) =>
-          f.fieldname === filters[i].fieldname &&
-          f.op === filters[i].op &&
-          f.value === filters[i].value,
-        )
-      if (!same) {
+      const content = (list: ListFilter[]) => JSON.stringify(filtersToParams(list))
+      if (content(options.activeFilters.value) !== content(filters)) {
         options.activeFilters.value = filters
       }
     }

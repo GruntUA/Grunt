@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import type { ComputedRef, Ref } from 'vue'
-import type { ActiveFilter, DocType } from '@/types'
+import type { ListFilter, DocType } from '@/types'
 import type { ExportContext } from '@/core/io'
 import type { ListColumn } from '@/core/composables/useListColumns'
 import { docsApi } from '@/core/api/docs'
@@ -15,7 +15,7 @@ interface UseDocTypeListDataOptions {
   sortKey: Ref<string>
   sortOrder: Ref<'asc' | 'desc'>
   groupBy: Ref<string | null>
-  activeFilters: Ref<ActiveFilter[]>
+  activeFilters: Ref<ListFilter[]>
   /** Debounced raw fast filter map in backend format { 'field__op': 'value' } */
   debouncedQuickFilters?: ComputedRef<Record<string, string>> | Ref<Record<string, string>>
   visibleKeys: ComputedRef<string[]>

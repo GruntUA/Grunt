@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { docsApi } from '@/core/api/docs'
 import { getNonPhysicalTypeSet } from '@/core/fieldRegistry'
 import { ChevronRight, ChevronDown, Plus, FolderOpen, AlertCircle } from '@lucide/vue'
-import type { DocType, QuickFilter, ActiveFilter } from '@/types'
+import type { DocType, QuickFilter, ListFilter } from '@/types'
 import QuickEntryDialog from '@/components/views/QuickEntryDialog.vue'
 import { useQuickFilters } from '@/core/composables/useQuickFilters'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -19,14 +19,14 @@ const props = defineProps<{
   workspace?: string
   quickFilterDefs?: QuickFilter[]
   quickFilterValues?: Record<string, string>
-  activeFilters?: ActiveFilter[]
+  activeFilters?: ListFilter[]
   search?: string
   refreshKey?: number
 }>()
 
 const emit = defineEmits<{
   (e: 'update:quickFilterValues', val: Record<string, string>): void
-  (e: 'update:activeFilters', val: ActiveFilter[]): void
+  (e: 'update:activeFilters', val: ListFilter[]): void
 }>()
 
 const { t } = useI18n()
@@ -119,7 +119,7 @@ function saveExpandedIds(ids: Set<string>) {
 const expandedIds = ref<Set<string>>(loadExpandedIds())
 
 // Active filters (FilterBar)
-const _activeFilters = ref<ActiveFilter[]>(props.activeFilters ?? [])
+const _activeFilters = ref<ListFilter[]>(props.activeFilters ?? [])
 
 watch(() => props.activeFilters, (v) => {
   if (v !== undefined) _activeFilters.value = v

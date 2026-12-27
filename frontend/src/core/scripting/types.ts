@@ -19,7 +19,7 @@ import type {
 } from '@/core/composables/useDialog'
 import type { DocPerms } from '@/core/permissions'
 import type { FormDashboardApi } from '@/core/scripting/formDashboard'
-import type { DocType } from '@/types'
+import type { ActiveFilter, DocType, FilterGroup, ListFilter } from '@/types'
 
 declare global {
   /**
@@ -171,6 +171,11 @@ export interface ListExporterInfo {
   label: string
 }
 
+/** A filter for `listview.set_filters` - the label may be left out. */
+export type ScriptFilter =
+  | (Omit<ActiveFilter, 'label'> & { label?: string })
+  | { match: FilterGroup['match']; items: ScriptFilter[] }
+
 /** ListView proxy exposed to client scripts as `listview` in `setup_list`. */
 export interface ListViewProxy {
   doctype: string
@@ -196,8 +201,8 @@ export interface ListViewProxy {
   readonly exporters: ListExporterInfo[]
   /** The current view can be exported. */
   readonly can_export: boolean
-  /** The active filters (the tree panel's node is one of them, e.g. `folder = …`). */
-  readonly filters: ReadonlyArray<{ fieldname: string; op: string; value: string }>
+  /** The active filters: conditions, and groups of them (`{ match: 'any' | 'all', items }`). */
+  readonly filters: ReadonlyArray<ListFilter>
   /** Re-fetch the rows; with `{ meta: true }` also the DocType definition. */
   refresh: (options?: { meta?: boolean }) => void
   /** Create a document (quick entry when the DocType has it). */
@@ -216,10 +221,16 @@ export interface ListViewProxy {
    * Replace the active filter set.
    *
    * ```js
-   * listview.set_filters([{ fieldname: 'language', op: '=', value: 'uk', label: 'Мова' }])
+   * listview.set_filters([
+   *   { fieldname: 'language', op: '=', value: 'uk', label: 'Мова' },
+   *   { match: 'any', items: [
+   *     { fieldname: 'priority', op: '=', value: 'High' },
+   *     { fieldname: 'due', op: '<', value: 'today' },
+   *   ] },
+   * ])
    * ```
    */
-  set_filters: (filters: Array<{ fieldname: string; op: string; value: string; label?: string; fieldtype?: string; displayValue?: string }>) => void
+  set_filters: (filters: ScriptFilter[]) => void
   /** Set a single quick-filter value by its id. */
   set_quick_filter_value: (id: string, value: string) => void
   /** The list has tours (FormTour with view «List») the user may take. */
@@ -445,6 +456,6 @@ export interface ListViewState {
   isFetching: boolean
   exporters: ListExporterInfo[]
   canExport: boolean
-  filters: Array<{ fieldname: string; op: string; value: string }>
+  filters: ListFilter[]
   hasTours?: boolean
 }
