@@ -60,6 +60,7 @@ from grunt.metadata.compiler import SA_METADATA, compile_doctype_to_table, get_c
 from grunt.metadata.doctype import DocType
 from grunt.metadata.extensions import app_extensions, apply_extensions
 from grunt.metadata.registry import doctype_registry
+from grunt.middleware import security
 from grunt.search.service import search_index_service
 from grunt.site.manager import current_site, site_manager
 from grunt.startup.doctypes import _find_doctype_dirs
@@ -395,6 +396,23 @@ def read_by_default() -> Iterator[None]:
     write_intent._write_intent.reset(token)
 
 
+@pytest.fixture(autouse=True)
+def default_csp(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The CSP middleware serves only its default policy.
+
+    The real one reads System Settings in a session of its own, from the pool
+    of the test engine. A sync ``TestClient`` runs the app in an event loop of
+    its own, where a pooled asyncpg connection breaks and stays in its
+    transaction - holding the lock the next test's TRUNCATE waits for, so
+    Postgres runs hang. Tests of the policy call the original.
+    """
+
+    async def default_policy() -> tuple[dict[str, str], bool]:
+        return {}, False
+
+    monkeypatch.setattr(security, "site_policy", default_policy)
+
+
 def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
     """Build the standard (setup_db, db_session, engine, ctx, client) fixture set
     for an external app's test suite.
@@ -528,6 +546,7 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
 
     return {
         "_read_by_default": read_by_default,
+        "_default_csp": default_csp,
         "setup_db": setup_db,
         "db_session": db_session,
         "engine": engine,

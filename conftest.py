@@ -21,6 +21,7 @@ from grunt.testkit import (
     TestSchema,
     bind_test_site,
     create_test_engine,
+    default_csp,  # noqa: F401 - an autouse fixture
     hold_task_queue,
     isolate_from_redis,
     read_by_default,  # noqa: F401 - an autouse fixture
@@ -79,24 +80,6 @@ def _restore_grunt_context():
     yield
     for var, value in saved:
         var.set(value)  # type: ignore[attr-defined]
-
-
-@pytest.fixture(autouse=True)
-def _default_csp(monkeypatch):
-    """The CSP middleware serves only its default policy.
-
-    The real one reads System Settings in a session of its own, from the pool
-    of the test engine. A sync ``TestClient`` runs the app in an event loop of
-    its own, where a pooled asyncpg connection breaks and stays in its
-    transaction - holding the lock the next test's TRUNCATE waits for, so
-    Postgres runs hang. Tests of the policy call the original.
-    """
-    from grunt.middleware import security
-
-    async def default_policy() -> tuple[dict[str, str], bool]:
-        return {}, False
-
-    monkeypatch.setattr(security, "site_policy", default_policy)
 
 
 async def override_get_session():

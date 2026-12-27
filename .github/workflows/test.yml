@@ -49,6 +49,7 @@ jobs:
   backend:
     name: pytest (${{ matrix.db }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # takes ~5; a lock wait on Postgres would hang for hours
     strategy:
       fail-fast: false
       matrix:
