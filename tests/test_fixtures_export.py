@@ -284,3 +284,23 @@ async def test_sync_fixture_leaves_matching_record_alone(ctx, fx_doctype, db_ses
     await db_session.commit()
 
     assert (await ctx.get_doc("FxConfig", doc["name"]))["modified_at"] == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("empty", [[], None])
+async def test_sync_fixture_with_an_empty_table_settles(ctx, fx_doctype, db_session, engine, empty):
+    """An empty child table in the fixture clears the stored rows once; a record
+    without rows is not saved again on every migrate."""
+    from grunt.fixtures import apply_doctype_fixture
+
+    doc = await _make(ctx)
+    rec = {"name": doc["name"], "code": "alpha", "rows": empty}
+
+    await apply_doctype_fixture("FxConfig", [rec], db_session, engine, sync=True)
+    await db_session.commit()
+    cleared = await ctx.get_doc("FxConfig", doc["name"])
+    assert not cleared["rows"]
+
+    await apply_doctype_fixture("FxConfig", [rec], db_session, engine, sync=True)
+    await db_session.commit()
+    assert (await ctx.get_doc("FxConfig", doc["name"]))["modified_at"] == cleared["modified_at"]
