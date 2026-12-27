@@ -54,11 +54,11 @@ def _installed_components(ui_dir: Path) -> list[str]:
 
 def _in_registry(style: str) -> bool:
     # The registry answers 403 to urllib's default User-Agent.
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 a constant https URL
         _REGISTRY_STYLE_URL.format(style=style), headers={"User-Agent": "grunt-cli"}
     )
     try:
-        with urllib.request.urlopen(request, timeout=10):
+        with urllib.request.urlopen(request, timeout=10):  # noqa: S310 a constant https URL
             return True
     except urllib.error.HTTPError as e:
         if e.code == 404:

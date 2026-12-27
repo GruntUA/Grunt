@@ -334,7 +334,7 @@ def hold_task_queue() -> None:
 
 
 def _temp_sqlite_url(url: str) -> str:
-    shm = Path("/dev/shm")
+    shm = Path("/dev/shm")  # noqa: S108 tmpfs for the test databases
     tmp = Path(tempfile.mkdtemp(prefix="grunt-test-db-", dir=shm if shm.is_dir() else None))
     atexit.register(shutil.rmtree, tmp, ignore_errors=True)
     return make_url(url).set(database=str(tmp / "test.db")).render_as_string()

@@ -111,7 +111,8 @@ def _folder_for(doctype_dir: Path, meta: Meta, doc: dict[str, Any]) -> Path:
     label = str(doc.get(title_field) or name)
     folder = doctype_dir / slugify(label).replace("-", "_")
     if folder.exists() and _record_name(folder) not in (None, name):
-        folder = doctype_dir / f"{folder.name}_{hashlib.sha1(name.encode()).hexdigest()[:6]}"
+        digest = hashlib.sha1(name.encode(), usedforsecurity=False).hexdigest()
+        folder = doctype_dir / f"{folder.name}_{digest[:6]}"
     return folder
 
 

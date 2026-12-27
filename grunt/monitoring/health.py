@@ -120,7 +120,7 @@ async def largest_tables() -> list[Row]:
     for start in range(0, len(tables), COUNT_CHUNK):
         chunk = tables[start : start + COUNT_CHUNK]
         sql = " union all ".join(
-            f"select {i} as i, count(*) as n from {quote(table)}"
+            f"select {i} as i, count(*) as n from {quote(table)}"  # noqa: S608 table and column names, not values
             for i, (_name, table) in enumerate(chunk)
         )
         for i, n in (await session.execute(text(sql))).all():

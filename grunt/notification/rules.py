@@ -295,7 +295,7 @@ async def _title(doctype: str, doc: dict[str, Any]) -> str:
             field = meta.get_title_field()
             if field == "name" and meta.has_field("title"):
                 field = "title"
-    except Exception:  # noqa: BLE001 - a title is a nicety
+    except Exception:  # noqa: BLE001, S110 - a title is a nicety
         pass
     return str(doc.get(field) or doc.get("name") or "")
 

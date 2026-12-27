@@ -247,16 +247,16 @@ def _value_html(
     """*value* of *f* as safe HTML."""
 
     if f.has_trait("html"):
-        return Markup(sanitize_html(str(value)))
+        return Markup(sanitize_html(str(value)))  # noqa: S704 escaped or sanitized above
     if f.has_trait("options"):
         labels = caption.get("option_labels") or {}
         values = value if isinstance(value, list) else [value]
         captions = (str(labels.get(v, v)) for v in values if v not in (None, ""))
-        return Markup(escape(", ".join(captions)))
+        return Markup(escape(", ".join(captions)))  # noqa: S704 escaped or sanitized above
     if f.has_trait("link") or f.has_trait("dynamic_link") or f.fieldtype == "MultiLink":
         target = _link_doctype(f, doc)
         names = value if isinstance(value, list) else [value]
-        return Markup(
+        return Markup(  # noqa: S704 escaped or sanitized above
             escape(", ".join(ctx.titles.get((target, str(n)), str(n)) for n in names if n))
         )
     if f.fieldtype == "Signature" or (f.has_trait("file") and f.fieldtype == "Image"):
@@ -267,13 +267,13 @@ def _value_html(
     if f.has_trait("file"):
         ids = file_ids_in(str(value))
         name = ctx.file_names.get(next(iter(ids))) if ids else None
-        return Markup(escape(name or str(value).rsplit("/", 1)[-1]))
+        return Markup(escape(name or str(value).rsplit("/", 1)[-1]))  # noqa: S704 escaped or sanitized above
     if f.fieldtype == "Code":
         return Markup("<pre>{}</pre>").format(str(value))
     text = ctx.fmt(value, f, doc)
     if f.fieldtype == "LongText":
         return Markup("<br>").join(text.splitlines())
-    return Markup(escape(text))
+    return Markup(escape(text))  # noqa: S704 escaped or sanitized above
 
 
 def _link_doctype(f: DocField, doc: dict[str, Any]) -> str:

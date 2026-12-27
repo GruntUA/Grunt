@@ -198,7 +198,7 @@ def data_import(bundle: Path, site: str | None, yes: bool):
             names = [f["name"] for f in payload["files"]]
             for chunk in _chunks(names):
                 await session.execute(
-                    text(f'DELETE FROM "{file_table}" WHERE name IN :names').bindparams(
+                    text(f'DELETE FROM "{file_table}" WHERE name IN :names').bindparams(  # noqa: S608 table and column names, not values
                         _expanding("names")
                     ),
                     {"names": chunk},
@@ -267,7 +267,7 @@ async def _select(session, table: str, filters: dict, extra: tuple[str, list] | 
     params: dict[str, Any] = {f"f_{k}": v for k, v in filters.items()}
     if extra:
         params["extra"] = extra[1]
-    stmt = text(f'SELECT * FROM "{table}"{where}')
+    stmt = text(f'SELECT * FROM "{table}"{where}')  # noqa: S608 table and column names, not values
     if binds:
         stmt = stmt.bindparams(*binds)
     result = await session.execute(stmt, params)
@@ -277,7 +277,8 @@ async def _select(session, table: str, filters: dict, extra: tuple[str, list] | 
 async def _delete(session, table: str, filters: dict) -> int:
     where, _ = _where(filters, None)
     result = await session.execute(
-        text(f'DELETE FROM "{table}"{where}'), {f"f_{k}": v for k, v in filters.items()}
+        text(f'DELETE FROM "{table}"{where}'),  # noqa: S608 table and column names, not values
+        {f"f_{k}": v for k, v in filters.items()},
     )
     return result.rowcount or 0
 
@@ -300,7 +301,7 @@ async def _insert(session, table: str, rows: list[dict]) -> int:
         click.echo(f"  {table}: no such column(s) here, values skipped: {', '.join(dropped)}")
     keys = sorted({k for r in rows for k in r} & columns)
     stmt = text(
-        f'INSERT INTO "{table}" ({", ".join(f"{chr(34)}{k}{chr(34)}" for k in keys)}) '
+        f'INSERT INTO "{table}" ({", ".join(f"{chr(34)}{k}{chr(34)}" for k in keys)}) '  # noqa: S608 table and column names, not values
         f"VALUES ({', '.join(f':{k}' for k in keys)})"
     )
     for chunk in _chunks(rows, 500):

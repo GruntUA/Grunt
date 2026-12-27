@@ -180,7 +180,7 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
         try:
             async with asyncio.timeout(TIMEOUT):
                 await imap.logout()
-        except Exception:  # noqa: BLE001 - closing anyway
+        except Exception:  # noqa: BLE001, S110 - closing anyway
             pass
         # LOGOUT is refused before the greeting and lost on a timeout: the
         # socket would stay open until the server drops it.

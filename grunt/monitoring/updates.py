@@ -637,7 +637,7 @@ def _venv_user(venv: Path) -> str:
         # A standalone venv: its packages are recorded nowhere but in it -
         # save the list, recreate, install it back.
         shown = _home_path(venv)
-        reqs = f"/tmp/{venv.name.lstrip('.') or 'venv'}-requirements.txt"
+        reqs = f"/tmp/{venv.name.lstrip('.') or 'venv'}-requirements.txt"  # noqa: S108 a path in a hint shown to the administrator
         fix = (
             f"uv pip freeze --python {shown} > {reqs}"
             f" && uv venv --clear --python {py} {shown}"

@@ -137,7 +137,8 @@ def record_filenames(names: list[str]) -> dict[str, str]:
     files: dict[str, str] = {}
     for name, slug in slugs.items():
         if len(slug) > _SLUG_MAX or count[slug] > 1:
-            slug = f"{slug[:_SLUG_MAX]}-{hashlib.sha1(name.encode()).hexdigest()[:8]}"
+            digest = hashlib.sha1(name.encode(), usedforsecurity=False).hexdigest()
+            slug = f"{slug[:_SLUG_MAX]}-{digest[:8]}"
         files[name] = f"{slug}.json"
     if len(set(files.values())) != len(files):
         raise ValueError("Two fixture records map to one file name; rename one of them")

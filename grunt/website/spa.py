@@ -36,7 +36,7 @@ def spa_assets() -> Markup:
         html = index.read_text()
         # Only local assets - anything external belongs in _spa.html itself.
         tags = [t for t in _ASSET_TAG_RE.findall(html) if "://" not in t]
-        _cache = (mtime, Markup("\n".join(tags)))
+        _cache = (mtime, Markup("\n".join(tags)))  # noqa: S704 tags of our own build
     return _cache[1]
 
 

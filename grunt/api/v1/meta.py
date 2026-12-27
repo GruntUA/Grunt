@@ -268,7 +268,7 @@ async def table_info(name: str) -> dict[str, Any]:
             return
         info["exists"] = True
         quoted = conn.dialect.identifier_preparer.quote(table_name)  # "t" / `t` on MySQL
-        info["row_count"] = conn.execute(sa.text(f"SELECT COUNT(*) FROM {quoted}")).scalar()
+        info["row_count"] = conn.execute(sa.text(f"SELECT COUNT(*) FROM {quoted}")).scalar()  # noqa: S608 table and column names, not values
 
         info.update(backend.table_storage(conn, table_name))
 

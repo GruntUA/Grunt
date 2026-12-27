@@ -223,7 +223,8 @@ _MERGED_FIELDS = ("calls", "errors", "total_ms", "max_ms", "sql_calls", "sql_ms"
 
 def row_name(key: Key) -> str:
     hour, kind, endpoint, ref_doctype = key
-    digest = hashlib.sha1(f"{kind}|{endpoint}|{ref_doctype}".encode()).hexdigest()[:12]
+    key_text = f"{kind}|{endpoint}|{ref_doctype}"
+    digest = hashlib.sha1(key_text.encode(), usedforsecurity=False).hexdigest()[:12]
     return f"{datetime.fromtimestamp(hour, UTC):%Y%m%d%H}-{digest}"
 
 
