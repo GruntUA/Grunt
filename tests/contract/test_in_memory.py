@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from grunt.query.parse import parse_filters
+from grunt.query.parse import filter_keys, parse_filters
 from grunt.query.query import Query, Sort
 from grunt.query.sql import filter_expr
 from grunt.store.virtual import VirtualStore
@@ -42,7 +42,9 @@ async def _names(store: _RowsStore, **query: Any) -> list[str]:
     return [r["name"] for r in await store.fetch(Query("ContractItem", **query))]
 
 
-IN_MEMORY_CASES = [c for c in CASES if not any(k.split("__")[0] in SQL_ONLY for k in c[0])]
+IN_MEMORY_CASES = [
+    c for c in CASES if not any(k.split("__")[0] in SQL_ONLY for k in filter_keys(c[0]))
+]
 
 
 @pytest.mark.asyncio

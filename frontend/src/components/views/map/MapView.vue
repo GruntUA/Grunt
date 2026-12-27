@@ -4,7 +4,7 @@ import { tn } from '@/plugins/i18n'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { MapPin, Loader2, X, Search, RefreshCw, Printer, Expand } from '@lucide/vue'
-import type { DocType, DocTypeMapView, ScriptMenuItem, ActiveFilter } from '@/types'
+import type { DocType, DocTypeMapView, ScriptMenuItem, ListFilter } from '@/types'
 import { useMapExport } from '@/core/composables/useMapExport'
 import { useMapPrint, PRINT_FORMATS } from '@/core/composables/useMapPrint'
 import { useMapPopupFields } from '@/core/composables/useMapPopupFields'
@@ -25,7 +25,7 @@ const props = defineProps<{
   geoField: string
   workspace?: string
   search?: string
-  filters?: ActiveFilter[]
+  filters?: ListFilter[]
 }>()
 
 const emit = defineEmits<{

@@ -1,5 +1,5 @@
 import { shallowReactive } from 'vue'
-import type { DocField, DocTypeStatusConfig, ActiveFilter } from '@/types'
+import type { DocField, DocTypeStatusConfig, ListFilter } from '@/types'
 import type { ListColumn } from '@/core/composables/useListColumns'
 
 /** Data passed to every exporter at export time */
@@ -10,7 +10,7 @@ export interface ExportContext {
   rows: Record<string, unknown>[]
   columns: ListColumn[]
   fields: DocField[]
-  filters: ActiveFilter[]
+  filters: ListFilter[]
   statusConfig: DocTypeStatusConfig | null
   total: number
   /** Field to group rows by (mirrors list view grouping, null = no grouping) */

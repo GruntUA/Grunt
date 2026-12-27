@@ -978,6 +978,10 @@ msgstr "Активні фонові задачі"
 msgid "Active days:"
 msgstr "Активних днів:"
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Active filters"
+msgstr "Активні фільтри"
+
 #: grunt/grunt/monitoring/health.py
 msgid "Active sessions"
 msgstr "Активні сесії"
@@ -1030,6 +1034,10 @@ msgstr ""
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
 msgstr "Додати фільтр"
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Add a Group"
+msgstr "Додати групу"
 
 #: grunt/grunt/workflow/engine.py
 #: grunt/frontend/src/components/workflow/WorkflowActionDialog.vue
@@ -1279,6 +1287,10 @@ msgstr "Усі додатки"
 msgid "All columns are shown"
 msgstr "Усі стовпці вже показані"
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "All conditions"
+msgstr "Усі умови"
+
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPalette.vue
 msgid "All eligible fields are already added"
 msgstr "Усі придатні поля вже додано"
@@ -1523,6 +1535,10 @@ msgstr ""
 msgid "Antarctica"
 msgstr "Антарктида"
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Any condition"
+msgstr "Будь-яка умова"
+
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Anyone with the link can view this document"
 msgstr "Будь-хто з посиланням може переглядати цей документ"
@@ -1622,6 +1638,7 @@ msgstr "Застосовано «{name}»"
 msgid "Applies when"
 msgstr "Застосовується, коли"
 
+#: grunt/frontend/src/components/views/FilterChips.vue
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 msgid "Apply"
 msgstr "Застосувати"
@@ -5065,7 +5082,8 @@ msgstr "DocType «%(doctype)s» немає у файлах жодного дод
 #: grunt/grunt/metadata/local_changes.py
 msgid ""
 "DocType “%(doctype)s” is not in the app's files yet - it is written whole"
-msgstr "DocType «%(doctype)s» ще немає у файлах додатка - він записується цілком"
+msgstr ""
+"DocType «%(doctype)s» ще немає у файлах додатка - він записується цілком"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "DocType “%(doctype)s” no longer exists"
@@ -6313,7 +6331,7 @@ msgstr "Мало"
 
 #: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
 #: grunt/grunt/api/v1/docs/utils.py
-#: grunt/frontend/src/components/views/FilterBar.vue
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListHeader.vue
@@ -7679,6 +7697,10 @@ msgid ""
 msgstr ""
 "При наведенні на посилання на документ показується картка з його назвою, "
 "зображенням і полями «У перегляді»"
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "How conditions combine"
+msgstr "Як поєднати умови"
 
 #: grunt/grunt/automation/builtin.py
 msgid "How long"
@@ -9414,6 +9436,7 @@ msgstr ""
 "Може змінювати склад групи. Відповідального призначають лише адміністратори "
 "користувачів."
 
+#: grunt/frontend/src/core/filterGroups.ts
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
 msgid "Me"
 msgstr "Я"
@@ -11236,6 +11259,7 @@ msgstr "Відкрийте «Несинхронізовані зміни» вн�
 msgid "Operating system"
 msgstr "Операційна система"
 
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Operator"
 msgstr "Оператор"
@@ -12771,6 +12795,10 @@ msgstr "Прибрати"
 msgid "Remove attachment"
 msgstr "Видалити вкладення"
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Remove filter: {filter}"
+msgstr "Прибрати фільтр: {filter}"
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Remove image"
 msgstr "Видалити зображення"
@@ -12783,6 +12811,10 @@ msgstr "Прибрати посилання"
 #: grunt/frontend/src/components/views/sidebar/SidebarTags.vue
 msgid "Remove tag {tag}"
 msgstr "Прибрати тег {tag}"
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Remove the group"
+msgstr "Прибрати групу"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Remove the image from the document?"
@@ -19921,7 +19953,7 @@ msgstr "перевищено час очікування"
 msgid "to send"
 msgstr "— надіслати"
 
-#: grunt/grunt/tasks/todo_reminders.py
+#: grunt/grunt/tasks/todo_reminders.py grunt/frontend/src/core/filterGroups.ts
 msgid "today"
 msgstr "сьогодні"
 

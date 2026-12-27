@@ -15,7 +15,7 @@ import {
   type CalendarDate,
   type DateValue,
 } from '@internationalized/date'
-import type { ActiveFilter, DocType } from '@/types'
+import type { ListFilter, DocType } from '@/types'
 import { evalCondition } from '@/core/dependsOn'
 import { formReadonlyFields, rolePermissions } from '@/core/permissions'
 import { useAuthStore } from '@/stores/auth'
@@ -42,7 +42,7 @@ const props = defineProps<{
   workspace?: string
   refreshKey?: number
   /** The list toolbar's filters - applied to the DocType's own documents. */
-  activeFilters?: ActiveFilter[]
+  activeFilters?: ListFilter[]
   quickFilterValues?: Record<string, string>
 }>()
 

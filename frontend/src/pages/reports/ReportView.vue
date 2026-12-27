@@ -7,7 +7,7 @@ import { reportsApi } from '@/core/api/reports'
 import { addUrlFilters, periodRange } from './drilldown'
 import { metaApi } from '@/core/api/meta'
 import { useDocTypeAllows } from '@/core/composables/useDocTypeAllows'
-import type { ActiveFilter, DocField, PreparedState, ReportChartConfig } from '@/types'
+import type { DocField, ListFilter, PreparedState, ReportChartConfig } from '@/types'
 import { Download, RefreshCw, Settings2, FileBarChart2, FileX, ImageDown, Play, CircleAlert, Clock } from '@lucide/vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
@@ -23,6 +23,7 @@ import FilterBar from '@/components/views/FilterBar.vue'
 import ReportChart from '@/components/reports/ReportChart.vue'
 import { setPageTitle } from '@/core/composables/usePageTitle'
 import { appUrl } from '@/core/workspaceUrl'
+import { conditionsOf } from '@/core/filterGroups'
 import { filterKey } from '@/core/filterOps'
 
 const { t } = useI18n()
@@ -110,9 +111,9 @@ async function loadFilterFields() {
     }
 }
 
-function onFiltersChange(active: ActiveFilter[]) {
+function onFiltersChange(active: ListFilter[]) {
     const next: Record<string, any> = {}
-    for (const f of active) {
+    for (const f of conditionsOf(active)) {
         if (f.value === '' || f.value == null) continue
         next[filterKey(f.fieldname, f.op)] = f.value
     }

@@ -1,6 +1,6 @@
 import { ChartGantt } from '@lucide/vue'
 import type { ViewDefinition } from '@/core/viewRegistry'
-import type { DocType, DocField, ActiveFilter } from '@/types'
+import type { DocType, DocField, ListFilter } from '@/types'
 import { isDateType } from '@/core/fieldRegistry'
 
 const SYSTEM_DATE_FIELDS = new Set(['created_at', 'modified_at'])
@@ -39,7 +39,7 @@ const def: ViewDefinition = {
 
   mountEvents: (ctx) => ({
     'onUpdate:activeFilters': (val: unknown) =>
-      ctx.emit.updateActiveFilters(val as ActiveFilter[]),
+      ctx.emit.updateActiveFilters(val as ListFilter[]),
   }),
 }
 

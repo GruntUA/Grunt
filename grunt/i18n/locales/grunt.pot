@@ -885,6 +885,10 @@ msgstr ""
 msgid "Active days:"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Active filters"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "Active sessions"
 msgstr ""
@@ -933,6 +937,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
+msgstr ""
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Add a Group"
 msgstr ""
 
 #: grunt/grunt/workflow/engine.py
@@ -1178,6 +1186,10 @@ msgstr ""
 msgid "All columns are shown"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "All conditions"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPalette.vue
 msgid "All eligible fields are already added"
 msgstr ""
@@ -1394,6 +1406,10 @@ msgstr ""
 msgid "Antarctica"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Any condition"
+msgstr ""
+
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Anyone with the link can view this document"
 msgstr ""
@@ -1491,6 +1507,7 @@ msgstr ""
 msgid "Applies when"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 msgid "Apply"
 msgstr ""
@@ -6050,7 +6067,7 @@ msgstr ""
 
 #: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
 #: grunt/grunt/api/v1/docs/utils.py
-#: grunt/frontend/src/components/views/FilterBar.vue
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListHeader.vue
@@ -7351,6 +7368,10 @@ msgstr ""
 msgid ""
 "Hovering a link to a document shows a card with its title, image and the "
 "\"In preview\" fields"
+msgstr ""
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "How conditions combine"
 msgstr ""
 
 #: grunt/grunt/automation/builtin.py
@@ -9015,6 +9036,7 @@ msgid ""
 "manager."
 msgstr ""
 
+#: grunt/frontend/src/core/filterGroups.ts
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
 msgid "Me"
 msgstr ""
@@ -10754,6 +10776,7 @@ msgstr ""
 msgid "Operating system"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Operator"
 msgstr ""
@@ -12197,6 +12220,10 @@ msgstr ""
 msgid "Remove attachment"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Remove filter: {filter}"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Remove image"
 msgstr ""
@@ -12208,6 +12235,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTags.vue
 msgid "Remove tag {tag}"
+msgstr ""
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Remove the group"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
@@ -19019,7 +19050,7 @@ msgstr ""
 msgid "to send"
 msgstr ""
 
-#: grunt/grunt/tasks/todo_reminders.py
+#: grunt/grunt/tasks/todo_reminders.py grunt/frontend/src/core/filterGroups.ts
 msgid "today"
 msgstr ""
 

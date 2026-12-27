@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue'
-import type { ActiveFilter } from '@/types'
+import type { ListFilter } from '@/types'
 import { useViewSetting } from '@/core/composables/useViewSetting'
 
 interface ListViewState {
@@ -7,7 +7,7 @@ interface ListViewState {
   sortKey: string
   sortOrder: 'asc' | 'desc'
   groupBy: string | null
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   quickFilterValues: Record<string, string>
   search: string
   perPage: number
@@ -54,7 +54,7 @@ export function useListViewState(doctype: string) {
   const sortKey = ref<string>(saved.sortKey ?? '')
   const sortOrder = ref<'asc' | 'desc'>(saved.sortOrder ?? 'asc')
   const groupBy = ref<string | null>(saved.groupBy ?? null)
-  const activeFilters = ref<ActiveFilter[]>(saved.activeFilters ?? [])
+  const activeFilters = ref<ListFilter[]>(saved.activeFilters ?? [])
   const quickFilterValues = ref<Record<string, string>>(saved.quickFilterValues ?? {})
   const search = ref<string>(saved.search ?? '')
   const perPage = ref<number>(

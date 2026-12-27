@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { nextTick, ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 import { useListRouteSync } from '../useListRouteSync'
-import type { ActiveFilter, DocType } from '@/types'
+import type { ActiveFilter, DocType, ListFilter } from '@/types'
 
 describe('useListRouteSync', () => {
   const replace = vi.fn()
@@ -12,7 +12,7 @@ describe('useListRouteSync', () => {
     const groupBy = ref<string | null>(null)
     const sortKey = ref('')
     const sortOrder = ref<'asc' | 'desc'>('asc')
-    const activeFilters = ref<ActiveFilter[]>([])
+    const activeFilters = ref<ListFilter[]>([])
     const dt = ref<DocType | null>(null)
     const search = ref('')
     const debouncedSearch = ref('')
@@ -90,6 +90,23 @@ describe('useListRouteSync', () => {
     page.value = 1
     await nextTick()
     expect(replace).toHaveBeenLastCalledWith({ query: {} })
+  })
+
+  it('keeps groups and a repeated key in the URL', async () => {
+    const { activeFilters } = setup()
+    const title = (value: string): ActiveFilter => ({ fieldname: 'title', label: 'title', fieldtype: undefined, op: 'like', value })
+    const filters = [title('a'), title('b'), { match: 'any' as const, items: [title('c'), title('d')] }]
+    activeFilters.value = filters
+    await nextTick()
+
+    const { query } = replace.mock.calls.at(-1)![0]
+    expect(Object.values(query).every((v) => typeof v === 'string')).toBe(true)
+    expect(setup(query).activeFilters.value).toEqual(filters)
+  })
+
+  it('ignores a broken group in the URL', () => {
+    const { activeFilters } = setup({ 'filter[$or]': '[{', 'filter[title__ilike]': 'a' })
+    expect(activeFilters.value).toHaveLength(1)
   })
 
   it('falls back to default view for invalid mode', () => {

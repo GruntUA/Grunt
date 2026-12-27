@@ -4,6 +4,7 @@ import { ref, computed, watch, provide } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { docsApi } from '@/core/api/docs'
+import { conditionsOf } from '@/core/filterGroups'
 import { MULTI_VALUE_OPS, NO_VALUE_OPS } from '@/core/filterOps'
 import { useDocTypeListData } from '@/core/composables/useDocTypeListData'
 import { useListRouteSync } from '@/core/composables/useListRouteSync'
@@ -294,7 +295,7 @@ const resolvingTitles = new Set<string>()
 async function resolveLinkFilterTitles() {
   if (!dt.value) return
   const fieldByName = new Map([...systemListFields(), ...dt.value.fields].map(f => [f.fieldname, f]))
-  await Promise.all(activeFilters.value.map(async (f) => {
+  await Promise.all(conditionsOf(activeFilters.value).map(async (f) => {
     if (f.displayValue || !f.value || MULTI_VALUE_OPS.includes(f.op) || f.op in NO_VALUE_OPS) return
     const field = fieldByName.get(f.fieldname)
     const linkLike = field && (hasTrait(field.fieldtype, 'link') || getFieldDef(field.fieldtype)?.quick_filter === 'link')

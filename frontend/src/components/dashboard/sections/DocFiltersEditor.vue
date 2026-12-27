@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
-import type { ActiveFilter, DocType } from '@/types'
+import type { ActiveFilter, DocType, ListFilter } from '@/types'
 import { OP_MAP, displayOp, filtersToRaw, splitFilterKey } from '@/core/filterOps'
 import FilterBar from '@/components/views/FilterBar.vue'
 
@@ -54,7 +54,7 @@ function save(filters: Record<string, unknown>) {
   emit('update:modelValue', Object.keys(filters).length ? filters : null)
 }
 
-function onChange(active: ActiveFilter[]) {
+function onChange(active: ListFilter[]) {
   save({ ...split.value.kept, ...filtersToRaw(active) })
 }
 

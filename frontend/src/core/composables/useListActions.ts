@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import type { Ref } from 'vue'
-import type { ActiveFilter } from '@/types'
+import type { ListFilter } from '@/types'
 import { docsApi } from '@/core/api/docs'
 
 /** «Select all N» loads at most this many ids - narrow the filter for more. */
@@ -10,7 +10,7 @@ interface UseListActionsOptions {
   doctype: string
   selectedIds: Ref<string[]>
   debouncedSearch: Ref<string>
-  activeFilters: Ref<ActiveFilter[]>
+  activeFilters: Ref<ListFilter[]>
   /** Quick-filter values in backend format - part of what «all matching» means. */
   quickFilters?: Ref<Record<string, string>>
   clearSelection: () => void

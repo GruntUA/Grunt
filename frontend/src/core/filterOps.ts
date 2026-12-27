@@ -11,7 +11,7 @@
  * Which operators a field type offers is decided in core/filterRegistry.ts.
  */
 import { N_ } from '@/plugins/i18n'
-import type { ActiveFilter } from '@/types'
+import type { FilterGroup, ListFilter } from '@/types'
 
 interface OpDef {
   /** Backend suffix: `field__<backend>`. */
@@ -109,9 +109,39 @@ export function opLabel(op: string, t: (key: string) => string, short = false): 
   return short && d.short ? d.short : t(d.label)
 }
 
-/** Convert ActiveFilter[] to raw backend filter object: { "fieldname__op": "value" } */
-export function filtersToRaw(filters: ActiveFilter[]): Record<string, string> {
-  const raw: Record<string, string> = {}
-  for (const f of filters) raw[filterKey(f.fieldname, f.op)] = f.value
+/** The backend's filter dict; `$and` / `$or` hold groups (grunt/query/parse.py). */
+export interface RawFilters { [key: string]: string | RawFilters[] }
+
+export function isGroup(f: ListFilter): f is FilterGroup {
+  return 'items' in f
+}
+
+/**
+ * Filters in the backend form: `{ "fieldname__op": "value" }`. A key holds one
+ * condition, so the second one with the same key, and every group, goes under
+ * `$and` (a lone OR group under `$or`).
+ */
+export function filtersToRaw(filters: ListFilter[]): RawFilters {
+  const raw: RawFilters = {}
+  const rest: RawFilters[] = []
+  for (const f of filters) {
+    if (isGroup(f)) {
+      const part = (i: ListFilter) => filtersToRaw(isGroup(i) && i.match === 'all' ? i.items : [i])
+      if (f.items.length) rest.push(f.match === 'any' ? { $or: f.items.map(part) } : filtersToRaw(f.items))
+      continue
+    }
+    const key = filterKey(f.fieldname, f.op)
+    if (key in raw) rest.push({ [key]: f.value })
+    else raw[key] = f.value
+  }
+  if (rest.length === 1 && Object.keys(rest[0]).join() === '$or') raw.$or = rest[0].$or
+  else if (rest.length) raw.$and = rest
   return raw
+}
+
+/** {@link filtersToRaw} for a query string - groups as JSON. */
+export function filtersToParams(filters: ListFilter[]): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(filtersToRaw(filters)).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]),
+  )
 }

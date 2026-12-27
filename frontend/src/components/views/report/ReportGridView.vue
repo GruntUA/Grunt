@@ -18,8 +18,9 @@ import {
   Save,
 } from '@lucide/vue'
 import { VueDraggable } from 'vue-draggable-plus'
-import type { DocType, DocField, ActiveFilter, ReportSummary } from '@/types'
+import type { DocType, DocField, ListFilter, ReportSummary } from '@/types'
 import type { ListColumn } from '@/core/composables/useListColumns'
+import { conditionsOf } from '@/core/filterGroups'
 import { getListCell } from '@/core/listCellRegistry'
 import { getAsyncFieldComponent, getNonPhysicalTypeSet } from '@/core/fieldRegistry'
 import { docsApi } from '@/core/api/docs'
@@ -54,7 +55,7 @@ const props = defineProps<{
   rows: Record<string, unknown>[]
   listColumns: ListColumn[]
   fields: DocField[]
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   meta?: TableMeta
   isLoading: boolean
   hasData: boolean
@@ -130,7 +131,7 @@ watch(() => props.doctype, loadSavedReports)
 function buildFiltersConfig(): Array<{ fieldname: string; label: string; fieldtype: string }> {
   const seen = new Set<string>()
   const out: Array<{ fieldname: string; label: string; fieldtype: string }> = []
-  for (const f of props.activeFilters ?? []) {
+  for (const f of conditionsOf(props.activeFilters ?? [])) {
     if (seen.has(f.fieldname)) continue
     seen.add(f.fieldname)
     const df = model.fieldMap.value[f.fieldname]
