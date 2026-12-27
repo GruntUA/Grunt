@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.32.1 - 2026-12-27
+
+### Fixes
+
+- **schema:** review fixes for unique_together - stale partial indexes, long table names, MySQL limits, field renames in Studio
+
 ## v0.32.0 - 2026-12-27
 
 ### Features
