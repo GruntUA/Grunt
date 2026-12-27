@@ -251,7 +251,7 @@ class Dialect(ABC):
 
     def unindexable(self, columns: Collection[Any]) -> list[str]:
         """The names of *columns* this backend cannot put in a plain index key.
-        SQLite and PostgreSQL index every column type Grunt makes."""
+        SQLite indexes every column type Grunt makes."""
         return []
 
     def key_bytes(self, columns: Collection[Any]) -> int:

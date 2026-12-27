@@ -60,6 +60,16 @@ def test_other_backends_index_anything(dialect, extra, named):
     DocTypeRegistry._validate_index_keys(_doctype(**extra), dialect)
 
 
+@pytest.mark.parametrize("dialect", [MysqlDialect(), PostgresDialect()], ids=["mysql", "pg"])
+def test_seen_is_plain_json_and_takes_no_index(dialect):
+    """``_seen`` is ``json`` on PostgreSQL too - no btree operator class."""
+    seen = _doctype(track_seen=True, indexes=[["_seen"]])
+    with pytest.raises(HTTPException, match="_seen") as exc:
+        DocTypeRegistry._validate_index_keys(seen, dialect)
+    assert exc.value.status_code == 422
+    DocTypeRegistry._validate_index_keys(seen, SqliteDialect())
+
+
 def test_mysql_takes_what_fits():
     """VARCHAR(255) x 3 + an integer: 3064 bytes - and the implicit indexes
     (``modified_at``) are checked too, without complaint."""
@@ -81,6 +91,7 @@ def test_core_doctypes_fit_mysql_keys(doctype):
     """A core DocType is injected past the save checks - it must pass them by itself."""
     DocTypeRegistry._validate_index_fields(doctype)
     DocTypeRegistry._validate_index_keys(doctype, MysqlDialect())
+    DocTypeRegistry._validate_index_keys(doctype, PostgresDialect())
 
 
 _NO_COLUMN = {
