@@ -1,6 +1,7 @@
 """Tests for the Document API — dynamic CRUD for DocType instances."""
 
 import pytest
+from fastapi import HTTPException
 
 from grunt.api.v1.document import links as links_api
 
@@ -652,8 +653,9 @@ async def test_rename_document_cascades_to_link_fields(ctx, link_label_doctypes)
     refetched_source = await ctx.get_doc("LinkLabelSource", source["name"])
     assert refetched_source["target"] == "widget-new-id"
 
-    with pytest.raises(Exception):  # noqa: B017 - HTTPException 404, old id is gone
+    with pytest.raises(HTTPException) as exc:
         await ctx.get_doc("LinkLabelTarget", target["name"])
+    assert exc.value.status_code == 404  # the old id is gone
 
 
 @pytest.mark.asyncio

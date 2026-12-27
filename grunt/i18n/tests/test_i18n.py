@@ -319,7 +319,10 @@ class TestPlurals:
                 "{n} apple\x002": "{n} яблук",
             }
         )
-        f = lambda n: translation_service.ngettext("{n} apple", "{n} apples", n, lang="uk")  # noqa: E731
+
+        def f(n):
+            return translation_service.ngettext("{n} apple", "{n} apples", n, lang="uk")
+
         assert (f(1), f(3), f(5)) == ("{n} яблуко", "{n} яблука", "{n} яблук")
 
     def test_plural_keys_reach_bundle(self):

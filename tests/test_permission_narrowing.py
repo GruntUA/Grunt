@@ -7,7 +7,12 @@ import pytest
 from grunt.permissions.query import pinned_values
 from grunt.query.nodes import And, Cmp, In, Or
 from tests.support import make_user
-from tests.test_reference_permissions import cases  # noqa: F401 - fixture
+from tests.test_reference_permissions import create_cases
+
+
+@pytest.fixture
+async def cases(ctx):
+    return await create_cases(ctx)
 
 
 def test_pinned_values():
@@ -26,7 +31,7 @@ def test_pinned_values():
 
 
 @pytest.mark.asyncio
-async def test_narrowed_predicate_selects_the_same_rows(ctx, cases, db_session, engine):  # noqa: F811
+async def test_narrowed_predicate_selects_the_same_rows(ctx, cases, db_session, engine):
     """For every user: the comments / files of SecretCase a pinned list holds are
     exactly those the full predicate allows."""
     import grunt

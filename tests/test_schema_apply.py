@@ -3,6 +3,7 @@
 Runs on the test backend (SQLite, or PostgreSQL with ``TEST_DATABASE_URL``).
 """
 
+import importlib
 from collections.abc import Callable
 from typing import Any
 
@@ -293,10 +294,11 @@ def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
 
     from click.testing import CliRunner
 
-    import grunt.tasks.worker  # noqa: F401 - its startup hook boots the sites on broker.startup()
     from grunt.cli.db import db_migrate
     from grunt.db import write_intent
     from grunt.site.manager import site_manager
+
+    importlib.import_module("grunt.tasks.worker")  # its hook boots the sites on broker.startup()
 
     site = tmp_path / "sites" / "fresh"
     site.mkdir(parents=True)

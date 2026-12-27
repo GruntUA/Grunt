@@ -47,8 +47,8 @@ ROWS = [
 ]
 
 
-@pytest.fixture
-async def deals(ctx, db_session, engine):
+async def create_deals(db_session, engine) -> None:
+    """The AggDeal DocType with ``ROWS``, each owned by its seller."""
     import grunt
     from grunt.api.v1.meta import save_doctype
 
@@ -68,14 +68,24 @@ async def deals(ctx, db_session, engine):
     await db_session.commit()
 
 
-@pytest.fixture
-def as_user(db_session, engine):
+def user_switch(db_session, engine):
+    """``enter(email, roles)`` - a context acting as that user."""
     import grunt
 
     def enter(email: str, roles: list[str]):
         return grunt.context(db_session, engine, make_user(email, roles=roles))
 
     return enter
+
+
+@pytest.fixture
+async def deals(ctx, db_session, engine):
+    await create_deals(db_session, engine)
+
+
+@pytest.fixture
+def as_user(db_session, engine):
+    return user_switch(db_session, engine)
 
 
 def _by(rows, key):
