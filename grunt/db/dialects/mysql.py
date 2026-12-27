@@ -45,7 +45,7 @@ _KEY_BYTES: tuple[tuple[type, int], ...] = (
     (BigInteger, 8),
     (Integer, 4),
     (Date, 3),
-    (Time, 6),  # TIME(6) at most
+    (Time, 3),  # plain TIME - a Time field has no fractional seconds
 )
 
 # DECIMAL packs each 9 digits in 4 bytes; leftover digits (index) take these
@@ -142,7 +142,9 @@ class MysqlDialect(Dialect):
     #: No partial indexes (:meth:`create_unique`)
     partial_unique = False
 
-    #: InnoDB with DYNAMIC rows (the default since MySQL 5.7)
+    #: InnoDB with DYNAMIC rows (the default since MySQL 5.7) and the default
+    #: 16 KiB pages - a server set to smaller pages allows less, and still
+    #: refuses such an index at the schema sync.
     max_key_bytes = 3072
 
     def unindexable(self, columns: Collection[Any]) -> list[str]:

@@ -8,7 +8,7 @@ whatever Grunt makes.
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import Column, Double, Numeric, String
+from sqlalchemy import Column, Double, Numeric, String, Time
 
 from grunt.db.dialects.mysql import MysqlDialect
 from grunt.db.dialects.postgresql import PostgresDialect
@@ -60,6 +60,16 @@ def test_other_backends_index_anything(dialect, extra, named):
     DocTypeRegistry._validate_index_keys(_doctype(**extra), dialect)
 
 
+@pytest.mark.parametrize("dialect", [MysqlDialect(), PostgresDialect()], ids=["mysql", "pg"])
+def test_seen_is_plain_json_and_takes_no_index(dialect):
+    """``_seen`` is ``json`` on PostgreSQL too - no btree operator class."""
+    seen = _doctype(track_seen=True, indexes=[["_seen"]])
+    with pytest.raises(HTTPException, match="_seen") as exc:
+        DocTypeRegistry._validate_index_keys(seen, dialect)
+    assert exc.value.status_code == 422
+    DocTypeRegistry._validate_index_keys(seen, SqliteDialect())
+
+
 def test_mysql_takes_what_fits():
     """VARCHAR(255) x 3 + an integer: 3064 bytes - and the implicit indexes
     (``modified_at``) are checked too, without complaint."""
@@ -81,6 +91,7 @@ def test_core_doctypes_fit_mysql_keys(doctype):
     """A core DocType is injected past the save checks - it must pass them by itself."""
     DocTypeRegistry._validate_index_fields(doctype)
     DocTypeRegistry._validate_index_keys(doctype, MysqlDialect())
+    DocTypeRegistry._validate_index_keys(doctype, PostgresDialect())
 
 
 _NO_COLUMN = {
@@ -121,6 +132,18 @@ def test_an_index_needs_a_stored_column(extra, named):
 def test_an_index_may_name_standard_and_child_columns():
     child = _doctype(is_child=True, indexes=[["parent_name", "code"], ["modified_at"]])
     DocTypeRegistry._validate_fields(child)
+    DocTypeRegistry._validate_fields(_doctype(track_seen=True, indexes=[["_seen"]]))
+
+
+def test_a_field_named_like_a_system_column_has_no_column_of_its_own():
+    """build_table skips it - ``parent_name`` exists only in a child table,
+    ``_seen`` only with ``track_seen``."""
+    fields = [*_FIELDS, {"fieldname": "parent_name", "label": "Parent", "fieldtype": "Data"}]
+    data = {"name": "IkThing", "label": "Ik Thing", "module": "core", "fields": fields}
+    for indexes in ([["parent_name"]], [["_seen"]]):
+        with pytest.raises(HTTPException) as exc:
+            DocTypeRegistry._validate_fields(DocType.model_validate({**data, "indexes": indexes}))
+        assert exc.value.status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -134,6 +157,7 @@ def test_an_index_may_name_standard_and_child_columns():
         (Numeric(65, 30), 30),
         (Double(), 8),
         (String(100), 400),
+        (Time(), 3),  # what a Time field emits: TIME, no fractional seconds
     ],
 )
 def test_mysql_key_part_sizes(sa_type, size):

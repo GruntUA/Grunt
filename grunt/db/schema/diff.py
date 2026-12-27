@@ -51,6 +51,9 @@ def type_changed(desired: Any, current: Any, sa_dialect: Any) -> bool:
 
     PostgreSQL compiles a timestamp as ``TIMESTAMP WITH TIME ZONE`` but reflects
     ``TIMESTAMP(timezone=True)``: the base types are compared, then the zone.
+    A string whose length both sides name is changed when the lengths differ
+    (a field's ``max_length``); a shorter one passes the data check first
+    (:func:`~grunt.db.schema.apply.check`).
     """
     compiled = desired.compile(sa_dialect).upper()
     with_zone = "WITH TIME ZONE" in compiled and "WITHOUT TIME ZONE" not in compiled
@@ -59,6 +62,8 @@ def type_changed(desired: Any, current: Any, sa_dialect: Any) -> bool:
     if desired_str != _normalize_type(type(current).__name__):
         return True
     if desired_str == "NUMERIC" and _scale_changed(desired, current, sa_dialect):
+        return True
+    if desired_str == "STRING" and _length_changed(desired, current):
         return True
     zone = getattr(current, "timezone", None)
     return desired_str == "DATETIME" and zone is not None and bool(zone) != with_zone
@@ -73,6 +78,13 @@ def _scale_changed(desired: Any, current: Any, sa_dialect: Any) -> bool:
         return False
     want, have = getattr(desired, "scale", None), getattr(current, "scale", None)
     return want is not None and have is not None and want != have
+
+
+def _length_changed(desired: Any, current: Any) -> bool:
+    """Both strings name a length and the lengths differ. A column without one
+    (unbounded VARCHAR, or a type the database reports without it) is left be."""
+    want, have = getattr(desired, "length", None), getattr(current, "length", None)
+    return bool(want and have and want != have)
 
 
 def is_varchar_reduction(desired: Any, current: Any) -> bool:

@@ -862,9 +862,16 @@ class DocTypeRegistry:
                     )
                     % {"field": f.fieldname, "name": doctype.name},
                 )
-        columns = {f.fieldname for f in doctype.fields if f.is_physical} | set(STANDARD_COLUMNS)
+        # The columns build_table makes: a field named like a system column is skipped
+        columns = {
+            f.fieldname
+            for f in doctype.fields
+            if f.is_physical and f.fieldname not in SYSTEM_COLUMNS
+        } | set(STANDARD_COLUMNS)
         if doctype.is_child:
             columns |= set(CHILD_COLUMNS)
+        elif doctype.track_seen:
+            columns.add("_seen")
         for entry in doctype.indexes:
             if not entry:
                 raise HTTPException(

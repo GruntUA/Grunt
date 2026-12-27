@@ -86,6 +86,15 @@ def test_a_type_change_alters_or_rebuilds():
     assert "rebuild the table" in rebuild.describe()
 
 
+def test_a_string_length_change_alters_the_column():
+    for length in (255, 64):
+        columns = {**_actual().columns, "code": sa.VARCHAR(length)}
+        [alter] = _plan(_actual(columns=columns))
+        assert isinstance(alter, AlterType) and alter.column.name == "code"
+    # no length on one side - left be
+    assert _plan(_actual(columns={**_actual().columns, "code": sa.VARCHAR()})) == []
+
+
 def test_reflected_aliases_are_not_a_change():
     columns = {**_actual().columns, "qty": sa.BIGINT()}
     assert _plan(_actual(columns=columns)) == []
