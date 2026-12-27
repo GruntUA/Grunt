@@ -63,6 +63,25 @@ async def test_save_sends_doc_change_after_commit(ctx, sent):
 
 
 @pytest.mark.asyncio
+async def test_doctype_definition_sends_doc_change(ctx, sent):
+    """A DocType is stored as a definition - its events carry the audit columns
+    too, or the form that saved it would report another user's change."""
+    saved = await ctx.save_doc("DocType", "LiveItem", {"description": "changed"})
+    await _commit(ctx)
+    [(event, data)] = _of(sent, "DocType", "LiveItem")
+    assert event == "doc_change"
+    stored = await ctx.get_doc("DocType", "LiveItem")
+    assert data["modified_at"] == saved["modified_at"] == stored["modified_at"]
+    assert data["modified_by"] == stored["modified_by"]
+
+    sent.clear()
+    await ctx.delete_doc("DocType", "LiveItem")
+    await _commit(ctx)
+    [(event, data)] = _of(sent, "DocType", "LiveItem")
+    assert (event, data["source"]) == ("doc_change", "delete")
+
+
+@pytest.mark.asyncio
 async def test_rollback_sends_nothing(ctx, sent):
     doc = await ctx.new_doc("LiveItem", {"title": "A"})
     await ctx.db._session().rollback()
