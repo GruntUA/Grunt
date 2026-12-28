@@ -126,6 +126,20 @@ describe('CAPTCHA on the sign-in pages', () => {
     expect(of(LOGIN)).toHaveLength(2)
   })
 
+  it('shows the sign-in widget at once when it is known to be needed', async () => {
+    required = { login: true, registration: true }
+    answer[REGISTER] = (r) => { needsToken(r); return { approval_pending: false } }
+    await open('/login')
+    await w!.vm.$router.replace('/signup')
+    await flushPromises()
+    await fill({ 'full-name': 'Ivan I', email: 'ivan@x.ua', password: 'pass1234', 'password-confirm': 'pass1234' })
+    await submit()
+    expect(w!.vm.$route.path).toBe('/login')
+    expect(w!.find('[data-captcha-place=login]').exists()).toBe(true)
+    expect(w!.text()).toContain(i18n.global.t('Confirm that you are not a robot and try again'))
+    expect(of(LOGIN)).toHaveLength(0)
+  })
+
   it('takes a new token for each emailed code', async () => {
     answer['auth/email/begin'] = (r) => { needsToken(r); return { challenge_token: 'c' } }
     await open('/login')

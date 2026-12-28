@@ -3,7 +3,8 @@
  *
  * Mounts the site's provider - a module exporting `mount(element, options)` that
  * resolves to `{ token(), reset(), destroy() }` - and holds the form until its
- * token is in the hidden field.
+ * token is in the hidden field. Where the CAPTCHA comes only after failures
+ * (`required` is off) the form goes without one too: the server decides.
  */
 const load = (url) => {
   if (!url) throw new Error('the provider is not available')
@@ -14,13 +15,21 @@ const stalled = () =>
   new Promise((_resolve, reject) => setTimeout(() => reject(new Error('timed out')), LOAD_TIMEOUT))
 
 export async function setup(root, loadModule = load) {
-  const { module, options, lang, texts } = JSON.parse(root.dataset.captcha)
+  const { module, options, lang, texts, required } = JSON.parse(root.dataset.captcha)
   const form = root.closest('form')
   const field = root.querySelector('input[type=hidden]')
   const message = root.querySelector('[data-captcha-message]')
   const say = (text) => {
     message.textContent = text
     message.hidden = !text
+  }
+
+  const solved = async () => {
+    try {
+      return await (await mounting)?.token()
+    } catch {
+      return null
+    }
   }
 
   let widget = null
@@ -36,23 +45,21 @@ export async function setup(root, loadModule = load) {
     event.preventDefault()
     // Not a submit yet for the page's own handlers ("Sending…").
     event.stopImmediatePropagation()
-    if (busy || failed) return
+    if (busy || (failed && required)) return
     busy = true
     try {
-      const token = await (await mounting)?.token()
-      if (!token) {
+      const token = await solved()
+      if (!token && required) {
         if (!failed) say(texts.required)
         return
       }
       say('')
-      field.value = token
+      field.value = token || ''
       // Past the dispatch of this event: until then a browser ignores requestSubmit().
       await new Promise((resolve) => setTimeout(resolve))
       ready = true
       form.requestSubmit(event.submitter)
       ready = false
-    } catch {
-      say(texts.required)
     } finally {
       busy = false
     }

@@ -18,7 +18,7 @@ _HTML = Markup(
     "<div data-captcha-widget></div>"
     '<p data-captcha-message role="alert" hidden></p>'
     '<input type="hidden" name="{field}">'
-    "<noscript>{noscript}</noscript>"
+    "{noscript}"
     '<script type="module" src="/assets/grunt/js/captcha.js"></script>'
     "</div>"
 )
@@ -30,14 +30,21 @@ def captcha_html(widget: dict[str, Any] | None) -> Markup:
     data = {
         "module": widget["module"],
         "options": widget["options"],
+        # Off - asked for only after failures: the form may go without a token.
+        "required": widget["required"],
         "lang": translation_service.get_lang(),
         "texts": {
             "failed": _("The robot check could not be loaded. Reload the page."),
             "required": _("Confirm that you are not a robot and try again"),
         },
     }
+    noscript = Markup("")
+    if widget["required"]:
+        noscript = Markup("<noscript>{}</noscript>").format(
+            _("Turn on JavaScript to send this form: it is protected from robots.")
+        )
     return _HTML.format(
         data=json.dumps(data, ensure_ascii=False),
         field=TOKEN_FIELD,
-        noscript=_("Turn on JavaScript to send this form: it is protected from robots."),
+        noscript=noscript,
     )

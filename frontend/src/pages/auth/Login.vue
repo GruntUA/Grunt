@@ -182,6 +182,12 @@ async function handleSubmit() {
         return
       }
       registered = true
+      // Known to be needed, and its widget is on the sign-in form.
+      if (loginCaptcha.visible.value) {
+        await router.replace('/login')
+        error.value = t('Confirm that you are not a robot and try again')
+        return
+      }
     }
     afterStep(
       await loginCaptcha.run((headers) => auth.login(email.value, password.value, headers)),

@@ -70,6 +70,26 @@ def test_broken_provider_path_is_logged_and_skipped(registry, fake_app):
     assert set(registry.providers()) == {"maths"}
 
 
+def test_an_app_does_not_take_over_a_place(registry, fake_app, monkeypatch):
+    """Neither on its own site nor, sharing the process, on a site without it."""
+    core = registry.place("login")
+    fake_app("captcha_places", [Place("login", "Mine", (Mode.NEVER,), Mode.NEVER)])
+    assert registry.place("login") is core
+    assert [p.name for p in registry.places()] == ["login"]
+    monkeypatch.setattr(registry, "_apps", lambda: {"grunt"})
+    assert registry.place("login") is core
+
+
+def test_two_apps_may_name_a_place_alike(registry, monkeypatch):
+    """Each site sees the one of its own app."""
+    places = {app: Place("appeal", app, (Mode.ALWAYS,), Mode.ALWAYS) for app in ("a", "b")}
+    for app, place in places.items():
+        registry.declare_place(place, app)
+    for app, place in places.items():
+        monkeypatch.setattr(registry, "_apps", lambda app=app: {"grunt", app})
+        assert registry.place("appeal") is place
+
+
 def test_app_not_on_this_site_is_left_out(registry, fake_app, monkeypatch):
     """Apps load per process; a site without the app must not feel it."""
     fake_app("captcha_places", [Place("appeal", "Appeals", (Mode.ALWAYS,), Mode.ALWAYS)])

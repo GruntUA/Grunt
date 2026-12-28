@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 import click
 
 from grunt.apps.loader import load_external_apps
+from grunt.cache.bus import drain
 from grunt.captcha.registry import captcha_registry
 from grunt.cli.utils import _site_session, resolve_site
 from grunt.config import settings
@@ -29,6 +30,9 @@ async def _with_site(site: str | None, action: Callable[[], Awaitable[bool]]) ->
         )
         done = await action()
         await session.commit()
+        # Other processes drop their cached policy on a message sent after the
+        # commit: the loop must not close before it is out.
+        await drain()
         return done
 
 

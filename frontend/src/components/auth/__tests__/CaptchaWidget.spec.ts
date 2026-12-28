@@ -136,6 +136,14 @@ describe('CaptchaWidget', () => {
     }
   })
 
+  it('leaves a widget that replaced the used one alone', async () => {
+    await open(info(true))
+    const next = { token: vi.fn(), reset: vi.fn(), destroy: vi.fn() }
+    await captcha.run(async () => { captcha.handle.value = next })
+    expect(next.reset).not.toHaveBeenCalled()
+    expect(widget.reset).not.toHaveBeenCalled()
+  })
+
   it('destroys the provider widget on unmount', async () => {
     await open(info(true))
     w!.unmount()

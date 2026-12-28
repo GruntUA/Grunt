@@ -36,6 +36,15 @@ def test_html_has_field_script_and_noscript():
     assert "<noscript>" in html
 
 
+def test_optional_widget_does_not_hold_the_form():
+    """After failures only: the page may send the form without a token."""
+    for required in (True, False):
+        html = captcha_html({**_WIDGET, "required": required})
+        data = re.search(r'data-captcha="([^"]*)"', html)
+        assert data and json.loads(unescape(data[1]))["required"] is required
+        assert ("<noscript>" in html) is required
+
+
 def test_broken_widget_says_so():
     html = captcha_html({**_WIDGET, "module": None})
     data = re.search(r'data-captcha="([^"]*)"', html)

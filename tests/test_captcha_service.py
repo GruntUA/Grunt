@@ -43,7 +43,7 @@ async def test_modes(captcha):
 
 async def test_as_asked_follows_the_form(captcha, monkeypatch):
     form = Place("form", "Forms", (Mode.AS_ASKED,), Mode.AS_ASKED)
-    monkeypatch.setitem(captcha_registry._places, "form", (form, "grunt"))
+    monkeypatch.setitem(captcha_registry._places, ("grunt", "form"), form)
     assert await _asks("form", wanted=True)
     assert not await _asks("form", wanted=False)
     assert await captcha_widget("form", wanted=False) is None
