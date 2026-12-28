@@ -159,6 +159,11 @@ client.interceptors.response.use(
       }
     }
 
+    // The page that asked shows these itself, beside the widget (core/captcha.ts).
+    if (String(error.response?.data?.error?.code ?? '').startsWith('CAPTCHA_')) {
+      return Promise.reject(error)
+    }
+
     // Maintenance mode (503 MAINTENANCE): the site is read-only - a banner and
     // one toast, not the generic server-error handling below.
     if (error.response?.status === 503) {

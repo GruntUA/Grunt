@@ -1,4 +1,4 @@
-import { call } from '@/core/api/call'
+import { call, callWithHeaders } from '@/core/api/call'
 import type { Colleague, UserDisplay, UserPublic } from '@/types'
 
 export const authApi = {
@@ -10,8 +10,8 @@ export const authApi = {
   usersDisplay: (ids: string[]): Promise<Record<string, UserDisplay>> =>
     call('grunt.auth.user_api.users_display_api', { ids }),
 
-  forgotPassword: (email: string): Promise<{ success: boolean }> =>
-    call('grunt.auth.user_api.forgot_password_api', { email }).then(() => ({ success: true })),
+  forgotPassword: (email: string, headers: Record<string, string> = {}): Promise<{ success: boolean }> =>
+    callWithHeaders(headers, 'grunt.auth.user_api.forgot_password_api', { email }).then(() => ({ success: true })),
 
   resetPassword: (token: string, newPassword: string): Promise<{ success: boolean }> =>
     call('grunt.auth.user_api.reset_password_api', { token, new_password: newPassword }).then(() => ({ success: true })),

@@ -22,6 +22,8 @@ from fastapi import FastAPI
 
 from grunt.actions import load_app_doc_actions
 from grunt.auth.providers.declarations import declare as declare_auth_provider
+from grunt.captcha.base import Place
+from grunt.captcha.registry import captcha_registry
 from grunt.document.guards import register_write_guard
 from grunt.document.registry import document_registry
 from grunt.document.tree import register_tree_title_resolver
@@ -123,6 +125,26 @@ def _auth_providers(value: list[str], ctx: LoadContext) -> None:
     """``["my_app.auth.TelegramProvider"]`` - provider classes, imported on first use."""
     for path in value:
         declare_auth_provider(path)
+
+
+@consumer("captcha_places")
+def _captcha_places(value: list[Place], ctx: LoadContext) -> None:
+    """``[Place("appeal", ...)]`` - actions that may ask for a CAPTCHA first."""
+    for place in value:
+        captcha_registry.declare_place(place, ctx.app_name)
+
+
+@consumer("captcha_providers")
+def _captcha_providers(value: list[str], ctx: LoadContext) -> None:
+    """``["my_app.captcha.MyProvider"]`` - provider classes, imported on first use."""
+    for path in value:
+        captcha_registry.declare_provider(path, ctx.app_name)
+
+
+@consumer("captcha_policy")
+def _captcha_policy(value: str, ctx: LoadContext) -> None:
+    """``"my_app.captcha.Policy"`` - which provider and mode apply at a place."""
+    captcha_registry.declare_policy(value, ctx.app_name)
 
 
 @consumer("rate_limits")

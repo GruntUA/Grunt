@@ -44,6 +44,7 @@ lazy from grunt.auth.users import (
     create_user,
     get_user_by_email,
 )
+lazy from grunt.captcha import failures as captcha_failures
 
 # The challenge token's purpose for an expired password (change_expired_password_api).
 PASSWORD_CHANGE = "password_change"
@@ -171,6 +172,7 @@ async def issue_login(
     # lockout on the 6-digit second factor.
 
     await clear_failed_attempts(user)
+    await captcha_failures.forget(user.email)
 
     await lock_user(user.id)
     sid, refresh_token = await open_session(

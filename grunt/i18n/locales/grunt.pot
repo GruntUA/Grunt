@@ -2348,8 +2348,8 @@ msgstr ""
 msgid "By year"
 msgstr ""
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "CAPTCHA (Cloudflare Turnstile)"
+#: grunt/grunt/monitoring/health.py
+msgid "CAPTCHA"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
@@ -3420,6 +3420,11 @@ msgstr ""
 msgid "Confirm that %(email)s is the new email of your account:"
 msgstr ""
 
+#: grunt/grunt/captcha/website.py grunt/grunt/captcha/service.py
+#: grunt/frontend/src/core/captcha.ts
+msgid "Confirm that you are not a robot and try again"
+msgstr ""
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_change_confirm.html
 msgid "Confirm your new email"
@@ -3575,6 +3580,7 @@ msgstr ""
 msgid "Continent"
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/core/composables/useDialog.ts
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
@@ -3692,6 +3698,10 @@ msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
 msgid "Could not check for updates: %(error)s"
+msgstr ""
+
+#: grunt/grunt/captcha/service.py
+msgid "Could not confirm that you are not a robot. Try again."
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarRows.vue
@@ -4506,6 +4516,10 @@ msgstr ""
 msgid "Delete table"
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid "Delete the app files too?"
+msgstr ""
+
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Delete transition"
 msgstr ""
@@ -4543,6 +4557,13 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Deleted the document"
+msgstr ""
+
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid ""
+"Deleting an app here also erases its directory under apps/ from the server "
+"disk, with any uncommitted changes. To remove only its data from the site, "
+"use «grunt app uninstall»."
 msgstr ""
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
@@ -4632,6 +4653,7 @@ msgstr ""
 msgid "Describes the image for screen readers and search engines."
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 #: grunt/grunt/site/doctypes/Page/Page.json
@@ -5440,6 +5462,7 @@ msgid "Email login token"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Email me a code"
 msgstr ""
 
@@ -5546,11 +5569,6 @@ msgstr ""
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Empty while the document is still in this value"
-msgstr ""
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Empty — CAPTCHA is off for the whole site, even on forms that ask for it."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
@@ -7585,6 +7603,7 @@ msgstr ""
 msgid "If you received it, sending email through this account works."
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 msgid "Image"
@@ -10112,7 +10131,7 @@ msgstr ""
 msgid "Not equals"
 msgstr ""
 
-#: grunt/grunt/errors.py
+#: grunt/grunt/errors.py grunt/grunt/captcha/api.py
 msgid "Not found"
 msgstr ""
 
@@ -11217,6 +11236,10 @@ msgstr ""
 msgid "Password policy"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Password recovery"
+msgstr ""
+
 #: grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
 msgid "Password reset"
@@ -11685,13 +11708,6 @@ msgstr ""
 msgid "Proposed values"
 msgstr ""
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Protects public forms from bots. Get the keys at dash.cloudflare.com → "
-"Turnstile."
-msgstr ""
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Provider"
 msgstr ""
@@ -12167,6 +12183,10 @@ msgstr ""
 msgid "Registered"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Registration"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Registration approved — the user can sign in"
 msgstr ""
@@ -12557,6 +12577,7 @@ msgid "Required when the condition holds (JS, checked in the form)"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Resend"
 msgstr ""
 
@@ -13500,7 +13521,6 @@ msgid "Secret access key"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Secret key"
 msgstr ""
 
@@ -13884,6 +13904,11 @@ msgstr ""
 msgid "Set first: {fields}"
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
+msgid ""
+"Set from the app's icon on install and migrate; an image of your own is kept"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 msgid ""
 "Set in advance when the letter is already on a document's timeline as "
@@ -14262,6 +14287,10 @@ msgstr ""
 msgid "Sign-in code"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in code by email"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Sign-in failed"
@@ -14281,6 +14310,10 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Sign-in limits"
+msgstr ""
+
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in with a password"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/UserSession/UserSession.json
@@ -14366,10 +14399,6 @@ msgid ""
 "Site backups in sites/<site>/backups/: database, uploaded files, "
 "configuration. Schedule and number of copies — in System Settings → Backups."
 " Copies in cloud storage — Cloud Storage."
-msgstr ""
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "Site key"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
@@ -15863,6 +15892,15 @@ msgstr ""
 msgid "The restore failed, the database was left as it was: %(error)s"
 msgstr ""
 
+#: grunt/grunt/captcha/website.py
+#: grunt/frontend/src/components/auth/CaptchaWidget.vue
+msgid "The robot check could not be loaded. Reload the page."
+msgstr ""
+
+#: grunt/grunt/captcha/service.py
+msgid "The robot check is unavailable. Try again later."
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/RoleProfile/role_profile.py
 msgid ""
 "The role profile is assigned to %(n)s users - take it away from them first"
@@ -16660,6 +16698,10 @@ msgstr ""
 msgid "Turn maintenance mode on and off"
 msgstr ""
 
+#: grunt/grunt/captcha/website.py
+msgid "Turn on JavaScript to send this form: it is protected from robots."
+msgstr ""
+
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
 msgstr ""
@@ -16879,11 +16921,6 @@ msgstr ""
 
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
-msgstr ""
-
-#: grunt/grunt/api/arguments.py
-#: grunt/grunt/auth/providers/base.py
-msgid "Wrong type of parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/auth/providers/webauthn.py
@@ -18014,6 +18051,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Written to {path}"
+msgstr ""
+
+#: grunt/grunt/api/arguments.py grunt/grunt/auth/providers/base.py
+msgid "Wrong type of parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json

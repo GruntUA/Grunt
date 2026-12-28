@@ -8,8 +8,10 @@ import { useAuthStore } from '@/stores/auth'
 import { useSiteConfig } from '@/core/composables/useSiteConfig'
 import { authApi, type AuthMethod } from '@/core/api/auth'
 import { isWebAuthnSupported } from '@/core/composables/useWebAuthn'
+import { useCaptcha } from '@/core/captcha'
 import { goAfterLogin, rememberLoginRedirect } from '@/core/loginRedirect'
 import AppBrand from '@/components/app/AppBrand.vue'
+import CaptchaWidget from '@/components/auth/CaptchaWidget.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -79,6 +81,13 @@ const hasEmailLogin = computed(() => methods.value.some((m) => m.name === 'email
 const hasAlternatives = computed(
   () => hasPasskey.value || hasEmailLogin.value || redirectMethods.value.length > 0,
 )
+
+const loginCaptcha = useCaptcha('login')
+const signupCaptcha = useCaptcha('registration')
+// Shown only once a code is asked for: the page has the form's own widget already.
+const emailCaptcha = useCaptcha('email_code')
+const formCaptcha = computed(() => (isSignup.value ? signupCaptcha : loginCaptcha))
+watch(formCaptcha, (captcha) => captcha.prepare(), { immediate: true })
 
 onMounted(async () => {
   rememberLoginRedirect(route.query.redirect)
@@ -162,21 +171,25 @@ async function handleSubmit() {
   }
 
   loading.value = true
+  let registered = false
   try {
     if (isSignup.value) {
-      const { approval_pending } = await authApi.register(
-        email.value,
-        password.value,
-        fullName.value,
+      const { approval_pending } = await signupCaptcha.run((headers) =>
+        authApi.register(email.value, password.value, fullName.value, headers),
       )
       if (approval_pending) {
         signupDone.value = true
         return
       }
+      registered = true
     }
-    afterStep(await auth.login(email.value, password.value))
+    afterStep(
+      await loginCaptcha.run((headers) => auth.login(email.value, password.value, headers)),
+    )
   } catch (e: any) {
     const status = e?.response?.status
+    // The account exists: only the sign-in is left, with what was typed.
+    if (registered) await router.replace('/login')
     if (status === 409) {
       error.value = t('A user with this email already exists')
     } else if (status === 401 && !isSignup.value) {
@@ -277,7 +290,9 @@ async function startEmailLogin() {
   }
   emailSending.value = true
   try {
-    const { challenge_token } = await auth.beginEmailLogin(target)
+    const { challenge_token } = await emailCaptcha.run((headers) =>
+      auth.beginEmailLogin(target, headers),
+    )
     emailChallengeToken.value = challenge_token
     emailTarget.value = target
     emailCode.value = ''
@@ -422,6 +437,7 @@ async function verifyEmailCode() {
                 <Spinner v-if="emailVerifying" />
                 {{ t('Confirm') }}
               </Button>
+              <CaptchaWidget :captcha="emailCaptcha" />
               <div class="flex items-center justify-between">
                 <Button type="button" variant="link" size="sm" class="px-0 text-muted-foreground" :disabled="emailSending" @click="startEmailLogin">
                   {{ t('Resend') }}
@@ -470,6 +486,7 @@ async function verifyEmailCode() {
                 <Mail v-else class="size-4 mr-2" />
                 {{ t('Email me a code') }}
               </Button>
+              <CaptchaWidget :captcha="emailCaptcha" />
             </div>
 
             <!-- SSO only: the email for the emailed code, while the password form is hidden -->
@@ -532,6 +549,7 @@ async function verifyEmailCode() {
             </Alert>
 
             <div class="flex flex-col gap-3">
+              <CaptchaWidget v-if="showPasswordForm" :key="formCaptcha.place" :captcha="formCaptcha" />
               <Button v-if="showPasswordForm" type="submit" :disabled="loading" class="w-full">
                 <Spinner v-if="loading" />
                 {{ submitLabel }}

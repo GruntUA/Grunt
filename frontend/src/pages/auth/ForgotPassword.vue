@@ -3,8 +3,10 @@ import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authApi } from '@/core/api/auth-admin'
+import { useCaptcha } from '@/core/captcha'
 import { ArrowLeft } from '@lucide/vue'
 import AppBrand from '@/components/app/AppBrand.vue'
+import CaptchaWidget from '@/components/auth/CaptchaWidget.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,11 +23,14 @@ const loading = ref(false)
 const sent = ref(false)
 const error = ref('')
 
+const captcha = useCaptcha('password_recovery')
+captcha.prepare()
+
 async function handleSubmit() {
   error.value = ''
   loading.value = true
   try {
-    await authApi.forgotPassword(email.value)
+    await captcha.run((headers) => authApi.forgotPassword(email.value, headers))
     sent.value = true
   } catch (e: any) {
     error.value = e?.response?.data?.error?.message || e?.response?.data?.detail || e?.message || 'Something went wrong'
@@ -62,6 +67,7 @@ async function handleSubmit() {
               </Alert>
 
               <Field>
+                <CaptchaWidget :captcha="captcha" />
                 <Button type="submit" :disabled="loading">
                   <Spinner v-if="loading" />
                   {{ t('Send link') }}

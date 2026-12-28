@@ -31,6 +31,7 @@ GUEST_METHODS = {
     "grunt.auth.user_api.register_full_name_api",
     "grunt.auth.user_api.reset_password_api",
     "grunt.backups.api.download",
+    "grunt.captcha.api.get_widget",
     "grunt.email.unsubscribe.unsubscribe",
     "grunt.integrations.oauth.callback",
     "grunt.storage.cloud.oauth.callback",

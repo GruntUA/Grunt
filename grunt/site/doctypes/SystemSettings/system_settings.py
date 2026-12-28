@@ -49,9 +49,6 @@ class SystemSettings(Document):
     account_lockout_duration: int | None = None  # Lockout duration, min
     max_sessions_per_user: int | None = None  # Sessions per user
     disable_password_login: bool | None = None  # Sign in with SSO only
-    captcha_provider: str | None = None  # Provider
-    captcha_site_key: str | None = None  # Site key
-    captcha_secret_key: str | None = None  # Secret key
     csp_directives: str | None = None  # Extra directives
     csp_report_only: bool | None = None  # Report only
     default_email_account: str | None = None  # Default account
