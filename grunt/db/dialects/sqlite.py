@@ -54,6 +54,52 @@ def register_sqlite_functions(dbapi_conn: Any) -> None:
     dbapi_conn.create_function("lower", 1, _unicode_lower, deterministic=True)
 
 
+_CHECK_STEP = 1000  # pages between two progress reports of a check
+
+
+def _quick_check(path: Path, progress: Any) -> str:
+    """``PRAGMA quick_check`` of a database file nobody else uses: "ok" or the first
+    problem found. *progress* advances by the file's size.
+
+    The check walks every table and index in key order - on a file bigger than
+    the cache that is a random 4 KB read per page. Reading the file through once
+    first (sequential, so many times faster) leaves it in the OS cache, and
+    memory-mapping it lets the check use that cache directly.
+    """
+    with path.open("rb", buffering=0) as f:
+        while f.read(1024 * 1024):
+            progress.advance(0)  # a cancelled task stops here
+    size = path.stat().st_size
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute(f"PRAGMA mmap_size={size}")
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        base = progress.done
+        checked = 0
+        stopped: list[BaseException] = []
+
+        def step() -> int:
+            # SQLite counts one step per page of the trees, then goes on over the
+            # rows of the tables (their number is unknown - the bar waits, full).
+            nonlocal checked
+            checked = min(checked + _CHECK_STEP * page_size, size)
+            try:
+                progress.set(done=base + checked)
+            except BaseException as exc:  # cancelled: sqlite3 would swallow it
+                stopped.append(exc)
+                return 1
+            return 0
+
+        conn.set_progress_handler(step, _CHECK_STEP)
+        try:
+            result = conn.execute("PRAGMA quick_check").fetchone()[0]
+        except sqlite3.OperationalError:
+            if stopped:
+                raise stopped[0] from None
+            raise
+    progress.set(done=base + size)
+    return result
+
+
 def _storage(declared: str) -> str:
     """TEXT, BLOB or NUMBER - the INTEGER, REAL and NUMERIC affinities store a
     value the same way as far as comparing and sorting go."""
@@ -518,9 +564,9 @@ class SqliteDialect(Dialect):
 
     def dump_estimate(self, url: Any) -> DumpEstimate:
         size = self._db_path(url).stat().st_size
-        # read twice (snapshot, then compressing it); the snapshot lives
-        # uncompressed next to the set while it is being compressed
-        return DumpEstimate(read=2 * size, output=size, scratch=size)
+        # read three times (snapshot, checking it, compressing it); the snapshot
+        # lives uncompressed next to the set while it is being compressed
+        return DumpEstimate(read=3 * size, output=size, scratch=size)
 
     def dump(self, url: Any, dest: Path, level: int, progress: Any) -> None:
         """An online snapshot through SQLite's backup API (consistent under WAL,
@@ -545,13 +591,14 @@ class SqliteDialect(Dialect):
                 # ends. Under WAL a single step is one read transaction - writers
                 # keep working and the snapshot is consistent.
                 src.backup(dst, progress=copied)
-                progress.set(stage=_("Checking the database copy"))
-                result = dst.execute("PRAGMA quick_check").fetchone()[0]
+            size = snapshot.stat().st_size
+            progress.set(done=base + size, stage=_("Checking the database copy"))
+            result = _quick_check(snapshot, progress)
             if result != "ok":
                 raise BackupError(
                     _("The database snapshot is corrupted: %(result)s") % {"result": result}
                 )
-            progress.set(done=base + snapshot.stat().st_size, stage=_("Compressing the database"))
+            progress.set(done=base + 2 * size, stage=_("Compressing the database"))
             with (
                 snapshot.open("rb") as fin,
                 zstd.open(dest, "wb", options=zstd_options(level)) as fout,

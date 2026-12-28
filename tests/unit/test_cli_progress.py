@@ -5,6 +5,7 @@ import io
 
 import pytest
 
+from grunt.cli import progress as cli_progress_module
 from grunt.cli.progress import cli_progress
 
 
@@ -74,3 +75,20 @@ async def test_in_a_terminal_a_count_shows_done_of_total():
         p.advance(3)
         await asyncio.sleep(0.3)
     assert "3/10" in out.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_without_a_terminal_a_long_stage_repeats_with_the_percentage(monkeypatch):
+    monkeypatch.setattr(cli_progress_module, "PERCENT_LINE_SECONDS", 0)
+    out = io.StringIO()
+    async with cli_progress("Backup", stream=out) as p:
+        p.set(total=200, steps=2, step=1)
+        p.set(stage="Checking")
+        p.advance(90)
+        p.advance(1)  # still 45%: no new line
+        p.set(done=100)
+    assert out.getvalue().splitlines() == [
+        "Checking (1/2)",
+        "Checking (1/2) 45%",
+        "Checking (1/2) 50%",
+    ]
