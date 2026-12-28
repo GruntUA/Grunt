@@ -192,6 +192,29 @@ class FixedWindowCounter:
             reset_in = max(0, int(win.reset_at - now))
         return allowed, remaining, reset_in
 
+    async def peek(self, key: str) -> int:
+        """The count in the current window, without adding to it."""
+        r = shared.get()
+        if r is not None:
+            try:
+                return int(await r.get(f"rl:{key}:{int(time.time() // self._window)}") or 0)
+            except Exception as exc:
+                shared.failed("rate_limit.redis_failed", exc)
+        async with self._lock:
+            win = self._counters.get(key)
+            return win.count if win and time.monotonic() < win.reset_at else 0
+
+    async def clear(self, key: str) -> None:
+        """Start the current window over."""
+        r = shared.get()
+        if r is not None:
+            try:
+                await r.delete(f"rl:{key}:{int(time.time() // self._window)}")
+            except Exception as exc:
+                shared.failed("rate_limit.redis_failed", exc)
+        async with self._lock:
+            self._counters.pop(key, None)
+
     async def _cleanup(self) -> None:
         """Evict stale windows (called periodically; best-effort)."""
         now = time.monotonic()

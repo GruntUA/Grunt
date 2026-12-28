@@ -20,6 +20,7 @@ from grunt.local import system_context
 from grunt.log import log
 from grunt.utils.undefined import RowUndefined
 from grunt.website.host import current_web_app
+lazy from grunt.captcha.website import captcha_html
 lazy from grunt.config import settings
 lazy from grunt.db.session import get_session
 lazy from grunt.i18n.jinja import install as install_i18n
@@ -149,6 +150,7 @@ class WebsiteRegistry:
         install_i18n(env)
 
         env.globals["spa_assets"] = spa_assets
+        env.globals["captcha_html"] = captcha_html  # {{ captcha_html(widget) }} in a form
         # <img src="{{ image_url(doc.image, 960) }}" srcset="{{ image_srcset(doc.image) }}">
 
         env.globals["image_url"] = sized_url

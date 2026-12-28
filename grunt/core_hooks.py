@@ -6,6 +6,9 @@ app's ``hooks.py``. Everything the framework itself needs wired on every site
 lives here - declared, not imperatively registered in ``main.py``.
 """
 
+from grunt.captcha.base import Mode, Place
+from grunt.i18n import N_
+
 doc_events: dict[str, dict[str, list[str]]] = {
     # Never hand a stored SMTP password back to a reader without System Manager.
     "EmailAccount": {
@@ -131,6 +134,22 @@ auth_providers: list[str] = [
     "grunt.auth.providers.oauth.GoogleProvider",
     "grunt.auth.providers.oauth.MicrosoftProvider",
     "grunt.auth.providers.email_link.EmailLoginProvider",
+]
+
+# Actions of a visitor that may ask for a CAPTCHA (grunt.captcha) - once an app
+# brings a policy and a provider. An app adds its own places the same way.
+_ALWAYS_OR_NEVER = (Mode.NEVER, Mode.ALWAYS)
+captcha_places: list[Place] = [
+    Place(
+        "login",
+        N_("Sign-in with a password"),
+        (Mode.NEVER, Mode.ALWAYS, Mode.AFTER_FAILURES),
+        Mode.AFTER_FAILURES,
+        pass_when_unavailable=True,
+    ),
+    Place("registration", N_("Registration"), _ALWAYS_OR_NEVER, Mode.ALWAYS),
+    Place("password_recovery", N_("Password recovery"), _ALWAYS_OR_NEVER, Mode.ALWAYS),
+    Place("email_code", N_("Sign-in code by email"), _ALWAYS_OR_NEVER, Mode.ALWAYS),
 ]
 
 # The property list at the top of the document sidebar (grunt.document.sidebar).

@@ -36,6 +36,7 @@ from grunt.auth.users import (
     register_failed_attempt,
     registration_open,
 )
+from grunt.captcha.service import require_captcha
 from grunt.config import settings
 from grunt.db.api import db
 from grunt.email.service import PRIORITY_HIGH, email_service
@@ -82,6 +83,8 @@ class EmailLoginProvider(AuthProvider):
 
     async def begin(self, ctx: AuthFlowContext) -> dict[str, Any]:
         email = _norm_email(ctx.text("email"))
+        # Before the limit: a bot must not use up someone's codes.
+        await require_captcha("email_code", ctx.request)
         await self._limit_requests(email)
         await self._require_mail_account()
         code = f"{secrets.randbelow(1_000_000):06d}"

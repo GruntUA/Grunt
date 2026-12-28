@@ -100,13 +100,6 @@ class Settings(BaseSettings):
     # MCP server for AI agents at /api/v1/mcp (grunt.mcp)
     mcp_enabled: bool = True
 
-    # CAPTCHA (Turnstile, grunt.utils.captcha) - used by public forms that opt
-    # in (e.g. the CMS's WebForm.captcha_enabled). Leave captcha_provider unset
-    # to disable site-wide, even if a form asks for it.
-    captcha_provider: str | None = None  # "turnstile" is the only provider for now
-    captcha_site_key: str | None = None
-    captcha_secret_key: str | None = None
-
     # Localization
     default_locale: str = "uk"
     default_timezone: str = "Europe/Kyiv"

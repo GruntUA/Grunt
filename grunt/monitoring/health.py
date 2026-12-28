@@ -47,6 +47,7 @@ from grunt.tasks.redis_introspect import DEAD_CONSUMER_IDLE_MS, redis_conn, s, s
 from grunt.utils.redis import connect
 from grunt.utils.sizes import human_size
 from grunt.version import app_version, compatibility_error, framework_version
+lazy from grunt.captcha.registry import captcha_registry
 lazy from grunt.config import DEFAULT_SECRET_KEY, settings
 lazy from grunt.db.alembic_utils import migration_state
 lazy from grunt.document.api import documents
@@ -407,7 +408,17 @@ async def check_config() -> list[Row]:
         _pepper_row(cat),
         _ignored_settings_row(cat),
         *_env_mode_row(cat),
+        *_captcha_rows(cat),
     ]
+
+
+def _captcha_rows(cat: str) -> list[Row]:
+    """An app that brings CAPTCHA but will not load: its places are refusing."""
+    try:
+        captcha_registry.policy()
+    except RuntimeError as e:
+        return [row(cat, _("CAPTCHA"), ERROR, _("check failed"), str(e))]
+    return []
 
 
 def _pepper_row(cat: str) -> Row:

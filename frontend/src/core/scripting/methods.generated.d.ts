@@ -384,6 +384,8 @@ interface GruntMethods {
   "grunt.backups.api.backup_now": { http: "POST"; args: { with_database?: boolean; with_files?: boolean; with_config?: boolean }; result: GruntApi.grunt.Queued }
   /** A backup file, for a valid unexpired signature (see :func:`download_url`). Allowed for guests. */
   "grunt.backups.api.download": { http: "GET"; args: { file: string; exp: number; sig: string }; result: unknown }
+  /** What to show at *place*; ``None`` - no CAPTCHA there. Allowed for guests. */
+  "grunt.captcha.api.get_widget": { http: "GET"; args: { place: string }; result: Record<string, any> | null }
   /** Return grouped connection stats for one document. */
   "grunt.document.connections.get_connections": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
   /** The link in a notification letter: GET asks, POST unsubscribes (the page's buttons and a mail client's one-click ``List-Unsubscribe-Post``). Allowed for guests. */

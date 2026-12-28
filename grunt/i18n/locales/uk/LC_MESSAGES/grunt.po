@@ -2507,9 +2507,9 @@ msgstr "По кварталах"
 msgid "By year"
 msgstr "По роках"
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "CAPTCHA (Cloudflare Turnstile)"
-msgstr "CAPTCHA (Cloudflare Turnstile)"
+#: grunt/grunt/monitoring/health.py
+msgid "CAPTCHA"
+msgstr "CAPTCHA"
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
 msgid "CSV delimiter"
@@ -3603,6 +3603,11 @@ msgstr "Підтвердити вхід"
 msgid "Confirm that %(email)s is the new email of your account:"
 msgstr "Підтвердьте, що %(email)s — нова адреса вашого облікового запису:"
 
+#: grunt/grunt/captcha/website.py grunt/grunt/captcha/service.py
+#: grunt/frontend/src/core/captcha.ts
+msgid "Confirm that you are not a robot and try again"
+msgstr "Підтвердьте, що ви не робот, і спробуйте ще раз"
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_change_confirm.html
 msgid "Confirm your new email"
@@ -3761,6 +3766,7 @@ msgstr "Контекст"
 msgid "Continent"
 msgstr "Континент"
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/core/composables/useDialog.ts
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
@@ -3881,6 +3887,10 @@ msgstr "Не вдалося перевірити доступ"
 #: grunt/grunt/monitoring/updates.py
 msgid "Could not check for updates: %(error)s"
 msgstr "Не вдалося перевірити оновлення: %(error)s"
+
+#: grunt/grunt/captcha/service.py
+msgid "Could not confirm that you are not a robot. Try again."
+msgstr "Не вдалося підтвердити, що ви не робот. Спробуйте ще раз."
 
 #: grunt/frontend/src/components/views/sidebar/SidebarRows.vue
 msgid "Could not copy"
@@ -4722,6 +4732,10 @@ msgstr "Видалити вкладку"
 msgid "Delete table"
 msgstr "Видалити таблицю"
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid "Delete the app files too?"
+msgstr "Видалити й файли додатка?"
+
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Delete transition"
 msgstr "Видалити перехід"
@@ -4762,6 +4776,16 @@ msgstr "Видалив"
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Deleted the document"
 msgstr "Видалив документ"
+
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid ""
+"Deleting an app here also erases its directory under apps/ from the server "
+"disk, with any uncommitted changes. To remove only its data from the site, "
+"use «grunt app uninstall»."
+msgstr ""
+"Видалення додатка тут стирає і його каталог в apps/ з диска сервера, разом "
+"із незакоміченими змінами. Щоб прибрати лише його дані із сайту, "
+"скористайтеся «grunt app uninstall»."
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
 msgid "Deleting records"
@@ -4850,6 +4874,7 @@ msgstr "За спаданням"
 msgid "Describes the image for screen readers and search engines."
 msgstr "Опис зображення для екранних читачів і пошукових систем."
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 #: grunt/grunt/site/doctypes/Page/Page.json
@@ -5684,6 +5709,7 @@ msgid "Email login token"
 msgstr "Токен входу через пошту"
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Email me a code"
 msgstr "Надіслати код на пошту"
 
@@ -5795,13 +5821,6 @@ msgstr "Порожньо або % - будь-яке непорожнє знач�
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Empty while the document is still in this value"
 msgstr "Порожньо, поки документ у цьому значенні"
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Empty — CAPTCHA is off for the whole site, even on forms that ask for it."
-msgstr ""
-"Порожньо — CAPTCHA вимкнено для всього сайту, навіть на формах, які її "
-"вимагають."
 
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
 msgid "Empty — all notifications (the digest too, for email)."
@@ -7929,6 +7948,7 @@ msgid "If you received it, sending email through this account works."
 msgstr ""
 "Якщо ви його отримали — надсилання пошти через цей обліковий запис працює."
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 msgid "Image"
@@ -10559,7 +10579,7 @@ msgstr ""
 msgid "Not equals"
 msgstr "Не дорівнює"
 
-#: grunt/grunt/errors.py
+#: grunt/grunt/errors.py grunt/grunt/captcha/api.py
 msgid "Not found"
 msgstr "Не знайдено"
 
@@ -11728,6 +11748,10 @@ msgstr "Перець паролів"
 msgid "Password policy"
 msgstr "Політика паролів"
 
+#: grunt/grunt/core_hooks.py
+msgid "Password recovery"
+msgstr "Відновлення пароля"
+
 #: grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
 msgid "Password reset"
@@ -12220,15 +12244,6 @@ msgstr "Прогрес, %"
 msgid "Proposed values"
 msgstr "Пропоновані значення"
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Protects public forms from bots. Get the keys at dash.cloudflare.com → "
-"Turnstile."
-msgstr ""
-"Захищає публічні форми від ботів. Ключі — на dash.cloudflare.com → "
-"Turnstile."
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Provider"
 msgstr "Провайдер"
@@ -12738,6 +12753,10 @@ msgstr "Регіональні налаштування"
 msgid "Registered"
 msgstr "Реєстрації"
 
+#: grunt/grunt/core_hooks.py
+msgid "Registration"
+msgstr "Реєстрація"
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Registration approved — the user can sign in"
 msgstr "Реєстрацію підтверджено — користувач може увійти"
@@ -13145,6 +13164,7 @@ msgid "Required when the condition holds (JS, checked in the form)"
 msgstr "Обов'язкове, поки умова виконується (JS, перевіряється у формі)"
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Resend"
 msgstr "Надіслати ще раз"
 
@@ -14123,7 +14143,6 @@ msgid "Secret access key"
 msgstr "Secret access key"
 
 #: grunt/grunt/monitoring/health.py
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Secret key"
 msgstr "Секретний ключ"
 
@@ -14525,6 +14544,13 @@ msgstr "Встановити поле"
 msgid "Set first: {fields}"
 msgstr "Спершу задайте: {fields}"
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
+msgid ""
+"Set from the app's icon on install and migrate; an image of your own is kept"
+msgstr ""
+"Береться з іконки додатка під час встановлення й міграції; ваше власне "
+"зображення зберігається"
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 msgid ""
 "Set in advance when the letter is already on a document's timeline as "
@@ -14921,6 +14947,10 @@ msgstr ""
 msgid "Sign-in code"
 msgstr "Код для входу"
 
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in code by email"
+msgstr "Код входу на пошту"
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Sign-in failed"
@@ -14941,6 +14971,10 @@ msgstr "Вхід дозволено лише з %(from)s до %(to)s"
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Sign-in limits"
 msgstr "Обмеження входу"
+
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in with a password"
+msgstr "Вхід із паролем"
 
 #: grunt/grunt/auth/doctypes/UserSession/UserSession.json
 msgid "Sign-ins"
@@ -15035,10 +15069,6 @@ msgstr ""
 "Резервні копії сайту в sites/<site>/backups/: база даних, завантажені файли,"
 " конфігурація. Розклад і кількість копій — у «Налаштуваннях системи» → "
 "«Резервні копії». Копії в хмарі — «Хмарні сховища»."
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "Site key"
-msgstr "Ключ сайту"
 
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Site only"
@@ -16602,6 +16632,15 @@ msgstr "Відновлення не вдалося, і базу не вдало�
 msgid "The restore failed, the database was left as it was: %(error)s"
 msgstr "Відновлення не вдалося, база лишилась як була: %(error)s"
 
+#: grunt/grunt/captcha/website.py
+#: grunt/frontend/src/components/auth/CaptchaWidget.vue
+msgid "The robot check could not be loaded. Reload the page."
+msgstr "Не вдалося завантажити перевірку на робота. Оновіть сторінку."
+
+#: grunt/grunt/captcha/service.py
+msgid "The robot check is unavailable. Try again later."
+msgstr "Перевірка на робота тимчасово недоступна. Спробуйте пізніше."
+
 #: grunt/grunt/auth/doctypes/RoleProfile/role_profile.py
 msgid ""
 "The role profile is assigned to %(n)s users - take it away from them first"
@@ -17455,6 +17494,11 @@ msgstr "Увімкнути режим обслуговування"
 msgid "Turn maintenance mode on and off"
 msgstr "Вмикати й вимикати режим обслуговування"
 
+#: grunt/grunt/captcha/website.py
+msgid "Turn on JavaScript to send this form: it is protected from robots."
+msgstr ""
+"Увімкніть JavaScript, щоб надіслати цю форму: вона захищена від роботів."
+
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
 msgstr "Вимкнено в налаштуваннях отримувача"
@@ -17684,11 +17728,6 @@ msgstr "Вміст файлу «%(name)s» не відповідає його т
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
 msgstr "Невідомі параметри: %(items)s"
-
-#: grunt/grunt/api/arguments.py
-#: grunt/grunt/auth/providers/base.py
-msgid "Wrong type of parameters: %(items)s"
-msgstr "Хибний тип параметрів: %(items)s"
 
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
@@ -18898,6 +18937,10 @@ msgstr "Заповнює інтеграція «%(app)s»"
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Written to {path}"
 msgstr "Записано в {path}"
+
+#: grunt/grunt/api/arguments.py grunt/grunt/auth/providers/base.py
+msgid "Wrong type of parameters: %(items)s"
+msgstr "Хибний тип параметрів: %(items)s"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
@@ -21163,6 +21206,9 @@ msgstr "Система"
 #~ msgid "Backup not found"
 #~ msgstr "Резервну копію не знайдено"
 
+#~ msgid "CAPTCHA (Cloudflare Turnstile)"
+#~ msgstr "CAPTCHA (Cloudflare Turnstile)"
+
 #~ msgid ""
 #~ "Checks the connection and sign-in to the SMTP server without sending an "
 #~ "email."
@@ -21189,6 +21235,12 @@ msgstr "Система"
 
 #~ msgid "Email Unsubscribe"
 #~ msgstr "Відписка від листів"
+
+#~ msgid ""
+#~ "Empty — CAPTCHA is off for the whole site, even on forms that ask for it."
+#~ msgstr ""
+#~ "Порожньо — CAPTCHA вимкнено для всього сайту, навіть на формах, які її "
+#~ "вимагають."
 
 #~ msgid "Empty — all notification emails, including the digest."
 #~ msgstr "Порожньо — усі листи-сповіщення, зокрема дайджест."
@@ -21317,6 +21369,13 @@ msgstr "Система"
 #~ msgid "Performance trend “%(name)s” not found"
 #~ msgstr "Запис динаміки продуктивності «%(name)s» не знайдено"
 
+#~ msgid ""
+#~ "Protects public forms from bots. Get the keys at dash.cloudflare.com → "
+#~ "Turnstile."
+#~ msgstr ""
+#~ "Захищає публічні форми від ботів. Ключі — на dash.cloudflare.com → "
+#~ "Turnstile."
+
 #~ msgid "Restrict by"
 #~ msgstr "Обмежити за"
 
@@ -21332,6 +21391,9 @@ msgstr "Система"
 
 #~ msgid "Share with one of: a user, a role or everyone"
 #~ msgstr "Поширте на когось одного: користувача, роль або всіх"
+
+#~ msgid "Site key"
+#~ msgstr "Ключ сайту"
 
 #~ msgid "SqlProfilerRequest '%(doc_id)s' not found"
 #~ msgstr "SqlProfilerRequest «%(doc_id)s» не знайдено"
@@ -21391,6 +21453,13 @@ msgstr "Система"
 
 #~ msgid "This user permission already exists"
 #~ msgstr "Такий дозвіл користувача вже існує"
+
+#~ msgid ""
+#~ "Turnstile keys are set, but public forms have no CAPTCHA: install the "
+#~ "captcha app."
+#~ msgstr ""
+#~ "Ключі Turnstile задано, але публічні форми не мають капчі: встановіть "
+#~ "додаток captcha."
 
 #~ msgid ""
 #~ "Unique together %(fields)s in DocType “%(name)s” needs a key of %(size)s "
@@ -21466,6 +21535,9 @@ msgstr "Система"
 
 #~ msgid "notification - only from notification rules (their Webhook channel)"
 #~ msgstr "notification — лише з правил сповіщень (їхній канал «Вебхук»)"
+
+#~ msgid "off"
+#~ msgstr "вимкнено"
 
 #~ msgid "one of (comma-separated)"
 #~ msgstr "одне з (через кому)"

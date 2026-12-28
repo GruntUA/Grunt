@@ -1,4 +1,4 @@
-import { call } from '@/core/api/call'
+import { call, callWithHeaders } from '@/core/api/call'
 import client from './client'
 
 export interface MfaSetupInfo {
@@ -40,8 +40,13 @@ export const authApi = {
         await call('grunt.auth.user_api.disable_mfa')
     },
 
-    async register(email: string, password: string, fullName: string): Promise<{ approval_pending: boolean }> {
-        const data = await call('grunt.auth.user_api.register_full_name_api', {
+    async register(
+        email: string,
+        password: string,
+        fullName: string,
+        headers: Record<string, string> = {},
+    ): Promise<{ approval_pending: boolean }> {
+        const data = await callWithHeaders(headers, 'grunt.auth.user_api.register_full_name_api', {
             email,
             password,
             full_name: fullName,
@@ -79,8 +84,8 @@ export const authApi = {
         return data.data
     },
 
-    async begin(provider: string, payload: Record<string, unknown> = {}) {
-        const { data } = await client.post(`/api/v1/auth/${provider}/begin`, payload)
+    async begin(provider: string, payload: Record<string, unknown> = {}, headers: Record<string, string> = {}) {
+        const { data } = await client.post(`/api/v1/auth/${provider}/begin`, payload, { headers })
         return data.data
     },
 

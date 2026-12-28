@@ -1,4 +1,4 @@
-import { call } from '@/core/api/call'
+import { call, callWithHeaders } from '@/core/api/call'
 import { defineStore } from 'pinia'
 import { clearViewSettingsCache } from '@/core/composables/useViewSetting'
 import { ref, computed } from 'vue'
@@ -208,8 +208,12 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(email: string, password: string): Promise<LoginStep> {
-    const body = await call('grunt.auth.user_api.login_api', {
+  async function login(
+    email: string,
+    password: string,
+    headers: Record<string, string> = {},
+  ): Promise<LoginStep> {
+    const body = await callWithHeaders(headers, 'grunt.auth.user_api.login_api', {
       email,
       password,
     })
@@ -316,9 +320,10 @@ export const useAuthStore = defineStore('auth', () => {
   /** Passwordless "sign in with email" - step 1: mail a code + magic link. */
   async function beginEmailLogin(
     email: string,
+    headers: Record<string, string> = {},
   ): Promise<{ challenge_token: string; ttl_minutes: number }> {
     const { authApi } = await import('@/core/api/auth')
-    return authApi.begin('email', { email })
+    return authApi.begin('email', { email }, headers)
   }
 
   /**

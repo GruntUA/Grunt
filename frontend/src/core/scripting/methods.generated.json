@@ -185,6 +185,7 @@
   "grunt.automation.api.trial_run": "POST",
   "grunt.backups.api.backup_now": "POST",
   "grunt.backups.api.download": "GET",
+  "grunt.captcha.api.get_widget": "GET",
   "grunt.document.connections.get_connections": "GET",
   "grunt.email.unsubscribe.unsubscribe": "GET",
   "grunt.integrations.oauth.authorize": "GET",

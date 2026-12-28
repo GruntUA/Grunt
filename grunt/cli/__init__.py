@@ -3,6 +3,7 @@ from importlib.metadata import entry_points
 import click
 
 from grunt.cli.app import app_group
+from grunt.cli.captcha import captcha_group
 from grunt.cli.codemod import codemod_group
 from grunt.cli.data import data_group
 from grunt.cli.db import db_group, db_migrate
@@ -71,6 +72,7 @@ cli.add_command(fixtures_group)
 cli.add_command(i18n_group)
 cli.add_command(site_group)
 cli.add_command(maintenance_group)
+cli.add_command(captcha_group)
 cli.add_command(db_migrate, name="migrate")
 cli.add_command(lint)
 cli.add_command(release)

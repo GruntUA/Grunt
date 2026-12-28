@@ -105,11 +105,17 @@ function queryParams(args: Record<string, unknown>): Record<string, string | num
   return out
 }
 
-async function send(name: string, method: HttpMethod, args: Record<string, unknown>): Promise<unknown> {
+async function send(
+  name: string,
+  method: HttpMethod,
+  args: Record<string, unknown>,
+  headers?: Record<string, string>,
+): Promise<unknown> {
   const inQuery = method === 'GET' || method === 'DELETE'
   const { data } = await client.request({
     url: `/api/v1/method/${name}`,
     method,
+    ...(headers && { headers }),
     ...(inQuery ? { params: queryParams(args) } : { data: args }),
   })
   return (data as { data?: unknown } | undefined)?.data
@@ -150,6 +156,20 @@ export async function call(name: string, args: Record<string, unknown> = {}): Pr
         throw toApiError(again)
       }
     }
+    throw toApiError(err)
+  }
+}
+
+/** {@link call} for a method with a known verb, with request headers of its own. */
+export async function callWithHeaders<M extends MethodName>(
+  headers: Record<string, string>,
+  name: M,
+  ...args: ArgsParam<M>
+): Promise<Loose<MethodResult<M>>> {
+  try {
+    const result = await send(name, declared.get(name) ?? 'POST', (args[0] ?? {}) as Record<string, unknown>, headers)
+    return result as Loose<MethodResult<M>>
+  } catch (err) {
     throw toApiError(err)
   }
 }
