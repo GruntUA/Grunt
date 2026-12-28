@@ -48,6 +48,9 @@ XLSX = _archive("[Content_Types].xml", "xl/workbook.xml")
         (b"", "photo.jpg", "image/jpeg"),
         (b"<html></html>", "a.pdf", "application/pdf"),
         (b"%PDF-1.7", "invoice.exe.pdf", "application/pdf"),
+        (b"<html></html>", "report.pdf", "application/octet-stream"),
+        (_image("JPEG"), "report.pdf", "image/jpeg"),
+        (PHP, "a.docx", "text/plain"),
         (b"MZ\x90\0", "a.doc", "application/msword"),
         (_archive("evil.js"), "a.docx", WORD),
         (XLSX, "a.docx", WORD),
@@ -105,6 +108,26 @@ async def test_a_phone_photo_with_a_second_picture_is_a_jpeg():
 async def test_a_photo_under_another_image_extension_keeps_its_real_type(ctx):
     assert await verified_type(_image("JPEG"), "a.png", "image/png") == "image/jpeg"
     row = await store(_image("JPEG"), "a.png", "image/png", verify=True, compress=False)
+    assert (row["file_name"], row["content_type"]) == ("a.jpg", "image/jpeg")
+
+
+@pytest.mark.parametrize(
+    ("content", "name", "sent", "stored"),
+    [
+        (b"%PDF-1.7", "a.pdf", "application/octet-stream", "application/pdf"),
+        (b"a;b", "a.csv", "application/vnd.ms-excel", "text/csv"),  # Windows with Excel
+        (_archive("a"), "a.zip", "application/x-zip-compressed", "application/zip"),
+        (DOCX, "a.DOCX", "image/png", WORD),
+        (b"\x30\x82", "a.p7s", "application/x-pkcs7-signature", "application/x-pkcs7-signature"),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+async def test_a_known_extension_outweighs_the_sent_type(content, name, sent, stored):
+    assert await verified_type(content, name, sent) == stored
+
+
+async def test_an_image_sent_by_its_real_type_gets_its_extension(ctx):
+    row = await store(_image("JPEG"), "a.png", "image/jpeg", verify=True, compress=False)
     assert (row["file_name"], row["content_type"]) == ("a.jpg", "image/jpeg")
 
 

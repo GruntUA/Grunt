@@ -33,6 +33,8 @@ Not here: antivirus, macros, a script hidden after a valid image's data.
 - Tried on 9000 files of a real site: an old Word file called `.odt` and an
   OpenDocument one called `.doc` had to be let in. An image of over 179
   megapixels is refused: Pillow will not open it, as it may be a bomb.
+- A known extension outweighs the MIME type sent along: the sender picks that,
+  and whoever opens the file goes by the name.
 - A type nobody described passes unless it starts like a program or a script.
 - An inner extension of a program or a web page (`.php.jpg`, `.exe.pdf`) is a
   refusal. Endings that are also domains or initials (`.com`, `.pl`) are not

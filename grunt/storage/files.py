@@ -244,10 +244,9 @@ async def store(
     content_type = content_type or "application/octet-stream"
     await validate_file_type(content_type, filename)
     if verify:
-        found = await verified_type(content, filename, content_type)
-        if found != content_type:
-            content_type, filename = found, renamed(filename, found)
-            await validate_file_type(content_type, filename)
+        content_type = await verified_type(content, filename, content_type)
+        filename = renamed(filename, content_type)
+        await validate_file_type(content_type, filename)
     key, size = await get_storage_backend().put(content, max_bytes=max_bytes)
     blob = (
         await compress_stored(key, size, filename, content_type)

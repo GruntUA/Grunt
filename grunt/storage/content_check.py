@@ -51,6 +51,30 @@ _SIGNATURES = {
     "application/pkcs7-mime",
 }
 _TEXT = {"text/plain", "text/csv", "application/json"}
+#: What a name says, whatever the server's own mime.types hold.
+_BY_EXTENSION = {
+    ".csv": "text/csv",
+    ".doc": "application/msword",
+    ".docx": f"{_OOXML}wordprocessingml.document",
+    ".gif": "image/gif",
+    ".jpe": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".json": "application/json",
+    ".odp": f"{_ODF}presentation",
+    ".ods": f"{_ODF}spreadsheet",
+    ".odt": f"{_ODF}text",
+    ".p7s": "application/pkcs7-signature",
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".pptx": f"{_OOXML}presentationml.presentation",
+    ".txt": "text/plain",
+    ".webp": "image/webp",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": f"{_OOXML}spreadsheetml.sheet",
+    ".zip": "application/zip",
+}
 _BOMS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 
 #: How programs and scripts begin: Windows, Linux, macOS, a shebang, PHP.
@@ -142,6 +166,10 @@ def _verify(source: BinaryIO, filename: str, content_type: str) -> str:
     # The type is the sender's word: ``shell.php`` may come as an image/jpeg.
     if last in _ACTIVE_EXTENSIONS and mimetypes.guess_type(filename)[0] != base_type:
         raise _refuse(filename)
+    # So a known extension decides: whoever opens the file goes by it.
+    named = _BY_EXTENSION.get(last)
+    if named and named != base_type and not {named, base_type} <= _SIGNATURES:
+        base_type = content_type = named
     source.seek(0)
     head = source.read(_HEAD)
     source.seek(0)
@@ -166,9 +194,10 @@ async def verified_type(content: bytes | BinaryIO, filename: str, content_type: 
     """The MIME type to store *content* under; FileContentError if it is not
     what *filename* and *content_type* say.
 
-    It is *content_type* itself but for a raster image under another one's
-    name: a JPEG called ``.png`` is a mistake of a phone, not an attack, and
-    comes back as ``image/jpeg``. A stream is left at its start.
+    A known extension outweighs *content_type*, which is the sender's word. A
+    raster image under another one's name is taken for what it is: a JPEG called
+    ``.png`` is a mistake of a phone, not an attack, and comes back as
+    ``image/jpeg``. A stream is left at its start.
     """
     source = io.BytesIO(content) if isinstance(content, bytes | bytearray) else content
     try:
