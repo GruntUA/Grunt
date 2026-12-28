@@ -225,6 +225,13 @@ class Meta:
             self._physical_fields = [f for f in self.doc.fields if f.is_physical]
         return self._physical_fields
 
+    @property
+    def secret_fieldnames(self) -> frozenset[str]:
+        """Fields whose values stay in the document's own table: secrets
+        (``DocField.is_secret``) and the DocType's ``masked_fields``."""
+        secret = {f.fieldname for f in self.doc.fields if f.is_secret}
+        return frozenset(secret.union(self.doc.masked_fields or ()))
+
     def get_required_fields(self) -> list[DocField]:
         """Return physical fields marked as required."""
         if self._required_fields is None:
