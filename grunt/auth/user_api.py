@@ -145,13 +145,14 @@ async def login_api(
         user = await authenticate(email, password)
     except ValueError as exc:
         if str(exc) == "locked":
-            login_failed("locked", client_ip(request), email)
+            login_failed("locked", client_ip(request), email)  # only an account locks
             await captcha_failures.count(email, client_ip(request))
             throw(_("Account temporarily locked. Try again later."), "TOO_MANY_REQUESTS")
         raise
 
     if user is None:
-        login_failed("credentials", client_ip(request), email)
+        known = await get_user_by_email(email)
+        login_failed("credentials", client_ip(request), known.email if known else None)
         await captcha_failures.count(email, client_ip(request))
         throw(_("Incorrect email or password"), "UNAUTHORIZED")
     if not await password_login_allowed(user):
