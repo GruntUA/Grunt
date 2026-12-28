@@ -151,9 +151,11 @@ async def test_create_update_delete_go_to_the_store(ctx, notes, events):
         ("before_save", "d"),
         ("after_insert", "d"),
         ("after_save", "d"),
+        ("after_read", "d"),  # the answer to the create
         ("before_save", "d"),
         ("after_update", "d"),
         ("after_save", "d"),
+        ("after_read", "d"),  # the answer to the save
         ("before_delete", "d"),
         ("after_delete", "d"),
     ]

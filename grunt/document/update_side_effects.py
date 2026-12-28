@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from grunt.document import pipeline
 from grunt.document.registry import document_registry
 from grunt.document.serde import audit_fields
-from grunt.document.versioning import _SKIP_FIELDS, version_service
+from grunt.document.versioning import _SKIP_FIELDS, version_service, without_secrets
 from grunt.i18n import _
 from grunt.local import change_source
 from grunt.log import log
@@ -41,7 +41,8 @@ async def record_update_changes(
     """Create a version record and write an ActivityLog diff (best-effort).
 
     Fields marked ``no_history`` (values the system keeps up to date) are left
-    out of both - a save that changed only them leaves no trace.
+    out of both - a save that changed only them leaves no trace. A changed secret
+    is an activity (who, when), its values are not kept.
     """
     quiet = {f.fieldname for f in dt.fields if f.no_history}
     diff_changes = [
@@ -54,8 +55,8 @@ async def record_update_changes(
                 session=session,
                 doctype=doctype_name,
                 doc_id=real_id,
-                old_doc=existing,
-                new_doc=result,
+                old_doc=await without_secrets(dt, existing),
+                new_doc=await without_secrets(dt, result),
                 user=user,
                 skip=quiet,
                 keep=dt.max_versions,

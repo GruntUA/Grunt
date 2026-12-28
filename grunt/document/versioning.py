@@ -21,6 +21,29 @@ lazy from grunt.errors import not_found
 _SKIP_FIELDS = frozenset({"modified_at", "modified_by"})
 
 
+async def without_secrets(dt: Any, doc: dict[str, Any]) -> dict[str, Any]:
+    """*doc* without its secret values, those of child rows included.
+
+    Whoever reads a document reads its history: a value the read masks must
+    not be there.
+    """
+    meta = Meta(dt)
+    out = {k: v for k, v in doc.items() if k not in meta.secret_fieldnames}
+    for field in meta.get_child_table_fields():
+        rows = out.get(field.fieldname)
+        if not rows:
+            continue
+        child = await doctype_registry.get_meta(field.options or "")
+        if child is not None:
+            out[field.fieldname] = [
+                {k: v for k, v in row.items() if k not in child.secret_fieldnames}
+                if isinstance(row, dict)
+                else row
+                for row in rows
+            ]
+    return out
+
+
 class VersionService:
     """Creates and queries version history for documents."""
 
