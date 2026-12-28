@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.33.0 - 2026-12-28
+
+### Breaking changes
+
+- **security:** keep secrets out of save answers and version history (#551)
+- **captcha:** ask for a CAPTCHA at sign-in, registration and in forms (#549)
+
+### Features
+
+- **storage:** check that an uploaded file is what its name says (#548)
+- **apps:** show app icons on the installed apps page (#546)
+- **fields:** choose how a field is displayed (#492) (#545)
+- **palette:** form actions, recent documents and search in one DocType (#544)
+- **list:** resize and pin list columns (#542)
+- **table:** sort, filter and choose columns in child tables (#541)
+- **list:** filter chips and AND/OR groups (#540)
+- **doctype:** keep DocType changes on the site until written to the app's files
+
+### Fixes
+
+- **captcha:** do not hold a form for an optional widget still loading (#553)
+- **captcha:** keep places apart per app and stop needless waits (#552)
+- **security:** harden request handling and complete the access log (#547)
+- **migrate:** plan the base column in a dry run on a site not migrated yet (#543)
+- **schema:** refuse DocTypes that define a shared column differently (#539)
+
+### Other
+
+- replace the last noqa directives with code (#537)
+- run the tests on pushes to develop (#536)
+- share fixture data through functions and assert exact errors (#535)
+- drop noqa directives for rules that are not enabled
+- satisfy the security rules in code instead of noqa
+- check workflows with zizmor and enable ruff's security rules
+
+### Database migrations
+
+- `0035_history_without_secrets`
+
 ## v0.32.1 - 2026-12-27
 
 ### Fixes
