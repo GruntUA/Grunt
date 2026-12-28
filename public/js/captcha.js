@@ -26,7 +26,8 @@ export async function setup(root, loadModule = load) {
 
   const solved = async () => {
     try {
-      return await (await mounting)?.token()
+      // Optional: not worth holding the form for a widget still loading.
+      return await (required ? await mounting : widget)?.token()
     } catch {
       return null
     }
