@@ -10,7 +10,7 @@ description = "Metadata-driven application framework"
 requires-python = ">=3.15"
 dependencies = [
     # Web framework
-    "fastapi>=0.168.3",
+    "fastapi>=0.169.1",
     "packaging>=26.4",         # versions and required_grunt specifiers
     "uvicorn[standard]>=0.58.0",
     "click>=8.5.1",
@@ -21,27 +21,27 @@ dependencies = [
     # Validation
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
-    "python-dotenv>=1.2.4",
+    "python-dotenv>=1.2.5",
     # Auth
     "pyjwt>=2.15.1",
     "bcrypt>=5.1.0",
     "python-multipart>=0.0.37",
     "pyotp>=2.12.5",              # MFA / TOTP
-    "authlib>=1.9.12",            # OIDC / OAuth login providers
+    "authlib>=1.10.0",            # OIDC / OAuth login providers
     "webauthn>=3.1.0",           # passkeys / WebAuthn
     # Logging
     "structlog>=26.1.0",
     # Logging output
     "rich>=15.0.0",
     # HTTP client (outgoing requests; starlette's TestClient and authlib use it too)
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.3",
     # Export (xlsx)
     "openpyxl>=3.1.5",
     # Background Jobs
     "taskiq[reload]>=0.13.0",
     "taskiq-redis>=1.2.4",
     "apscheduler>=3.11.4",
-    "aiosmtplib>=5.1.3",
+    "aiosmtplib>=5.1.5",
     "aioimaplib>=2.0.3",
     "pywebpush>=2.5.0",
     "jinja2>=3.1.6",
@@ -54,7 +54,7 @@ dependencies = [
     "restrictedpython>=9.0",
     "polib>=1.2.0",              # PO/POT read/write for `grunt i18n` (i18n/extract.py)
     "pillow>=13.0.0",           # image compression and thumbnails (grunt/storage/)
-    "pypdfium2>=5.15.2",
+    "pypdfium2>=5.16.1",
     "nh3>=0.3.8",
     "segno>=1.6.6",             # QR codes: print templates and MFA setup
     "sqlparse>=0.6.1",          # SQL formatting in reports (grunt/reports/engine.py)
