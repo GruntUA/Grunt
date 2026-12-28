@@ -17677,6 +17677,10 @@ msgstr "Невідомий формат: %(format)s. Підтримуються:
 msgid "Unknown frequency: %(f)s"
 msgstr "Невідома періодичність: %(f)s"
 
+#: grunt/grunt/storage/content_check.py
+msgid "The content of “%(name)s” does not match its type"
+msgstr "Вміст файлу «%(name)s» не відповідає його типу"
+
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
 msgstr "Невідомі параметри: %(items)s"
