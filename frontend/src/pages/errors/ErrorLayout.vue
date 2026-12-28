@@ -17,7 +17,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <div class="bg-background text-foreground min-h-screen flex items-center justify-center p-6">
+  <div class="bg-background text-foreground h-dvh overflow-y-auto flex items-center-safe justify-center p-6">
     <div class="text-center max-w-md w-full">
       <p v-if="code" class="text-8xl font-semibold text-muted-foreground/20 mb-4 select-none">{{ code }}</p>
       <h1 class="text-2xl font-semibold mb-2">{{ title }}</h1>

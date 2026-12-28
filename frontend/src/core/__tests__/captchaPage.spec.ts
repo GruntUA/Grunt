@@ -122,4 +122,12 @@ describe('captcha on a server-rendered page', () => {
     await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
     expect(field().value).toBe('')
   })
+
+  it('does not wait for an optional widget that is still loading', async () => {
+    const { form, sent, root } = page(false)
+    void setup(root, () => new Promise(() => {}))
+    form.addEventListener('submit', (e) => { if (!e.defaultPrevented) sent(e) })
+    click()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+  })
 })
