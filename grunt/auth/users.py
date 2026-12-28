@@ -328,15 +328,20 @@ async def _auth_user_dump(user: User) -> dict[str, Any]:
 # Self-service registration
 
 
+async def registration_open() -> bool:
+    """Whether a new address may get an account by itself (see :func:`_guard_registration`)."""
+    if await db.count("User") == 0:
+        return True
+    return bool(await db.get_single_value("SystemSettings", "allow_user_registration", False))
+
+
 async def _guard_registration() -> None:
     """Block self-service registration unless ``allow_user_registration`` is on.
 
     The very first user is always allowed - that path is the setup wizard /
     ``grunt site create`` bootstrap, not public sign-up.
     """
-    if await db.count("User") == 0:
-        return
-    if not await db.get_single_value("SystemSettings", "allow_user_registration", False):
+    if not await registration_open():
         throw(_("Registration of new users is disabled"), "FORBIDDEN")
 
 

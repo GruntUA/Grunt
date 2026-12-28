@@ -91,7 +91,7 @@ class OIDCProvider(AuthProvider):
         return verified is True or str(verified).lower() == "true"
 
     async def complete(self, ctx: AuthFlowContext) -> User:
-        code = ctx.get("code")
+        code = ctx.text("code")
         if not code:
             throw(_("Missing OAuth 'code'"), "VALIDATION_ERROR")
 

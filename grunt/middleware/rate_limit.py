@@ -54,6 +54,8 @@ _AUTH_STRICT_PATHS: dict[str, int] = {
     "/api/v1/method/grunt.auth.user_api.mfa_login_api": 10,
     "/api/v1/method/grunt.auth.user_api.mfa_enroll_complete": 10,
     "/api/v1/method/grunt.auth.user_api.register": 10,
+    # Mails a code to any address typed in.
+    "/api/v1/auth/email/begin": 5,
 }
 
 # /api/v1/auth/{method}/begin|complete|enroll/* - per-IP limit/minute.

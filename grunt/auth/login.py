@@ -16,6 +16,7 @@ from fastapi import Response
 
 from grunt.errors import throw
 from grunt.i18n import _
+from grunt.log import log
 lazy from grunt.auth.doctypes.User.user import User
 lazy from grunt.auth.doctypes.UserSession.user_session import open_session
 lazy from grunt.auth.ip_policy import sign_in_ip_allowed
@@ -46,6 +47,15 @@ lazy from grunt.auth.users import (
 
 # The challenge token's purpose for an expired password (change_expired_password_api).
 PASSWORD_CHANGE = "password_change"
+
+
+def login_failed(reason: str, ip_address: str | None, email: str | None = None) -> None:
+    """Log a refused sign-in - one event for every way in, for whoever watches
+    the log for guessing (fail2ban). Never what was typed as the password: a
+    value without an ``@`` in the email field may be one."""
+    if email is not None and "@" not in email:
+        email = None
+    log.warning("auth.login_failed", reason=reason, ip=ip_address, email=email)
 
 
 async def issue_login(
@@ -84,6 +94,7 @@ async def issue_login(
     # for an admin rather than being switched off.
     state = getattr(user, "signup_state", None) or "approved"
     if state == "rejected":
+        login_failed("rejected", ip_address, user.email)
         throw(_("The registration request was rejected by an administrator."), "UNAUTHORIZED")
     if state == "pending":
         # Not an error - the frontend shows a "waiting for approval" notice.
@@ -99,15 +110,19 @@ async def issue_login(
     # A disabled account would otherwise get tokens that every request (and
     # refresh) rejects with 401 - the client just bounces back to the login page.
     if not user.is_active:
+        login_failed("disabled", ip_address, user.email)
         throw(_("This account is disabled. Contact an administrator."), "UNAUTHORIZED")
 
     if not await sign_in_ip_allowed(user, ip_address):
+        login_failed("address", ip_address, user.email)
         throw(_("Sign-in from this IP address is not allowed for your role"), "PERMISSION_DENIED")
     if not user_ip_allowed(user, ip_address):
+        login_failed("address", ip_address, user.email)
         throw(
             _("Sign-in from this IP address is not allowed for your account"), "PERMISSION_DENIED"
         )
     if not await within_login_hours(user):
+        login_failed("hours", ip_address, user.email)
         start, end = login_hours(user)
         throw(
             _("Sign-in is allowed only from %(from)s to %(to)s")
@@ -164,6 +179,7 @@ async def issue_login(
     await enforce_session_limit(user.id, sid)
     access_token = create_access_token(user, await access_token_minutes(), sid=sid)
     await set_session_cookie(response, refresh_token)
+    log.info("auth.login", user=user.id, ip=ip_address, method=method)
 
     return {
         "access_token": access_token,

@@ -44,6 +44,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 import grunt
+from grunt.api.method_roots import allow_method_root
 from grunt.apps.manifest import read_manifest
 from grunt.apps.required import dependencies
 from grunt.config import settings
@@ -426,7 +427,9 @@ def make_app_fixtures(app_dir: Path, app_name: str) -> dict[str, Any]:
     # sys.path already.
     # The app's dependencies come along: their doctypes, controllers and modules.
     app_dirs = _with_dependencies(app_dir)
+    allow_method_root("tests")  # methods the tests declare themselves
     for path in app_dirs:
+        allow_method_root(path.name)
         if str(path) not in sys.path:
             sys.path.insert(0, str(path))
 

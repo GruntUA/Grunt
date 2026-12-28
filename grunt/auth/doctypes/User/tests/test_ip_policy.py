@@ -38,7 +38,7 @@ def test_parse_and_match():
 def test_forwarded_headers_trusted_only_from_proxy():
     # Behind the local proxy: the forwarded address is the client.
     assert client_ip(_request("127.0.0.1", cf_connecting_ip="10.1.2.3")) == "10.1.2.3"
-    assert client_ip(_request("127.0.0.1", x_forwarded_for="10.9.9.9, 1.1.1.1")) == "10.9.9.9"
+    assert client_ip(_request("127.0.0.1", x_forwarded_for="10.9.9.9")) == "10.9.9.9"
     assert client_ip(_request("127.0.0.1")) == "127.0.0.1"
     # Anyone else can't claim an address with a header.
     assert client_ip(_request("203.0.113.9", x_real_ip="10.1.2.3")) == "203.0.113.9"
@@ -46,6 +46,26 @@ def test_forwarded_headers_trusted_only_from_proxy():
     # A Cloudflare edge is believed - but only for CF-Connecting-IP.
     assert client_ip(_request("104.23.162.181", cf_connecting_ip="10.1.2.3")) == "10.1.2.3"
     assert client_ip(_request("104.23.162.181", x_real_ip="10.1.2.3")) == "104.23.162.181"
+
+
+def test_a_client_of_the_proxy_cannot_choose_its_address():
+    me, edge = "203.0.113.9", "104.23.162.181"
+    # The proxy names the address it was called from; the rest came from the client.
+    assert client_ip(_request("127.0.0.1", cf_connecting_ip="10.0.0.1", x_real_ip=me)) == me
+    assert client_ip(_request("127.0.0.1", x_forwarded_for=f"10.0.0.1, {me}")) == me
+    assert client_ip(_request("127.0.0.1", x_forwarded_for="10.0.0.1", x_real_ip=me)) == me
+    assert (
+        client_ip(_request("127.0.0.1", cf_connecting_ip="8.8.8.8", x_forwarded_for=f"junk, {me}"))
+        == me
+    )
+    # Cloudflare in front of the proxy: its header is the client's address.
+    assert client_ip(_request("127.0.0.1", cf_connecting_ip=me, x_real_ip=edge)) == me
+    assert client_ip(_request("127.0.0.1", x_forwarded_for=f"1.2.3.4, {me}, {edge}")) == me
+    # A tunnel on this or another host of the network.
+    for hop in ("127.0.0.1", "192.168.1.5"):
+        assert client_ip(_request("127.0.0.1", cf_connecting_ip=me, x_real_ip=hop)) == me
+    # A header that is not an address is not one.
+    assert client_ip(_request("127.0.0.1", cf_connecting_ip="<x>")) == "127.0.0.1"
 
 
 async def _setup(ctx, allowed_ips: str) -> None:

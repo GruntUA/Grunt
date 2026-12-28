@@ -11,8 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from grunt.api.arguments import check_arguments
+from grunt.api.method_roots import is_method_path
 from grunt.auth.current import user_context
-from grunt.auth.dependencies import _oauth2_scheme_optional, optional_user
+from grunt.auth.dependencies import _oauth2_scheme_optional, note_user, optional_user
 from grunt.auth.dependencies import current_user as get_current_user
 from grunt.db.session import get_engine as get_engine_dep
 from grunt.db.session import get_session
@@ -149,7 +151,7 @@ def _mentions_document(annotation: Any) -> bool:
     return any(_mentions_document(a) for a in typing.get_args(annotation))
 
 
-@functools.cache
+@functools.lru_cache(maxsize=4096)  # bounded: a Server Script is a new function every call
 def server_only_params(method: Any) -> frozenset[str]:
     """Parameters typed as a controller (``user: User | None = None``).
 
@@ -182,7 +184,12 @@ def find_whitelisted_method(method_path: str) -> Any:
     Supports:
     - module.function
     - module.Class.static_method
+
+    Only under the framework and the loaded apps (:mod:`grunt.api.method_roots`):
+    looking for a method imports its module.
     """
+    if not is_method_path(method_path):
+        return None
     parts = method_path.split(".")
     method = None
 
@@ -237,7 +244,7 @@ async def _invoke_with_context(
     user = None
     try:
         if allow_guest or (by_cookie and not token):
-            user = await optional_user(token=token, session=session)
+            user = await optional_user(request=request, token=token, session=session)
         else:
             user = await get_current_user(request=request, token=token, session=session)
     except HTTPException:
@@ -246,6 +253,7 @@ async def _invoke_with_context(
     if user is None and by_cookie:
         async with user_context(session, engine):
             user = await cookie_user(request)
+        note_user(request, user)
         if user is None and not allow_guest:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail=_("Authentication required")
@@ -306,6 +314,7 @@ async def _invoke_with_context(
                 detail=_("Missing required parameters: %(items)s") % {"items": ", ".join(missing)},
             )
 
+        args = check_arguments(method, args)
         result = await method(**args) if iscoroutinefunction(method) else method(**args)
         # Sign file URLs the caller is authorized to read (never blanket-sign:
         # that turns any echoed field into a signing oracle). A Response is

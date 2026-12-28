@@ -17681,6 +17681,11 @@ msgstr "Невідома періодичність: %(f)s"
 msgid "Unknown parameters: %(items)s"
 msgstr "Невідомі параметри: %(items)s"
 
+#: grunt/grunt/api/arguments.py
+#: grunt/grunt/auth/providers/base.py
+msgid "Wrong type of parameters: %(items)s"
+msgstr "Хибний тип параметрів: %(items)s"
+
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
 msgstr "Невідомий ключ доступу"

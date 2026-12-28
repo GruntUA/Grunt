@@ -40,8 +40,8 @@ app = FastAPI(
 
 app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(LanguageMiddleware)
-app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestLoggingMiddleware)  # around the limiter: a 429 is logged too
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(SiteContextMiddleware)
 app.add_middleware(
