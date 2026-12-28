@@ -37,6 +37,7 @@ the ones whose value differs from the process's.
 | `APP_NAME` | `Grunt` | Application name shown in the UI |
 | `APP_URL` | `http://localhost:5173` | Public base URL (used in password reset emails) |
 | `ALLOWED_ORIGINS` | `["http://localhost:5173"]` | CORS allowed origins (JSON list) |
+| `TRUSTED_PROXIES` | `["127.0.0.1/32", "::1/128"]` | JSON list of the reverse proxies and tunnels whose client-address headers are believed. Add those on other hosts, or all their visitors count as one address and share its rate limit |
 
 ## Auth & Tokens
 

@@ -210,3 +210,44 @@ async def test_begin_without_email_account_reports_unconfigured(client):
     resp = await client.post(_BEGIN, json={"email": "nowhere@grunt.example.com"})
     assert resp.status_code == 422
     assert "пошт" in resp.json()["error"]["message"].lower()
+
+
+@pytest.mark.asyncio
+async def test_a_stranger_gets_no_mail_while_registration_is_closed(ctx, client, captured_mail):
+    from grunt.auth.users import create_user
+
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        await create_user("known@grunt.example.com", "Str0ngPass", "K", "N", None)
+        await ctx.save_doc("SystemSettings", "SystemSettings", {"allow_user_registration": 0})
+        await ctx.db._session().commit()
+
+    known = await client.post(_BEGIN, json={"email": "known@grunt.example.com"})
+    stranger = await client.post(_BEGIN, json={"email": "stranger@grunt.example.com"})
+    assert [m["to"] for m in captured_mail] == ["known@grunt.example.com"]
+    # The answer does not tell which address has an account.
+    assert (known.status_code, stranger.status_code) == (200, 200)
+    assert known.json()["data"].keys() == stranger.json()["data"].keys()
+
+
+@pytest.mark.asyncio
+async def test_codes_for_one_address_are_limited(client, captured_mail, monkeypatch):
+    from grunt.auth.providers import email_link
+    from grunt.middleware import rate_limit
+    from grunt.middleware.rate_limit import FixedWindowCounter
+
+    monkeypatch.setattr(rate_limit.shared, "get", lambda: None)
+    monkeypatch.setattr(email_link, "_code_requests", FixedWindowCounter(900))
+    monkeypatch.setattr(email_link.settings, "rate_limit_enabled", True)
+    # From a different address each time: the per-IP limit does not see it.
+    codes = [
+        (
+            await client.post(
+                _BEGIN,
+                json={"email": "Target@grunt.example.com"},
+                headers={"X-Real-IP": f"198.51.100.{i}"},
+            )
+        ).status_code
+        for i in range(7)
+    ]
+    assert codes == [200] * 5 + [429] * 2
+    assert len(captured_mail) == 5

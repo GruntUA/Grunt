@@ -27,7 +27,7 @@ from grunt.auth.email_change import (
 )
 from grunt.auth.impersonation import start_impersonation
 from grunt.auth.ip_policy import sign_in_ip_allowed
-from grunt.auth.login import PASSWORD_CHANGE, issue_login
+from grunt.auth.login import PASSWORD_CHANGE, issue_login, login_failed
 from grunt.auth.login_policy import (
     credential_version,
     mark_password_changed,
@@ -137,10 +137,12 @@ async def login_api(
         user = await authenticate(email, password)
     except ValueError as exc:
         if str(exc) == "locked":
+            login_failed("locked", client_ip(request), email)
             throw(_("Account temporarily locked. Try again later."), "TOO_MANY_REQUESTS")
         raise
 
     if user is None:
+        login_failed("credentials", client_ip(request), email)
         throw(_("Incorrect email or password"), "UNAUTHORIZED")
     if not await password_login_allowed(user):
         throw(_("Password sign-in is off on this site - use single sign-on"), "PERMISSION_DENIED")
@@ -215,11 +217,13 @@ async def mfa_login_api(
     # The password step already reset the failure counter, so a wrong second
     # factor must count against the same lockout - a 6-digit code is guessable.
     if await is_account_locked(user):
+        login_failed("locked", client_ip(request), user.email)
         throw(_("Account temporarily locked. Try again later."), "TOO_MANY_REQUESTS")
     try:
         await check_mfa_code(user, code)
     except HTTPException:
         await register_failed_attempt(user)
+        login_failed("mfa", client_ip(request), user.email)
         raise
     except Exception as exc:
         log.error("auth.mfa_verify_error", error=str(exc))

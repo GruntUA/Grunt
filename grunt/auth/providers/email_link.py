@@ -25,7 +25,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
 
 from grunt.auth.doctypes.User.user import User
-from grunt.auth.login import find_or_create_external_user
+from grunt.auth.login import find_or_create_external_user, login_failed
 from grunt.auth.providers.base import AuthFlowContext, AuthProvider
 from grunt.auth.service import create_challenge_token, verify_challenge_token
 from grunt.auth.users import (
@@ -34,13 +34,16 @@ from grunt.auth.users import (
     get_user_by_email,
     is_account_locked,
     register_failed_attempt,
+    registration_open,
 )
+from grunt.config import settings
 from grunt.db.api import db
 from grunt.email.service import PRIORITY_HIGH, email_service
-from grunt.errors import throw
+from grunt.errors import throw, too_many_requests
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.log import log
+from grunt.middleware.rate_limit import FixedWindowCounter
 from grunt.site.env import secret_key
 from grunt.utils.templates import render as render_template_text
 lazy from grunt.document.api import documents
@@ -48,6 +51,9 @@ lazy from grunt.document.api import documents
 _CODE_PURPOSE = "email-login-code"
 _LINK_PURPOSE = "email-login-link"
 _TTL_MINUTES = 15
+# Codes one address may be sent while the first of them is still valid.
+_CODES_PER_ADDRESS = 5
+_code_requests = FixedWindowCounter(_TTL_MINUTES * 60)
 _TOKEN_DT = "EmailLoginToken"
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -75,7 +81,9 @@ class EmailLoginProvider(AuthProvider):
     # sign in
 
     async def begin(self, ctx: AuthFlowContext) -> dict[str, Any]:
-        email = _norm_email(ctx.get("email"))
+        email = _norm_email(ctx.text("email"))
+        await self._limit_requests(email)
+        await self._require_mail_account()
         code = f"{secrets.randbelow(1_000_000):06d}"
 
         tid = await self._new_token(email, _hash_code(email, code), ctx.ip_address)
@@ -86,12 +94,18 @@ class EmailLoginProvider(AuthProvider):
             _LINK_PURPOSE, ttl_minutes=_TTL_MINUTES, email=email, tid=tid
         )
         login_url = f"{ctx.base_url()}/login#email_login_token={link_token}"
-        await self._send_mail(email, code, login_url)
+        # No account and no way to get one: nothing to sign in to, so no mail to
+        # someone who never asked. The answer is the same - it must not tell
+        # which addresses have an account.
+        if await get_user_by_email(email) is not None or await registration_open():
+            await self._send_mail(email, code, login_url)
+        else:
+            log.info("auth.email_login.unknown_address", ip=ctx.ip_address)
         return {"challenge_token": challenge_token, "ttl_minutes": _TTL_MINUTES}
 
     async def complete(self, ctx: AuthFlowContext) -> User:
         # magic link - the token came from the inbox, that's the proof
-        magic = ctx.get("token")
+        magic = ctx.text("token")
         if magic:
             claims = verify_challenge_token(magic, _LINK_PURPOSE)
             if not claims:
@@ -104,8 +118,8 @@ class EmailLoginProvider(AuthProvider):
             return await self._resolve_user(str(claims["email"]))
 
         # one-time code - needs the browser's token *and* the mailed code
-        challenge_token = ctx.get("challenge_token")
-        code = (ctx.get("code") or "").strip()
+        challenge_token = ctx.text("challenge_token")
+        code = ctx.text("code").strip()
         if not challenge_token or not code:
             throw(_("Enter the verification code"), "VALIDATION_ERROR")
 
@@ -126,11 +140,13 @@ class EmailLoginProvider(AuthProvider):
             if not user.is_active:
                 throw(_("The account is deactivated"), "UNAUTHORIZED")
             if await is_account_locked(user):
+                login_failed("locked", ctx.ip_address, email)
                 throw(_("Too many failed attempts. Try again later."), "RATE_LIMITED")
 
         if not hmac.compare_digest(str(row.get("code_hash") or ""), _hash_code(email, code)):
             if user is not None:
                 await register_failed_attempt(user)
+            login_failed("code", ctx.ip_address, email)
             # A wrong guess does NOT burn the token - the user can retry.
             throw(_("Invalid verification code"), "UNAUTHORIZED")
 
@@ -195,6 +211,24 @@ class EmailLoginProvider(AuthProvider):
 
     # helpers
 
+    async def _limit_requests(self, email: str) -> None:
+        """Codes per address, whoever asks: the per-IP limit alone lets many
+        addresses fill one inbox."""
+        if not settings.rate_limit_enabled:
+            return
+        allowed, _left, reset_in = await _code_requests.check(
+            f"email-code:{email}", _CODES_PER_ADDRESS
+        )
+        if not allowed:
+            raise too_many_requests(headers={"Retry-After": str(reset_in)})
+
+    async def _require_mail_account(self) -> None:
+        if await email_service.resolve_outgoing_account_id(require_session()) is None:
+            throw(
+                _("Email sign-in is unavailable: no mail server is configured"),
+                "VALIDATION_ERROR",
+            )
+
     async def _resolve_user(self, email: str) -> User:
         """Existing active user, or a freshly provisioned passwordless one."""
         user = await get_user_by_email(email)
@@ -230,11 +264,6 @@ class EmailLoginProvider(AuthProvider):
             html_body = None
 
         session = require_session()
-        if await email_service.resolve_outgoing_account_id(session) is None:
-            throw(
-                _("Email sign-in is unavailable: no mail server is configured"),
-                "VALIDATION_ERROR",
-            )
         queued = await email_service.queue_email(
             session=session,
             to=email,

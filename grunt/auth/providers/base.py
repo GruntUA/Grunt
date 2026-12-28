@@ -25,6 +25,7 @@ from typing import Any, ClassVar, Literal
 
 from fastapi import Request
 
+from grunt.errors import throw
 from grunt.i18n import _
 from grunt.utils.http import public_base_url
 lazy from grunt.auth.doctypes.User.user import User
@@ -56,6 +57,13 @@ class AuthFlowContext:
 
     def get(self, key: str, default: Any = None) -> Any:
         return self.data.get(key, default)
+
+    def text(self, key: str) -> str:
+        """The field *key* as sent, ``""`` if missing; 422 for anything but a string."""
+        value = self.data.get(key)
+        if value is not None and not isinstance(value, str):
+            throw(_("Wrong type of parameters: %(items)s") % {"items": key}, "VALIDATION_ERROR")
+        return value or ""
 
     def base_url(self) -> str:
         """The public origin the browser is actually on, for links back into the SPA."""

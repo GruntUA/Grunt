@@ -16517,6 +16517,11 @@ msgstr ""
 msgid "Unknown parameters: %(items)s"
 msgstr ""
 
+#: grunt/grunt/api/arguments.py
+#: grunt/grunt/auth/providers/base.py
+msgid "Wrong type of parameters: %(items)s"
+msgstr ""
+
 #: grunt/grunt/auth/providers/webauthn.py
 msgid "Unknown passkey"
 msgstr ""
