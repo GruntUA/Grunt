@@ -103,6 +103,15 @@ export function readRecent(validWorkspaces: readonly string[]): RecentDoc[] {
   return kept
 }
 
+/** The title to show; "DocType · short id" when there is none but an opaque id. */
+export function recentTitle(doc: RecentDoc): string {
+  return hasRealTitle(doc) ? doc.title : `${doc.doctype} · ${doc.id.slice(0, 8)}`
+}
+
+export function hasRealTitle(doc: RecentDoc): boolean {
+  return !!doc.title && !looksLikeId(doc.title)
+}
+
 /** Heuristic: does this string look like an opaque id rather than a title? */
 export function looksLikeId(value: string): boolean {
   // UUID (with dashes) or a bare hex hash of 8+ chars (Grunt's default names).

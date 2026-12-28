@@ -34,6 +34,7 @@ import { useFormInitialization } from './useFormInitialization'
 import { useFormActions } from './useFormActions'
 import { useFormLinkCreation } from './useFormLinkCreation'
 import { useFormDocumentView } from './useFormDocumentView'
+import { useActiveForm } from '@/core/activeForm'
 import { useActionShortcuts } from './useActionShortcuts'
 
 import type { DocType } from '@/types'
@@ -241,6 +242,8 @@ export function useFormController(
 
   // Keyboard shortcuts declared by actions (`shortcut: 'Ctrl+S'`).
   useActionShortcuts(actions)
+  // The command palette (Mod+K) offers them too.
+  useActiveForm({ doctype, id, actions })
 
   // Workflow transitions -> `on_transitions` (global_form.js registers them as actions)
   async function loadTransitions() {

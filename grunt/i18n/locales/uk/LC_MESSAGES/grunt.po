@@ -308,6 +308,10 @@ msgstr ""
 "Чеклист «перших кроків» на головній сторінці додатка і на стартовій, доки "
 "кроки не виконано."
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "A DocType left out of the global search is searched only in its list."
+msgstr "Документи типу, вимкненого з глобального пошуку, шукайте в його списку."
+
 #: grunt/frontend/src/components/fields/Currency/PropertySection.vue
 msgid ""
 "A Link field to Currency in this document, or a fixed ISO currency code"
@@ -3338,8 +3342,8 @@ msgid ""
 " define it the same way"
 msgstr ""
 "Колонка «%(column)s» таблиці «%(table)s» має тип %(type)s у DocType "
-"«%(doctype)s» і %(other_type)s у «%(other)s» - DocType з однією таблицею мають "
-"визначати її однаково"
+"«%(doctype)s» і %(other_type)s у «%(other)s» - DocType з однією таблицею "
+"мають визначати її однаково"
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
@@ -11443,7 +11447,6 @@ msgstr "Розмір оригіналу (байти)"
 #: grunt/grunt/geo/doctypes/Language/Language.json
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
-#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
@@ -12556,6 +12559,10 @@ msgstr "Перерахувати"
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Received"
 msgstr "Отримано"
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Recent"
+msgstr "Нещодавні"
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
@@ -13993,6 +14000,10 @@ msgstr "Пошук документів, додатків або дій…"
 msgid "Search error"
 msgstr "Помилка пошуку"
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search everywhere"
+msgstr "Шукати всюди"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Search fields"
 msgstr "Поля пошуку"
@@ -14012,6 +14023,10 @@ msgstr "Пошук від рядків"
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
 msgstr "Пошук іконок…"
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search in {label}"
+msgstr "Пошук у «{label}»"
 
 #: grunt/frontend/src/components/search/SearchIndexProgress.vue
 msgid ""
@@ -16949,6 +16964,7 @@ msgstr ""
 "Це незворотна операція. Хуки before_delete / after_delete не виконуються. "
 "Використовуйте лише для масового очищення тестових або імпортованих даних."
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "This document"
 msgstr "Цей документ"

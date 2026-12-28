@@ -11,7 +11,7 @@ import SystemBanners from '@/components/app/SystemBanners.vue'
 import OnboardingChecklists from '@/components/desk/OnboardingChecklists.vue'
 import ActivityStream from '@/components/dashboard/ActivityStream.vue'
 import MyWorkPanel from '@/components/dashboard/MyWorkPanel.vue'
-import { readRecent, looksLikeId, syncRecent, type RecentDoc } from '@/core/recentDocs'
+import { hasRealTitle, readRecent, recentTitle, syncRecent, type RecentDoc } from '@/core/recentDocs'
 import { useColorMode, type Theme } from '@/core/composables/useColorMode'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -115,18 +115,6 @@ function timeAgo(ts: number): string {
   return t('{n} d', { n: String(days) })
 }
 
-// Returns a human-readable display title for a document.
-// Falls back to "DocType · short-id" when the title is blank or looks like an
-// opaque id (UUID or hash name).
-function hasRealTitle(doc: RecentDoc): boolean {
-  return !!doc.title && !looksLikeId(doc.title)
-}
-
-function docDisplayTitle(doc: RecentDoc): string {
-  if (hasRealTitle(doc)) return doc.title
-  return `${doc.doctype} · ${doc.id.slice(0, 8)}`
-}
-
 function docInitials(doc: RecentDoc): string {
   if (hasRealTitle(doc)) return doc.title.slice(0, 2).toUpperCase()
   return doc.doctype.slice(0, 2).toUpperCase()
@@ -211,7 +199,7 @@ function docInitials(doc: RecentDoc): string {
             <RouterLink :to="docUrl(doc.doctype, doc.id, doc.workspace)">
               <ItemMedia variant="icon" class="text-xs font-semibold">{{ docInitials(doc) }}</ItemMedia>
               <ItemContent class="min-w-0">
-                <ItemTitle class="w-full truncate">{{ docDisplayTitle(doc) }}</ItemTitle>
+                <ItemTitle class="w-full truncate">{{ recentTitle(doc) }}</ItemTitle>
                 <ItemDescription class="truncate">{{ doc.doctype }}</ItemDescription>
               </ItemContent>
               <ItemActions class="text-xs text-muted-foreground">{{ timeAgo(doc.ts) }}</ItemActions>

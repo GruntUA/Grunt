@@ -31,6 +31,19 @@ describe('action registry', () => {
     expect(registry.resolved('toolbar').value).toEqual([])
   })
 
+  it('available: what can run now, main actions first', () => {
+    const { registry } = setup()
+    const action = () => {}
+    registry.add({ id: 'copy', label: 'Copy', placement: 'menu', action })
+    registry.add({ id: 'refresh', label: 'Refresh', action })
+    registry.add({ id: 'workflow:Approve', label: 'Approve', placement: 'workflow', action })
+    registry.add({ id: 'save', label: 'Save', placement: 'primary', action })
+    registry.add({ id: 'hidden', label: 'Hidden', visible: () => false, action })
+    registry.add({ id: 'disabled', label: 'Disabled', enabled: () => false, action })
+    registry.add({ id: 'busy', label: 'Busy', busy: () => true, action })
+    expect(registry.available().map((a) => a.id)).toEqual(['save', 'workflow:Approve', 'refresh', 'copy'])
+  })
+
   it('re-evaluates visible / enabled reactively', () => {
     const { ctx, registry } = setup()
     registry.add({

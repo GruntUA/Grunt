@@ -289,6 +289,10 @@ msgid ""
 "until its steps are done."
 msgstr ""
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "A DocType left out of the global search is searched only in its list."
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Currency/PropertySection.vue
 msgid ""
 "A Link field to Currency in this document, or a fixed ISO currency code"
@@ -10941,7 +10945,6 @@ msgstr ""
 #: grunt/grunt/geo/doctypes/Language/Language.json
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
-#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
@@ -11992,6 +11995,10 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Received"
+msgstr ""
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Recent"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -13373,6 +13380,10 @@ msgstr ""
 msgid "Search error"
 msgstr ""
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search everywhere"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Search fields"
 msgstr ""
@@ -13391,6 +13402,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
+msgstr ""
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search in {label}"
 msgstr ""
 
 #: grunt/frontend/src/components/search/SearchIndexProgress.vue
@@ -16174,6 +16189,7 @@ msgid ""
 "only to bulk-clean test or imported data."
 msgstr ""
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "This document"
 msgstr ""

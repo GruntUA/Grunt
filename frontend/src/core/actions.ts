@@ -86,8 +86,12 @@ export interface ActionRegistry<C = any> extends ActionsApi<C> {
   resolved: (placement: ActionPlacement) => ComputedRef<ResolvedAction[]>
   /** Visible + enabled actions that have a shortcut. */
   withShortcut: () => ResolvedAction[]
+  /** Every action that can run now - the main ones first, the «⋯» menu last. */
+  available: () => ResolvedAction[]
   clear: () => void
 }
+
+const AVAILABLE_ORDER: ActionPlacement[] = ['primary', 'workflow', 'toolbar', 'menu', 'bulk']
 
 const DEFAULT_ORDER = 500
 
@@ -178,6 +182,10 @@ export function createActionRegistry<C>(
     },
     withShortcut() {
       return visibleDefs().filter((def) => def.shortcut).map(resolve).filter((a) => !a.disabled)
+    },
+    available() {
+      const runnable = visibleDefs().map(resolve).filter((a) => !a.disabled && !a.busy)
+      return AVAILABLE_ORDER.flatMap((placement) => runnable.filter((a) => a.placement === placement))
     },
     clear() {
       defs.value.clear()
