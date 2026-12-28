@@ -16873,6 +16873,10 @@ msgstr ""
 msgid "Unknown frequency: %(f)s"
 msgstr ""
 
+#: grunt/grunt/storage/content_check.py
+msgid "The content of “%(name)s” does not match its type"
+msgstr ""
+
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
 msgstr ""
