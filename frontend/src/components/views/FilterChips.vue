@@ -46,6 +46,11 @@ function setOpen(i: number, open: boolean) {
   row.value = open && !isGroup(f) ? toRow(f) : null
 }
 
+function close() {
+  openIndex.value = null
+  row.value = null
+}
+
 function replace(i: number, filter?: ListFilter) {
   emit('change', normalizeFilters(props.filters.flatMap((f, n) => (n !== i ? [f] : filter ? [filter] : []))))
 }
@@ -53,7 +58,7 @@ function replace(i: number, filter?: ListFilter) {
 function apply(i: number) {
   const condition = row.value && toCondition(row.value, props.fields)
   if (!condition) return
-  setOpen(i, false)
+  close()
   replace(i, condition)
 }
 

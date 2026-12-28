@@ -82,7 +82,8 @@ async def test_write_and_discard(box):
     assert e.value.status_code == 422
     await api.write_to_app("ApiBox", ["fields.phone"])
     assert box() == [("title", "Title"), ("phone", "Phone")]
-    assert (await api.discard("ApiBox"))["changes"] == []
+    left = await api.discard("ApiBox")
+    assert left["changes"] == []
 
 
 def test_values_are_shown_short():
