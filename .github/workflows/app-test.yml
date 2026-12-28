@@ -91,7 +91,7 @@ jobs:
         id: app-token
         if: inputs.ci-app-id != ''
         with:
-          app-id: ${{ inputs.ci-app-id }}
+          client-id: ${{ inputs.ci-app-id }}
           private-key: ${{ secrets.ci-app-private-key }}
           # Which repositories: known only after the clone (transitive depends_on),
           # so the App's own installation is what limits them.

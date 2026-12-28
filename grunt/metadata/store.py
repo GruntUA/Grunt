@@ -20,7 +20,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Table, delete, insert, select, update
+from sqlalchemy import Table, delete, insert, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.local import _user_ctx
@@ -100,6 +100,15 @@ class Base:
     #: Paths that differed when the base was first recorded: the site's change or
     #: an old difference from the files nobody made - unknown.
     unsure: list[str] = field(default_factory=list)
+
+
+async def has_base_column(session: AsyncSession) -> bool:
+    """False on a site not migrated since the column was added."""
+    conn = await session.connection()
+    name = meta_table().name
+    return await conn.run_sync(
+        lambda c: any(col["name"] == BASE for col in inspect(c).get_columns(name))
+    )
 
 
 async def get_base(session: AsyncSession, name: str) -> Base | None:

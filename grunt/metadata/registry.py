@@ -401,12 +401,16 @@ class DocTypeRegistry:
         doctype: DocType,
         session: AsyncSession,
         sync_db: bool = False,
+        *,
+        has_base: bool = True,
     ) -> None:
         """Register a core DocType from JSON.
 
         Loads the definition into the registry: the JSON with what the site
         changed (:mod:`grunt.metadata.source_sync`). If sync_db is True, keeps
         the DocType table up to date; if False, only merges in memory.
+        *has_base* - False when the table has no ``base`` column yet (a dry run
+        before the migration that adds it).
         """
         existing = await store.get_definition(session, doctype.name)
         written = False
@@ -439,7 +443,7 @@ class DocTypeRegistry:
             else:
                 stored_state = active_dt.model_dump(mode="json")
                 rules = permission_layers.dump(active_dt.permissions)
-                was = await store.get_base(session, doctype.name)
+                was = await store.get_base(session, doctype.name) if has_base else None
                 active_dt, base = take_source(
                     active_dt, was, doctype, check=self.validate, core=True
                 )

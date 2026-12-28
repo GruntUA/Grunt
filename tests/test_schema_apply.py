@@ -287,14 +287,10 @@ async def test_a_fresh_schema_needs_no_changes(ctx, engine):
     assert planned == {}
 
 
-def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
-    """No DocType table to read definitions from: the plan is the bundled core
-    JSON - every table created - and the database stays empty."""
+def _fresh_site(tmp_path, monkeypatch):
+    """The folder of a site ``fresh`` whose database is still empty."""
     import json
 
-    from click.testing import CliRunner
-
-    from grunt.cli.db import db_migrate
     from grunt.db import write_intent
     from grunt.site.manager import site_manager
 
@@ -308,7 +304,17 @@ def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
     monkeypatch.setattr(site_manager, "engines", {})
     monkeypatch.setattr(site_manager, "session_makers", {})
     monkeypatch.setattr(write_intent, "_process_default", write_intent._process_default)
+    return site
 
+
+def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
+    """No DocType table to read definitions from: the plan is the bundled core
+    JSON - every table created - and the database stays empty."""
+    from click.testing import CliRunner
+
+    from grunt.cli.db import db_migrate
+
+    site = _fresh_site(tmp_path, monkeypatch)
     result = CliRunner().invoke(db_migrate, ["--dry-run", "--site", "fresh"])
 
     assert result.exit_code == 0, result.output
@@ -323,6 +329,40 @@ def test_migrate_dry_run_on_a_fresh_database(tmp_path, monkeypatch):
             assert sa.inspect(engine).get_table_names() == []
         finally:
             engine.dispose()
+
+
+def test_migrate_dry_run_before_the_base_column(tmp_path, monkeypatch, caplog):
+    """A DocType table from before ``base``: the plan adds the column, and the
+    core JSON is still merged into the stored definitions."""
+    from click.testing import CliRunner
+
+    from grunt.cli.db import db_migrate
+    from grunt.metadata.compiler import build_table
+    from grunt.metadata.store import bootstrap_doctype
+
+    site = _fresh_site(tmp_path, monkeypatch)
+    old = bootstrap_doctype().model_copy(deep=True)
+    old.fields = [f for f in old.fields if f.fieldname != "base"]
+    table = build_table(old, sa.MetaData())
+    engine = sa.create_engine(f"sqlite:///{site / 'grunt.db'}")
+    try:
+        with engine.begin() as conn:
+            table.create(conn)
+            conn.execute(
+                sa.insert(table).values(
+                    name=old.name, owner="system", definition=old.model_dump(mode="json")
+                )
+            )
+
+        result = CliRunner().invoke(db_migrate, ["--dry-run", "--site", "fresh"])
+
+        assert result.exit_code == 0, result.output
+        assert "DocType: add column grunt_metadata_doc_type.base" in result.output
+        assert "startup.core_doctype_failed" not in caplog.text
+        columns = {c["name"] for c in sa.inspect(engine).get_columns(table.name)}
+        assert "base" not in columns
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.asyncio
