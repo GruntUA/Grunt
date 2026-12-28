@@ -15,8 +15,8 @@ const load = async () => ({
   },
 })
 
-function page() {
-  const data = { module: '/m.js', options: { key: 'k' }, lang: 'uk', texts: { failed: 'Not loaded', required: 'Confirm' } }
+function page(required = true) {
+  const data = { required, module: '/m.js', options: { key: 'k' }, lang: 'uk', texts: { failed: 'Not loaded', required: 'Confirm' } }
   document.body.innerHTML = `<form><div data-captcha='${JSON.stringify(data)}'>
     <div data-captcha-widget></div><p data-captcha-message hidden></p>
     <input type="hidden" name="captcha_token"></div>
@@ -108,5 +108,18 @@ describe('captcha on a server-rendered page', () => {
     click()
     await Promise.resolve()
     expect(sent).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['is not solved', load],
+    ['cannot be loaded', async () => { throw new Error('blocked') }],
+  ])('sends the form without a token when the widget is optional and %s', async (_name, module) => {
+    const { form, sent, root } = page(false)
+    token.mockResolvedValue(null)
+    await setup(root, module)
+    form.addEventListener('submit', (e) => { if (!e.defaultPrevented) sent(e) })
+    click()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+    expect(field().value).toBe('')
   })
 })

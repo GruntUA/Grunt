@@ -74,8 +74,7 @@ export function useCaptcha(place: string): Captcha {
     })
   }
 
-  async function token(): Promise<string> {
-    const current = await mounted()
+  async function token(current: CaptchaHandle | 'failed' | null): Promise<string> {
     if (current === 'failed') return UNAVAILABLE
     const value = await current?.token()
     if (value) return value
@@ -88,7 +87,8 @@ export function useCaptcha(place: string): Captcha {
 
   async function run<T>(action: (headers: Record<string, string>) => Promise<T>): Promise<T> {
     await preparing
-    const headers: Record<string, string> = visible.value ? { [HEADER]: await token() } : {}
+    const used = visible.value ? await mounted() : undefined
+    const headers: Record<string, string> = used === undefined ? {} : { [HEADER]: await token(used) }
     try {
       return await action(headers)
     } catch (err) {
@@ -101,8 +101,9 @@ export function useCaptcha(place: string): Captcha {
       }
       throw err
     } finally {
-      // A token serves one attempt, whatever came of it.
-      if (HEADER in headers && handle.value && handle.value !== 'failed') handle.value.reset()
+      // A token serves one attempt, whatever came of it. Meanwhile the page may
+      // have replaced the widget: the new one has a challenge of its own.
+      if (used && used !== 'failed' && used === handle.value) used.reset()
     }
   }
 

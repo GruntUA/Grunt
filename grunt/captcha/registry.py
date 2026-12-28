@@ -27,7 +27,7 @@ class CaptchaRegistry:
     """What the apps of this process declared, seen from the current site."""
 
     def __init__(self) -> None:
-        self._places: dict[str, tuple[Place, str]] = {}  # name -> (place, app)
+        self._places: dict[tuple[str, str], Place] = {}  # (app, name) -> place
         self._providers: dict[str, str] = {}  # path -> app
         self._policies: dict[str, str] = {}  # path -> app
         self._classes: dict[str, Any] = {}  # path -> class; None - would not import
@@ -35,7 +35,7 @@ class CaptchaRegistry:
     # declarations (hooks.py, see grunt.apps.consumers)
 
     def declare_place(self, place: Place, app: str) -> None:
-        self._places[place.name] = (place, app)
+        self._places[app, place.name] = place
 
     def declare_provider(self, path: str, app: str) -> None:
         self._providers[path] = app
@@ -46,9 +46,14 @@ class CaptchaRegistry:
     # the current site
 
     def places(self) -> list[Place]:
-        """Every place on this site, the framework's first."""
+        """Every place on this site, the framework's first. A name belongs to
+        whoever declared it first: an app cannot loosen the framework's sign-in."""
         apps = self._apps()
-        return [place for place, app in self._places.values() if app in apps]
+        here: dict[str, Place] = {}
+        for (app, name), place in self._places.items():
+            if app in apps:
+                here.setdefault(name, place)
+        return list(here.values())
 
     def place(self, name: str) -> Place:
         """The place *name*; ``KeyError`` when this site has none."""
