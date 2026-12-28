@@ -1495,6 +1495,10 @@ msgstr ""
 msgid "App “%(app)s” not found"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Appearance"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
 msgstr ""
@@ -2301,6 +2305,10 @@ msgstr ""
 msgid "Button style"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/buttons/manifest.json
+msgid "Buttons"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Buttons in the form toolbar. Each row binds an action registered by the app "
@@ -2948,6 +2956,8 @@ msgstr ""
 msgid "Cleaning cloud storage"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/slider/Field.vue
+#: grunt/frontend/src/components/field_appearances/radio/Field.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
@@ -4354,6 +4364,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
 msgid "Default"
 msgstr ""
 
@@ -9607,6 +9618,7 @@ msgstr ""
 
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -10425,6 +10437,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Numbered list"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/numbers/manifest.json
+msgid "Numbers"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
@@ -11886,12 +11902,17 @@ msgstr ""
 msgid "RNOKPP (individual tax number)"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/radio/manifest.json
+msgid "Radio buttons"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/sections/GaugeRangeSection.vue
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Range"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Rating/Rating.vue
+#: grunt/frontend/src/components/fields/Rating/RatingSteps.vue
 msgid "Rate {n}"
 msgstr ""
 
@@ -13859,6 +13880,10 @@ msgstr ""
 msgid "Set field"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Set first: {fields}"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 msgid ""
 "Set in advance when the letter is already on a document's timeline as "
@@ -14393,6 +14418,10 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/slider/manifest.json
+msgid "Slider"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerQuery/SqlProfilerQuery.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 msgid "Slow"
@@ -14404,6 +14433,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
 msgid "Slug"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/smileys/manifest.json
+msgid "Smileys"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
@@ -14865,6 +14898,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Superscript"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/switch/manifest.json
+msgid "Switch"
 msgstr ""
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
@@ -17996,6 +18033,7 @@ msgstr ""
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -18005,6 +18043,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 msgid "Yes"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/yes_no/manifest.json
+msgid "Yes / No"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
@@ -19285,6 +19327,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "{name} (not available)"
 msgstr ""
 
 #: grunt/frontend/src/core/changeSource.ts

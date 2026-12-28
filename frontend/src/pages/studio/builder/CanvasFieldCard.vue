@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { defineAsyncComponent, shallowRef, watchEffect } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, watchEffect } from 'vue'
 import type { Component } from 'vue'
 import type { DocField } from '@/types'
 import { getFieldDef, getFieldLoader } from '@/core/fieldRegistry'
+import { resolveAppearance } from '@/core/fieldAppearances'
 
 const props = defineProps<{
   field: DocField
@@ -14,11 +15,14 @@ const emit = defineEmits<{
   remove: []
 }>()
 
-// Recreate async component only when fieldtype changes
+// Recreate the async component only when what it loads changes
+const loader = computed(() =>
+  resolveAppearance(props.field)?.component
+  ?? getFieldDef(props.field.fieldtype)?.designerPreview
+  ?? getFieldLoader(props.field.fieldtype))
 const previewComponent = shallowRef<Component | null>(null)
 watchEffect(() => {
-  const loader = getFieldDef(props.field.fieldtype)?.designerPreview ?? getFieldLoader(props.field.fieldtype)
-  previewComponent.value = defineAsyncComponent({ loader, timeout: 5000 })
+  previewComponent.value = defineAsyncComponent({ loader: loader.value, timeout: 5000 })
 })
 </script>
 

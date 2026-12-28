@@ -3,7 +3,7 @@
 #   apps/<dep>  - the apps tool.grunt.depends_on names, cloned by `grunt app deps`
 #   apps/<app>  - the calling repository
 # Runs ruff, the app's pytest suite and its frontend specs (desk/, file_sources/,
-# dashboard_widgets/ - on the framework's vitest, as `grunt test <app>` does).
+# dashboard_widgets/, field_appearances/ - on the framework's vitest, as `grunt test <app>` does).
 #
 # An app repository calls it with
 #   on: { push: { branches: [master, develop] }, pull_request: }
@@ -141,7 +141,7 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: apps/${{ env.APP }}
         run: |
-          found=$(find desk file_sources dashboard_widgets -name '*.spec.ts' -not -path '*/node_modules/*' -print -quit 2>/dev/null || true)
+          found=$(find desk file_sources dashboard_widgets field_appearances -name '*.spec.ts' -not -path '*/node_modules/*' -print -quit 2>/dev/null || true)
           echo "found=${found:+true}" >> "$GITHUB_OUTPUT"
           [ -n "$found" ] || echo "No frontend specs"
 

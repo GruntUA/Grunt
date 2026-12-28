@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, useId } from 'vue'
-import { getAsyncFieldComponent, getFieldDef } from '@/core/fieldRegistry'
+import { hasOwnLabel as drawsLabel, resolveFieldComponent } from '@/core/fieldAppearances'
+import { getFieldDef } from '@/core/fieldRegistry'
 import { useDevMode } from '@/core/composables/useDevMode'
 import { validateFieldValue } from '@/core/validators'
 import { evalDependsOn } from '@/core/dependsOn'
@@ -47,7 +48,7 @@ const injectedError = computed(() =>
 
 const displayError = computed(() => props.error || injectedError.value || validatorError.value || null)
 
-const component = computed(() => getAsyncFieldComponent(props.field.fieldtype))
+const component = computed(() => resolveFieldComponent(props.field))
 const fieldDef = computed(() => getFieldDef(props.field.fieldtype))
 
 // Only wire the events a field type declares in its manifest (`emits`) - a
@@ -68,7 +69,7 @@ const fieldListeners = computed(() => {
   return listeners
 })
 
-const hasOwnLabel = computed(() => !!fieldDef.value?.own_label)
+const hasOwnLabel = computed(() => drawsLabel(props.field))
 
 // documentation_url: a help link next to the label - only http(s), so a
 // metadata value can't smuggle in a `javascript:` URL.

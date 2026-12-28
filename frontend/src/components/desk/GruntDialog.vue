@@ -4,7 +4,8 @@ import { ref, computed, watch } from 'vue'
 import type { Component } from 'vue'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from '@lucide/vue'
 import { useDialog, type DialogField } from '@/core/composables/useDialog'
-import { getAsyncFieldComponent, getFieldDef, getStorageClass, isNumericType } from '@/core/fieldRegistry'
+import { hasOwnLabel as drawsLabel, resolveFieldComponent } from '@/core/fieldAppearances'
+import { getStorageClass, isNumericType } from '@/core/fieldRegistry'
 import { parseSelectOptions } from '@/lib/selectOptions'
 import type { DocField } from '@/types'
 import DialogTableField from './DialogTableField.vue'
@@ -37,10 +38,13 @@ const msgIndicator = computed(() => MSG_ICON_MAP[String(state.indicator ?? '')] 
 const SIZE_CLASS = { small: 'sm:max-w-md', large: 'sm:max-w-lg', 'extra-large': 'sm:max-w-2xl' }
 
 // HTML and Table are drawn here; every other type is the regular form field
-// component, and one that renders its own label (manifest own_label) skips the dialog's.
+// component (or its `appearance`), and one that renders its own label skips the dialog's.
+function asDocField(f: DialogField): DocField {
+  return { ...f, fieldtype: f.fieldtype ?? 'Data' } as DocField
+}
+
 function hasOwnLabel(f: DialogField): boolean {
-  const type = f.fieldtype ?? 'Data'
-  return type !== 'HTML' && type !== 'Table' && !!getFieldDef(type)?.own_label
+  return f.fieldtype !== 'HTML' && f.fieldtype !== 'Table' && drawsLabel(asDocField(f))
 }
 
 const formValues = ref<Record<string, any>>({})
@@ -233,7 +237,7 @@ const footerButtons = computed<FooterButton[]>(() => {
             @row-action="(row, i) => handleRowAction(field, row, i)"
           />
           <component
-            :is="getAsyncFieldComponent(field.fieldtype ?? 'Data')"
+            :is="resolveFieldComponent(asDocField(field))"
             v-else
             v-model="formValues[field.fieldname]"
             :field="field as DocField"

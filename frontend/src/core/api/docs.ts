@@ -1,6 +1,6 @@
 import { call } from '@/core/api/call'
 import client from './client'
-import type { ListFilter, GruntDocument, StandardListResponse } from '@/types'
+import type { DocField, ListFilter, GruntDocument, StandardListResponse } from '@/types'
 import { filtersToParams, filtersToRaw, type RawFilters } from '@/core/filterOps'
 
 export interface WorkflowTransitionItem {
@@ -169,7 +169,7 @@ export interface DocPreview {
   title: string
   image: string | null
   row: Record<string, unknown>
-  fields: { fieldname: string; label: string; fieldtype: string; options?: string | null }[]
+  fields: (Pick<DocField, 'fieldname' | 'label' | 'fieldtype' | 'appearance'> & { options?: string | null; max_value?: number | null })[]
 }
 
 /** The current user's pending "remind me" about this document. */

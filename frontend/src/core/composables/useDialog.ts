@@ -61,6 +61,10 @@ export interface DialogField {
   fieldtype?: FieldType
   required?: boolean
   default?: unknown
+  /** Another look of the type - see core/fieldAppearances.ts. */
+  appearance?: string | null
+  min_value?: number
+  max_value?: number
   options?: string // for Select: newline-separated; for Link: DocType name
   /** Select / MultiSelect: caption of each value (value -> label). */
   option_labels?: Record<string, string>

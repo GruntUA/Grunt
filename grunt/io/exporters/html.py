@@ -18,7 +18,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from grunt.i18n.jinja import install as install_i18n
 from grunt.i18n.meta import translate_doctype_meta
-from grunt.i18n.values import site_value_formatter
+from grunt.i18n.values import MAX_STARS, rating_max, site_value_formatter
 from grunt.io.exporters.registry import Exporter, ListExportContext
 from grunt.metadata.registry import doctype_registry
 lazy from grunt.metadata.field import DocField
@@ -41,6 +41,13 @@ class _Column:
     fieldtype: str
     options: str | None = None
     option_labels: dict[str, str] = field(default_factory=dict)
+    max_value: float | None = None
+
+    @property
+    def stars(self) -> int:
+        """Stars in a Rating's row - none on a scale too long for one."""
+        top = rating_max(self)
+        return top if top <= MAX_STARS else 0
 
 
 def _css_color(value: Any) -> str:
@@ -106,6 +113,7 @@ class HtmlExporter(Exporter):
                 fieldtype=f.fieldtype,
                 options=f.options,
                 option_labels=translated.get(f.fieldname, {}).get("option_labels") or {},
+                max_value=f.max_value,
             )
             for f in fields
             if f.is_physical

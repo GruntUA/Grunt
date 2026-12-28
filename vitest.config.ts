@@ -6,7 +6,7 @@ const rootDir = import.meta.dirname
 
 // `grunt test <app>` sets GRUNT_TEST_APP: then this config runs that app's
 // frontend specs instead of the framework's. App pieces (desk/, file_sources/,
-// dashboard_widgets/) are built by this package's Vite, so they are tested
+// dashboard_widgets/, field_appearances/) are built by this package's Vite, so they are tested
 // with its node_modules, aliases and setup too.
 const testApp = process.env.GRUNT_TEST_APP
 const appDir = testApp ? path.resolve(rootDir, '..', testApp) : null
@@ -33,7 +33,7 @@ function appBareImports(): Plugin {
   }
 }
 
-const APP_SPEC_GLOBS = ['{desk,file_sources,dashboard_widgets}/**/*.spec.ts']
+const APP_SPEC_GLOBS = ['{desk,file_sources,dashboard_widgets,field_appearances}/**/*.spec.ts']
 
 export default defineConfig({
   plugins: [vue(), appBareImports()],

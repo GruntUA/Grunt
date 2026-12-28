@@ -60,7 +60,7 @@ jobs:
 CI додатку — теж workflow ядра, `.github/workflows/app-test.yml`. Він розкладає репозиторії як
 bench (`apps/grunt` — випущене ядро з `master`, `apps/<додаток>`, залежності з `depends_on`
 клонує `grunt app deps`) і запускає ruff, pytest додатку та його фронтенд-спеки (`desk/`,
-`file_sources/`, `dashboard_widgets/`) на vitest ядра, як `grunt test <додаток>`. У додатку:
+`file_sources/`, `dashboard_widgets/`, `field_appearances/`) на vitest ядра, як `grunt test <додаток>`. У додатку:
 
 ```yaml
 on:

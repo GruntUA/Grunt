@@ -134,7 +134,7 @@ def _run_pytest(
 # Where an app keeps the frontend pieces the framework's Vite builds; mirrors
 # APP_SPEC_GLOBS in the framework's vitest.config.ts.
 VITEST_MISSING = "[error] vitest not found: run npm ci in apps/grunt"
-APP_FRONTEND_DIRS = ("desk", "file_sources", "dashboard_widgets")
+APP_FRONTEND_DIRS = ("desk", "file_sources", "dashboard_widgets", "field_appearances")
 
 
 def _spec_files(root: Path) -> list[Path]:

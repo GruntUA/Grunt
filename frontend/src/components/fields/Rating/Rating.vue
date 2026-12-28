@@ -3,13 +3,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Star, StarHalf } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
+import { ratingMax } from './scale'
 
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
 const { t } = useI18n()
 
-const maxStars = computed(() => Math.max(1, Math.round(props.field.max_value ?? 5)))
+const maxStars = computed(() => ratingMax(props.field))
 const value = computed(() => {
   const v = Number(props.modelValue)
   return Number.isFinite(v) ? Math.min(Math.max(v, 0), maxStars.value) : 0

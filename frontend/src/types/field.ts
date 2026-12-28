@@ -53,6 +53,8 @@ export interface DocField {
   hidden?: boolean
   bold?: boolean
   // Display
+  /** Draws the field instead of the type's component - see core/fieldAppearances.ts. */
+  appearance?: string | null
   in_list_view?: boolean
   in_filter?: boolean
   in_quick_filter?: boolean

@@ -168,3 +168,20 @@ async def test_child_of_in_filters_and_conditions(ctx):
     )
     assert sorted(r["node"] for r in res["data"]) == sorted([root["name"], child["name"]])
     assert res["meta"]["drilldown"]["conditions"] == {"node__child_of": root["name"]}
+
+
+@pytest.mark.asyncio
+async def test_rating_column_carries_its_scale(ctx):
+    fields = [
+        {"fieldname": "score", "label": "Score", "fieldtype": "Rating", "max_value": 3},
+        {"fieldname": "plain", "label": "Plain", "fieldtype": "Rating"},
+    ]
+    await save_doctype(
+        doctype_data={**SALE, "name": "RptRated", "fields": fields, "__is_new": True}
+    )
+    await ctx.new_doc("RptRated", {"score": 2, "plain": 4})
+    columns = [_col("score", fieldtype="Rating"), _col("plain", fieldtype="Rating")]
+    res = await report_engine._run_list_report(
+        "RptRated", {"columns": columns}, {}, ctx.get_user().name, ctx.db._session()
+    )
+    assert [c.get("max_value") for c in res["columns"]] == [3, None]

@@ -11,7 +11,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { docsApi, type DocPreview } from '@/core/api/docs'
 import { useDocTypeStore } from '@/stores/doctype'
-import { getListCell } from '@/core/listCellRegistry'
+import { resolveListCell } from '@/core/listCellRegistry'
 import { docUrl } from '@/core/workspaceUrl'
 import { initials } from '@/core/composables/usePresence'
 import type { DocField } from '@/types'
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
           <dt class="text-muted-foreground">{{ f.label }}</dt>
           <dd class="mt-0.5 break-words">
             <component
-              :is="getListCell(f.fieldtype)"
+              :is="resolveListCell(fieldOf(f))"
               v-if="hasValue(preview.row[f.fieldname])"
               :value="preview.row[f.fieldname]"
               :row="preview.row"

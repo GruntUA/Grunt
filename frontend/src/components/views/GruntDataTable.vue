@@ -6,7 +6,7 @@ import { ChevronUp, ChevronDown, ArrowUpDown } from '@lucide/vue'
 import type { DocField, DocTypeStatusConfig, PaginationMeta } from '@/types'
 import { systemListFields, type ListColumn } from '@/core/composables/useListColumns'
 import { COLUMN_LAYOUT, pinnedOffsets } from '@/core/composables/useColumnLayout'
-import { getListCell } from '@/core/listCellRegistry'
+import { resolveListCell } from '@/core/listCellRegistry'
 import { getListInlineTypeSet, getStorageClass, hasTrait } from '@/core/fieldRegistry'
 import { useAuthStore } from '@/stores/auth'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -220,7 +220,7 @@ function colField(col: ListColumn): DocField {
 }
 
 function colCell(col: ListColumn) {
-  return getListCell(colField(col).fieldtype)
+  return resolveListCell(colField(col))
 }
 
 function rowHref(row: Record<string, unknown>): string | null {
