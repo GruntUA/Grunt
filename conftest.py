@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 
-from grunt.api.method_roots import allow_method_root
+from grunt.api.method_roots import allow_method_roots
 from grunt.config import settings
 from grunt.db.session import get_engine as _get_engine_dep
 from grunt.db.session import get_session
@@ -52,7 +52,7 @@ TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_o
 bind_test_site(test_engine, TestSessionLocal)
 test_schema = TestSchema(test_engine)
 hold_task_queue()
-allow_method_root("tests")  # methods the tests declare themselves
+allow_method_roots("tests")  # methods the tests declare themselves
 isolate_from_redis()
 
 

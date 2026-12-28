@@ -63,6 +63,12 @@ def module_names(modules: list[str] | set[str]) -> set[str]:
     return {m.rstrip("/").rsplit("/", 1)[-1] for m in modules}
 
 
+def package_roots(app_dir: Path) -> set[str]:
+    """The packages the app's code is imported from: ``modules`` of its manifest
+    (``demo/cards`` is in ``demo``), which need not be named after the app."""
+    return {app_dir.name, *(m.split("/", 1)[0] for m in read_manifest(app_dir)["modules"])}
+
+
 def read_manifest(app_dir: Path) -> dict[str, Any]:
     """The app's manifest with defaults filled in; empty values for a missing file.
 

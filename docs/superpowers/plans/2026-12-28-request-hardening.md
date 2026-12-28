@@ -2,7 +2,7 @@
 
 **Goal:** close the holes in [the design](../specs/2026-12-28-request-hardening-design.md).
 
-- [x] Method roots: `grunt/api/method_roots.py` (`allow_method_root`, `is_method_path`),
+- [x] Method roots: `grunt/api/method_roots.py` (`allow_method_roots`, `is_method_path`),
       used by `find_whitelisted_method`; registered by the app loader and `grunt.testkit`
 - [x] Argument types: `grunt/api/arguments.py` (`check_arguments`), called by the dispatcher
 - [x] Auth providers: `AuthFlowContext.text()` for string fields of `begin` / `complete`

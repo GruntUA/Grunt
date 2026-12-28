@@ -77,3 +77,27 @@ async def test_sign_ins_and_the_user_are_logged(ctx, http):
         await http.get(f"{M}.whoami", headers={"Authorization": f"Bearer {token}"})
         await http.get("/api/v1/auth/methods", headers={"Authorization": f"Bearer {token}"})
     assert [line["user"] for line in _lines(logs)] == [user.name, user.name]
+
+
+async def test_a_refused_request_still_names_its_user(ctx, http, monkeypatch):
+    from grunt.auth.doctypes.ApiKey.api_key import create_api_key
+    from grunt.auth.service import create_access_token
+
+    async with ctx.system_context(ctx.db._session(), ctx.get_engine()):
+        await create_user("first@grunt.example.com", "Correct-horse-1", "F", "A", None)
+        user = await create_user(EMAIL, "Correct-horse-1", "Log", "Ged", None)
+        key = (await create_api_key("reader", read_only=True, user=user))["key"]
+    await ctx.db._session().commit()
+
+    with capture_logs() as logs:
+        r = await http.post(f"{M}.update_me_api", json={}, headers={"X-Api-Key": key})
+    assert r.status_code == 403
+    assert [line["user"] for line in _lines(logs)] == [user.name]
+
+    bearer = {"Authorization": f"Bearer {create_access_token(user)}"}
+    monkeypatch.setattr(rate_limit.shared, "get", lambda: None)
+    monkeypatch.setattr(rate_limit.settings, "rate_limit_enabled", True)
+    monkeypatch.setattr(rate_limit.settings, "rate_limit_user", 0)
+    with capture_logs() as logs:
+        assert (await http.get(f"{M}.whoami", headers=bearer)).status_code == 429
+    assert [line["user"] for line in _lines(logs)] == [user.name]

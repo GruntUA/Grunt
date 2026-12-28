@@ -41,9 +41,6 @@ lazy from grunt.document.api import documents
 
 DEVICE_COOKIE = "grunt_device"
 
-# Networks no visitor from the internet can call from.
-_PRIVATE_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7")
-
 
 async def session_ttl_minutes() -> int:
     """Idle timeout of a UserSession, from ``SystemSettings.session_timeout``."""
@@ -109,14 +106,16 @@ def _forwarded_client(headers: Headers) -> str | None:
     A proxy appends the address it was called from (``X-Forwarded-For``) or
     sets it (``X-Real-IP``), but hands on whatever else the client sent, a
     ``CF-Connecting-IP`` of its own making included. So the hops are read from
-    the near end, past our proxies, Cloudflare's edges and private networks (a
-    tunnel on another host): the first public address is the client. Only
-    with none left does ``CF-Connecting-IP`` name it.
+    the near end, past our proxies and Cloudflare's edges: the first other
+    address is the client. Only with none left does ``CF-Connecting-IP`` name it.
+
+    A proxy or tunnel on another host has to be in ``settings.trusted_proxies``:
+    otherwise it is taken for the client, and all its visitors share one address.
     """
     hops = [h.strip() for h in (headers.get("x-forwarded-for") or "").split(",")]
     hops.append((headers.get("x-real-ip") or "").strip())
     hops = [h for h in hops if _is_ip(h)]
-    passed = {*settings.trusted_proxies, *_PRIVATE_NETWORKS}
+    passed = set(settings.trusted_proxies)
     if settings.trust_cloudflare:
         passed |= CLOUDFLARE_RANGES
     for hop in reversed(hops):

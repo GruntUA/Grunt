@@ -7,6 +7,8 @@ until it is added to the list.
 
 from pathlib import Path
 
+from starlette.routing import Route, WebSocketRoute
+
 import grunt
 from grunt.api.typegen import collect_methods
 from grunt.main import app
@@ -39,6 +41,8 @@ GUEST_METHODS = {
 # Under /api: the dispatcher checks the method itself, the sockets their token
 # (grunt.api.v1.ws), a webhook its secret, a file its signature.
 GUEST_ROUTES = {
+    "/api/docs",
+    "/api/redoc",
     "/api/v1/auth/methods",
     "/api/v1/auth/{name}/begin",
     "/api/v1/auth/{name}/complete",
@@ -74,9 +78,12 @@ def _guest_routes(routes, prefix: str = "", guarded: bool = False) -> set[str]:
                 prefix + (context.prefix or ""),
                 guarded or bool(by_include & {"current_user", "grunt_context"}),
             )
-        elif dependant := getattr(route, "dependant", None):
+        elif isinstance(route, Route | WebSocketRoute):
             path = prefix + route.path
-            if path.startswith("/api/") and not guarded and "current_user" not in _calls(dependant):
+            # A plain Starlette route has no dependencies: nothing guards it.
+            dependant = getattr(route, "dependant", None)
+            guarded_here = dependant is not None and "current_user" in _calls(dependant)
+            if path.startswith("/api/") and not guarded and not guarded_here:
                 found.add(path)
     return found
 

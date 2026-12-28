@@ -7,6 +7,8 @@ import sys
 import pytest
 
 from grunt.api.method_roots import is_method_path
+from grunt.apps.manifest import package_roots
+from grunt.testkit import write_app_manifest
 
 M = "/api/v1/method"
 
@@ -41,6 +43,13 @@ def test_only_dotted_names_under_a_known_root():
     assert not is_method_path("grunt.auth/../x.y")
     assert not is_method_path("gruntx.auth.login")
     assert not is_method_path("")
+
+
+def test_an_app_may_keep_its_code_in_packages_named_otherwise(tmp_path):
+    app_dir = tmp_path / "demo_app"
+    app_dir.mkdir()
+    write_app_manifest(app_dir, modules=["custom_pkg", "other/cards"])
+    assert package_roots(app_dir) == {"demo_app", "custom_pkg", "other"}
 
 
 async def test_a_module_that_is_not_there_is_not_found(client):

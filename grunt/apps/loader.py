@@ -28,8 +28,9 @@ from fastapi import FastAPI
 lazy from fastapi.staticfiles import StaticFiles
 
 import grunt.core_hooks as core_hooks
-from grunt.api.method_roots import allow_method_root
+from grunt.api.method_roots import allow_method_roots
 from grunt.apps.consumers import HOOK_CONSUMERS, LoadContext, _resolve
+from grunt.apps.manifest import package_roots
 from grunt.apps.required import CORE_APP
 from grunt.document.registry import document_registry
 from grunt.io.exporters.csv import CsvExporter
@@ -142,7 +143,7 @@ async def load_app(fastapi_app: FastAPI | None, app_dir: Path) -> None:
     """Load one app directory: file scripts, controllers, hooks, routers,
     static assets and pages."""
     ctx = LoadContext(app_name=app_dir.name, app_dir=app_dir, fastapi_app=fastapi_app)
-    allow_method_root(ctx.app_name)
+    allow_method_roots(*package_roots(app_dir))
 
     _discover_scripts(app_dir.parent, app_filter=ctx.app_name)
     document_registry.index_external_app_controllers(app_dir)

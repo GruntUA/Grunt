@@ -9,9 +9,9 @@ are looked into; any other path is a 404 that imports nothing.
 _ROOTS: set[str] = {"grunt"}
 
 
-def allow_method_root(package: str) -> None:
-    """Let the dispatcher look for methods in *package* (a loaded app)."""
-    _ROOTS.add(package)
+def allow_method_roots(*packages: str) -> None:
+    """Let the dispatcher look for methods in *packages* (a loaded app's)."""
+    _ROOTS.update(packages)
 
 
 def is_method_path(path: str) -> bool:

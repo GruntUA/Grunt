@@ -8,6 +8,7 @@ from starlette.requests import Request
 from grunt.auth.doctypes.UserSession.user_session import client_ip
 from grunt.auth.ip_policy import ip_allowed, parse_ip_list
 from grunt.auth.users import create_user
+from grunt.config import settings
 
 M = "/api/v1/method/grunt.auth.user_api"
 EMAIL = "root@grunt.example.com"
@@ -48,7 +49,8 @@ def test_forwarded_headers_trusted_only_from_proxy():
     assert client_ip(_request("104.23.162.181", x_real_ip="10.1.2.3")) == "104.23.162.181"
 
 
-def test_a_client_of_the_proxy_cannot_choose_its_address():
+def test_a_client_of_the_proxy_cannot_choose_its_address(monkeypatch):
+    monkeypatch.setattr(settings, "trusted_proxies", ["127.0.0.1/32", "192.168.1.5"])
     me, edge = "203.0.113.9", "104.23.162.181"
     # The proxy names the address it was called from; the rest came from the client.
     assert client_ip(_request("127.0.0.1", cf_connecting_ip="10.0.0.1", x_real_ip=me)) == me
@@ -64,6 +66,11 @@ def test_a_client_of_the_proxy_cannot_choose_its_address():
     # A tunnel on this or another host of the network.
     for hop in ("127.0.0.1", "192.168.1.5"):
         assert client_ip(_request("127.0.0.1", cf_connecting_ip=me, x_real_ip=hop)) == me
+    # A client on the network is itself, whatever it claims to forward.
+    lan = "192.168.1.77"
+    for forged in ({}, {"cf_connecting_ip": me}):
+        assert client_ip(_request("127.0.0.1", x_forwarded_for=f"{me}, {lan}", **forged)) == lan
+        assert client_ip(_request("127.0.0.1", x_real_ip=lan, **forged)) == lan
     # A header that is not an address is not one.
     assert client_ip(_request("127.0.0.1", cf_connecting_ip="<x>")) == "127.0.0.1"
 

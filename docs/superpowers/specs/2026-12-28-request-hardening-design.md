@@ -36,9 +36,9 @@ Not here: file content checks, form spam, alerts, fail2ban.
   `None`) are checked. `null` and, for a non-string, `""` pass as before; a
   number for a `str` becomes text; a numeric string for an `int` a number.
 - **Client address** behind a trusted proxy: walk `X-Forwarded-For` and then
-  `X-Real-IP` from the right, past proxies, Cloudflare edges and private
-  networks. The first public address is the client. `CF-Connecting-IP` counts
-  only when there is none. Private hops are passed over because a tunnel on
-  another host of the network is a common setup; without that all visitors
-  would share one address and one rate limit.
+  `X-Real-IP` from the right, past trusted proxies and Cloudflare edges. The
+  first other address is the client. `CF-Connecting-IP` counts only when there
+  is none. A proxy or tunnel on another host has to be listed in
+  `trusted_proxies`. Guessing it from its private address would let anyone on
+  that network choose their own address with a header.
 - **Email codes**: 5 per address in 15 minutes, 5 `begin` calls a minute per IP.

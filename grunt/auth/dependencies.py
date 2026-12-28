@@ -64,6 +64,7 @@ async def current_user(
         user = await authenticate_api_key(api_key_header, session, client_ip(request))
         if user is None:
             raise credentials_exception
+        note_user(request, user)
         # A read-only key reads: any other method is refused before it runs.
         if user.data.get(READ_ONLY_KEY) and request.method not in ("GET", "HEAD", "OPTIONS"):
             raise HTTPException(
@@ -72,7 +73,6 @@ async def current_user(
             )
 
         _user_ctx.set(user)
-        note_user(request, user)
         apply_user_language(request, user.language)
         return user
 

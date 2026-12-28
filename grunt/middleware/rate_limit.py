@@ -317,6 +317,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         allowed, remaining, reset_in = await self._check(key, limit)
 
         if not allowed:
+            if payload:
+                # For the access log only: refused before authentication, but the
+                # token's signature is verified.
+                request.state.user_id = payload.get("uid")
             log.warning(
                 "rate_limit.exceeded",
                 key=key,

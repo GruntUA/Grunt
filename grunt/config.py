@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     # X-Real-IP, X-Forwarded-For) are believed. A request from any other
     # address is identified by its own socket address - so a client can't
     # spoof its IP (and dodge a role / API-key IP allowlist) with a header.
+    # List every proxy or tunnel on the way, those on other hosts too: one that
+    # is missing is taken for the client, and its visitors share one rate limit.
     trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
     # Also believe CF-Connecting-IP when the connection comes from a published
     # Cloudflare edge range (grunt.auth.ip_policy.CLOUDFLARE_RANGES).
