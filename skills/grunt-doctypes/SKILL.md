@@ -232,7 +232,7 @@ class ExternalCustomer(Document):
 | `Float` | Double | Дробове число; `precision` — знаків після коми (показ і округлення при збереженні) |
 | `Percent` | Double | Відсоток, відображається з `%`; `precision` — як у Float |
 | `Duration` | Float(6) | Тривалість (год/хв) |
-| `Rating` | Float(2) | Зірки 1–5 |
+| `Rating` | Float(2) | Зірки від 1 до `max_value` (типово 5) |
 | `Currency` | Numeric(18, precision) | Сума; `precision` типово 2 (зміна = зміна колонки в Postgres); `options` — валюта (Link-поле або ISO-код) |
 
 **Округлення.** Значення з `precision` округлюються при збереженні через `Decimal` (не float:
@@ -384,6 +384,8 @@ DocType не приймає.
 ```json
 { "in_list_view": true, "bold": true }
 ```
+
+`appearance` — інший вигляд поля з тими самими даними: Select `radio`/`buttons`, Check `switch`/`yes_no`, Rating `numbers`/`smileys`, Int/Float/Percent `slider` (потрібні `min_value` і `max_value`), з додатка `<app>/<name>`. Докладно: `docs/guide/field-appearances.md`.
 
 `bold: true` виділяє жирним в списку — використовуй для головного поля (title, number).
 

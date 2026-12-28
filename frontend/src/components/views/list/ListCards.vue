@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { DocField, DocType, PaginationMeta } from '@/types'
 import { systemListFields, type ListColumn } from '@/core/composables/useListColumns'
-import { getListCell } from '@/core/listCellRegistry'
+import { resolveListCell } from '@/core/listCellRegistry'
 import { getStorageClass, isChoiceType } from '@/core/fieldRegistry'
 import { resolveStatusBadge, statusConfigOf } from '@/core/status'
 import { docUrl } from '@/core/workspaceUrl'
@@ -75,7 +75,7 @@ function field(col: ListColumn): DocField {
 }
 
 function cellOf(col: ListColumn) {
-  return getListCell(field(col).fieldtype)
+  return resolveListCell(field(col))
 }
 
 function isEmpty(v: unknown): boolean {

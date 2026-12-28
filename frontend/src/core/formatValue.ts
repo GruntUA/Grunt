@@ -17,7 +17,7 @@ import type { DocField } from '@/types'
 import { byFieldType, isNumericType } from '@/core/fieldRegistry'
 import { formatNumber } from '@/core/currency'
 
-export type FormatField = Pick<DocField, 'fieldtype'> & Partial<Pick<DocField, 'options' | 'precision'>>
+export type FormatField = Pick<DocField, 'fieldtype'> & Partial<Pick<DocField, 'options' | 'precision' | 'max_value'>>
 
 /** Formats a non-empty value of a field as plain text. */
 export type ValueFormatter = (value: unknown, field: FormatField) => string

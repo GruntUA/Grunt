@@ -285,6 +285,14 @@ def test_properties_change_attributes_and_remember_the_base():
     ]
 
 
+def test_appearance_property_applies_and_leaves_with_its_app():
+    ext = _props("a", code={"appearance": "radio"})
+    merged = apply_extensions(_dt(TITLE, {**CODE, "fieldtype": "Select"}), [ext])
+    assert merged.fields[1].appearance == "radio"
+    assert merged.fields[1].ext_base == {"a": {"appearance": None}}
+    assert without_extensions(merged).fields[1].appearance is None
+
+
 def test_invalid_property_value_is_refused():
     merged = apply_extensions(_dt(TITLE), [_props("a", title={"columns": "wide"})])
     assert merged.fields[0].columns == 12 and merged.fields[0].ext_base is None

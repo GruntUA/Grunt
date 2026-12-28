@@ -19,6 +19,7 @@ import {
 import type { DocField, DocType } from '@/types'
 import { ANY_DOCTYPE } from '@/core/api/viewSettings'
 import { useDocTypeStore } from '@/stores/doctype'
+import { resolveAppearance, resolveFieldComponent } from '@/core/fieldAppearances'
 import { getAsyncFieldComponent, getLayoutTypeSet } from '@/core/fieldRegistry'
 import { toast } from '@/core/composables/useToast'
 import QuickEntryDialog from '@/components/views/QuickEntryDialog.vue'
@@ -541,14 +542,14 @@ function applyBulk() {
                 :title="cellError(item.row, f) || undefined"
               >
                 <Checkbox
-                  v-if="f.fieldtype === 'Check'"
+                  v-if="f.fieldtype === 'Check' && !resolveAppearance(f, 'cell')"
                   :model-value="!!item.row[f.fieldname]"
                   :disabled="!isInline(item.row, f)"
                   :aria-label="f.label"
                   @update:model-value="table.setCell(item.row.__uid, f.fieldname, $event === true)"
                 />
                 <component
-                  :is="getAsyncFieldComponent(f.fieldtype)"
+                  :is="resolveFieldComponent(f, 'cell')"
                   v-else-if="isInline(item.row, f)"
                   :field="f"
                   :model-value="item.row[f.fieldname] ?? null"

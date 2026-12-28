@@ -4,6 +4,7 @@ import { computed, onMounted, provide, ref, watch, defineAsyncComponent } from '
 import { useBuilderStore } from '@/stores/builder'
 import { appsApi, type GruntApp } from '@/core/api'
 import { getFieldDef, getPaletteGroups, getLayoutTypeSet } from '@/core/fieldRegistry'
+import { typeChangePatch } from '@/core/fieldAppearances'
 import { getPropertySection } from '@/core/propertySectionRegistry'
 import { describeTypeChange, type TypeChangeNote } from '@/core/fieldStorage'
 import { PROPERTY_FIELD_KEY, PROPERTY_UPDATE_KEY } from '@/core/composables/usePropertyEditor'
@@ -58,8 +59,9 @@ const typeNote = computed<TypeChangeNote | null>(() => {
 })
 
 function changeType(next: unknown) {
-  if (!next || next === field.value?.fieldtype) return
-  updateField('fieldtype', String(next))
+  const f = field.value
+  if (!next || !f || next === f.fieldtype) return
+  builder.updateField(f.fieldname, typeChangePatch(f, String(next)))
 }
 
 // Which app the field belongs to ("Customize"): another app's field is saved

@@ -310,7 +310,8 @@ msgstr ""
 
 #: grunt/frontend/src/components/layout/CommandPalette.vue
 msgid "A DocType left out of the global search is searched only in its list."
-msgstr "Документи типу, вимкненого з глобального пошуку, шукайте в його списку."
+msgstr ""
+"Документи типу, вимкненого з глобального пошуку, шукайте в його списку."
 
 #: grunt/frontend/src/components/fields/Currency/PropertySection.vue
 msgid ""
@@ -1626,6 +1627,10 @@ msgstr "Додаток «%(app)s» вже встановлено"
 msgid "App “%(app)s” not found"
 msgstr "Додаток «%(app)s» не знайдено"
 
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Appearance"
+msgstr "Вигляд"
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
 msgstr "Додається в кінець кожного вихідного листа."
@@ -2457,6 +2462,10 @@ msgstr "Напис на кнопці"
 msgid "Button style"
 msgstr "Стиль кнопки"
 
+#: grunt/frontend/src/components/field_appearances/buttons/manifest.json
+msgid "Buttons"
+msgstr "Кнопки"
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Buttons in the form toolbar. Each row binds an action registered by the app "
@@ -3119,6 +3128,8 @@ msgstr "Місто (текст)"
 msgid "Cleaning cloud storage"
 msgstr "Очищення хмарного сховища"
 
+#: grunt/frontend/src/components/field_appearances/slider/Field.vue
+#: grunt/frontend/src/components/field_appearances/radio/Field.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
@@ -4562,6 +4573,7 @@ msgstr "Зменшити відступ"
 #: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
 msgid "Default"
 msgstr "За замовчуванням"
 
@@ -10028,6 +10040,7 @@ msgstr ""
 
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -10881,6 +10894,10 @@ msgstr "Кількість невдалих спроб до тимчасовог
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Numbered list"
 msgstr "Нумерований список"
+
+#: grunt/frontend/src/components/field_appearances/numbers/manifest.json
+msgid "Numbers"
+msgstr "Числа"
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
 #: grunt/grunt/geo/doctypes/Currency/Currency.json
@@ -12440,12 +12457,17 @@ msgstr "REST API"
 msgid "RNOKPP (individual tax number)"
 msgstr "РНОКПП (ІПН)"
 
+#: grunt/frontend/src/components/field_appearances/radio/manifest.json
+msgid "Radio buttons"
+msgstr "Радіокнопки"
+
 #: grunt/frontend/src/components/dashboard/sections/GaugeRangeSection.vue
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Range"
 msgstr "Діапазон"
 
 #: grunt/frontend/src/components/fields/Rating/Rating.vue
+#: grunt/frontend/src/components/fields/Rating/RatingSteps.vue
 msgid "Rate {n}"
 msgstr "Оцінити на {n}"
 
@@ -14499,6 +14521,10 @@ msgstr ""
 msgid "Set field"
 msgstr "Встановити поле"
 
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Set first: {fields}"
+msgstr "Спершу задайте: {fields}"
+
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
 msgid ""
 "Set in advance when the letter is already on a document's timeline as "
@@ -15062,6 +15088,10 @@ msgstr "Пропускати обов'язкові поля"
 msgid "Skipped"
 msgstr "Пропущено"
 
+#: grunt/frontend/src/components/field_appearances/slider/manifest.json
+msgid "Slider"
+msgstr "Повзунок"
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerQuery/SqlProfilerQuery.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 msgid "Slow"
@@ -15074,6 +15104,10 @@ msgstr "Повільна відповідь бази даних."
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
 msgid "Slug"
 msgstr "Slug"
+
+#: grunt/frontend/src/components/field_appearances/smileys/manifest.json
+msgid "Smileys"
+msgstr "Смайли"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
 msgid "Snapshot (JSON)"
@@ -15543,6 +15577,10 @@ msgstr "Неділя"
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Superscript"
 msgstr "Верхній індекс"
+
+#: grunt/frontend/src/components/field_appearances/switch/manifest.json
+msgid "Switch"
+msgstr "Перемикач"
 
 #: grunt/frontend/src/components/files/CameraCapture.vue
 msgid "Switch camera"
@@ -18879,6 +18917,7 @@ msgstr "Жовтий"
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -18889,6 +18928,10 @@ msgstr "Жовтий"
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 msgid "Yes"
 msgstr "Так"
+
+#: grunt/frontend/src/components/field_appearances/yes_no/manifest.json
+msgid "Yes / No"
+msgstr "Так / Ні"
 
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
 msgid "You already like this document"
@@ -20194,6 +20237,10 @@ msgstr "{from}–{to} з {total}"
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
 msgstr "{mapped} з {total} прив'язано"
+
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "{name} (not available)"
+msgstr "{name} (недоступний)"
 
 #: grunt/frontend/src/core/changeSource.ts
 msgid "{name}, via {source}"

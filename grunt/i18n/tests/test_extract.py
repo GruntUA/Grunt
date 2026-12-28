@@ -167,3 +167,16 @@ def test_extracts_translatable_texts_of_standard_records(tmp_path):
     assert keyed[("Get started", "record:Checklist.title")]["origin"] == "myapp"
     assert ("Add a user", "record:Step.title") in keyed
     assert not any(source == "not-a-label" for source, _ in keyed)
+
+
+def test_extracts_labels_of_field_appearances(tmp_path):
+    dots = tmp_path / "apps" / "demo" / "field_appearances" / "dots"
+    dots.mkdir(parents=True)
+    (dots / "manifest.json").write_text(json.dumps({"label": "Dots", "types": ["Rating"]}))
+    other = tmp_path / "apps" / "demo" / "other" / "dots"
+    other.mkdir(parents=True)
+    (other / "manifest.json").write_text(json.dumps({"label": "Not a label"}))
+    keyed = {(r["source"], r["context"]): r for r in extract_all(tmp_path)}
+
+    assert keyed[("Dots", "")]["origin"] == "demo"
+    assert ("Not a label", "") not in keyed

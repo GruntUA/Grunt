@@ -16,6 +16,13 @@ describe('formatValue', () => {
     expect(formatValue({ fieldtype: 'Geolocation' }, { lat: 50.4501, lng: 30.5234 })).toBe('50.45010, 30.52340')
   })
 
+  it('draws a Rating on the scale of its field', () => {
+    expect(formatValue({ fieldtype: 'Rating', max_value: 3 }, 2)).toBe('★★☆ 2')
+    expect(formatValue({ fieldtype: 'Rating', max_value: 10 }, 7)).toBe('★★★★★★★☆☆☆ 7')
+    expect(formatValue({ fieldtype: 'Rating', max_value: 100 }, 40)).toBe('40') // too long for a row of stars
+    expect(formatValue({ fieldtype: 'Rating', max_value: 3 }, 5)).toBe('5')
+  })
+
   it('falls back to locale numbers, JSON and strings', () => {
     expect(formatValue({ fieldtype: 'Int' }, 1234567)).toMatch(/^1\D?234\D?567$/)
     expect(formatValue({ fieldtype: 'JSON' }, { a: 1 })).toBe('{"a":1}')
