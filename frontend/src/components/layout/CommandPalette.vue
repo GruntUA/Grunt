@@ -128,8 +128,11 @@ async function loadRecent() {
     recentDocs.value = readRecent(workspaces)
     if (recentSynced) return
     recentSynced = true
+    const local = JSON.stringify(recentDocs.value)
     await syncRecent()
     recentDocs.value = readRecent(workspaces)
+    // A query typed meanwhile was matched against the local copy only.
+    if (search.value.trim() && JSON.stringify(recentDocs.value) !== local) void runSearch()
 }
 
 async function handleLogout() {
@@ -144,13 +147,14 @@ function navigateTo(path: string) {
 }
 
 function workspaceOf(doctype: string): string | undefined {
-    return appStore.workspaces.find(w => w.items.some((i: any) => i.link_to === doctype))?.name
+    return appStore.workspaces.find(w => w.items.some((i: any) => i.type === 'DocType' && i.link_to === doctype))?.name
 }
 
 const docKey = (doctype: string, id: unknown) => `doc-${doctype}-${id}`
 
 // The open form's buttons, menu and workflow transitions.
 function formItem(action: ResolvedAction): PaletteItem {
+    const form = activeForm.value
     return {
         id: `form-${action.id}`,
         title: action.label,
@@ -162,7 +166,9 @@ function formItem(action: ResolvedAction): PaletteItem {
             // Closed first: the action may open a dialog of its own.
             uiStore.closeCommandPalette()
             await nextTick()
-            await action.run()
+            // A found action may be gone by now, or the form replaced by another one.
+            if (activeForm.value !== form) return
+            await form?.actions.available().find(a => a.id === action.id)?.run()
         },
     }
 }
@@ -188,7 +194,11 @@ const scopeListItem = computed<PaletteItem | null>(() => scope.value && {
     title: t('Go to list {label}', { label: scope.value.label }),
     icon: List,
     category: t('DocTypes'),
-    run: () => navigateTo(docUrl(scope.value!.name, null, workspaceOf(scope.value!.name))),
+    run: () => {
+        const q = search.value.trim()
+        const list = docUrl(scope.value!.name, null, workspaceOf(scope.value!.name))
+        navigateTo(q ? `${list}?q=${encodeURIComponent(q)}` : list)
+    },
 })
 
 // Nothing typed yet.
@@ -245,7 +255,11 @@ function createDoc(dt: any) {
 
 // Async search across actions, workspaces, doctypes and indexed documents.
 let latestSearch = 0
-watch([search, scope], async ([val, within]) => {
+watch([search, scope], () => runSearch())
+
+async function runSearch() {
+    const val = search.value
+    const within = scope.value
     const current = ++latestSearch // an earlier query still under way is dropped
     const q = val.trim().toLowerCase()
     if (!q) {
@@ -262,7 +276,12 @@ watch([search, scope], async ([val, within]) => {
 
         if (q.length >= 2) {
             const known = new Set(recent.map(d => d.id))
+            // Without the server the palette's own matches are still shown.
             const found = await call('grunt.api.v1.search.global_search', within ? { q, doctype: within.name } : { q })
+                .catch((err) => {
+                    console.error('Search error:', err)
+                    return []
+                })
             ;(found || []).forEach((d: any) => {
                 const docId = d.id || d.name
                 const id = docKey(d.doctype, docId)
@@ -284,7 +303,7 @@ watch([search, scope], async ([val, within]) => {
     } finally {
         if (current === latestSearch) loading.value = false
     }
-})
+}
 
 /** Everything but documents: the calculator, actions, apps and DocTypes. */
 async function matchEverywhere(val: string, q: string): Promise<PaletteItem[]> {
@@ -316,7 +335,7 @@ async function matchEverywhere(val: string, q: string): Promise<PaletteItem[]> {
         if (a.title.toLowerCase().includes(q)) matched.push(a)
     })
 
-    if (appStore.workspaces.length === 0) await appStore.loadAll()
+    if (appStore.workspaces.length === 0) await appStore.loadAll().catch(() => {})
     appStore.workspaces.forEach(ws => {
         if (ws.label.toLowerCase().includes(q) || ws.name.toLowerCase().includes(q)) {
             matched.push({
@@ -329,7 +348,7 @@ async function matchEverywhere(val: string, q: string): Promise<PaletteItem[]> {
         }
     })
 
-    if (dtStore.doctypes.length === 0) await dtStore.loadAll()
+    if (dtStore.doctypes.length === 0) await dtStore.loadAll().catch(() => {})
     dtStore.doctypes.forEach((dt: any) => {
         if (dt.label.toLowerCase().includes(q) || dt.name.toLowerCase().includes(q)) {
             matched.push({
