@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { reactive } from 'vue'
@@ -14,11 +14,16 @@ vi.mock('@/core/api/client', () => ({ default: { request: h.search } }))
 vi.mock('@/core/composables/useShortcuts', () => ({ useShortcut: () => {} }))
 vi.mock('@/core/composables/useToast', () => ({ useToast: () => ({ success: () => {} }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => reactive({ logout: async () => {} }) }))
+const app = vi.hoisted(() => ({ workspaces: [] as any[] }))
 vi.mock('@/stores/app', () => ({
-  useAppStore: () => reactive({ workspaces: [{ name: 'crm', label: 'CRM', items: [] }], active: null, loadAll: async () => {} }),
+  useAppStore: () => reactive({ workspaces: app.workspaces, active: null, loadAll: async () => {} }),
 }))
 vi.mock('@/stores/doctype', () => ({
-  useDocTypeStore: () => reactive({ doctypes: [], cache: new Map(), loadAll: async () => {} }),
+  useDocTypeStore: () => reactive({ doctypes: [{ name: 'Letter', label: 'Letter' }], cache: new Map(), loadAll: async () => {} }),
+}))
+vi.mock('@/core/api/viewSettings', () => ({
+  ANY_DOCTYPE: '*',
+  viewSettingsApi: { get: async () => ({}), save: async () => {} },
 }))
 const ui = vi.hoisted(() => ({ store: null as any }))
 vi.mock('@/stores/ui', async () => {
@@ -33,6 +38,9 @@ vi.mock('@/stores/ui', async () => {
 })
 
 import CommandPalette from '../CommandPalette.vue'
+import { createActionRegistry } from '@/core/actions'
+import { activeForm } from '@/core/activeForm'
+import type { FormProxy } from '@/core/scripting/executor'
 
 // jsdom lacks these; reka's dialog and listbox call them.
 Element.prototype.scrollIntoView ??= () => {}
@@ -43,8 +51,17 @@ const global = { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn
 const input = () => document.body.querySelector<HTMLInputElement>('[data-slot="command-input-wrapper"] input')!
 const highlighted = () => document.body.querySelector<HTMLElement>('[data-slot="command-item"][data-highlighted]')
 
+const titles = () => [...document.body.querySelectorAll('[data-slot="command-item"]')].map((el) => el.textContent ?? '')
+const has = (text: string) => titles().some((title) => title.includes(text))
+
 let w: VueWrapper | undefined
+beforeEach(() => {
+  app.workspaces = [{ name: 'crm', label: 'CRM', items: [] }]
+  localStorage.clear()
+  h.search.mockClear()
+})
 afterEach(() => {
+  activeForm.value = null
   w?.unmount()
   document.body.innerHTML = ''
   ui.store.isCommandPaletteOpen = false
@@ -72,8 +89,7 @@ describe('CommandPalette', () => {
   it('keeps server hits the client filter would hide, and opens the first with Enter', async () => {
     await open()
     await type('acm')
-    const titles = [...document.body.querySelectorAll('[data-slot="command-item"]')].map((el) => el.textContent)
-    expect(titles.some((t) => t?.includes('Acme Corp'))).toBe(true)
+    expect(has('Acme Corp')).toBe(true)
     expect(highlighted()?.textContent).toContain('Acme Corp')
 
     input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
@@ -88,4 +104,120 @@ describe('CommandPalette', () => {
     await flushPromises()
     expect(highlighted()?.textContent).not.toBe(first)
   })
+})
+
+const press = async (key: string) => {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  input().dispatchEvent(event)
+  await flushPromises()
+  return event
+}
+
+describe('CommandPalette: the open form', () => {
+  function openForm() {
+    const run = vi.fn(() => ui.store.isCommandPaletteOpen)
+    const actions = createActionRegistry(() => ({}) as FormProxy, { confirm: async () => true })
+    actions.add({ id: 'approve', label: 'Approve it', placement: 'workflow', action: run })
+    actions.add({ id: 'delete', label: 'Delete it', placement: 'menu', group: 'danger', action: () => {} })
+    activeForm.value = { doctype: 'Letter', id: 'l1', actions }
+    return run
+  }
+
+  it('lists its actions first and runs one after closing', async () => {
+    const run = openForm()
+    await open()
+    expect(highlighted()?.textContent).toContain('Approve it')
+    await press('Enter')
+    expect(run).toHaveBeenCalledOnce()
+    expect(run).toHaveReturnedWith(false)
+  })
+
+  it('shows rename / delete only while searching', async () => {
+    openForm()
+    await open()
+    expect(has('Delete it')).toBe(false)
+    await type('delete')
+    expect(has('Delete it')).toBe(true)
+  })
+})
+
+describe('CommandPalette: recent documents', () => {
+  const recent = (n: number) => ({ workspace: 'crm', doctype: 'Letter', id: `l${n}`, title: `Invoice ${n}`, ts: 100 - n })
+  const save = (...docs: unknown[]) => localStorage.setItem('grunt_recent_docs', JSON.stringify(docs))
+
+  it('lists five, without the open document', async () => {
+    save(...[1, 2, 3, 4, 5, 6, 7].map(recent))
+    activeForm.value = { doctype: 'Letter', id: 'l1', actions: createActionRegistry(() => ({}) as FormProxy, { confirm: async () => true }) }
+    await open()
+    expect(titles().filter((title) => title.includes('Invoice'))).toHaveLength(5)
+    expect(has('Invoice 1')).toBe(false)
+  })
+
+  it('finds one by title, once even when the server finds it too', async () => {
+    save(recent(1), recent(2))
+    h.search.mockResolvedValueOnce({ data: { data: [{ doctype: 'Letter', id: 'l2', display_title: 'Invoice 2' }] } })
+    await open()
+    await type('invoice 2')
+    expect(titles().filter((title) => title.includes('Invoice'))).toHaveLength(1)
+  })
+
+  it('keeps the history when no workspaces are loaded', async () => {
+    app.workspaces = []
+    save(recent(1))
+    await open()
+    expect(JSON.parse(localStorage.getItem('grunt_recent_docs')!)).toHaveLength(1)
+  })
+})
+
+describe('CommandPalette: search in one DocType', () => {
+  const params = () => JSON.stringify(h.search.mock.lastCall)
+
+  async function scope() {
+    await open()
+    await type('l')
+    while (!highlighted()?.textContent?.includes('Go to list')) await press('ArrowDown')
+    await press('Tab')
+  }
+
+  it('Tab on a DocType narrows the search, Backspace widens it again', async () => {
+    await scope()
+    expect(input().value).toBe('')
+    expect(document.activeElement).toBe(input())
+    expect(document.body.querySelector('[data-scope-tag]')?.textContent).toContain('Letter')
+    await type('acm')
+    expect(params()).toContain('"doctype":"Letter"')
+    expect(has('CRM')).toBe(false)
+    await type('')
+    await press('Backspace')
+    expect(document.body.querySelector('[data-scope-tag]')).toBeNull()
+  })
+
+  it('offers the list when nothing is found', async () => {
+    await scope()
+    h.search.mockResolvedValueOnce({ data: { data: [] } })
+    await type('zzz')
+    expect(document.body.textContent).toContain('global search')
+    await press('Enter')
+    expect(h.push).toHaveBeenCalledWith(expect.stringContaining('Letter'))
+  })
+
+  it('Tab on anything else changes nothing', async () => {
+    await open()
+    await type('acm')
+    await press('Tab')
+    expect(input().value).toBe('acm')
+    expect(document.body.querySelector('[data-scope-tag]')).toBeNull()
+  })
+})
+
+it('CommandPalette drops the late answer to an earlier query', async () => {
+  let answer!: (value: any) => void
+  h.search.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+  await open()
+  await type('old')
+  await type('acm')
+  answer({ data: { data: [{ doctype: 'Customer', id: 'c9', display_title: 'Old one' }] } })
+  await flushPromises()
+  expect(has('Old one')).toBe(false)
+  expect(has('Acme Corp')).toBe(true)
 })

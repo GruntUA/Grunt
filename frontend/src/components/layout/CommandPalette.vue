@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, nextTick, onMounted, onUnmounted, defineComponent } from 'vue'
+import { ref, watch, computed, nextTick, onMounted, onUnmounted, defineComponent, useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ListboxFilter, injectListboxRootContext } from 'reka-ui'
@@ -19,6 +19,10 @@ import {
     Zap,
     Activity,
     Equal,
+    CircleDot,
+    History,
+    List,
+    X,
 } from '@lucide/vue'
 import { useShortcut } from '@/core/composables/useShortcuts'
 import { useSearchIndexStatus } from '@/core/composables/useSearchIndexStatus'
@@ -27,10 +31,36 @@ import { useToast } from '@/core/composables/useToast'
 import { tryCalc, formatCalcResult } from '@/lib/calc'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { appUrl, docUrl } from '@/core/workspaceUrl'
+import type { ResolvedAction } from '@/core/actions'
+import { activeForm } from '@/core/activeForm'
+import { readRecent, recentTitle, syncRecent, type RecentDoc } from '@/core/recentDocs'
+import ActionIcon from '@/components/views/actions/ActionIcon.vue'
 import { Command, CommandList, CommandGroup, CommandItem, CommandShortcut } from '@/components/ui/command'
+import { Badge } from '@/components/ui/badge'
 import { Kbd } from '@/components/ui/kbd'
 import { Button } from '@/components/ui/button'
 import { formatShortcut } from '@/core/shortcuts'
+
+interface Scope {
+    name: string
+    label: string
+}
+
+interface PaletteItem {
+    id: string
+    title: string
+    category: string
+    subtitle?: string
+    icon?: Component
+    /** A Lucide name instead of `icon` - the form's actions. */
+    iconName?: string
+    shortcut?: string
+    /** Tab narrows the search to this DocType. */
+    scope?: Scope
+    run: () => unknown
+}
+
+const RECENT_SHOWN = 5
 
 const { t } = useI18n()
 const toast = useToast()
@@ -42,7 +72,11 @@ const uiStore = useUIStore()
 const searchIndex = useSearchIndexStatus(computed(() => uiStore.isCommandPaletteOpen))
 
 const search = ref('')
-const results = ref<any[]>([])
+const results = ref<PaletteItem[]>([])
+/** The DocType the search is narrowed to (Tab on a found one). */
+const scope = ref<Scope | null>(null)
+const searchInput = useTemplateRef<ComponentPublicInstance>('searchInput')
+const recentDocs = ref<RecentDoc[]>([])
 const loading = ref(false)
 const quickCreateOpen = ref(false)
 
@@ -76,10 +110,27 @@ watch(() => uiStore.isCommandPaletteOpen, (open) => {
     if (open) {
         search.value = ''
         results.value = []
+        scope.value = null
+        void loadRecent()
     } else {
         quickCreateOpen.value = false
     }
 })
+
+// The history of the other devices is asked for once; later openings read the
+// local copy, which every opened document updates.
+let recentSynced = false
+async function loadRecent() {
+    if (appStore.workspaces.length === 0) await appStore.loadAll().catch(() => {})
+    const workspaces = appStore.workspaces.map(w => w.name)
+    // readRecent drops the documents of unknown workspaces - here, all of them.
+    if (workspaces.length === 0) return
+    recentDocs.value = readRecent(workspaces)
+    if (recentSynced) return
+    recentSynced = true
+    await syncRecent()
+    recentDocs.value = readRecent(workspaces)
+}
 
 async function handleLogout() {
     uiStore.closeCommandPalette()
@@ -92,7 +143,86 @@ function navigateTo(path: string) {
     router.push(path)
 }
 
-const staticActions = computed(() => [
+function workspaceOf(doctype: string): string | undefined {
+    return appStore.workspaces.find(w => w.items.some((i: any) => i.link_to === doctype))?.name
+}
+
+const docKey = (doctype: string, id: unknown) => `doc-${doctype}-${id}`
+
+// The open form's buttons, menu and workflow transitions.
+function formItem(action: ResolvedAction): PaletteItem {
+    return {
+        id: `form-${action.id}`,
+        title: action.label,
+        icon: action.icon ? undefined : CircleDot,
+        iconName: action.icon,
+        shortcut: action.shortcut,
+        category: t('This document'),
+        run: async () => {
+            // Closed first: the action may open a dialog of its own.
+            uiStore.closeCommandPalette()
+            await nextTick()
+            await action.run()
+        },
+    }
+}
+
+const formActions = computed(() => activeForm.value?.actions.available() ?? [])
+
+const recentItems = computed<PaletteItem[]>(() =>
+    recentDocs.value
+        .filter(d => !(d.doctype === activeForm.value?.doctype && d.id === activeForm.value.id))
+        .filter(d => !scope.value || d.doctype === scope.value.name)
+        .map(d => ({
+            id: docKey(d.doctype, d.id),
+            title: recentTitle(d),
+            subtitle: dtStore.doctypes.find(dt => dt.name === d.doctype)?.label || d.doctype,
+            icon: History,
+            category: t('Recent'),
+            run: () => navigateTo(docUrl(d.doctype, d.id, d.workspace)),
+        })),
+)
+
+const scopeListItem = computed<PaletteItem | null>(() => scope.value && {
+    id: 'scope-list',
+    title: t('Go to list {label}', { label: scope.value.label }),
+    icon: List,
+    category: t('DocTypes'),
+    run: () => navigateTo(docUrl(scope.value!.name, null, workspaceOf(scope.value!.name))),
+})
+
+// Nothing typed yet.
+const startItems = computed<PaletteItem[]>(() => {
+    const recent = recentItems.value.slice(0, RECENT_SHOWN)
+    if (scopeListItem.value) return [...recent, scopeListItem.value]
+    // Rename and delete - only when searched for, not a slip of Enter away.
+    const form = formActions.value.filter(a => a.group !== 'danger').map(formItem)
+    return [...form, ...recent, ...staticActions.value.map(a => ({ ...a, category: t('Quick actions') }))]
+})
+
+function setScope(value: Scope | null) {
+    scope.value = value
+    search.value = ''
+    results.value = []
+    void nextTick(() => searchInput.value?.$el.focus())
+}
+
+function onSearchKeydown(event: KeyboardEvent) {
+    if (event.key === 'Backspace' && scope.value && !search.value) {
+        setScope(null)
+        return
+    }
+    if (event.key !== 'Tab' || event.shiftKey) return
+    const id = (event.currentTarget as HTMLElement)
+        .querySelector<HTMLElement>('[data-slot="command-item"][data-highlighted]')?.dataset.item
+    const found = results.value.find(r => r.id === id)?.scope
+    if (!found) return
+    event.preventDefault()
+    event.stopPropagation() // the dialog's focus trap would move on to the tag's button
+    setScope(found)
+}
+
+const staticActions = computed<PaletteItem[]>(() => [
     { id: 'act-quick-create', title: t('Quick create'), shortcut: 'Alt+N', icon: FilePlus, run: openQuickCreate, category: t('Actions') },
     { id: 'act-new-doctype', title: t('Create new DocType'), icon: Plus, run: () => navigateTo('/grunt/DocType/new'), category: t('Actions') },
     { id: 'act-view-hooks', title: t('View hooks'), icon: Zap, run: () => navigateTo('/grunt/Hook'), category: t('Settings') },
@@ -110,108 +240,128 @@ const quickCreateDoctypes = computed(() => {
 })
 
 function createDoc(dt: any) {
-    const ws = appStore.workspaces.find(w => w.items.some((i: any) => i.link_to === dt.name))
-    navigateTo(docUrl(dt.name, 'new', ws?.name || appStore.active?.name))
+    navigateTo(docUrl(dt.name, 'new', workspaceOf(dt.name) || appStore.active?.name))
 }
 
 // Async search across actions, workspaces, doctypes and indexed documents.
-watch(search, async (val) => {
+let latestSearch = 0
+watch([search, scope], async ([val, within]) => {
+    const current = ++latestSearch // an earlier query still under way is dropped
     const q = val.trim().toLowerCase()
     if (!q) {
         results.value = []
+        loading.value = false
         return
     }
 
     loading.value = true
     try {
-        const matched: any[] = []
-
-        // Inline calculator: "2+2*2" or "=2+2*2" -> "= 6" (select to copy).
-        const calcExpr = val.trim().replace(/^=\s*/, '')
-        const calc = tryCalc(calcExpr)
-        if (calc !== null) {
-            const answer = formatCalcResult(calc)
-            matched.push({
-                id: 'calc-result',
-                title: `${calcExpr} = ${answer}`,
-                subtitle: t('Copy result'),
-                icon: Equal,
-                category: t('Calculator'),
-                run: () => {
-                    void navigator.clipboard?.writeText(answer).catch(() => {})
-                    toast.success(`${calcExpr} = ${answer}`, t('Copied'))
-                    uiStore.closeCommandPalette()
-                },
-            })
-        }
-
-        staticActions.value.forEach(a => {
-            if (a.title.toLowerCase().includes(q)) matched.push(a)
-        })
-
-        if (appStore.workspaces.length === 0) await appStore.loadAll()
-        appStore.workspaces.forEach(ws => {
-            if (ws.label.toLowerCase().includes(q) || ws.name.toLowerCase().includes(q)) {
-                matched.push({
-                    id: `ws-${ws.name}`,
-                    title: ws.label,
-                    icon: LayoutGrid,
-                    category: t('Apps'),
-                    run: () => navigateTo(appUrl({ type: 'Workspace', name: ws.name })),
-                })
-            }
-        })
-
-        if (dtStore.doctypes.length === 0) await dtStore.loadAll()
-        dtStore.doctypes.forEach((dt: any) => {
-            if (dt.label.toLowerCase().includes(q) || dt.name.toLowerCase().includes(q)) {
-                matched.push({
-                    id: `dt-${dt.name}`,
-                    title: dt.label,
-                    subtitle: t('Go to list {label}', { label: dt.label }),
-                    icon: FilePlus,
-                    category: t('DocTypes'),
-                    run: () => {
-                        const ws = appStore.workspaces.find(w => w.items.some((i: any) => i.link_to === dt.name))
-                        navigateTo(docUrl(dt.name, null, ws?.name))
-                    },
-                })
-            }
-        })
+        const matched = within ? [] : await matchEverywhere(val, q)
+        const recent = recentItems.value.filter(d => d.title.toLowerCase().includes(q)).slice(0, RECENT_SHOWN)
+        matched.push(...recent)
 
         if (q.length >= 2) {
-            const found = await call('grunt.api.v1.search.global_search', { q })
+            const known = new Set(recent.map(d => d.id))
+            const found = await call('grunt.api.v1.search.global_search', within ? { q, doctype: within.name } : { q })
             ;(found || []).forEach((d: any) => {
                 const docId = d.id || d.name
+                const id = docKey(d.doctype, docId)
+                if (known.has(id)) return
                 matched.push({
-                    id: `doc-${d.doctype}-${docId}`,
+                    id,
                     title: d.display_title || d.title || docId,
                     subtitle: d.doctype_label || d.doctype,
                     icon: FileText,
                     category: t('Documents'),
-                    run: () => {
-                        const ws = appStore.workspaces.find(w => w.items.some((i: any) => i.link_to === d.doctype))
-                        navigateTo(docUrl(d.doctype, docId, ws?.name))
-                    },
+                    run: () => navigateTo(docUrl(d.doctype, docId, workspaceOf(d.doctype))),
                 })
             })
         }
 
-        results.value = matched
+        if (current === latestSearch) results.value = matched
     } catch (err) {
         console.error('Search error:', err)
     } finally {
-        loading.value = false
+        if (current === latestSearch) loading.value = false
     }
 })
 
-const groupedResults = computed(() => {
-    const groups: Record<string, any[]> = {}
-    results.value.forEach(r => {
-        const cat = r.category || t('Other')
-        ;(groups[cat] ||= []).push(r)
+/** Everything but documents: the calculator, actions, apps and DocTypes. */
+async function matchEverywhere(val: string, q: string): Promise<PaletteItem[]> {
+    const matched: PaletteItem[] = []
+
+    // Inline calculator: "2+2*2" or "=2+2*2" -> "= 6" (select to copy).
+    const calcExpr = val.trim().replace(/^=\s*/, '')
+    const calc = tryCalc(calcExpr)
+    if (calc !== null) {
+        const answer = formatCalcResult(calc)
+        matched.push({
+            id: 'calc-result',
+            title: `${calcExpr} = ${answer}`,
+            subtitle: t('Copy result'),
+            icon: Equal,
+            category: t('Calculator'),
+            run: () => {
+                void navigator.clipboard?.writeText(answer).catch(() => {})
+                toast.success(`${calcExpr} = ${answer}`, t('Copied'))
+                uiStore.closeCommandPalette()
+            },
+        })
+    }
+
+    formActions.value.forEach(a => {
+        if (a.label.toLowerCase().includes(q)) matched.push(formItem(a))
     })
-    return groups
+    staticActions.value.forEach(a => {
+        if (a.title.toLowerCase().includes(q)) matched.push(a)
+    })
+
+    if (appStore.workspaces.length === 0) await appStore.loadAll()
+    appStore.workspaces.forEach(ws => {
+        if (ws.label.toLowerCase().includes(q) || ws.name.toLowerCase().includes(q)) {
+            matched.push({
+                id: `ws-${ws.name}`,
+                title: ws.label,
+                icon: LayoutGrid,
+                category: t('Apps'),
+                run: () => navigateTo(appUrl({ type: 'Workspace', name: ws.name })),
+            })
+        }
+    })
+
+    if (dtStore.doctypes.length === 0) await dtStore.loadAll()
+    dtStore.doctypes.forEach((dt: any) => {
+        if (dt.label.toLowerCase().includes(q) || dt.name.toLowerCase().includes(q)) {
+            matched.push({
+                id: `dt-${dt.name}`,
+                title: dt.label,
+                subtitle: t('Go to list {label}', { label: dt.label }),
+                icon: FilePlus,
+                category: t('DocTypes'),
+                scope: { name: dt.name, label: dt.label },
+                run: () => navigateTo(docUrl(dt.name, null, workspaceOf(dt.name))),
+            })
+        }
+    })
+
+    return matched
+}
+
+const nothingFound = computed(() => !!search.value.trim() && !loading.value && results.value.length === 0)
+
+const shownItems = computed<PaletteItem[]>(() => {
+    if (!search.value.trim()) return startItems.value
+    return nothingFound.value && scopeListItem.value ? [scopeListItem.value] : results.value
+})
+
+const groups = computed(() => {
+    const byCategory = new Map<string, PaletteItem[]>()
+    for (const item of shownItems.value) {
+        const items = byCategory.get(item.category)
+        if (items) items.push(item)
+        else byCategory.set(item.category, [item])
+    }
+    return byCategory
 })
 
 // Keyboard navigation is the Command (reka Listbox) itself. The search box is
@@ -220,10 +370,12 @@ const groupedResults = computed(() => {
 // contain the query (fuzzy/field matches, calculator results). Results arrive
 // after typing, so the first one is re-highlighted whenever the list changes -
 // Enter then opens it.
-const flatList = computed<unknown[]>(() => {
-    if (quickCreateOpen.value) return quickCreateDoctypes.value
-    if (!search.value.trim()) return staticActions.value
-    return results.value
+const flatList = computed<unknown[]>(() => quickCreateOpen.value ? quickCreateDoctypes.value : shownItems.value)
+
+const placeholder = computed(() => {
+    if (quickCreateOpen.value) return t('Select DocType to create a new record')
+    if (scope.value) return t('Search in {label}', { label: scope.value.label })
+    return t('Search documents, apps or actions…')
 })
 
 const HighlightFirst = defineComponent({
@@ -242,12 +394,18 @@ const HighlightFirst = defineComponent({
             <DialogTitle class="sr-only">{{ t('Search documents, apps or actions…') }}</DialogTitle>
             <DialogDescription class="sr-only">{{ t('Search documents, apps or actions…') }}</DialogDescription>
 
-            <Command>
+            <Command @keydown.capture="onSearchKeydown">
                 <HighlightFirst :items="flatList" />
                 <div data-slot="command-input-wrapper" class="flex h-11 items-center gap-2 border-b px-3">
                     <Search class="size-4 shrink-0 opacity-50" />
-                    <ListboxFilter v-model="search" auto-focus
-                        :placeholder="quickCreateOpen ? t('Select DocType to create a new record') : t('Search documents, apps or actions…')"
+                    <Badge v-if="scope" variant="secondary" class="max-w-40 shrink-0 gap-1" data-scope-tag>
+                        <span class="truncate">{{ scope.label }}</span>
+                        <button type="button" :aria-label="t('Search everywhere')" @click="setScope(null)">
+                            <X class="size-3" />
+                        </button>
+                    </Badge>
+                    <ListboxFilter ref="searchInput" v-model="search" auto-focus
+                        :placeholder="placeholder"
                         class="placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden" />
                     <Kbd>Esc</Kbd>
                 </div>
@@ -267,26 +425,24 @@ const HighlightFirst = defineComponent({
                         </CommandItem>
                     </CommandGroup>
 
-                    <CommandGroup v-else-if="!search" :heading="t('Quick actions')">
-                        <CommandItem v-for="action in staticActions" :key="action.id" :value="action.id" @select="action.run()">
-                            <component :is="action.icon" />
-                            <span>{{ action.title }}</span>
-                            <CommandShortcut v-if="action.shortcut">{{ formatShortcut(action.shortcut) }}</CommandShortcut>
-                        </CommandItem>
-                    </CommandGroup>
-
                     <template v-else>
-                        <div v-if="!loading && results.length === 0"
-                            class="py-6 text-center text-sm text-muted-foreground">
+                        <div v-if="nothingFound"
+                            class="px-3 py-6 text-center text-sm text-muted-foreground">
                             {{ t('Nothing found for') }} "{{ search }}"
+                            <p v-if="scope" class="mt-1 text-xs">
+                                {{ t('A DocType left out of the global search is searched only in its list.') }}
+                            </p>
                         </div>
-                        <CommandGroup v-for="(items, category) in groupedResults" :key="category" :heading="category">
-                            <CommandItem v-for="item in items" :key="item.id" :value="item.id" @select="item.run()">
-                                <component :is="item.icon" />
+                        <CommandGroup v-for="[category, items] in groups" :key="category" :heading="category">
+                            <CommandItem v-for="item in items" :key="item.id" :value="item.id" :data-item="item.id" @select="item.run()">
+                                <ActionIcon v-if="item.iconName" :name="item.iconName" />
+                                <component :is="item.icon" v-else />
                                 <span class="flex-1 truncate">{{ item.title }}</span>
                                 <span v-if="item.subtitle" class="truncate text-xs text-muted-foreground">
                                     {{ item.subtitle }}
                                 </span>
+                                <Kbd v-if="item.scope" :title="t('Search in {label}', { label: item.scope.label })">Tab</Kbd>
+                                <CommandShortcut v-if="item.shortcut">{{ formatShortcut(item.shortcut) }}</CommandShortcut>
                             </CommandItem>
                         </CommandGroup>
                     </template>
@@ -301,7 +457,7 @@ const HighlightFirst = defineComponent({
                             <Kbd>↵</Kbd> {{ t('Select') }}
                         </span>
                     </div>
-                    <Button v-if="search.trim().length >= 2" variant="link" size="xs" class="h-auto p-0 text-foreground"
+                    <Button v-if="search.trim().length >= 2 && !scope" variant="link" size="xs" class="h-auto p-0 text-foreground"
                         @click="navigateTo(`/grunt/search?q=${encodeURIComponent(search)}`)">
                         {{ t('All results →') }}
                     </Button>
