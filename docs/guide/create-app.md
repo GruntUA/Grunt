@@ -93,6 +93,7 @@ the app list (an integration, an add-on module):
 title = "Crystal Finance"
 extends = ["inventory"]   # implies depends_on = ["inventory"]
 # workspace = false       # default when extends is set: no AppMenu of its own
+icon = "landmark"         # lucide icon for the installed apps page (an own AppMenu's icon wins)
 ```
 
 Its menu items go into an `AppMenu` fixture with `extends` instead of `name`:

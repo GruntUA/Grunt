@@ -22,6 +22,8 @@ class GruntInstalledApp(Document):
     version: str | None = None  # Version
     installed_at: datetime | None = None  # Installed
     modules: Any | None = None  # Modules
+    image: str | None = None  # Image
+    description: str | None = None  # Description
 
     # end: auto-generated types
 

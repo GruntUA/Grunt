@@ -13,6 +13,7 @@ The standard ``[project]`` table holds what Python tooling knows anyway
     depends_on = ["hrm", { name = "cms", url = "https://github.com/GruntUA/cms.git" }]
     required_grunt = ">=0.5"
     modules = ["esign"]  # default: [<app dir name>]
+    icon = "signature"  # lucide name; only for an app without an AppMenu of its own
 
 An app that only extends others has no position of its own in the app list::
 
@@ -65,8 +66,8 @@ def module_names(modules: list[str] | set[str]) -> set[str]:
 def read_manifest(app_dir: Path) -> dict[str, Any]:
     """The app's manifest with defaults filled in; empty values for a missing file.
 
-    Keys: name, title, description, author, email, modules, depends_on, extends,
-    workspace, adopts, required_grunt.
+    Keys: name, title, description, icon, author, email, modules, depends_on,
+    extends, workspace, adopts, required_grunt.
     """
     data = _pyproject(app_dir)
     project = data.get("project", {})
@@ -80,6 +81,7 @@ def read_manifest(app_dir: Path) -> dict[str, Any]:
         "name": name,
         "title": tool.get("title") or name,
         "description": project.get("description") or "",
+        "icon": tool.get("icon") or "",
         "author": author.get("name", ""),
         "email": author.get("email", ""),
         "modules": tool.get("modules") or [app_dir.name],
