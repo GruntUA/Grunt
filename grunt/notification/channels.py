@@ -99,7 +99,7 @@ async def desk_url(doctype: str | None, doc_id: str | None) -> str | None:
         return None
     try:
         meta = await doctype_registry.get_meta(doctype)
-    except Exception:  # noqa: BLE001 - a link is a nicety; no definition, no link
+    except Exception:  # a link is a nicety; no definition, no link
         meta = None
     if meta is None:
         return None

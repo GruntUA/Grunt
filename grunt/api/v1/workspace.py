@@ -301,6 +301,7 @@ async def list_workspaces() -> list[dict[str, Any]]:
         try:
             menus.append(await AppMenu.get_doc(ws_brief.name))
         except Exception:
+            log.warning("workspace.menu_skipped", menu=ws_brief.name, exc_info=True)
             continue
     visible = await _visible(menus)
     data = []
@@ -310,6 +311,7 @@ async def list_workspaces() -> list[dict[str, Any]]:
         try:
             menu = await _workspace_to_dict(ws_data, visible)
         except Exception:
+            log.warning("workspace.menu_skipped", menu=ws_data.name, exc_info=True)
             continue
         if visible.manager or _has_content(menu):
             data.append(menu)
@@ -391,7 +393,8 @@ async def get_document_stats() -> dict[str, int]:
             total += await documents.count(dt.name, respect_permissions=True)
             counted += 1
         except Exception:
-            # A doctype without a physical table yet - skip it silently.
+            # A doctype without a physical table yet.
+            log.debug("workspace.count_skipped", doctype=dt.name, exc_info=True)
             continue
 
     return {"total": total, "doctypes": counted}

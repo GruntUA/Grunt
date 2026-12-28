@@ -254,7 +254,8 @@
 - `testkit.py` — фікстури/хелпери для тестів додатків; `utils/testgen.py`, `codegen.py`,
   `boilerplate.py`, `import_graph.py`.
 - `fixtures.py`, `standard_records.py` — стандартні записи з `records/` і фікстури додатків.
-- `utils/` — дрібні хелпери (рядки, числа, slug, sanitize, http, redis, captcha, шаблони).
+- `utils/` — дрібні хелпери (рядки, числа, slug, sanitize, http, redis, шаблони).
+- `captcha/` — місця, де питати капчу, перевірка й віджет; провайдери дає додаток (`captcha_places`, `captcha_providers`, `captcha_policy` у hooks.py).
 
 ## 16. UI (фронтенд, `frontend/src/`)
 

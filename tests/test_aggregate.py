@@ -47,8 +47,8 @@ ROWS = [
 ]
 
 
-@pytest.fixture
-async def deals(ctx, db_session, engine):
+async def create_deals(db_session, engine) -> None:
+    """The AggDeal DocType with ``ROWS``, each owned by its seller."""
     import grunt
     from grunt.api.v1.meta import save_doctype
 
@@ -68,14 +68,24 @@ async def deals(ctx, db_session, engine):
     await db_session.commit()
 
 
-@pytest.fixture
-def as_user(db_session, engine):
+def user_switch(db_session, engine):
+    """``enter(email, roles)`` - a context acting as that user."""
     import grunt
 
     def enter(email: str, roles: list[str]):
         return grunt.context(db_session, engine, make_user(email, roles=roles))
 
     return enter
+
+
+@pytest.fixture
+async def deals(ctx, db_session, engine):
+    await create_deals(db_session, engine)
+
+
+@pytest.fixture
+def as_user(db_session, engine):
+    return user_switch(db_session, engine)
 
 
 def _by(rows, key):
@@ -194,3 +204,18 @@ async def test_mcp_aggregate_tool(deals, db_session, engine):
     assert not result["isError"], result
     rows = json.loads(result["content"][0]["text"])
     assert rows == [{"status": "Won", "count": 2}]
+
+
+@pytest.mark.asyncio
+async def test_aggregate_with_a_filter_group(ctx, db_session, engine):
+    await create_deals(db_session, engine)
+
+    rows = await ctx.aggregate(
+        "AggDeal", filters={"$or": [{"status": "Open"}, {"amount__gt": 500}]}
+    )
+    assert rows[0]["count"] == 2
+
+    async with ctx.context(db_session, engine, make_user(ALICE, roles=["Seller"])):
+        with pytest.raises(HTTPException) as e:
+            await ctx.aggregate("AggDeal", filters={"$or": [{"cost__gt": 1}, {"status": "Won"}]})
+    assert e.value.status_code == 403

@@ -16,6 +16,7 @@ from grunt.i18n import _
 from grunt.log import log
 from grunt.metadata.registry import doctype_registry
 from grunt.storage.backends import get_storage_backend
+from grunt.storage.content_check import verified_type
 from grunt.storage.optimize import OPTIMIZABLE, optimize_image, renamed
 from grunt.storage.thumbnails import THUMB_WIDTH, WEB_WIDTHS, can_thumbnail, make_thumbnail
 lazy from grunt.document.api import documents
@@ -227,16 +228,25 @@ async def store(
     uploaded_by: str | None = None,
     max_bytes: int | None = None,
     compress: bool = True,
+    verify: bool = False,
 ) -> dict[str, Any]:
     """Store *content* (bytes or a binary stream) as a new ``File``; return the row.
 
-    Raises FileTypeNotAllowedError / FileTooLargeError (both ValueError) before anything
-    is written. Private by default - pass ``is_public`` for website content.
+    Raises FileTypeNotAllowedError / FileTooLargeError / FileContentError (all
+    ValueError) before anything is written. Private by default - pass
+    ``is_public`` for website content.
     Photos are compressed per the site's settings (grunt.storage.optimize) -
     pass ``compress=False`` to keep the exact bytes.
+
+    ``verify=True`` - for a file from a stranger (a public form): its content
+    must be what its name says (grunt.storage.content_check).
     """
     content_type = content_type or "application/octet-stream"
     await validate_file_type(content_type, filename)
+    if verify:
+        content_type = await verified_type(content, filename, content_type)
+        filename = renamed(filename, content_type)
+        await validate_file_type(content_type, filename)
     key, size = await get_storage_backend().put(content, max_bytes=max_bytes)
     blob = (
         await compress_stored(key, size, filename, content_type)

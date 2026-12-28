@@ -28,7 +28,9 @@ from fastapi import FastAPI
 lazy from fastapi.staticfiles import StaticFiles
 
 import grunt.core_hooks as core_hooks
+from grunt.api.method_roots import allow_method_roots
 from grunt.apps.consumers import HOOK_CONSUMERS, LoadContext, _resolve
+from grunt.apps.manifest import package_roots
 from grunt.apps.required import CORE_APP
 from grunt.document.registry import document_registry
 from grunt.io.exporters.csv import CsvExporter
@@ -141,6 +143,7 @@ async def load_app(fastapi_app: FastAPI | None, app_dir: Path) -> None:
     """Load one app directory: file scripts, controllers, hooks, routers,
     static assets and pages."""
     ctx = LoadContext(app_name=app_dir.name, app_dir=app_dir, fastapi_app=fastapi_app)
+    allow_method_roots(*package_roots(app_dir))
 
     _discover_scripts(app_dir.parent, app_filter=ctx.app_name)
     document_registry.index_external_app_controllers(app_dir)
@@ -196,7 +199,7 @@ def _iter_hooks_modules(app_dir: Path) -> Iterator[ModuleType]:
         import_path = _hooks_import_path(app_dir.name, hooks_file.parent.name)
         try:
             mod = importlib.import_module(import_path)
-        except Exception as e:  # noqa: BLE001 - one bad app must not break the rest
+        except Exception as e:  # one bad app must not break the rest
             log.warning("hooks.load_error", module=import_path, error=str(e))
             continue
         log.debug("hooks.loaded", module=import_path)
@@ -248,7 +251,7 @@ async def _run_on_startup(mod: object, ctx: LoadContext) -> None:
             if inspect.isawaitable(result):
                 await result
             log.debug("apps.on_startup.called", app=ctx.app_name, handler=path)
-        except Exception as e:  # noqa: BLE001 - one bad handler must not stop the rest
+        except Exception as e:  # one bad handler must not stop the rest
             log.warning("apps.on_startup.error", app=ctx.app_name, handler=path, error=str(e))
 
 
@@ -264,7 +267,7 @@ def _include_app_routers(ctx: LoadContext) -> None:
         )
         try:
             mod = importlib.import_module(import_path)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning("app_router.load_error", path=import_path, error=str(e))
             continue
         if hasattr(mod, "router"):

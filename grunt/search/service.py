@@ -22,6 +22,7 @@ an app upgrade) that DocType is reindexed - :meth:`SearchIndexService.refresh_st
 import hashlib
 import json
 import re
+from collections.abc import Collection
 from itertools import islice
 from typing import Any
 
@@ -308,7 +309,13 @@ class SearchIndexService:
         await session.execute(delete(state).where(state.c.doctype.not_in(keep)))
         return removed
 
-    async def refresh_stale(self, session: AsyncSession, doctypes: list[DocType]) -> list[str]:
+    async def refresh_stale(
+        self,
+        session: AsyncSession,
+        doctypes: list[DocType],
+        *,
+        unsynced: Collection[str] = (),
+    ) -> list[str]:
         """Reindex each indexable DocType whose entries were built under other
         settings (:func:`content_signature`) - e.g. a field hidden from a role
         since, whose values would otherwise stay searchable. Returns the names
@@ -317,6 +324,9 @@ class SearchIndexService:
         A DocType with no recorded signature (entries from before signatures
         were kept) is reindexed only if some field is hidden - otherwise its
         entries are what they would be now, and the signature is just recorded.
+
+        The table of an *unsynced* DocType may lack a column, so it can't be read:
+        its outdated entries are only removed, and rebuilt by a later call.
         """
         state = _index_state_table
         stored = dict((await session.execute(select(state.c.doctype, state.c.signature))).all())
@@ -330,6 +340,10 @@ class SearchIndexService:
                 continue
             # Entries from before secret fields left the index may hold them.
             if known is not None or hidden_somewhere(dt) or any(f.secret for f in dt.fields):
+                if dt.name in unsynced:
+                    await self.remove_doctype(session, dt.name)
+                    await self._record(session, dt.name, "")  # no settings: outdated
+                    continue
                 await self.reindex_doctype(session, dt)
                 reindexed.append(dt.name)
             else:

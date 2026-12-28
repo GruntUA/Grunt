@@ -5,7 +5,7 @@ its row dict, so a field set on a child is set on the row. Below the controller
 ``assert_type`` below is checked by pyright in CI."""
 
 import json
-from typing import Any, assert_type
+from typing import TYPE_CHECKING, Any, assert_type
 
 import pytest
 from fastapi import HTTPException
@@ -17,6 +17,12 @@ from grunt.document.registry import document_registry
 from grunt.errors import throw
 from grunt.events import subscribe, unsubscribe
 from grunt.utils.attr_dict import AttrDict
+
+if TYPE_CHECKING:  # not defined at run time
+
+    class TcNamed(Document):
+        """Named by ``TcForward`` only."""
+
 
 LINE = {
     "name": "TcLine",
@@ -141,7 +147,7 @@ def test_rows_of_a_document_built_from_rows():
 
 def test_a_child_named_by_string_is_looked_up_in_the_registry():
     class TcForward(Document):
-        lines: list[TcNamed] = []  # noqa: F821  # pyright: ignore[reportUndefinedVariable] - as under TYPE_CHECKING
+        lines: list[TcNamed] = []
 
     doc = TcForward(lines=[{"item": "x"}])  # pyright: ignore[reportArgumentType]
     # No controller registered for "TcNamed": the base class, still a document.

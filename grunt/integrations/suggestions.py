@@ -339,7 +339,7 @@ async def sync_values(
                     # Based on the copy read above: a person's save meanwhile wins.
                     base = {"__base_modified_at": doc.get("modified_at")}
                     await documents.save_doc(doctype, name, {**writes, **base})
-        except Exception as e:  # noqa: BLE001 - one broken document must not stop the sync
+        except Exception as e:  # one broken document must not stop the sync
             result.error = error_text(e)
             log.warning("suggestions.write_failed", doctype=doctype, name=name, error=result.error)
             await suggest_note(
@@ -516,7 +516,7 @@ async def _may(doctype: str, action: str, name: str | None = None) -> bool:
             return True
         meta = await doctype_registry.get_meta(doctype)
         return meta is not None and await permission_checker.check(meta.doc, action, None)  # type: ignore[arg-type]
-    except Exception:  # noqa: BLE001 - 403/404 alike: not this user's to act on
+    except Exception:  # 403/404 alike: not this user's to act on
         return False
 
 
@@ -599,7 +599,7 @@ async def accept(names: list[str]) -> dict[str, Any]:
     for (doctype, docname, source), rows in by_doc.items():
         try:
             doc = await documents.get_doc(doctype, docname)
-        except Exception as e:  # noqa: BLE001 - deleted meanwhile: reported per suggestion
+        except Exception as e:  # deleted meanwhile: reported per suggestion
             for row in rows:
                 errors[row["name"]] = error_text(e)
             continue
@@ -612,7 +612,7 @@ async def accept(names: list[str]) -> dict[str, Any]:
             async with session.begin_nested():
                 with with_change_source(source):
                     await documents.save_doc(doctype, docname, values)
-        except Exception as e:  # noqa: BLE001 - reported per suggestion
+        except Exception as e:  # reported per suggestion
             for row in rows:
                 errors[row["name"]] = error_text(e)
             continue
@@ -640,7 +640,7 @@ async def _create(row: Any, errors: dict[str, str]) -> str | None:
             with with_change_source(row["source"]):
                 doc = await documents.new_doc(row["ref_doctype"], row.get("proposed_value") or {})
             await _write(row["name"], {"ref_name": str(doc["name"])})
-    except Exception as e:  # noqa: BLE001 - reported per suggestion
+    except Exception as e:  # reported per suggestion
         errors[row["name"]] = error_text(e)
         return None
     return str(doc["name"])

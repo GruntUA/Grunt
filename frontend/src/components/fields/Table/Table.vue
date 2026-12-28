@@ -17,7 +17,9 @@ import {
   X,
 } from '@lucide/vue'
 import type { DocField, DocType } from '@/types'
+import { ANY_DOCTYPE } from '@/core/api/viewSettings'
 import { useDocTypeStore } from '@/stores/doctype'
+import { resolveAppearance, resolveFieldComponent } from '@/core/fieldAppearances'
 import { getAsyncFieldComponent, getLayoutTypeSet } from '@/core/fieldRegistry'
 import { toast } from '@/core/composables/useToast'
 import QuickEntryDialog from '@/components/views/QuickEntryDialog.vue'
@@ -32,11 +34,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import SelectListCell from '@/components/fields/Select/ListCell.vue'
 import { STATUS_CONFIG, statusConfigOf } from '@/core/status'
+import { useViewSetting } from '@/core/composables/useViewSetting'
+import TableColumnMenu from './TableColumnMenu.vue'
+import TableColumnPicker from './TableColumnPicker.vue'
 import TableRowActions from './TableRowActions.vue'
 import TableRowSheet from './TableRowSheet.vue'
 import { PARENT_DOC } from './parentDoc'
 import { useCardLayout } from '@/components/views/list/useCardLayout'
 import { INLINE_TYPES, cellError, isLayoutRow, useTableCell } from './useTableCell'
+import { columnValues, compareCells, fitsGrid } from './columnValues'
 import { useTableRows, type Row } from './useTableRows'
 import { useTableView } from './useTableView'
 
@@ -46,7 +52,8 @@ import { useTableView } from './useTableView'
  * Rows can be dragged to reorder, selected for bulk actions, and deleted with
  * undo. With `field.group_by` rows are shown under group headings (no reorder).
  * A long table gets a search box and pages - the child DocType's
- * rows_threshold_for_grid_search / grid_page_length (useTableView).
+ * rows_threshold_for_grid_search / grid_page_length (useTableView). A column's
+ * heading sorts and filters the view; which columns there are is the user's choice.
  */
 const props = defineProps<{
   field: DocField
@@ -91,11 +98,26 @@ const fields = computed(() =>
   (childDocType.value?.fields ?? []).filter((f) => !LAYOUT_TYPES.has(f.fieldtype) && !f.hidden),
 )
 
-/** in_list_view fields (a parent `show_<field>` flag can hide one), else every inline-editable field. */
-const columns = computed(() => {
-  const visible = (f: DocField) => !props.doc || props.doc[`show_${f.fieldname}`] !== false
-  const listed = fields.value.filter((f) => f.in_list_view && visible(f))
+/** A parent `show_<field>` flag can hide a column. */
+const isAllowed = (f: DocField) => !props.doc || props.doc[`show_${f.fieldname}`] !== false
+
+/** in_list_view fields, else every inline-editable field. */
+const defaultColumns = computed(() => {
+  const listed = fields.value.filter((f) => f.in_list_view && isAllowed(f))
   return listed.length ? listed : fields.value.filter((f) => INLINE_TYPES.has(f.fieldtype))
+})
+const pickableColumns = computed(() =>
+  fields.value.filter((f) => defaultColumns.value.includes(f) || (fitsGrid(f) && isAllowed(f))),
+)
+
+// The user's own columns, for every table of this child DocType; null - the default ones.
+const childName = props.field.options || ANY_DOCTYPE
+const savedColumns = useViewSetting<string[]>(childName, 'grid', `grunt_grid_v1_${childName}`, {
+  valid: (v): v is string[] => Array.isArray(v) && v.every((k) => typeof k === 'string'),
+})
+const columns = computed(() => {
+  const picked = pickableColumns.value.filter((f) => savedColumns.value?.includes(f.fieldname))
+  return picked.length ? picked : defaultColumns.value
 })
 
 /** A (usually hidden) field whose sub-form varies per row - see TableRowSheet. */
@@ -117,6 +139,7 @@ const table = useTableRows({
   modelValue: () => props.modelValue,
   onChange: (rows) => emit('update:modelValue', rows),
   blankRow,
+  scope: () => view.filtered.value,
 })
 const { rows, selected, headerCheck } = table
 
@@ -182,12 +205,30 @@ function rowMatches(row: Row, query: string): boolean {
     ),
   )
 }
+function cellText(row: Record<string, unknown>, fieldname: string): string {
+  const f = fields.value.find((x) => x.fieldname === fieldname)
+  return f ? cellDisplay(row, f) : ''
+}
 const view = useTableView({
   rows: () => orderedRows.value,
   matches: rowMatches,
   pageLength: () => childDocType.value?.grid_page_length,
   searchThreshold: () => childDocType.value?.rows_threshold_for_grid_search,
+  cellText,
+  compare: (a, b, name) => compareCells(fields.value.find((f) => f.fieldname === name), a, b, cellText),
+  groupOf: (row) => (groupBy.value ? String(row[groupBy.value] ?? '') : ''),
+  onArrange: (matching) => table.keepSelected(matching),
 })
+const hasColumnFilters = computed(() => Object.keys(view.filters.value).length > 0)
+
+watch(columns, (list) => view.dropColumnsExcept(list.map((f) => f.fieldname)))
+// The form shows another document: its rows are not the ones that were filtered.
+watch(() => props.doc?.name, () => view.reset())
+
+function sortDir(f: DocField) {
+  return view.sort.value?.field === f.fieldname ? view.sort.value.dir : null
+}
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
 /** The rows on screen, a group heading wherever a group starts (also atop a page). */
 const items = computed<Item[]>(() => {
@@ -208,7 +249,7 @@ const items = computed<Item[]>(() => {
   return out
 })
 
-const canReorder = computed(() => !props.disabled && !groupBy.value)
+const canReorder = computed(() => !props.disabled && !groupBy.value && !view.sort.value)
 
 // Dragging within a page or a search result moves rows among the places
 // the rows on screen had - the rest of the table stays put.
@@ -321,15 +362,20 @@ function applyBulk() {
       <Badge v-if="rows.length" variant="secondary">{{ rows.length }}</Badge>
     </div>
 
-    <div v-if="view.showSearch.value" class="relative max-w-xs">
-      <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        v-model="view.query.value"
-        type="search"
-        class="pl-8"
-        :placeholder="t('Search rows')"
-        :aria-label="t('Search rows')"
-      />
+    <div v-if="view.showSearch.value || hasColumnFilters" class="flex flex-wrap items-center gap-2">
+      <div v-if="view.showSearch.value" class="relative w-full max-w-xs">
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          v-model="view.query.value"
+          type="search"
+          class="pl-8"
+          :placeholder="t('Search rows')"
+          :aria-label="t('Search rows')"
+        />
+      </div>
+      <Button v-if="hasColumnFilters" variant="ghost" size="sm" @click="view.clear()">
+        <X /> {{ t('Clear filters') }}
+      </Button>
     </div>
 
     <!-- Phone: cards -->
@@ -338,7 +384,7 @@ function applyBulk() {
         <Skeleton v-for="n in 2" :key="n" class="h-20 w-full" />
       </template>
       <p v-else-if="!rows.length" class="rounded-md border py-6 text-center text-muted-foreground">{{ t('No rows') }}</p>
-      <p v-else-if="!items.length" class="rounded-md border py-6 text-center text-muted-foreground">{{ t('No rows match the search') }}</p>
+      <p v-else-if="!items.length" class="rounded-md border py-6 text-center text-muted-foreground">{{ hasColumnFilters ? t('No rows match the filter') : t('No rows match the search') }}</p>
       <template v-for="item in items" v-else :key="item.key">
         <p v-if="item.kind === 'group'" class="px-1 pt-1 font-medium text-muted-foreground">{{ item.label }}</p>
         <Card
@@ -408,11 +454,25 @@ function applyBulk() {
             <TableHead
               v-for="f in columns"
               :key="f.fieldname"
-              :title="f.description || undefined"
+              :aria-sort="ARIA_SORT[sortDir(f)!]"
             >
-              {{ f.label }}<span v-if="f.required" class="text-destructive"> *</span>
+              <TableColumnMenu
+                :field="f"
+                :sort="sortDir(f)"
+                :chosen="view.filters.value[f.fieldname] ?? []"
+                :values="() => columnValues(f, rows, cellText)"
+                @sort="view.setSort($event && f.fieldname, $event ?? undefined)"
+                @filter="view.setFilter(f.fieldname, $event)"
+              />
             </TableHead>
-            <TableHead class="w-px" />
+            <TableHead class="w-px text-right">
+              <TableColumnPicker
+                :fields="pickableColumns"
+                :shown="columns.map((f) => f.fieldname)"
+                :customized="savedColumns !== null"
+                @change="savedColumns = $event"
+              />
+            </TableHead>
           </TableRow>
         </TableHeader>
 
@@ -433,7 +493,7 @@ function applyBulk() {
         <TableBody v-else-if="!items.length">
           <TableRow>
             <TableCell :colspan="colSpan" class="h-20 text-center text-muted-foreground">
-              {{ t('No rows match the search') }}
+              {{ hasColumnFilters ? t('No rows match the filter') : t('No rows match the search') }}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -482,14 +542,14 @@ function applyBulk() {
                 :title="cellError(item.row, f) || undefined"
               >
                 <Checkbox
-                  v-if="f.fieldtype === 'Check'"
+                  v-if="f.fieldtype === 'Check' && !resolveAppearance(f, 'cell')"
                   :model-value="!!item.row[f.fieldname]"
                   :disabled="!isInline(item.row, f)"
                   :aria-label="f.label"
                   @update:model-value="table.setCell(item.row.__uid, f.fieldname, $event === true)"
                 />
                 <component
-                  :is="getAsyncFieldComponent(f.fieldtype)"
+                  :is="resolveFieldComponent(f, 'cell')"
                   v-else-if="isInline(item.row, f)"
                   :field="f"
                   :model-value="item.row[f.fieldname] ?? null"
@@ -556,7 +616,11 @@ function applyBulk() {
       </template>
     </div>
 
-    <div v-if="!disabled" class="flex flex-wrap items-center gap-2">
+    <div
+      v-if="!disabled"
+      class="flex flex-wrap items-center gap-2"
+      :class="selected.size ? 'sticky bottom-20 z-10 w-fit max-w-full rounded-md border bg-background p-2 shadow-md md:bottom-2' : ''"
+    >
       <template v-if="selected.size">
         <span class="text-muted-foreground">
           {{ t('Selected:') }} <span class="font-medium text-foreground tabular-nums">{{ selected.size }}</span>

@@ -9,6 +9,7 @@ checks. Secrets are masked in everything reported.
 """
 
 import asyncio
+import contextlib
 import re
 import ssl
 from dataclasses import asdict, dataclass
@@ -82,7 +83,7 @@ async def _resolve(report: _Report, service: Service, host: str, port: int) -> b
     try:
         async with asyncio.timeout(TIMEOUT):
             infos = await asyncio.get_running_loop().getaddrinfo(host, port)
-    except Exception as e:  # noqa: BLE001 - reported
+    except Exception as e:  # reported
         return report.add(service, "dns", False, _error(e))
     addresses = sorted({str(info[4][0]) for info in infos})
     return report.add(service, "dns", True, ", ".join(addresses))
@@ -102,7 +103,7 @@ async def _check_smtp(report: _Report, account: dict[str, Any]) -> None:
     try:
         try:
             reply = await smtp.connect()
-        except Exception as e:  # noqa: BLE001 - reported
+        except Exception as e:  # reported
             report.add("smtp", "connect", False, _error(e))
             return
         report.add("smtp", "connect", True, f"{reply.code} {reply.message}")
@@ -120,13 +121,13 @@ async def _check_smtp(report: _Report, account: dict[str, Any]) -> None:
             else:
                 reply = await smtp.login(str(user), str(password))
                 report.add("smtp", "auth", True, f"{reply.code} {reply.message}")
-        except Exception as e:  # noqa: BLE001 - reported
+        except Exception as e:  # reported
             report.add("smtp", "auth", False, _error(e))
     finally:
         if smtp.is_connected:
             try:
                 await smtp.quit()
-            except Exception:  # noqa: BLE001 - closing anyway
+            except Exception:  # closing anyway
                 smtp.close()
 
 
@@ -148,7 +149,7 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
         try:
             async with asyncio.timeout(TIMEOUT):
                 await imap.wait_hello_from_server()
-        except Exception as e:  # noqa: BLE001 - reported
+        except Exception as e:  # reported
             report.add("imap", "connect", False, _error(e))
             return
         report.add("imap", "connect", True, f"{host}:{port}")
@@ -163,7 +164,7 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
                 else:
                     user = str(account.get("email_address") or "")
                     reply = await imap.login(user, str(account.get("smtp_password") or ""))
-        except Exception as e:  # noqa: BLE001 - reported
+        except Exception as e:  # reported
             report.add("imap", "auth", False, _error(e))
             return
         if not report.add("imap", "auth", reply.result == "OK", reply.lines):
@@ -172,16 +173,14 @@ async def _check_imap(report: _Report, account: dict[str, Any]) -> None:
             try:
                 async with asyncio.timeout(TIMEOUT):
                     reply = await imap.select(_quote_mailbox(folder))
-            except Exception as e:  # noqa: BLE001 - reported
+            except Exception as e:  # reported
                 report.add("imap", "folder", False, f"{folder}: {_error(e)}")
                 continue
             report.add("imap", "folder", reply.result == "OK", [f"{folder}:", *reply.lines])
     finally:
-        try:
+        with contextlib.suppress(Exception):  # closing anyway
             async with asyncio.timeout(TIMEOUT):
                 await imap.logout()
-        except Exception:  # noqa: BLE001 - closing anyway
-            pass
         # LOGOUT is refused before the greeting and lost on a timeout: the
         # socket would stay open until the server drops it.
         transport = getattr(getattr(imap, "protocol", None), "transport", None)

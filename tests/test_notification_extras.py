@@ -11,10 +11,13 @@ from grunt.metadata.compiler import OUTBOX_TABLE
 from grunt.notification import rules as rules_mod
 from grunt.notification.date_rules import moment_window, run_minute_rule
 from grunt.print import pdf as pdf_mod
-from tests.test_notification_rules import OWNER, _rule, _run, _ticket, tickets  # noqa: F401
+from tests.test_notification_rules import OWNER, _rule, _run, _ticket, create_tickets
 
-# The ticket DocType, its users and an outgoing mailbox (test_notification_rules).
-pytestmark = pytest.mark.usefixtures("tickets")
+
+@pytest.fixture(autouse=True)
+async def tickets(ctx):
+    await create_tickets(ctx)
+
 
 MEETING = {
     "name": "NotifMeeting",

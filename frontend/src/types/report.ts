@@ -4,6 +4,8 @@ export interface ReportColumn {
   fieldname: string
   label: string
   fieldtype?: string
+  /** Rating: the top of its scale. */
+  max_value?: number | null
   /** Summed in the "Total" row. */
   total?: boolean
 }

@@ -172,6 +172,8 @@ async def get_preview(doctype: str, doc_id: str) -> dict[str, Any] | None:
                 "label": _(f.label or f.fieldname),
                 "fieldtype": f.fieldtype,
                 "options": f.options,
+                "appearance": f.appearance,
+                "max_value": f.max_value,
             }
             for f in fields
             if f.fieldname not in (title_field, image_field)

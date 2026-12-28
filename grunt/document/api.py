@@ -58,7 +58,7 @@ lazy from grunt.permissions.query import read_predicate
 lazy from grunt.query import nodes as q
 lazy from grunt.query.aggregates import group_field, parse_aggregation
 lazy from grunt.query.nodes import linked_doctypes
-lazy from grunt.query.parse import FILTER_OPS
+lazy from grunt.query.parse import FILTER_OPS, filter_keys
 lazy from grunt.query.query import Query
 lazy from grunt.query.sql import filter_expr
 lazy from grunt.store.base import AGGREGATE, SQL
@@ -80,6 +80,16 @@ def _may_ignore_permissions[**P, R](method: Callable[P, Awaitable[R]]) -> Callab
         return await method(*args, **kwargs)
 
     return wrapper
+
+
+async def _answer(
+    doctype: str, user: str, doc: dict[str, Any], hidden: frozenset[str], method: str
+) -> AttrDict:
+    """The written *doc* as its writer may see it: read hooks mask secrets here
+    as in any read. A copy - side effects after the commit still use *doc*."""
+    row = as_row(apply_hidden_fields_to_doc(copy.deepcopy(doc), hidden))
+    await fire("after_read", doctype=doctype, user=user, doc=row, method=method)
+    return row
 
 
 class DocumentAPI:
@@ -130,7 +140,7 @@ class DocumentAPI:
         through this API or past it (``await doc.save()``, ``grunt.db``)."""
         try:
             await self.query_cache.invalidate_doctype(doctype)
-        except Exception as exc:  # noqa: BLE001 - a cache must not fail the write
+        except Exception as exc:  # a cache must not fail the write
             log.warning("query_cache.invalidate_failed", doctype=doctype, error=str(exc))
         try:
             if names is None:
@@ -138,7 +148,7 @@ class DocumentAPI:
             else:
                 for name in names:
                     await self.doc_cache.invalidate(doctype, name)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("doc_cache.invalidate_failed", doctype=doctype, error=str(exc))
 
     async def _load(
@@ -368,7 +378,7 @@ class DocumentAPI:
             # trust boundary here, and there is no read-permission rule to mask
             # fields against for a role that holds none.
             hidden_fields = frozenset()
-        return as_row(apply_hidden_fields_to_doc(created, hidden_fields))
+        return await _answer(doctype, user, created, hidden_fields, "new_doc")
 
     @_may_ignore_permissions
     async def save_doc(
@@ -388,7 +398,7 @@ class DocumentAPI:
         doc = await self._new(doctype, {}, user)
         updated = await doc._update(id_or_name, data, ignore_required=ignore_required)
         _, _, hidden_fields = await read_guard(doctype)
-        return as_row(apply_hidden_fields_to_doc(updated, hidden_fields))
+        return await _answer(doctype, user, updated, hidden_fields, "save_doc")
 
     @_may_ignore_permissions
     async def delete_doc(
@@ -730,7 +740,11 @@ class DocumentAPI:
                 raise unprocessable(str(e)) from None
             if field and field != "*":
                 referenced.add(field)
-        for key in filters or {}:
+        try:
+            keys = list(filter_keys(filters or {}))
+        except ValueError as e:
+            raise unprocessable(str(e)) from None
+        for key in keys:
             field, _sep, op = key.rpartition("__")
             referenced.add(field if field and op in FILTER_OPS else key)
 

@@ -62,13 +62,14 @@ async def load_core_doctypes(
     """
     if sync_db:
         await store.ensure_table(session)
+    has_base = await store.has_base_column(session)
 
     for dt_file in _core_doctype_files():
         try:
             dt_obj = _read_core_doctype(dt_file, extensions)
             if dt_obj is None:
                 continue
-            await doctype_registry._inject_core(dt_obj, session, sync_db=sync_db)
+            await doctype_registry._inject_core(dt_obj, session, sync_db=sync_db, has_base=has_base)
         except Exception as e:
             # Boot tolerates a broken file; a sync (migrate) must not report
             # success with the DocType table left stale.

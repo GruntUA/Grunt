@@ -27,6 +27,8 @@ export function useTableRows(opts: {
   modelValue: () => unknown
   onChange: (rows: Row[]) => void
   blankRow: () => Record<string, unknown>
+  /** The rows "select all" takes - those the search and filters leave; default - all. */
+  scope?: () => Row[]
 }) {
   const rows = ref<Row[]>([]) as Ref<Row[]>
 
@@ -104,8 +106,9 @@ export function useTableRows(opts: {
     }
   })
 
+  const scope = computed(() => opts.scope?.() ?? rows.value)
   const allSelected = computed(
-    () => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.__uid)),
+    () => scope.value.length > 0 && scope.value.every((r) => selected.value.has(r.__uid)),
   )
   const headerCheck = computed<boolean | 'indeterminate'>(() =>
     allSelected.value ? true : selected.value.size ? 'indeterminate' : false,
@@ -118,7 +121,13 @@ export function useTableRows(opts: {
   }
 
   function toggleAll(): void {
-    selected.value = allSelected.value ? new Set() : new Set(rows.value.map((r) => r.__uid))
+    selected.value = allSelected.value ? new Set() : new Set(scope.value.map((r) => r.__uid))
+  }
+
+  /** Unselect every other row: bulk actions must not reach rows out of sight. */
+  function keepSelected(among: Row[]): void {
+    const uids = new Set(among.map((r) => r.__uid))
+    selected.value = new Set([...selected.value].filter((uid) => uids.has(uid)))
   }
 
   function clearSelection(): void {
@@ -186,6 +195,7 @@ export function useTableRows(opts: {
     headerCheck,
     toggle,
     toggleAll,
+    keepSelected,
     clearSelection,
     selectedNames,
     duplicateSelected,

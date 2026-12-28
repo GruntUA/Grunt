@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, develop] # develop: also what was pushed without a pull request
   pull_request:
   workflow_call: # release.yml runs it before publishing a tag
 
@@ -19,11 +19,12 @@ env:
 
 jobs:
   lint:
-    name: ruff + pyright
+    name: ruff + zizmor + pyright
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the package version comes from git tags (hatch-vcs)
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -36,10 +37,15 @@ jobs:
       - name: ruff
         run: uv run ruff check grunt tests
 
+      - name: zizmor # security of the workflows themselves
+        env:
+          GH_TOKEN: ${{ github.token }} # its online audits: known-vulnerable actions and the like
+        run: uv run zizmor .github/workflows
+
       - id: node # the version mise.toml names (deps.yml raises it)
         run: echo "version=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.node.outputs.version }}
 
@@ -75,8 +81,9 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -91,8 +98,10 @@ jobs:
       # All three settings take effect on reload, no restart needed.
       - name: Tune PostgreSQL for tests
         if: matrix.db == 'postgres'
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          docker exec ${{ job.services.postgres.id }} psql -U grunt -d grunt_test -v ON_ERROR_STOP=1 \
+          docker exec "$CONTAINER" psql -U grunt -d grunt_test -v ON_ERROR_STOP=1 \
             -c "ALTER SYSTEM SET fsync = off" \
             -c "ALTER SYSTEM SET synchronous_commit = off" \
             -c "ALTER SYSTEM SET full_page_writes = off" \
@@ -107,12 +116,14 @@ jobs:
     name: vitest + vue-tsc
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - id: node # the version mise.toml names (deps.yml raises it)
         run: echo "version=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.node.outputs.version }}
           cache: npm

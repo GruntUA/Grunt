@@ -1,5 +1,5 @@
 import { call } from '@/core/api/call'
-import type { ActiveFilter } from '@/types'
+import type { ListFilter } from '@/types'
 
 export type FilterSharing = 'Nobody' | 'Roles' | 'Everyone'
 
@@ -7,7 +7,7 @@ export type FilterSharing = 'Nobody' | 'Roles' | 'Everyone'
 export interface SavedFilter {
   name: string
   title: string
-  filters: ActiveFilter[]
+  filters: ListFilter[]
   shared_with: FilterSharing
   roles: string[]
   /** The current user's own - only they change or delete it. */
@@ -27,7 +27,7 @@ export const savedFiltersApi = {
   save: async (
     doctype: string,
     title: string,
-    filters: ActiveFilter[],
+    filters: ListFilter[],
     sharedWith: FilterSharing = 'Nobody',
     roles: string[] = [],
   ): Promise<SavedFilter> =>

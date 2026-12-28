@@ -52,7 +52,7 @@ def evaluate(condition: str | None, context: dict[str, Any]) -> bool:
 
     try:
         return bool(simple_eval(condition.strip(), names=_names(context)))
-    except Exception as exc:  # noqa: BLE001 - anything a user-written expression raises
+    except Exception as exc:  # anything a user-written expression raises
         raise ExpressionError(
             _("Condition “%(condition)s” failed: %(error)s")
             % {"condition": condition.strip(), "error": exc}

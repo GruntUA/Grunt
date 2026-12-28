@@ -88,6 +88,7 @@ dev = [
     "pytest-xdist>=3.9.0",   # -n auto --dist loadfile: each file stays on one worker
     "ruff>=0.17.8",
     "mypy>=2.5.0",
+    "zizmor>=1.33.1",        # security of .github/workflows (test.yml)
 ]
 
 [tool.grunt]
@@ -122,10 +123,39 @@ src = ["."]
 [tool.ruff.lint]
 # No "TC": type-only imports are plain `lazy from ... import ...` at the top of
 # the module (PEP 810), not `if TYPE_CHECKING:` blocks.
-select = ["E", "F", "I", "N", "UP", "B", "SIM"]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "S"]
 ignore = [
     "B008",  # FastAPI Depends() requires call in argument default
+    "S101",  # assert narrows types for pyright, it is not a security check here
+    "S105",  # judges by the variable's name: "token", "PASSWORD_CHANGE"
+    "S106",  # the same for arguments
+    "S603",  # fires on every subprocess call, whatever the arguments
+    "S607",  # git, uv and npx come from PATH on purpose
 ]
+
+[tool.ruff.lint.flake8-bandit]
+allowed-markup-calls = ["grunt.utils.sanitize.sanitize_html"]
+
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["N_", "NP_"]  # gettext's names
+
+[tool.ruff.lint.per-file-ignores]
+# SQL built from identifiers (tables, columns), which cannot be bind parameters.
+"grunt/db/dialects/*.py" = ["S608"]
+"grunt/db/schema/*.py" = ["S608"]
+"grunt/db/migrations/versions/*.py" = ["S608"]
+"grunt/db/rename_doctype.py" = ["S608"]
+# Running code is what these modules do: formulas, script reports, server scripts, the shell.
+"grunt/document/formula.py" = ["S102"]
+"grunt/reports/engine.py" = ["S102"]
+"grunt/scripting/server_script.py" = ["S102"]
+"grunt/utils/shell.py" = ["S102"]
+"tests/unit/test_scripting_sandbox.py" = ["S102"]
+"tests/security/test_script_sandbox.py" = ["S102"]
+# Test databases on tmpfs.
+"grunt/testkit.py" = ["S108"]
+"tests/**" = ["S108", "S301", "S311", "S608", "S704"]
+"**/tests/**" = ["S108", "S301", "S311", "S608", "S704"]
 
 [tool.mypy]
 python_version = "3.15"

@@ -93,6 +93,7 @@ the app list (an integration, an add-on module):
 title = "Crystal Finance"
 extends = ["inventory"]   # implies depends_on = ["inventory"]
 # workspace = false       # default when extends is set: no AppMenu of its own
+icon = "landmark"         # lucide icon for the installed apps page (an own AppMenu's icon wins)
 ```
 
 Its menu items go into an `AppMenu` fixture with `extends` instead of `name`:
@@ -150,7 +151,7 @@ One file per DocType in a module's `doctype_ext/`, named after the DocType:
 
 `grunt migrate` stores each DocType as its own JSON plus the extension fields
 of the site's installed apps (in dependency order); a field goes right after
-its `insert_after` field, else at the end. Merged fields carry `source_app`:
+its `insert_after` field, first when that is `""`, else at the end. Merged fields carry `source_app`:
 
 * a fieldname the DocType already has (its own or another extension's) is
   refused with a `doctype_ext.field_collision` error - prefix your fields
@@ -170,8 +171,8 @@ is still exported with its own values, and the change is undone when the app
 goes. `fieldname` / `fieldtype` can't be changed this way, and an attribute
 another app already changes is refused (`doctype_ext.property_refused`).
 
-**Customize in Studio.** In developer mode saving a DocType writes every part
-to the app it belongs to: pick **Belongs to app** in a field's properties and
+**Customize in Studio.** [Writing the local changes](#local-changes-and-the-apps-files)
+of a DocType puts every part into the app it belongs to: pick **Belongs to app** in a field's properties and
 the field is saved into that app's `doctype_ext/<DocType>.json` (placed after
 the field it now follows), not into the DocType's JSON; edits of an attribute
 another app's `properties` set go to that app's file. The file of an installed
@@ -245,8 +246,15 @@ app or the site itself (a DocType made in the desk) already uses makes
 `grunt app install`, `grunt migrate` and `grunt site create` stop with the list
 of clashing owners - rename one of them. Not a clash: a DocType moving between
 apps with `adopts` (in an app that `depends_on` the old owner), and a DocType
-made in the desk in one of the app's modules and exported to the app in
-developer mode - the app's JSON is that same DocType.
+made in the desk in one of the app's modules and written to the app's files -
+the app's JSON is that same DocType.
+
+DocTypes that share a table (the same `table_name`) must give a field they both
+have the same column type and length. Saving one that differs is refused (422),
+and files that differ - from each other or, for a new DocType, from one made on
+the site - stop the same three commands; `grunt doctype sync` refuses them too.
+A conflict the site already stores is an error on every `grunt migrate`, and the
+DocTypes in it are not synced until one of them is changed.
 
 `actions` lists what the role may do: `read`, `select` (search a Link field's
 values only), `write`, `create`, `delete`, and - granted separately from read -
@@ -263,6 +271,45 @@ Then sync the DocType to create the database table:
 ```bash
 grunt doctype sync Customer
 ```
+
+### Local changes and the app's files
+
+Saving a DocType in the desk changes this site only - in development and in
+production alike. The site remembers what the app's files gave at the last sync,
+so the difference is known: the DocType form shows **Local changes: N**, and its
+menu has
+
+* **Write to app files…** - tick what goes into the app's JSON (and the
+  `doctype_ext/` files of other apps); the rest stays on the site. A DocType made
+  on the site is written whole. Then commit the files yourself;
+* **Discard local changes** - back to the app's definition. Columns with data stay.
+
+`grunt migrate` brings a new release in and keeps the local changes. When the
+site and the app changed the same thing, the site's value stays and the change is
+marked as changed in the app too. A field the app removed goes, edited here or not.
+
+Writing is refused when the files are newer than the last sync (after a
+`git pull`) - run `grunt migrate` first - and when the ticked changes don't fit
+together, e.g. an index over a field left out.
+
+A change marked *origin unknown* on a core DocType may be an old difference from
+the framework's file that nobody made: it is not ticked by itself. Moving a
+DocType to another module is not written either - its folder holds code.
+
+In production the written files are uncommitted changes, and `grunt update` to a
+release stops at them: commit and push them first.
+
+```bash
+grunt doctype diff                               # every DocType changed on the site
+grunt doctype diff Customer
+grunt doctype export Customer --to-app           # all of its changes
+grunt doctype export Customer --to-app --only fields.phone
+grunt doctype discard Customer
+```
+
+The first `grunt migrate` after updating from a version without local changes
+still takes an app's DocType from its files: put changes made on a production
+site into the app before that update.
 
 ## Adding a controller
 

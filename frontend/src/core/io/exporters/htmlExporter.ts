@@ -1,6 +1,7 @@
 import type { Exporter, ExportContext } from './registry'
+import { filterText } from '@/core/filterGroups'
 import { filtersToRaw } from '@/core/filterOps'
-import { N_ } from '@/plugins/i18n'
+import { i18n, N_ } from '@/plugins/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 // Rendered on the server: grunt/io/exporters/html.py + templates/list_export.html.
@@ -10,6 +11,7 @@ export const htmlExporter: Exporter = {
   icon: 'FileCode',
   export(ctx: ExportContext) {
     const auth = useAuthStore()
+    const { t } = i18n.global
     const params = new URLSearchParams({
       doctype: ctx.doctypeName,
       fmt: 'html',
@@ -18,9 +20,7 @@ export const htmlExporter: Exporter = {
     })
     if (ctx.filters.length) {
       params.set('filters', JSON.stringify(filtersToRaw(ctx.filters)))
-      params.set('filter_summary', ctx.filters
-        .map(f => f.op.startsWith('is ') ? `${f.label} ${f.op}` : `${f.label} ${f.op} ${f.displayValue || f.value}`)
-        .join(' · '))
+      params.set('filter_summary', ctx.filters.map(f => filterText(f, t, ctx.fields)).join(' · '))
     }
     if (ctx.search) params.set('search', ctx.search)
     if (ctx.groupBy) params.set('group_by', ctx.groupBy)

@@ -192,7 +192,7 @@ async def test_core_doctype_extension_fields(ctx, db_session):
 def test_export_leaves_extension_fields_out(tmp_path, monkeypatch):
     from grunt.metadata import scaffold
 
-    monkeypatch.setattr(scaffold, "_find_doctype_dir", lambda dt, app_name=None: tmp_path)
+    monkeypatch.setattr(scaffold, "find_doctype_dir", lambda dt, app_name=None: tmp_path)
     merged = apply_extensions(_dt(TITLE), [_ext("a", {"fieldname": "a_x", "fieldtype": "Data"})])
 
     scaffold.export_doctype_files(merged)
@@ -283,6 +283,14 @@ def test_properties_change_attributes_and_remember_the_base():
         ("Title", False, False, None),
         ("Code", False, False, None),
     ]
+
+
+def test_appearance_property_applies_and_leaves_with_its_app():
+    ext = _props("a", code={"appearance": "radio"})
+    merged = apply_extensions(_dt(TITLE, {**CODE, "fieldtype": "Select"}), [ext])
+    assert merged.fields[1].appearance == "radio"
+    assert merged.fields[1].ext_base == {"a": {"appearance": None}}
+    assert without_extensions(merged).fields[1].appearance is None
 
 
 def test_invalid_property_value_is_refused():

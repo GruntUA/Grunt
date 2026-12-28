@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tempfile
 import time
 import tomllib
 from collections.abc import Awaitable, Callable
@@ -637,7 +638,7 @@ def _venv_user(venv: Path) -> str:
         # A standalone venv: its packages are recorded nowhere but in it -
         # save the list, recreate, install it back.
         shown = _home_path(venv)
-        reqs = f"/tmp/{venv.name.lstrip('.') or 'venv'}-requirements.txt"
+        reqs = f"{tempfile.gettempdir()}/{venv.name.lstrip('.') or 'venv'}-requirements.txt"
         fix = (
             f"uv pip freeze --python {shown} > {reqs}"
             f" && uv venv --clear --python {py} {shown}"

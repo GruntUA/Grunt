@@ -2,7 +2,17 @@
 
 import pytest
 
-from tests.test_aggregate import ALICE, as_user, deals  # noqa: F401  (fixtures)
+from tests.test_aggregate import ALICE, create_deals, user_switch
+
+
+@pytest.fixture
+async def deals(ctx, db_session, engine):
+    await create_deals(db_session, engine)
+
+
+@pytest.fixture
+def as_user(db_session, engine):
+    return user_switch(db_session, engine)
 
 
 def _widget(widget_type: str, **kwargs) -> dict:
@@ -22,7 +32,7 @@ async def _compute(widget):
 
 
 @pytest.mark.asyncio
-async def test_row_level_rules_shape_every_widget(deals, as_user):  # noqa: F811
+async def test_row_level_rules_shape_every_widget(deals, as_user):
     async with as_user("admin@grunt.example.com", ["System Manager"]):
         assert (await _compute(_widget("metric", aggregation="count")))["value"] == 4
         assert (await _compute(_widget("shortcut")))["count"] == 4
@@ -43,7 +53,7 @@ async def test_row_level_rules_shape_every_widget(deals, as_user):  # noqa: F811
 
 
 @pytest.mark.asyncio
-async def test_hidden_fields_and_no_access(deals, as_user):  # noqa: F811
+async def test_hidden_fields_and_no_access(deals, as_user):
     async with as_user(ALICE, ["Seller"]):
         # "cost" is permission-hidden for Sellers -> the widget stays empty.
         hidden = await _compute(_widget("metric", aggregation="sum", field="cost"))
@@ -57,7 +67,7 @@ async def test_hidden_fields_and_no_access(deals, as_user):  # noqa: F811
 
 
 @pytest.mark.asyncio
-async def test_donut_and_chart_sum_a_field(deals, as_user):  # noqa: F811
+async def test_donut_and_chart_sum_a_field(deals, as_user):
     async with as_user(ALICE, ["Seller"]):  # лише її 3 угоди
         donut = await _compute(
             _widget("donut", group_by="status", aggregation="sum", field="amount")

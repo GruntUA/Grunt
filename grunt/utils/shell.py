@@ -18,6 +18,7 @@ Piped input works too: ``echo 'print(get_list("User"))' | grunt shell``.
 
 import asyncio
 import code
+import importlib
 import sys
 from typing import Any
 
@@ -28,7 +29,7 @@ lazy from grunt.startup.lifespan import boot
 
 
 async def _bootstrap(site: str | None) -> tuple[str, Any, Any, Any]:
-    import grunt.main  # noqa: F401 - wires the framework's own hooks (load_core)
+    importlib.import_module("grunt.main")  # wires the framework's own hooks (load_core)
 
     await boot(None)
     sites = site_manager.get_sites()
@@ -83,7 +84,7 @@ def start_shell(site: str | None = None) -> None:
         if sys.stdin.isatty():
             code.interact(banner=banner, local=namespace, exitmsg="")
         else:
-            exec(compile(sys.stdin.read(), "<stdin>", "exec"), namespace)  # noqa: S102
+            exec(compile(sys.stdin.read(), "<stdin>", "exec"), namespace)
     finally:
         loop.run_until_complete(session.close())
         loop.close()

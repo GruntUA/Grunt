@@ -23,7 +23,7 @@ from pathlib import Path
 
 FRONTEND_SUFFIXES = (".ts", ".vue", ".js", ".mjs")
 # The framework's frontend/ and an app's pieces built by the framework's Vite.
-FRONTEND_DIRS = {"frontend", "desk", "file_sources", "dashboard_widgets"}
+FRONTEND_DIRS = {"frontend", "desk", "file_sources", "dashboard_widgets", "field_appearances"}
 HARNESS_FILES = {"conftest.py", "support.py"}
 # Too common to say anything about which tests cover them.
 GENERIC_STEMS = {"__init__", "base", "utils", "service", "models", "types", "main", "api", "hooks"}

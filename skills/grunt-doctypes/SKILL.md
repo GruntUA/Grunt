@@ -28,6 +28,20 @@ description: Довідник по всіх типах полів, налашт�
 
 ---
 
+## Локальні зміни і файли додатка
+
+Збереження DocType у desk міняє лише цей сайт — однаково на розробці й на проді. У JSON додатка
+зміни потрапляють окремо: меню форми «Записати у файли додатка…» або
+`grunt doctype export <Name> --to-app [--only fields.phone]`; потім файли комітять вручну.
+`grunt doctype diff [Name]` показує зміни, `grunt doctype discard <Name>` скасовує.
+
+- `grunt migrate` і `grunt doctype sync` зливають JSON із локальними змінами; якщо те саме змінено
+  і там, і там — лишається значення сайту з позначкою.
+- Відредагували JSON руками → `grunt doctype sync <Name>`, інакше запис у файли відмовить (409).
+- Код: `grunt/metadata/layers.py` (різниця, злиття), `grunt/metadata/local_changes.py`.
+
+---
+
 ## DocType — налаштування рівня документа
 
 | Параметр | Тип | Опис |
@@ -67,7 +81,7 @@ description: Довідник по всіх типах полів, налашт�
 from grunt.document.base import Document
 from grunt.query.query import Query, Sort
 from grunt.store.base import DELETE, INSERT, UPDATE
-from grunt.store.virtual import Unavailable, VirtualStore
+from grunt.store.virtual import UnavailableError, VirtualStore
 
 
 class ExternalCustomerStore(VirtualStore):
@@ -81,7 +95,7 @@ class ExternalCustomerStore(VirtualStore):
         # області ролей) застосовує VirtualStore — так само, як SQL. query — лише підказка
         # (grunt.store.virtual.equals(query, "period") — значення фільтра field=value).
         if not api.ready():
-            raise Unavailable(_("API недоступне"))  # порожній список з поясненням
+            raise UnavailableError(_("API недоступне"))  # порожній список з поясненням
         return await api.list_customers()
 
     async def get(self, name, *, expand=None):  # необов'язково; за замовчуванням — пошук у rows()
@@ -218,7 +232,7 @@ class ExternalCustomer(Document):
 | `Float` | Double | Дробове число; `precision` — знаків після коми (показ і округлення при збереженні) |
 | `Percent` | Double | Відсоток, відображається з `%`; `precision` — як у Float |
 | `Duration` | Float(6) | Тривалість (год/хв) |
-| `Rating` | Float(2) | Зірки 1–5 |
+| `Rating` | Float(2) | Зірки від 1 до `max_value` (типово 5) |
 | `Currency` | Numeric(18, precision) | Сума; `precision` типово 2 (зміна = зміна колонки в Postgres); `options` — валюта (Link-поле або ISO-код) |
 
 **Округлення.** Значення з `precision` округлюються при збереженні через `Decimal` (не float:
@@ -370,6 +384,8 @@ DocType не приймає.
 ```json
 { "in_list_view": true, "bold": true }
 ```
+
+`appearance` — інший вигляд поля з тими самими даними: Select `radio`/`buttons`, Check `switch`/`yes_no`, Rating `numbers`/`smileys`, Int/Float/Percent `slider` (потрібні `min_value` і `max_value`), з додатка `<app>/<name>`. Докладно: `docs/guide/field-appearances.md`.
 
 `bold: true` виділяє жирним в списку — використовуй для головного поля (title, number).
 

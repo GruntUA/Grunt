@@ -34,6 +34,8 @@ claude mcp add --transport http grunt https://your-site.example.com/api/v1/mcp \
 | `delete_doc` | Delete a record (marked destructive) |
 
 `get_list` filters use the `grunt.db` syntax: `{"status": "Open", "amount__gte": 10}`.
+Conditions are ANDed; `$or` and `$and` take a list of such objects, nested up to
+5 levels: `{"owner": "@me", "$or": [{"priority": "High"}, {"due__lt": "today"}]}`.
 
 ## Adding tools from an app
 

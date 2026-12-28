@@ -65,7 +65,8 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
 
     update_fields = {}
     for field in meta.get_physical_fields():
-        if field.fieldname in restore_data:
+        # A secret is not in the history, and what the read above gave may be a mask.
+        if field.fieldname in restore_data and field.fieldname not in meta.secret_fieldnames:
             update_fields[field.fieldname] = restore_data[field.fieldname]
 
     result = await documents.save_doc(doctype, doc_id, update_fields)

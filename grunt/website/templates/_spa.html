@@ -16,7 +16,7 @@
         <script type="module" src="/frontend/src/main.ts"></script>
     {% else %}
         <!-- Build assets in prod (tags from dist/index.html) -->
-        {{ spa_assets() }}
+        {{ spa_assets() | safe }}
     {% endif %}
   </head>
   <body>

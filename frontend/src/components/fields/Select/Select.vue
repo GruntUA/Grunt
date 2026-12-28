@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, shallowRef, watchEffect, type Component } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
-import { fieldSelectOptions, resolveOptionIcons } from '@/lib/selectOptions'
-import { STATUS_CONFIG, statusToneClass } from '@/core/status'
+import { useSelectField } from '@/core/composables/useSelectField'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,48 +16,10 @@ import {
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { options, current, readonly, clearable } = useSelectField(props)
 
-const parsedOptions = computed(() => fieldSelectOptions(props.field, locale.value))
-
-// Lazily resolve icon names -> components, keyed by name.
-const iconMap = shallowRef<Record<string, Component>>({})
-watchEffect(async () => {
-  iconMap.value = await resolveOptionIcons(parsedOptions.value)
-})
-
-// On the status field of the surrounding DocType options render as the same
-// coloured badges as in lists.
-const statusConfig = inject(STATUS_CONFIG, null)
-const indicators = computed(() =>
-  statusConfig?.value?.field === props.field.fieldname ? statusConfig.value.indicators : null,
-)
-
-const resolvedOptions = computed(() =>
-  parsedOptions.value.map((o) => {
-    const ind = indicators.value?.find((i) => i.value === o.value)
-    return {
-      value: o.value,
-      label: ind?.label || o.label,
-      icon: o.icon ? (iconMap.value[o.icon] ?? null) : null,
-      tone: indicators.value ? statusToneClass(ind?.color) : null,
-    }
-  }),
-)
-
-const current = computed(() => {
-  const v = props.modelValue
-  return v == null || v === '' ? undefined : String(v)
-})
-
-const currentOption = computed(
-  () => resolvedOptions.value.find((o) => o.value === current.value) ?? null,
-)
-
-const readonly = computed(() => !!props.disabled || !!props.field.read_only)
-
-// Optional fields get a clear affordance - reka Select has no native deselect.
-const clearable = computed(() => !readonly.value && !props.field.required && current.value != null)
+const currentOption = computed(() => options.value.find((o) => o.value === current.value) ?? null)
 </script>
 
 <template>
@@ -92,7 +53,7 @@ const clearable = computed(() => !readonly.value && !props.field.required && cur
         <span v-else class="text-muted-foreground">{{ field.placeholder ?? t('— Select —') }}</span>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="opt in resolvedOptions" :key="opt.value" :value="opt.value">
+        <SelectItem v-for="opt in options" :key="opt.value" :value="opt.value">
           <Badge v-if="opt.tone" variant="outline" :class="['font-normal', opt.tone]">
             <component :is="opt.icon" v-if="opt.icon" class="size-3.5" />
             {{ opt.label }}

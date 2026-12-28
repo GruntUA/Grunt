@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatValue } from '@/core/formatValue'
+import { formatValue, type FormatField } from '@/core/formatValue'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -7,7 +7,7 @@ import { reportsApi } from '@/core/api/reports'
 import { addUrlFilters, periodRange } from './drilldown'
 import { metaApi } from '@/core/api/meta'
 import { useDocTypeAllows } from '@/core/composables/useDocTypeAllows'
-import type { ActiveFilter, DocField, PreparedState, ReportChartConfig } from '@/types'
+import type { DocField, ListFilter, PreparedState, ReportChartConfig } from '@/types'
 import { Download, RefreshCw, Settings2, FileBarChart2, FileX, ImageDown, Play, CircleAlert, Clock } from '@lucide/vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
@@ -23,6 +23,7 @@ import FilterBar from '@/components/views/FilterBar.vue'
 import ReportChart from '@/components/reports/ReportChart.vue'
 import { setPageTitle } from '@/core/composables/usePageTitle'
 import { appUrl } from '@/core/workspaceUrl'
+import { conditionsOf } from '@/core/filterGroups'
 import { filterKey } from '@/core/filterOps'
 
 const { t } = useI18n()
@@ -110,9 +111,9 @@ async function loadFilterFields() {
     }
 }
 
-function onFiltersChange(active: ActiveFilter[]) {
+function onFiltersChange(active: ListFilter[]) {
     const next: Record<string, any> = {}
-    for (const f of active) {
+    for (const f of conditionsOf(active)) {
         if (f.value === '' || f.value == null) continue
         next[filterKey(f.fieldname, f.op)] = f.value
     }
@@ -159,8 +160,8 @@ const totalsRow = computed<Record<string, number> | null>(() => {
     return acc
 })
 
-function formatCell(val: unknown, fieldtype: string, options?: string): string {
-    return formatValue({ fieldtype, options }, val)
+function formatCell(val: unknown, { fieldtype, options, max_value }: FormatField): string {
+    return formatValue({ fieldtype, options, max_value }, val)
 }
 
 /**
@@ -320,7 +321,7 @@ function openBuilder() {
                             :title="drilldownQuery(row) ? t('Open documents') : undefined"
                             @click="openDrilldown(row)">
                             <TableCell v-for="col in columns" :key="col.fieldname">
-                                {{ formatCell(row[col.fieldname], col.fieldtype, col.options) }}
+                                {{ formatCell(row[col.fieldname], col) }}
                             </TableCell>
                         </TableRow>
                     </template>
@@ -329,7 +330,7 @@ function openBuilder() {
                     <TableRow>
                         <TableCell v-for="(col, ci) in columns" :key="col.fieldname">
                             <template v-if="totalsRow?.[col.fieldname] !== undefined">
-                                {{ formatCell(totalsRow?.[col.fieldname], col.fieldtype, col.options) }}
+                                {{ formatCell(totalsRow?.[col.fieldname], col) }}
                             </template>
                             <template v-else-if="ci === 0">{{ t('Total') }}</template>
                         </TableCell>

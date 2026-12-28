@@ -26,6 +26,11 @@ _oauth2_scheme_optional = OAuth2PasswordBearer(
 )
 
 
+def note_user(request: Request, user: User | None) -> None:
+    """Leave the signed-in user's id for the access log (RequestLoggingMiddleware)."""
+    request.state.user_id = user.name if user is not None else None
+
+
 async def current_user(
     request: Request,
     token: str | None = Depends(_oauth2_scheme_optional),
@@ -59,6 +64,7 @@ async def current_user(
         user = await authenticate_api_key(api_key_header, session, client_ip(request))
         if user is None:
             raise credentials_exception
+        note_user(request, user)
         # A read-only key reads: any other method is refused before it runs.
         if user.data.get(READ_ONLY_KEY) and request.method not in ("GET", "HEAD", "OPTIONS"):
             raise HTTPException(
@@ -106,11 +112,13 @@ async def current_user(
         }
 
     _user_ctx.set(user)
+    note_user(request, user)
     apply_user_language(request, user.language)
     return user
 
 
 async def optional_user(
+    request: Request,
     token: str | None = Depends(_oauth2_scheme_optional),
     session: AsyncSession = Depends(get_session),
 ) -> User | None:
@@ -129,6 +137,7 @@ async def optional_user(
         user = await get_auth_context_user(uid)
     if user is None or user.email != email or not user.is_active:
         return None
+    note_user(request, user)
     return user
 
 

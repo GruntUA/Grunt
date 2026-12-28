@@ -211,4 +211,5 @@ async def run(doctype: str, action: str, doc_id: str, args: dict | None = None) 
 
 
 # Register the core built-in actions (core.duplicate / core.recalc / …).
-from grunt.actions import builtin  # noqa: E402,F401
+# Last: what they import needs this module complete.
+importlib.import_module("grunt.actions.builtin")

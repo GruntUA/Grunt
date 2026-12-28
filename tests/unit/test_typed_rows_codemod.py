@@ -194,7 +194,7 @@ def test_another_receiver_stays(app: Path):
 
 def test_import_cycle_is_reported_not_rewritten(app: Path):
     order = app / "doctypes" / "Order" / "order.py"
-    order.write_text(ORDER + "\nfrom shop import service  # noqa\n")
+    order.write_text(ORDER + "\nfrom shop import service\n")
     out, n, result = _rewrite(
         app, 'import grunt\n\n\nasync def f():\n    return (await grunt.get_doc("Order")).status\n'
     )
@@ -291,7 +291,7 @@ def test_fixer_keeps_none_and_refuses_a_row_mixed_with_a_dict():
 
 def test_fixer_turns_item_access_on_a_controller_into_attributes():
     source = (
-        'def f(lines: list[Order]):\n    return [x["total"] for x in lines], lines[0]["close"]\n'  # noqa: E501
+        'def f(lines: list[Order]):\n    return [x["total"] for x in lines], lines[0]["close"]\n'
     )
     fixer = _fixer(source)
     msg = '"__getitem__" method not defined on type "Order"'

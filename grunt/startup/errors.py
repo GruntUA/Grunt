@@ -75,7 +75,7 @@ def _render_error_html(
             home_label=_("Back to home page"),
             lang=translation_service.get_lang(),
         )
-    except Exception:  # noqa: BLE001 - never fail while reporting a failure
+    except Exception:  # never fail while reporting a failure
         log.exception("error_page.render_failed")
         html = f"<h1>{status_code}</h1>"
     return HTMLResponse(html, status_code=status_code, headers=headers)
@@ -167,7 +167,7 @@ async def _persist_error_log(
             request_path=request.url.path,
             request_id=getattr(request.state, "request_id", None),
         )
-    except Exception:  # noqa: BLE001 - the 500 response must go out regardless
+    except Exception:  # the 500 response must go out regardless
         log.debug("error_log.http_persist_failed", exc_info=True)
         return None
 

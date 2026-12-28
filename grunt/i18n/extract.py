@@ -143,6 +143,8 @@ def extract_all(
                 _scan_ts(text, rel, origin, add)
             elif suffix in _JINJA_SUFFIXES:
                 _scan_jinja(text, rel, origin, add)
+            elif path.name == "manifest.json" and path.parent.parent.name == "field_appearances":
+                _scan_appearance_manifest(text, rel, origin, add)
             elif suffix == ".json" and f"{path.parent.name}.json" == path.name:
                 if "records" in path.parts:
                     records.append((text, rel, origin))
@@ -312,6 +314,16 @@ def _scan_record_json(
 
     if isinstance(record, dict):
         walk(record)
+
+
+def _scan_appearance_manifest(text: str, rel: str, origin: str, add) -> None:
+    """The name of a field appearance, listed in the DocType designer."""
+    try:
+        manifest = json.loads(text)
+    except json.JSONDecodeError:
+        return
+    if isinstance(manifest, dict) and isinstance(manifest.get("label"), str):
+        add(manifest["label"], "", "meta", origin, rel)
 
 
 def _scan_doctype_json(text: str, rel: str, origin: str, add) -> None:

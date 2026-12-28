@@ -22,7 +22,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 from packaging.version import InvalidVersion, Version
-from sqlalchemy import inspect, text
+from sqlalchemy import func, inspect, literal_column, select, table, union_all
 
 from grunt.api.context import whitelist
 from grunt.api.v1.ws import manager
@@ -47,6 +47,7 @@ from grunt.tasks.redis_introspect import DEAD_CONSUMER_IDLE_MS, redis_conn, s, s
 from grunt.utils.redis import connect
 from grunt.utils.sizes import human_size
 from grunt.version import app_version, compatibility_error, framework_version
+lazy from grunt.captcha.registry import captcha_registry
 lazy from grunt.config import DEFAULT_SECRET_KEY, settings
 lazy from grunt.db.alembic_utils import migration_state
 lazy from grunt.document.api import documents
@@ -107,23 +108,24 @@ async def largest_tables() -> list[Row]:
     session = _session()
     existing = await session.run_sync(lambda s: set(inspect(s.connection()).get_table_names()))
     tables = [
-        (dt.name, table)
+        (dt.name, table_name)
         for dt in await doctype_registry.list_all()
         if dt.has_table
         and not dt.is_singleton
-        and (table := dt.table_name or get_table_name(dt.module, dt.name)) in existing
+        and (table_name := dt.table_name or get_table_name(dt.module, dt.name)) in existing
     ]
     # One UNION ALL per chunk instead of a count per DocType (SQLite caps a
     # compound SELECT at 500 terms).
-    quote = session.get_bind().dialect.identifier_preparer.quote
     counts: list[tuple[str, int]] = []
     for start in range(0, len(tables), COUNT_CHUNK):
         chunk = tables[start : start + COUNT_CHUNK]
-        sql = " union all ".join(
-            f"select {i} as i, count(*) as n from {quote(table)}"
-            for i, (_name, table) in enumerate(chunk)
+        stmt = union_all(
+            *(
+                select(literal_column(str(i)), func.count()).select_from(table(table_name))
+                for i, (_name, table_name) in enumerate(chunk)
+            )
         )
-        for i, n in (await session.execute(text(sql))).all():
+        for i, n in (await session.execute(stmt)).all():
             counts.append((chunk[i][0], n))
     counts.sort(key=lambda c: c[1], reverse=True)
     items = []
@@ -352,7 +354,7 @@ async def _api_keys_row(cat: str) -> Row:
     failing scan doesn't hide the rest of the section."""
     try:
         legacy = await legacy_api_keys()
-    except Exception as e:  # noqa: BLE001 - a broken scan is a finding, not a crash
+    except Exception as e:  # a broken scan is a finding, not a crash
         return row(cat, _("API keys in the old format"), ERROR, "—", str(e))
     hint = (
         _("These keys no longer work: reissue the ones still needed, deactivate the rest: %(keys)s")
@@ -406,7 +408,17 @@ async def check_config() -> list[Row]:
         _pepper_row(cat),
         _ignored_settings_row(cat),
         *_env_mode_row(cat),
+        *_captcha_rows(cat),
     ]
+
+
+def _captcha_rows(cat: str) -> list[Row]:
+    """An app that brings CAPTCHA but will not load: its places are refusing."""
+    try:
+        captcha_registry.policy()
+    except RuntimeError as e:
+        return [row(cat, _("CAPTCHA"), ERROR, _("check failed"), str(e))]
+    return []
 
 
 def _pepper_row(cat: str) -> Row:
@@ -1028,7 +1040,7 @@ async def _safe(category: str, fn: Callable[[], Awaitable[Any]]) -> Any:
         # Savepoint: on PostgreSQL a failed query would poison the whole transaction.
         async with _session().begin_nested():
             return await fn()
-    except Exception as e:  # noqa: BLE001 - a broken subsystem is a finding, not a crash
+    except Exception as e:  # a broken subsystem is a finding, not a crash
         log.warning("health.check_failed", check=fn.__name__, error=str(e))
         return [
             row(_(category), fn.__name__.removeprefix("check_"), ERROR, _("check failed"), str(e))
@@ -1038,7 +1050,7 @@ async def _safe(category: str, fn: Callable[[], Awaitable[Any]]) -> Any:
 async def _items(fn: Callable[[], Awaitable[list[Row]]]) -> list[Row]:
     try:
         return await fn()
-    except Exception as e:  # noqa: BLE001 - the check rows already cover the subsystem
+    except Exception as e:  # the check rows already cover the subsystem
         log.warning("health.items_failed", source=fn.__name__, error=str(e))
         return []
 

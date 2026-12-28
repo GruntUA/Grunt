@@ -1,0 +1,1 @@
+{ "label": "Slider", "icon": "sliders-horizontal", "types": ["Int", "Float", "Percent"], "requires": ["min_value", "max_value"] }

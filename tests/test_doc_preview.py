@@ -66,6 +66,7 @@ async def test_preview_has_title_and_in_preview_fields(ctx, setup_preview, db_se
 
     assert data["title"] == "Generator"
     assert [f["fieldname"] for f in data["fields"]] == ["serial_no", "status"]
+    assert {"appearance", "max_value"} <= data["fields"][0].keys()  # the look of its list cell
     assert data["row"]["serial_no"] == "BH1"
     assert "notes" not in data["row"]
 

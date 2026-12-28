@@ -83,5 +83,5 @@ async def snapshot_deleted_document(event: str, **kwargs: Any) -> None:
                     "data": await to_portable(dt, doc),
                 },
             )
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.warning("trash.snapshot_failed", error=str(e), doctype=doctype, doc_id=doc.get("name"))

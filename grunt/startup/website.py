@@ -90,7 +90,7 @@ async def _legacy_workspace_url(request: Request, session) -> str | None:
                 return None
             if has_site and await doctype_registry.get_meta(rest.split("/", 1)[0]) is None:
                 return None
-    except Exception as e:  # noqa: BLE001 - a lookup failure must not turn a 404 into a 500
+    except Exception as e:  # a lookup failure must not turn a 404 into a 500
         log.warning("website.legacy_workspace.error", path=request.url.path, error=str(e))
         return None
     query = request.url.query

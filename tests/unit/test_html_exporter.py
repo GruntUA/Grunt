@@ -110,3 +110,14 @@ class TestHtmlExporter:
         )
         assert "check-yes" in html
         assert "★★★" in html and "☆☆" in html
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("value", "max_value", "on", "off"),
+        [(2, 3, 2, 1), (7, 10, 7, 3), (40, 100, 0, 0), (8, 5, 0, 0)],
+    )
+    async def test_rating_scale(self, value, max_value, on, off):
+        stars = _field("stars", "Rating").model_copy(update={"max_value": max_value})
+        html = await _render([{"stars": value}], [stars])
+        assert (html.count("★"), html.count("☆")) == (on, off)
+        assert on or f">{value}<" in html.replace(" ", "").replace("\n", "")

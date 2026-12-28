@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 from jinja2 import BaseLoader, Environment, FileSystemLoader, TemplateNotFound, select_autoescape
-from markupsafe import Markup
 lazy from jinja2.sandbox import SandboxedEnvironment
 
 from grunt.db.api import db
@@ -178,7 +177,7 @@ def render_letter_head(letter_head: dict[str, Any], doc: dict[str, Any]) -> dict
     }
     env = _get_jinja_env()
     parts = {
-        part: Markup(env.from_string(letter_head.get(part) or "").render(**ctx))
+        part: env.from_string(letter_head.get(part) or "").make_module(ctx).__html__()
         for part in ("header", "footer")
     }
     return {**ctx["letter_head"], **parts}

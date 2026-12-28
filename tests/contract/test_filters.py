@@ -10,6 +10,7 @@ operators that do.
 from datetime import UTC, date, datetime
 
 import pytest
+from fastapi import HTTPException
 
 from .conftest import ALL
 
@@ -85,6 +86,13 @@ CASES: list[tuple[dict, set[str]]] = [
     # Combined - ANDed
     ({"kind": "A", "done": True}, {"C01", "C06"}),
     ({"grp": "G1", "due__year": 2026}, {"C01", "C09"}),
+    # Groups
+    ({"$or": [{"title": "Ехо"}, {"qty": 0}]}, {"C04", "C06"}),
+    ({"done": True, "$or": [{"title": "Ехо"}, {"kind": "A"}]}, {"C01", "C04", "C06"}),
+    ({"$and": [{"note__ilike": "fruit"}, {"note__ilike": "%"}]}, {"C08", "C09"}),
+    ({"$and": [{"qty__gt": 5}, {"qty__gt": 0}, {"grp": "G1"}]}, {"C04", "C09"}),
+    ({"$or": [{"kind": "A", "done": True}, {"$and": [{"qty": 12}]}]}, {"C01", "C06", "C09"}),
+    ({"$or": '[{"title": "Ехо"}, {"tags": "G1"}]'}, {"C01", "C04", "C06"}),  # from a query string
 ]
 
 
@@ -132,3 +140,15 @@ async def test_relative_date_filter(ctx, dataset, frozen_today, case):
     filters, expected = case
     rows = await ctx.get_list("ContractItem", filters=filters, fields=["name"], limit=100)
     assert {r["name"] for r in rows} == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "value",
+    ["[", "[]", [{}], '[{"$or":' * 6 + '[{"qty": 1}]' + "}]" * 6, '[{"$or":' * 5000],
+    ids=["broken", "empty", "no condition", "too deep", "far too deep"],
+)
+async def test_a_bad_group_is_refused(ctx, dataset, value):
+    with pytest.raises(HTTPException) as e:
+        await ctx.get_list("ContractItem", filters={"$or": value})
+    assert e.value.status_code == 422

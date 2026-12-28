@@ -223,7 +223,8 @@ _MERGED_FIELDS = ("calls", "errors", "total_ms", "max_ms", "sql_calls", "sql_ms"
 
 def row_name(key: Key) -> str:
     hour, kind, endpoint, ref_doctype = key
-    digest = hashlib.sha1(f"{kind}|{endpoint}|{ref_doctype}".encode()).hexdigest()[:12]
+    key_text = f"{kind}|{endpoint}|{ref_doctype}"
+    digest = hashlib.sha1(key_text.encode(), usedforsecurity=False).hexdigest()[:12]
     return f"{datetime.fromtimestamp(hour, UTC):%Y%m%d%H}-{digest}"
 
 
@@ -330,7 +331,7 @@ async def flush() -> None:
             continue
         try:
             await _write_site(site, stats)
-        except Exception as e:  # noqa: BLE001 - metrics must never break the process
+        except Exception as e:  # metrics must never break the process
             log.warning("perf.flush_failed", site=site, keys=len(stats), error=str(e))
 
 

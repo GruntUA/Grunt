@@ -34,6 +34,16 @@ _BYTE_UNITS = ("KB", "MB", "GB", "TB")
 _CURRENCY_SYMBOLS = {"UAH": "₴", "USD": "$", "EUR": "€", "GBP": "£", "PLN": "zł"}
 
 
+# The longest Rating scale drawn as stars.
+MAX_STARS = 10
+
+
+def rating_max(field: Any) -> int:
+    """The top of a Rating field's scale - its ``max_value``, 5 by default."""
+    top = getattr(field, "max_value", None)
+    return 5 if top is None else max(1, math.floor(top + 0.5))
+
+
 class FormatField(Protocol):
     fieldtype: str
     options: str | None
@@ -120,13 +130,14 @@ class ValueFormatter:
         return f"{text} {_CURRENCY_SYMBOLS.get(code, code)}"
 
     @staticmethod
-    def rating(n: float) -> str:
-        """`★★★½☆ 3.5` - out of 5; anything outside 0-5 stays a number."""
-        if n < 0 or n > 5:
+    def rating(n: float, out_of: int = 5) -> str:
+        """`★★★½☆ 3.5` - on a scale of *out_of*; anything outside it, or a scale
+        too long for a row of stars, stays a number."""
+        if n < 0 or n > out_of or out_of > MAX_STARS:
             return f"{n:g}"
         full = math.floor(n)
         half = n - full >= 0.5
-        return "★" * full + ("½" if half else "") + "☆" * (5 - full - half) + f" {n:g}"
+        return "★" * full + ("½" if half else "") + "☆" * (out_of - full - half) + f" {n:g}"
 
     def __call__(self, value: Any, field: FormatField, doc: dict[str, Any] | None = None) -> str:
         """*value* of *field* as text, ``—`` when empty. *doc* (the row the value
@@ -156,7 +167,7 @@ class ValueFormatter:
                 case "Percent":
                     return f"{self.number(n, precision)} %"
                 case "Rating":
-                    return self.rating(n)
+                    return self.rating(n, rating_max(field))
             return self.number(n, precision)
         if isinstance(value, list):
             return ", ".join(str(v) for v in value if v not in (None, ""))
@@ -180,7 +191,7 @@ async def site_value_formatter() -> ValueFormatter:
     tz_name = settings.timezone
     try:
         tz = ZoneInfo(tz_name) if tz_name else None
-    except Exception:  # noqa: BLE001 - an unknown zone name: times stay in UTC
+    except Exception:  # an unknown zone name: times stay in UTC
         tz = None
     return ValueFormatter(settings.date_format or "dd.mm.yyyy", tz, translation_service.get_lang())
 

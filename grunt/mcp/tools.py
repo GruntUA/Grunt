@@ -8,6 +8,7 @@ from typing import Any
 
 from grunt.auth.current import acting_user
 from grunt.i18n import _
+from grunt.log import log
 from grunt.mcp.registry import mcp_tool
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.guards import read_guard
@@ -96,6 +97,7 @@ async def list_doctypes(module: str | None = None, search: str | None = None) ->
             if not await permission_checker.check(dt, "read", user=user.name):
                 continue
         except Exception:
+            log.warning("mcp.doctype_skipped", doctype=dt.name, exc_info=True)
             continue
         entry: dict[str, Any] = {"name": dt.name, "label": label, "module": dt.module}
         if dt.description:

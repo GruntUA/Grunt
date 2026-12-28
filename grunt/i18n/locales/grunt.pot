@@ -185,6 +185,10 @@ msgstr ""
 msgid "'%(name)s' is a singleton."
 msgstr ""
 
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
+msgid "(empty)"
+msgstr ""
+
 #: grunt/grunt/email/routing.py grunt/grunt/api/v1/email.py
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "(no subject)"
@@ -283,6 +287,10 @@ msgstr ""
 msgid ""
 "A \"first steps\" checklist shown on an app's home and on the desk home "
 "until its steps are done."
+msgstr ""
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "A DocType left out of the global search is searched only in its list."
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Currency/PropertySection.vue
@@ -803,7 +811,7 @@ msgstr ""
 msgid "Account temporarily locked. Try again later."
 msgstr ""
 
-#: grunt/grunt/automation/builtin.py
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/permissions/doctypes/AccessLog/AccessLog.json
@@ -817,6 +825,10 @@ msgstr ""
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Action (button text)"
+msgstr ""
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Action order"
 msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
@@ -881,6 +893,10 @@ msgstr ""
 msgid "Active days:"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Active filters"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "Active sessions"
 msgstr ""
@@ -929,6 +945,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/FilterBar.vue
 msgid "Add a Filter"
+msgstr ""
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Add a Group"
 msgstr ""
 
 #: grunt/grunt/workflow/engine.py
@@ -1174,6 +1194,10 @@ msgstr ""
 msgid "All columns are shown"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "All conditions"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/builder/webform/WebFormFieldPalette.vue
 msgid "All eligible fields are already added"
 msgstr ""
@@ -1390,6 +1414,10 @@ msgstr ""
 msgid "Antarctica"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Any condition"
+msgstr ""
+
 #: grunt/frontend/src/components/views/form/FormHeader.vue
 msgid "Anyone with the link can view this document"
 msgstr ""
@@ -1467,6 +1495,10 @@ msgstr ""
 msgid "App “%(app)s” not found"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Appearance"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Appended to the end of every outgoing email."
 msgstr ""
@@ -1487,6 +1519,7 @@ msgstr ""
 msgid "Applies when"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 msgid "Apply"
 msgstr ""
@@ -1589,6 +1622,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Ascending"
 msgstr ""
@@ -2097,6 +2131,10 @@ msgstr ""
 msgid "Barcode not found in image."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Base"
+msgstr ""
+
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/assignment/doctypes/AssignmentLog/AssignmentLog.json
 msgid "Based on Field"
@@ -2267,6 +2305,10 @@ msgstr ""
 msgid "Button style"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/buttons/manifest.json
+msgid "Buttons"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid ""
 "Buttons in the form toolbar. Each row binds an action registered by the app "
@@ -2306,8 +2348,8 @@ msgstr ""
 msgid "By year"
 msgstr ""
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "CAPTCHA (Cloudflare Turnstile)"
+#: grunt/grunt/monitoring/health.py
+msgid "CAPTCHA"
 msgstr ""
 
 #: grunt/grunt/io/doctypes/DataImport/DataImport.json
@@ -2468,12 +2510,20 @@ msgstr ""
 msgid "Cannot move a node into its own subtree (cycle detected)"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot read %(path)s: %(error)s"
+msgstr ""
+
 #: grunt/grunt/document/collection.py
 msgid "Cannot rename virtual documents"
 msgstr ""
 
 #: grunt/frontend/src/components/views/form/FormModals.vue
 msgid "Cannot replace with the document being deleted."
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Cannot write to %(path)s: %(error)s"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Region/Region.json
@@ -2505,6 +2555,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/PerfTrend/PerfTrend.json
 #: grunt/grunt/auth/doctypes/User/User.js
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarPeople.vue
@@ -2817,6 +2868,10 @@ msgstr ""
 msgid "Choose from the tree"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "Choose the changes to write"
+msgstr ""
+
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Choose the connected app first"
 msgstr ""
@@ -2901,6 +2956,8 @@ msgstr ""
 msgid "Cleaning cloud storage"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/slider/Field.vue
+#: grunt/frontend/src/components/field_appearances/radio/Field.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
@@ -2910,6 +2967,7 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Select/Select.vue
 #: grunt/frontend/src/components/fields/Signature/Signature.vue
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Clear"
 msgstr ""
@@ -2921,6 +2979,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/app/AppSidebar.vue
 msgid "Clear cache"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "Clear filters"
 msgstr ""
 
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
@@ -3110,8 +3172,16 @@ msgstr ""
 msgid "Column width"
 msgstr ""
 
+#: grunt/grunt/metadata/registry.py
+msgid ""
+"Column “%(column)s” of table “%(table)s” is %(type)s in DocType "
+"“%(doctype)s” and %(other_type)s in “%(other)s” - DocTypes on one table must"
+" define it the same way"
+msgstr ""
+
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 #: grunt/frontend/src/pages/studio/builder/CanvasSection.vue
 msgid "Columns"
@@ -3182,6 +3252,11 @@ msgstr ""
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListRowMeta.vue
 msgid "Comments"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Commit the files afterwards: `grunt update` stops at uncommitted changes."
 msgstr ""
 
 #: grunt/frontend/src/components/views/form/FormHeader.vue
@@ -3345,6 +3420,11 @@ msgstr ""
 msgid "Confirm that %(email)s is the new email of your account:"
 msgstr ""
 
+#: grunt/grunt/captcha/website.py grunt/grunt/captcha/service.py
+#: grunt/frontend/src/core/captcha.ts
+msgid "Confirm that you are not a robot and try again"
+msgstr ""
+
 #: grunt/grunt/auth/email_change.py
 #: grunt/grunt/email/templates/email_change_confirm.html
 msgid "Confirm your new email"
@@ -3500,6 +3580,7 @@ msgstr ""
 msgid "Continent"
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
 #: grunt/frontend/src/pages/DeskPage.vue
 #: grunt/frontend/src/core/composables/useDialog.ts
 #: grunt/frontend/src/pages/auth/MfaVerify.vue
@@ -3617,6 +3698,10 @@ msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
 msgid "Could not check for updates: %(error)s"
+msgstr ""
+
+#: grunt/grunt/captcha/service.py
+msgid "Could not confirm that you are not a robot. Try again."
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarRows.vue
@@ -4289,6 +4374,7 @@ msgstr ""
 #: grunt/frontend/src/components/dashboard/sections/TileDocTypeOptions.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
 #: grunt/frontend/src/components/fields/RichText/ui/FontMenus.vue
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
 msgid "Default"
 msgstr ""
 
@@ -4430,6 +4516,10 @@ msgstr ""
 msgid "Delete table"
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid "Delete the app files too?"
+msgstr ""
+
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Delete transition"
 msgstr ""
@@ -4467,6 +4557,13 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Deleted the document"
+msgstr ""
+
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.js
+msgid ""
+"Deleting an app here also erases its directory under apps/ from the server "
+"disk, with any uncommitted changes. To remove only its data from the site, "
+"use «grunt app uninstall»."
 msgstr ""
 
 #: grunt/frontend/src/pages/desk/DocTypeList.vue
@@ -4547,6 +4644,7 @@ msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/ListOptionsSection.vue
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Descending"
 msgstr ""
@@ -4555,6 +4653,7 @@ msgstr ""
 msgid "Describes the image for screen readers and search engines."
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/grunt/assignment/doctypes/AssignmentRule/AssignmentRule.json
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 #: grunt/grunt/site/doctypes/Page/Page.json
@@ -4700,6 +4799,10 @@ msgstr ""
 msgid "Discard changes"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Discard local changes"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 msgid "Discard the changes made on this site and take the app's version?"
 msgstr ""
@@ -4802,16 +4905,25 @@ msgstr ""
 msgid "DocType “%(doctype)s” already exists"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "DocType “%(doctype)s” is not in any app's files"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid ""
+"DocType “%(doctype)s” is not in the app's files yet - it is written whole"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/DeletedDocument/deleted_document.py
 msgid "DocType “%(doctype)s” no longer exists"
 msgstr ""
 
-#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/registry.py
-#: grunt/grunt/automation/builtin.py grunt/grunt/store/virtual.py
-#: grunt/grunt/contacts/links.py grunt/grunt/notification/rule_index.py
-#: grunt/grunt/activity/__init__.py grunt/grunt/actions/__init__.py
-#: grunt/grunt/document/api.py grunt/grunt/document/connections.py
-#: grunt/grunt/document/collection.py grunt/grunt/document/links.py
+#: grunt/grunt/app/workflow_api.py grunt/grunt/metadata/local_changes.py
+#: grunt/grunt/metadata/registry.py grunt/grunt/automation/builtin.py
+#: grunt/grunt/store/virtual.py grunt/grunt/contacts/links.py
+#: grunt/grunt/notification/rule_index.py grunt/grunt/activity/__init__.py
+#: grunt/grunt/actions/__init__.py grunt/grunt/document/api.py
+#: grunt/grunt/document/connections.py grunt/grunt/document/collection.py
 msgid "DocType “%(doctype)s” not found"
 msgstr ""
 
@@ -5146,6 +5258,10 @@ msgstr ""
 msgid "Drag to move, click for options"
 msgstr ""
 
+#: grunt/frontend/src/components/views/GruntDataTable.vue
+msgid "Drag to resize, double-click for automatic width"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Drop a file or click to choose"
 msgstr ""
@@ -5346,6 +5462,7 @@ msgid "Email login token"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Email me a code"
 msgstr ""
 
@@ -5452,11 +5569,6 @@ msgstr ""
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Empty while the document is still in this value"
-msgstr ""
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Empty — CAPTCHA is off for the whole site, even on forms that ask for it."
 msgstr ""
 
 #: grunt/grunt/notification/doctypes/NotificationPreference/NotificationPreference.json
@@ -6009,8 +6121,9 @@ msgstr ""
 msgid "Few"
 msgstr ""
 
-#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/docs/utils.py
-#: grunt/frontend/src/components/views/FilterBar.vue
+#: grunt/grunt/automation/builtin.py grunt/grunt/api/v1/doctype_layers.py
+#: grunt/grunt/api/v1/docs/utils.py
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/dashboard/sections/AggregationSection.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/list/ListHeader.vue
@@ -6061,6 +6174,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Field of the linked document"
+msgstr ""
+
+#: grunt/grunt/api/v1/doctype_layers.py
+msgid "Field order"
 msgstr ""
 
 #: grunt/frontend/src/core/composables/useFormInitialization.ts
@@ -6232,6 +6349,10 @@ msgstr ""
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Fields"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Fields belong to apps that are not on this site: %(apps)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -7305,6 +7426,10 @@ msgid ""
 "\"In preview\" fields"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "How conditions combine"
+msgstr ""
+
 #: grunt/grunt/automation/builtin.py
 msgid "How long"
 msgstr ""
@@ -7478,6 +7603,7 @@ msgstr ""
 msgid "If you received it, sending email through this account works."
 msgstr ""
 
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
 #: grunt/frontend/src/components/fields/RichText/editor/useRichEditor.ts
 #: grunt/frontend/src/components/fields/RichText/ui/InsertMenu.vue
 msgid "Image"
@@ -8633,6 +8759,10 @@ msgstr ""
 msgid "Local cache, MB"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Local changes: {n}"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/Geolocation/Geolocation.vue
 msgid "Location unavailable"
 msgstr ""
@@ -8963,6 +9093,7 @@ msgid ""
 "manager."
 msgstr ""
 
+#: grunt/frontend/src/core/filterGroups.ts
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
 msgid "Me"
 msgstr ""
@@ -9209,6 +9340,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "Move old files here"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "Move the DocType's folder to another module by hand: it holds code"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
@@ -9502,6 +9637,7 @@ msgstr ""
 
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -9697,6 +9833,10 @@ msgstr ""
 msgid "No icons found"
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "No installed app has the module “%(module)s”"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "No keys yet. Add one below."
 msgstr ""
@@ -9776,6 +9916,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "No rows"
+msgstr ""
+
+#: grunt/frontend/src/components/fields/Table/Table.vue
+msgid "No rows match the filter"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Table/Table.vue
@@ -9987,8 +10131,12 @@ msgstr ""
 msgid "Not equals"
 msgstr ""
 
-#: grunt/grunt/errors.py
+#: grunt/grunt/errors.py grunt/grunt/captcha/api.py
 msgid "Not found"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Not in the app files"
 msgstr ""
 
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -10170,6 +10318,7 @@ msgstr ""
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
 #: grunt/frontend/src/components/fields/Link/FilterInput.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 #: grunt/frontend/src/components/fields/RichText/ui/SlashMenu.vue
 msgid "Nothing found"
 msgstr ""
@@ -10293,6 +10442,10 @@ msgstr ""
 msgid "November"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Now"
+msgstr ""
+
 #: grunt/grunt/geo/doctypes/Currency/Currency.json
 msgid "Number of decimal places (0 for JPY, 2 for USD)"
 msgstr ""
@@ -10303,6 +10456,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/RichText/editor/commands.ts
 msgid "Numbered list"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/numbers/manifest.json
+msgid "Numbers"
 msgstr ""
 
 #: grunt/grunt/geo/doctypes/Country/Country.json
@@ -10686,6 +10843,7 @@ msgstr ""
 msgid "Operating system"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterConditionRow.vue
 #: grunt/frontend/src/components/fields/RowCondition/RowCondition.vue
 msgid "Operator"
 msgstr ""
@@ -10822,7 +10980,6 @@ msgstr ""
 #: grunt/grunt/geo/doctypes/Language/Language.json
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.json
 #: grunt/grunt/monitoring/doctypes/SystemHealthReport/SystemHealthReport.js
-#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/pages/studio/builder/PropertiesPanel.vue
 #: grunt/grunt/auth/doctypes/User/User.json
 #: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
@@ -11079,6 +11236,10 @@ msgstr ""
 msgid "Password policy"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Password recovery"
+msgstr ""
+
 #: grunt/grunt/auth/user_api.py
 #: grunt/grunt/email/templates/password_reset.html
 msgid "Password reset"
@@ -11211,9 +11372,10 @@ msgstr ""
 msgid "Permission for “%(role)s” names unknown fields: %(fields)s"
 msgstr ""
 
+#: grunt/grunt/api/v1/doctype_layers.py
+#: grunt/frontend/src/components/views/permissions/index.ts
 #: grunt/grunt/auth/doctypes/Role/Role.json
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
-#: grunt/frontend/src/components/views/permissions/index.ts
 msgid "Permissions"
 msgstr ""
 
@@ -11294,6 +11456,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "Pie"
+msgstr ""
+
+#: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+msgid "Pin up to this column"
 msgstr ""
 
 #: grunt/frontend/src/core/browserHealth.ts
@@ -11542,13 +11708,6 @@ msgstr ""
 msgid "Proposed values"
 msgstr ""
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid ""
-"Protects public forms from bots. Get the keys at dash.cloudflare.com → "
-"Turnstile."
-msgstr ""
-
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 #: grunt/grunt/integrations/doctypes/ConnectedApp/ConnectedApp.json
 msgid "Provider"
 msgstr ""
@@ -11625,6 +11784,11 @@ msgstr ""
 
 #: grunt/grunt/actions/builtin.py
 msgid "Push was not delivered: %(error)s"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid ""
+"Put back the app definition of this DocType? The data in its columns stays."
 msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
@@ -11754,12 +11918,17 @@ msgstr ""
 msgid "RNOKPP (individual tax number)"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/radio/manifest.json
+msgid "Radio buttons"
+msgstr ""
+
 #: grunt/frontend/src/components/dashboard/sections/GaugeRangeSection.vue
 #: grunt/frontend/src/pages/studio/builder/sections/NumberSection.vue
 msgid "Range"
 msgstr ""
 
 #: grunt/frontend/src/components/fields/Rating/Rating.vue
+#: grunt/frontend/src/components/fields/Rating/RatingSteps.vue
 msgid "Rate {n}"
 msgstr ""
 
@@ -11863,6 +12032,10 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailMessage/EmailMessage.json
 msgid "Received"
+msgstr ""
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Recent"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -12010,6 +12183,10 @@ msgstr ""
 msgid "Registered"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Registration"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.js
 msgid "Registration approved — the user can sign in"
 msgstr ""
@@ -12123,6 +12300,10 @@ msgstr ""
 msgid "Remove attachment"
 msgstr ""
 
+#: grunt/frontend/src/components/views/FilterChips.vue
+msgid "Remove filter: {filter}"
+msgstr ""
+
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
 msgid "Remove image"
 msgstr ""
@@ -12134,6 +12315,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTags.vue
 msgid "Remove tag {tag}"
+msgstr ""
+
+#: grunt/frontend/src/components/views/FilterBar.vue
+msgid "Remove the group"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarImage.vue
@@ -12392,6 +12577,7 @@ msgid "Required when the condition holds (JS, checked in the form)"
 msgstr ""
 
 #: grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Resend"
 msgstr ""
 
@@ -12410,6 +12596,7 @@ msgid "Reset the status to \"Pending\" and run again?"
 msgstr ""
 
 #: grunt/frontend/src/components/views/list/ListToolbarControls.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnPicker.vue
 msgid "Reset to default"
 msgstr ""
 
@@ -13026,6 +13213,10 @@ msgstr ""
 msgid "Save or discard your changes in the form first"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Save the DocType first"
+msgstr ""
+
 #: grunt/frontend/src/pages/studio/playground/PlaygroundTab.vue
 msgid "Save the DocType to try it out."
 msgstr ""
@@ -13231,6 +13422,10 @@ msgstr ""
 msgid "Search error"
 msgstr ""
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search everywhere"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Search fields"
 msgstr ""
@@ -13249,6 +13444,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/fields/Icon/Icon.vue
 msgid "Search icons…"
+msgstr ""
+
+#: grunt/frontend/src/components/layout/CommandPalette.vue
+msgid "Search in {label}"
 msgstr ""
 
 #: grunt/frontend/src/components/search/SearchIndexProgress.vue
@@ -13295,6 +13494,7 @@ msgstr ""
 #: grunt/frontend/src/components/common/multi-select/MultiSelect.vue
 #: grunt/frontend/src/components/common/tree-select/TreeSelect.vue
 #: grunt/frontend/src/components/fields/MultiLink/TreePicker.vue
+#: grunt/frontend/src/components/fields/Table/TableColumnMenu.vue
 msgid "Search…"
 msgstr ""
 
@@ -13321,7 +13521,6 @@ msgid "Secret access key"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
 msgid "Secret key"
 msgstr ""
 
@@ -13699,6 +13898,15 @@ msgstr ""
 #: grunt/grunt/notification/doctypes/Notification/Notification.json
 #: grunt/grunt/metadata/doctypes/WorkflowState/WorkflowState.json
 msgid "Set field"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "Set first: {fields}"
+msgstr ""
+
+#: grunt/grunt/startup/doctypes/GruntInstalledApp/GruntInstalledApp.json
+msgid ""
+"Set from the app's icon on install and migrate; an image of your own is kept"
 msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailQueue/EmailQueue.json
@@ -14079,6 +14287,10 @@ msgstr ""
 msgid "Sign-in code"
 msgstr ""
 
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in code by email"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.js
 #: grunt/grunt/email/doctypes/EmailAccount/EmailAccount.js
 msgid "Sign-in failed"
@@ -14098,6 +14310,10 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "Sign-in limits"
+msgstr ""
+
+#: grunt/grunt/core_hooks.py
+msgid "Sign-in with a password"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/UserSession/UserSession.json
@@ -14185,10 +14401,6 @@ msgid ""
 " Copies in cloud storage — Cloud Storage."
 msgstr ""
 
-#: grunt/grunt/site/doctypes/SystemSettings/SystemSettings.json
-msgid "Site key"
-msgstr ""
-
 #: grunt/grunt/auth/doctypes/Role/Role.json
 msgid "Site only"
 msgstr ""
@@ -14235,6 +14447,10 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/slider/manifest.json
+msgid "Slider"
+msgstr ""
+
 #: grunt/grunt/monitoring/doctypes/SqlProfilerQuery/SqlProfilerQuery.json
 #: grunt/grunt/monitoring/doctypes/SqlProfilerRequest/SqlProfilerRequest.json
 msgid "Slow"
@@ -14246,6 +14462,10 @@ msgstr ""
 
 #: grunt/grunt/webhook/doctypes/IncomingWebhookLog/IncomingWebhookLog.json
 msgid "Slug"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/smileys/manifest.json
+msgid "Smileys"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
@@ -14709,6 +14929,10 @@ msgstr ""
 msgid "Superscript"
 msgstr ""
 
+#: grunt/frontend/src/components/field_appearances/switch/manifest.json
+msgid "Switch"
+msgstr ""
+
 #: grunt/frontend/src/components/files/CameraCapture.vue
 msgid "Switch camera"
 msgstr ""
@@ -15075,6 +15299,10 @@ msgid ""
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "The app definition is back"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "The app rules are back"
 msgstr ""
 
@@ -15090,6 +15318,10 @@ msgstr ""
 msgid ""
 "The app the change was made on behalf of (an integration); empty for a plain"
 " edit."
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The app's files changed - run `grunt migrate` first"
 msgstr ""
 
 #: grunt/grunt/api/v1/permission_layers.py
@@ -15258,6 +15490,12 @@ msgstr ""
 msgid "The default language, time zone and date format for everyone."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid ""
+"The definition the app's files gave at the last sync - local changes are the"
+" difference from it"
+msgstr ""
+
 #: grunt/grunt/integrations/doctypes/ChangeSuggestion/ChangeSuggestion.js
 #: grunt/frontend/src/components/views/form/SuggestionsPanel.vue
 msgid "The document had changed since the suggestion was made"
@@ -15371,6 +15609,10 @@ msgstr ""
 
 #: grunt/grunt/storage/remote.py grunt/grunt/storage/doctypes/File/file.py
 msgid "The file is too large (max %(size)s MB)"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "The files would not hold the fields: %(fields)s"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
@@ -15648,6 +15890,15 @@ msgstr ""
 
 #: grunt/grunt/db/dialects/sqlite.py
 msgid "The restore failed, the database was left as it was: %(error)s"
+msgstr ""
+
+#: grunt/grunt/captcha/website.py
+#: grunt/frontend/src/components/auth/CaptchaWidget.vue
+msgid "The robot check could not be loaded. Reload the page."
+msgstr ""
+
+#: grunt/grunt/captcha/service.py
+msgid "The robot check is unavailable. Try again later."
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/RoleProfile/role_profile.py
@@ -15953,6 +16204,10 @@ msgid ""
 "delivered."
 msgstr ""
 
+#: grunt/grunt/metadata/local_changes.py
+msgid "These changes cannot be written on their own: %(error)s"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid ""
 "These codes are shown only once, at activation. You see this field because "
@@ -16009,6 +16264,7 @@ msgid ""
 "only to bulk-clean test or imported data."
 msgstr ""
 
+#: grunt/frontend/src/components/layout/CommandPalette.vue
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "This document"
 msgstr ""
@@ -16442,6 +16698,10 @@ msgstr ""
 msgid "Turn maintenance mode on and off"
 msgstr ""
 
+#: grunt/grunt/captcha/website.py
+msgid "Turn on JavaScript to send this form: it is protected from robots."
+msgstr ""
+
 #: grunt/grunt/notification/delivery.py
 msgid "Turned off in the recipient's settings"
 msgstr ""
@@ -16653,6 +16913,10 @@ msgstr ""
 
 #: grunt/grunt/tasks/doctypes/AutoRepeat/auto_repeat.py
 msgid "Unknown frequency: %(f)s"
+msgstr ""
+
+#: grunt/grunt/storage/content_check.py
+msgid "The content of “%(name)s” does not match its type"
 msgstr ""
 
 #: grunt/grunt/api/v1/method.py
@@ -17281,6 +17545,10 @@ msgstr ""
 msgid "Warnings"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Was"
+msgstr ""
+
 #: grunt/frontend/src/components/desk/OnboardingChecklists.vue
 msgid "Watch"
 msgstr ""
@@ -17737,6 +18005,7 @@ msgid "Would wait until %(when)s"
 msgstr ""
 
 #: grunt/grunt/permissions/doctypes/SharedWith/SharedWith.json
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 msgid "Write"
 msgstr ""
 
@@ -17768,8 +18037,24 @@ msgstr ""
 msgid "Write the cron expression"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Write to app files…"
+msgstr ""
+
 #: grunt/grunt/api/v1/meta.py
 msgid "Written by the “%(app)s” integration"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "Written to {path}"
+msgstr ""
+
+#: grunt/grunt/api/arguments.py grunt/grunt/auth/providers/base.py
+msgid "Wrong type of parameters: %(items)s"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -17798,6 +18083,7 @@ msgstr ""
 #: grunt/grunt/website/doc_layout.py grunt/grunt/api/v1/docs/utils.py
 #: grunt/frontend/src/components/pwa/PWAInstallPrompt.vue
 #: grunt/frontend/src/components/views/QuickFilterBar.vue
+#: grunt/frontend/src/components/field_appearances/yes_no/Field.vue
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 #: grunt/frontend/src/components/views/report/ReportGridView.vue
@@ -17807,6 +18093,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/Table/Table.vue
 #: grunt/frontend/src/components/fields/Table/useTableCell.ts
 msgid "Yes"
+msgstr ""
+
+#: grunt/frontend/src/components/field_appearances/yes_no/manifest.json
+msgid "Yes / No"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DocLike/doc_like.py
@@ -17992,6 +18282,10 @@ msgstr ""
 msgid "active"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "added"
+msgstr ""
+
 #: grunt/frontend/src/pages/reports/QueryReportBuilder.vue
 msgid "all"
 msgstr ""
@@ -18081,6 +18375,10 @@ msgstr ""
 
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
 msgid "cannot read"
+msgstr ""
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "changed in the app too"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
@@ -18640,6 +18938,10 @@ msgstr ""
 msgid "or enter your password"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
+msgid "origin unknown"
+msgstr ""
+
 #: grunt/grunt/monitoring/health.py
 msgid "outdated"
 msgstr ""
@@ -18736,6 +19038,7 @@ msgstr ""
 msgid "rejected"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocType/DocType.js
 #: grunt/frontend/src/components/views/sidebar/TimelineChanges.vue
 msgid "removed"
 msgstr ""
@@ -18889,7 +19192,7 @@ msgstr ""
 msgid "to send"
 msgstr ""
 
-#: grunt/grunt/tasks/todo_reminders.py
+#: grunt/grunt/tasks/todo_reminders.py grunt/frontend/src/core/filterGroups.ts
 msgid "today"
 msgstr ""
 
@@ -19074,6 +19377,10 @@ msgstr ""
 #: grunt/frontend/src/components/fields/ValueMapping/ValueMapping.vue
 #: grunt/frontend/src/components/fields/ColumnMapping/ColumnMapping.vue
 msgid "{mapped} of {total} mapped"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/AppearancePicker.vue
+msgid "{name} (not available)"
 msgstr ""
 
 #: grunt/frontend/src/core/changeSource.ts
@@ -19353,6 +19660,10 @@ msgstr ""
 
 #: grunt/grunt/db/errors.py
 msgid "“%(label)s”"
+msgstr ""
+
+#: grunt/grunt/metadata/local_changes.py
+msgid "“%(name)s” cannot name a file: use Latin letters, digits and _"
 msgstr ""
 
 #: grunt/grunt/middleware/security.py

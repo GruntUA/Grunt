@@ -91,8 +91,8 @@ async def save_list_defaults(
 ) -> dict[str, Any]:
     """ "Save as default for all": the current list settings become the DocType's
     own - ``list_columns``, ``sort_field`` / ``sort_order``, ``default_view`` and
-    the fields' ``in_quick_filter``. Stored like any DocType change (exported to
-    the app's file in developer mode). A user's own settings still win; their
+    the fields' ``in_quick_filter``. Stored like any DocType change - on
+    this site, until written to the app's files. A user's own settings still win; their
     "Reset" goes back to these. Only the arguments given change."""
     data = await get_doctype(doctype, raw=True)
     known = {f["fieldname"] for f in data.get("fields") or []} | set(STANDARD_COLUMNS)

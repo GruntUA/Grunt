@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import type { DocField } from '@/types'
 import { isDateType } from '@/core/fieldRegistry'
+import AppearancePicker from './AppearancePicker.vue'
 
 const { field, updateField } = usePropertyEditor()
 const { t } = useI18n()
@@ -29,6 +30,7 @@ const isDateField = computed(() => isDateType(field.value.fieldtype))
   <FieldSet class="mb-4">
     <FieldLegend variant="label">{{ t('Display') }}</FieldLegend>
     <FieldGroup class="gap-3">
+      <AppearancePicker />
       <template v-for="flag in FLAGS" :key="flag.key">
         <Field orientation="horizontal">
           <Checkbox :id="`${id}-${flag.key}`" :model-value="!!field[flag.key]" @update:model-value="updateField(flag.key, $event)" />

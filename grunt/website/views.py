@@ -86,7 +86,7 @@ async def record(doctype: str, name: str, ip: str, user_agent: str) -> bool:
                 return False
             await redis.hincrby(pending, key, 1)
             return True
-        except Exception as e:  # noqa: BLE001 - no Redis: write to the DB directly
+        except Exception as e:  # no Redis: write to the DB directly
             log.warning("website.views.redis_failed", error=str(e))
     await _apply({key: 1})
     return True
@@ -150,6 +150,6 @@ async def flush() -> int:
     for site in site_manager.get_sites():
         try:
             total += await _flush_site(redis, site)
-        except Exception as e:  # noqa: BLE001 - one site must not hold up the others
+        except Exception as e:  # one site must not hold up the others
             log.warning("website.views.flush_failed", site=site, error=str(e))
     return total

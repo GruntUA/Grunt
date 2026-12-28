@@ -4,6 +4,13 @@
 field name plus an optional ``__<op>`` suffix (see ``FILTER_OPS``); all
 conditions are ANDed. A bare string filter means ``name == <string>``.
 
+Two keys hold a group instead - a list of such dicts, any of which (``$or``) or
+all of which (``$and``) must match::
+
+    {"owner": "@me", "$or": [{"priority": "High"}, {"due__lt": "today"}]}
+
+``$and`` is also how one key is used twice. In a query string the list is JSON.
+
 Given *multilinks* (the DocType's MultiLink fields - no column of their own),
 ``tags=a`` / ``tags__in`` match documents linking any of the values, ``__ne`` /
 ``__nin`` those linking none of them, ``__is`` / ``__isnull`` - having any link.
@@ -19,7 +26,8 @@ date-and-time - the whole local day (``= today`` any moment of today, ``<= today
 up to its end, ``__in`` - within one of the days).
 """
 
-from collections.abc import Collection, Mapping
+import json
+from collections.abc import Collection, Iterator, Mapping
 from datetime import date, timedelta
 from typing import Any
 
@@ -98,6 +106,47 @@ def split_key(key: str) -> tuple[str, str]:
         if key.endswith(f"__{op}"):
             return key[: -len(op) - 2], op
     return key, "eq"
+
+
+#: Filter keys that hold a group: a list of filter dicts.
+GROUP_KEYS = ("$and", "$or")
+#: How deep groups may be nested - far past what a person builds.
+_MAX_DEPTH = 5
+
+
+def group_items(key: str, value: Any) -> list[dict[str, Any]]:
+    """The filter dicts of the group *key* - from a list, or its JSON (a query
+    string). An empty group or an empty dict in it raises ``ValueError``: it says
+    nothing about which rows are meant."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError, RecursionError:
+            value = None
+    if (
+        not isinstance(value, list)
+        or not value
+        or not all(isinstance(item, dict) and item for item in value)
+    ):
+        raise ValueError(f"The filter group {key!r} must be a list of filters")
+    return value
+
+
+def _enter_group(depth: int) -> int:
+    if depth == _MAX_DEPTH:
+        raise ValueError(f"Filter groups are nested deeper than {_MAX_DEPTH} levels")
+    return depth + 1
+
+
+def filter_keys(filters: Mapping[str, Any], depth: int = 0) -> Iterator[str]:
+    """The condition keys of *filters*, those inside groups included."""
+    for key, value in filters.items():
+        if key in GROUP_KEYS:
+            inner = _enter_group(depth)
+            for item in group_items(key, value):
+                yield from filter_keys(item, inner)
+        else:
+            yield key
 
 
 def is_truthy(value: Any) -> bool:
@@ -249,6 +298,7 @@ def parse_filters(
     dates: Mapping[str, str] | None = None,
     users: Collection[str] = USER_COLUMNS,
     me: str | None = None,
+    depth: int = 0,
 ) -> Expr:
     """The filters as one expression (``TRUE`` for none).
 
@@ -257,12 +307,28 @@ def parse_filters(
     support does - dropping it would quietly return rows the caller filtered
     out (a typo, a renamed field, a virtual one). ``None`` - every field exists
     (rows in memory), and a key with an operator nobody knows
-    (``dept__child_of``) raises.
+    (``dept__child_of``) raises. *depth* - how many groups these filters are in.
     """
     if isinstance(filters, str):
         return Cmp("name", "eq", filters)
     items: list[Expr] = []
     for key, value in (filters or {}).items():
+        if key in GROUP_KEYS:
+            inner = _enter_group(depth)
+            group = [
+                parse_filters(
+                    item,
+                    fields=fields,
+                    multilinks=multilinks,
+                    dates=dates,
+                    users=users,
+                    me=me,
+                    depth=inner,
+                )
+                for item in group_items(key, value)
+            ]
+            items.append(or_(*group) if key == "$or" else and_(*group))
+            continue
         field, op = split_key(key)
         if field in users:
             value = _resolve_me(value, me)

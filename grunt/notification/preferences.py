@@ -140,7 +140,7 @@ async def mute_everywhere(email: str, notification: str) -> None:
 async def _readable(doctype: str) -> bool:
     try:
         meta = await doctype_registry.get_meta(doctype)
-    except Exception:  # noqa: BLE001 - a DocType gone from the site: nothing to show
+    except Exception:  # a DocType gone from the site: nothing to show
         return False
     return meta is not None and await permission_checker.check(meta.doc, "read", None)
 

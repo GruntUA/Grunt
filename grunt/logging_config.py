@@ -20,7 +20,7 @@ import time
 import traceback
 from collections.abc import MutableMapping
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, TextIO, override
 
 import structlog
 from structlog.typing import ExcInfo
@@ -388,7 +388,8 @@ class SharedTimedRotatingFileHandler(logging.handlers.TimedRotatingFileHandler):
     serialised across processes with a lock file next to the log.
     """
 
-    def doRollover(self) -> None:  # noqa: N802 - the stdlib's name
+    @override
+    def doRollover(self) -> None:
         import fcntl
 
         with open(self.baseFilename + ".lock", "a") as lock:

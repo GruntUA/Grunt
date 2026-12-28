@@ -120,7 +120,7 @@ Requires the grunt test conftest.py fixture (client, auth_headers, setup_db).
 from __future__ import annotations
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 DOCTYPE = "{name}"

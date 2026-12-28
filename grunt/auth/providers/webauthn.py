@@ -156,7 +156,7 @@ class WebAuthnProvider(AuthProvider):
         cross_device = ctx.get("mode") == "cross-device"
 
         allow: list[Any] = []
-        email = (ctx.get("email") or "").strip().lower()
+        email = ctx.text("email").strip().lower()
         if email and not cross_device:
             user = await get_user_by_email(email)
             if user and user.id:
@@ -183,8 +183,8 @@ class WebAuthnProvider(AuthProvider):
 
     async def complete(self, ctx: AuthFlowContext) -> User:
         response = ctx.get("response") or ctx.get("credential")
-        token = ctx.get("challenge_token")
-        if not response or not token:
+        token = ctx.text("challenge_token")
+        if not isinstance(response, dict) or not token:
             throw(_("Missing WebAuthn response"), "VALIDATION_ERROR")
 
         claims = verify_challenge_token(token, _AUTH_PURPOSE)
@@ -192,7 +192,7 @@ class WebAuthnProvider(AuthProvider):
             throw(_("Expired or invalid WebAuthn challenge"), "UNAUTHORIZED")
         assert claims  # throw() above is NoReturn
 
-        raw_id = response.get("rawId") or response.get("id")
+        raw_id = str(response.get("rawId") or response.get("id") or "")
         cred = await _credential_by_id(raw_id)
         if not cred:
             throw(_("Unknown passkey"), "UNAUTHORIZED")
@@ -278,9 +278,9 @@ class WebAuthnProvider(AuthProvider):
             throw(_("Authentication required"), "UNAUTHORIZED")
 
         response = ctx.get("response") or ctx.get("credential")
-        token = ctx.get("challenge_token")
-        label = (ctx.get("label") or "").strip() or "Passkey"
-        if not response or not token:
+        token = ctx.text("challenge_token")
+        label = ctx.text("label").strip() or "Passkey"
+        if not isinstance(response, dict) or not token:
             throw(_("Missing WebAuthn response"), "VALIDATION_ERROR")
 
         claims = verify_challenge_token(token, _REG_PURPOSE)

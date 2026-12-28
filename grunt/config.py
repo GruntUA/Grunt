@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     # X-Real-IP, X-Forwarded-For) are believed. A request from any other
     # address is identified by its own socket address - so a client can't
     # spoof its IP (and dodge a role / API-key IP allowlist) with a header.
+    # List every proxy or tunnel on the way, those on other hosts too: one that
+    # is missing is taken for the client, and its visitors share one rate limit.
     trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
     # Also believe CF-Connecting-IP when the connection comes from a published
     # Cloudflare edge range (grunt.auth.ip_policy.CLOUDFLARE_RANGES).
@@ -97,13 +99,6 @@ class Settings(BaseSettings):
 
     # MCP server for AI agents at /api/v1/mcp (grunt.mcp)
     mcp_enabled: bool = True
-
-    # CAPTCHA (Turnstile, grunt.utils.captcha) - used by public forms that opt
-    # in (e.g. the CMS's WebForm.captcha_enabled). Leave captcha_provider unset
-    # to disable site-wide, even if a form asks for it.
-    captcha_provider: str | None = None  # "turnstile" is the only provider for now
-    captcha_site_key: str | None = None
-    captcha_secret_key: str | None = None
 
     # Localization
     default_locale: str = "uk"

@@ -61,6 +61,10 @@ export interface DialogField {
   fieldtype?: FieldType
   required?: boolean
   default?: unknown
+  /** Another look of the type - see core/fieldAppearances.ts. */
+  appearance?: string | null
+  min_value?: number
+  max_value?: number
   options?: string // for Select: newline-separated; for Link: DocType name
   /** Select / MultiSelect: caption of each value (value -> label). */
   option_labels?: Record<string, string>
@@ -341,6 +345,8 @@ export function useDialog() {
     columns: DialogTableColumn[]
     rows: Record<string, unknown>[]
     rowKey?: string
+    /** `rowKey` values of the rows checked at the start (with `multiple`). */
+    selected?: string[]
     multiple?: boolean
     searchable?: boolean
     primaryLabel?: string
@@ -352,13 +358,15 @@ export function useDialog() {
     buttons?: DialogActionButton[]
   }): Promise<Record<string, unknown>[] | Record<string, unknown> | null> {
     const multiple = opts.multiple ?? true
+    const rowKey = opts.rowKey ?? 'name'
     const tableField: DialogField = {
       fieldname: '__selection',
       label: '',
       fieldtype: 'Table',
       columns: opts.columns,
       rows: opts.rows,
-      rowKey: opts.rowKey ?? 'name',
+      rowKey,
+      default: opts.selected && opts.rows.filter(r => opts.selected!.includes(String(r[rowKey]))),
       multiple,
       searchable: opts.searchable ?? true,
       maxHeight: opts.maxHeight,

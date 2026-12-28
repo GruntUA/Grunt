@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 import { getViewDef, isViewAvailable, type ViewContext, type SelectionState } from '@/core/viewRegistry'
-import type { DocType, DocField, ActiveFilter, QuickFilter, ScriptMenuItem } from '@/types'
+import type { DocType, DocField, ListFilter, QuickFilter, ScriptMenuItem } from '@/types'
 import type { ListColumn } from '@/core/composables/useListColumns'
 import type { GroupedRowBucket } from '@/core/composables/useGrouping'
 
@@ -35,7 +35,7 @@ const props = defineProps<{
   sortOrder: 'asc' | 'desc'
   perPage: number
   search?: string
-  activeFilters: ActiveFilter[]
+  activeFilters: ListFilter[]
   quickFilterDefs: QuickFilter[]
   quickFilterValues: Record<string, string>
   refreshKey: number
@@ -51,7 +51,7 @@ const emit = defineEmits<{
   'register-menu-items': [items: ScriptMenuItem[]]
   'unregister-menu-items': [items: ScriptMenuItem[]]
   'update:quickFilterValues': [val: Record<string, string>]
-  'update:activeFilters': [val: ActiveFilter[]]
+  'update:activeFilters': [val: ListFilter[]]
 }>()
 
 const viewDef = computed(() => getViewDef(props.viewMode))

@@ -1,4 +1,4 @@
-"""Request logging middleware - adds request_id, duration_ms, status_code to logs."""
+"""Request logging middleware - the access log: who (address, user), what, status, duration."""
 
 import re
 import time
@@ -9,6 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from grunt.auth.doctypes.UserSession.user_session import client_ip
 from grunt.config import settings
 from grunt.logging_config import _safe_logger_name
 from grunt.monitoring import perf
@@ -85,29 +86,36 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             try:
                 response = await self._call(request, call_next, request_id, start, use_profiler)
             except Exception:
+                # Answered with a 500 further out (grunt.startup.errors).
                 self._record_perf(request, start, tally, error=True)
+                self._log_access(request, start, 500)
                 raise
             self._record_perf(request, start, tally, error=response.status_code >= 500)
-        duration_ms = round((time.perf_counter() - start) * 1000, 1)
+        self._log_access(request, start, response.status_code)
 
         response.headers["X-Request-ID"] = request_id
-
-        if path not in _SKIP_PATHS:
-            site = current_site.get(None)
-            access_logger = (
-                structlog.get_logger(f"grunt.web.{_safe_logger_name(site)}") if site else logger
-            )
-            access_logger.info(
-                "http.request",
-                request_id=request_id,
-                method=request.method,
-                path=path,
-                status_code=response.status_code,
-                duration_ms=duration_ms,
-                site=site,
-            )
-
         return response
+
+    @staticmethod
+    def _log_access(request: Request, start: float, status_code: int) -> None:
+        path = request.url.path
+        if path in _SKIP_PATHS:
+            return
+        site = current_site.get(None)
+        access_logger = (
+            structlog.get_logger(f"grunt.web.{_safe_logger_name(site)}") if site else logger
+        )
+        access_logger.info(
+            "http.request",
+            request_id=request.state.request_id,
+            ip=client_ip(request),
+            user=getattr(request.state, "user_id", None),
+            method=request.method,
+            path=path,
+            status_code=status_code,
+            duration_ms=round((time.perf_counter() - start) * 1000, 1),
+            site=site,
+        )
 
     @staticmethod
     def _record_perf(request: Request, start: float, tally: perf.SqlTally, *, error: bool) -> None:

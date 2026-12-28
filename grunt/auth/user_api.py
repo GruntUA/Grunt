@@ -27,7 +27,7 @@ from grunt.auth.email_change import (
 )
 from grunt.auth.impersonation import start_impersonation
 from grunt.auth.ip_policy import sign_in_ip_allowed
-from grunt.auth.login import PASSWORD_CHANGE, issue_login
+from grunt.auth.login import PASSWORD_CHANGE, issue_login, login_failed
 from grunt.auth.login_policy import (
     credential_version,
     mark_password_changed,
@@ -74,6 +74,8 @@ from grunt.auth.users import (
     register_failed_attempt,
     site_apps,
 )
+from grunt.captcha import failures as captcha_failures
+from grunt.captcha.service import require_captcha
 from grunt.db.api import db
 from grunt.errors import throw
 from grunt.i18n import _, translation_service
@@ -97,8 +99,10 @@ async def register(
     first_name: str | None = None,
     last_name: str | None = None,
     middle_name: str | None = None,
+    request: Request | None = None,
 ) -> dict[str, Any]:
     """Register a new user."""
+    await require_captcha("registration", request)
     await _guard_registration()
     await enforce_password_policy(password)
 
@@ -113,8 +117,11 @@ async def register(
 
 
 @whitelist(method="POST", allow_guest=True)
-async def register_full_name_api(email: str, password: str, full_name: str) -> dict[str, Any]:
+async def register_full_name_api(
+    email: str, password: str, full_name: str, request: Request | None = None
+) -> dict[str, Any]:
     """Register a new user using a single full_name string."""
+    await require_captcha("registration", request)
     await _guard_registration()
     await enforce_password_policy(password)
 
@@ -133,14 +140,20 @@ async def login_api(
     email: str, password: str, response: Response, request: Request | None = None
 ) -> dict[str, Any]:
     """Authenticate a user and issue auth tokens or MFA challenge token."""
+    await require_captcha("login", request, identity=email)
     try:
         user = await authenticate(email, password)
     except ValueError as exc:
         if str(exc) == "locked":
+            login_failed("locked", client_ip(request), email)  # only an account locks
+            await captcha_failures.count(email, client_ip(request))
             throw(_("Account temporarily locked. Try again later."), "TOO_MANY_REQUESTS")
         raise
 
     if user is None:
+        known = await get_user_by_email(email)
+        login_failed("credentials", client_ip(request), known.email if known else None)
+        await captcha_failures.count(email, client_ip(request))
         throw(_("Incorrect email or password"), "UNAUTHORIZED")
     if not await password_login_allowed(user):
         throw(_("Password sign-in is off on this site - use single sign-on"), "PERMISSION_DENIED")
@@ -215,11 +228,13 @@ async def mfa_login_api(
     # The password step already reset the failure counter, so a wrong second
     # factor must count against the same lockout - a 6-digit code is guessable.
     if await is_account_locked(user):
+        login_failed("locked", client_ip(request), user.email)
         throw(_("Account temporarily locked. Try again later."), "TOO_MANY_REQUESTS")
     try:
         await check_mfa_code(user, code)
     except HTTPException:
         await register_failed_attempt(user)
+        login_failed("mfa", client_ip(request), user.email)
         raise
     except Exception as exc:
         log.error("auth.mfa_verify_error", error=str(exc))
@@ -640,6 +655,7 @@ async def disable_mfa() -> bool:
 @whitelist(method="POST", allow_guest=True)
 async def forgot_password_api(email: str, request: Request | None = None) -> bool:
     """Queue a password reset email if the user exists (always returns success)."""
+    await require_captcha("password_recovery", request)
     user = await get_user_by_email(email)
     if user is None or not user.id:
         return True

@@ -7,6 +7,7 @@ Provides:
 """
 
 import ast
+import keyword
 import re
 import sys
 from collections import deque
@@ -20,6 +21,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from grunt.document.base import SYS_FIELDS, is_shadowed_field
 from grunt.metadata.field import get_python_type, is_physical_fieldtype
 from grunt.utils import import_graph
+from grunt.utils.files import write_atomic
 from grunt.utils.strings import to_snake_case
 
 # Constants
@@ -270,6 +272,30 @@ def child_classes(fields: list[dict], py_path: Path | None) -> dict[str, ChildCl
 # Smart controller sync
 
 
+def _not_an_attribute(fieldname: str) -> bool:
+    """The field can't be a class attribute: a controller's own hides it, or it
+    is a Python keyword (``class``)."""
+    return keyword.iskeyword(fieldname) or is_shadowed_field(fieldname)
+
+
+def _marker_index(source: str, marker: str) -> int:
+    """Where *marker* is, on a line of its own (a label may contain it); -1 - nowhere."""
+    found = re.search(rf"^[ \t]*({re.escape(marker)})[ \t]*$", source, re.MULTILINE)
+    return found.start(1) if found else -1
+
+
+def _label_comment(f: dict) -> str:
+    """The label as a trailing comment."""
+    label = _one_line(f.get("label") or "")
+    return f"  # {label}" if label and label != f["fieldname"] else ""
+
+
+def _one_line(text: str) -> str:
+    """*text* for a comment: a line break in it would start a line of code, a
+    control character (NUL) stops Python from reading the file."""
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
+
+
 def _render_type_block(
     fields: list[dict], indent: str = "    ", children: dict[str, ChildClass] | None = None
 ) -> str:
@@ -280,29 +306,29 @@ def _render_type_block(
 
     field_lines: list[str] = []
     for f in physical + table_fields:
-        if is_shadowed_field(f["fieldname"]):
+        if _not_an_attribute(f["fieldname"]):
             name = f["fieldname"]
             field_lines.append(
                 f'{indent}# "{name}" field: read it as self.data["{name}"] - '
                 f"self.{name} is taken by the controller."
             )
-    physical = [f for f in physical if not is_shadowed_field(f["fieldname"])]
-    table_fields = [f for f in table_fields if not is_shadowed_field(f["fieldname"])]
+    physical = [f for f in physical if not _not_an_attribute(f["fieldname"])]
+    table_fields = [f for f in table_fields if not _not_an_attribute(f["fieldname"])]
     # Annotations type the constructor too (Document is a dataclass_transform):
     # `= None` / `= []` - a field it may be called without.
     for f in physical:
         py_type = field_type(f)
         default = " = None" if py_type.endswith(" | None") else ""
-        comment = f"  # {f['label']}" if f.get("label") and f["label"] != f["fieldname"] else ""
+        comment = _label_comment(f)
         field_lines.append(f"{indent}{f['fieldname']}: {py_type}{default}{comment}")
     for f in table_fields:
         default = "" if is_required_on_create(f) else " = []"
         child = children.get(f["fieldname"])
         if child is not None:
-            comment = f"  # {f['label']}" if f.get("label") and f["label"] != f["fieldname"] else ""
+            comment = _label_comment(f)
             field_lines.append(f"{indent}{f['fieldname']}: list[{child.name}]{default}{comment}")
         else:
-            table_opt = f.get("options", "?")
+            table_opt = _one_line(f.get("options") or "?")
             field_lines.append(
                 f"{indent}{f['fieldname']}: list[dict]{default}  # Table: {table_opt}"
             )
@@ -495,8 +521,8 @@ def sync_controller_types(py_path: Path, name: str, fields: list[dict]) -> bool:
             rest = rest[1:]
         return text[:insert_at] + block + "\n\n" + rest
 
-    begin_idx = source.find(_BEGIN_MARKER)
-    end_idx = source.find(_END_MARKER)
+    begin_idx = _marker_index(source, _BEGIN_MARKER)
+    end_idx = _marker_index(source, _END_MARKER)
 
     if begin_idx != -1 and end_idx != -1:
         block_line_start = source.rfind("\n", 0, begin_idx) + 1
@@ -528,7 +554,7 @@ def sync_controller_types(py_path: Path, name: str, fields: list[dict]) -> bool:
     if new_source == source:
         return False
 
-    py_path.write_text(new_source)
+    write_atomic(py_path, new_source)
     return True
 
 

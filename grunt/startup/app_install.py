@@ -17,6 +17,7 @@ from grunt.log import log
 lazy from grunt.apps.conflicts import (
     doctype_conflicts,
     ensure_no_conflicts,
+    ensure_shared_columns_agree,
     registry_conflicts,
     takes_over,
 )
@@ -28,11 +29,13 @@ lazy from grunt.document.api import documents
 lazy from grunt.document.registry import document_registry
 lazy from grunt.fixtures import apply_doctype_fixture, read_fixture_dir
 lazy from grunt.integrations import field_sources
-lazy from grunt.metadata import permission_layers
-lazy from grunt.metadata.compiler import get_table_name
+lazy from grunt.metadata import store
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions, site_extensions
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.shared_tables import table_of
+lazy from grunt.metadata.source_sync import take_source
+lazy from grunt.site.doctypes.AppMenu.app_menu import default_color
 lazy from grunt.site.manager import site_manager
 lazy from grunt.standard_records import apply_records
 lazy from grunt.startup.workspaces import (
@@ -40,6 +43,7 @@ lazy from grunt.startup.workspaces import (
     _auto_seed_workspace,
     drop_app_menus,
 )
+lazy from grunt.utils.icons import ICON_URL, icon_svg, icon_url
 lazy from grunt.version import app_version, framework_version
 
 
@@ -69,6 +73,46 @@ async def record_migrated_versions() -> list[tuple[str, str | None, str | None]]
             await documents.set_value("GruntInstalledApp", row["name"], "version", version)
             changes.append((row["name"], row.get("version"), version))
     return changes
+
+
+def _app_image(app_name: str, manifest: dict[str, Any], menu: dict[str, Any]) -> str:
+    """The app's ``public/icon.svg`` when it ships one, else its menu's icon
+    (the manifest's for an app without a menu) in the menu's color."""
+    if (site_manager.bench_dir / "apps" / app_name / "public" / "icon.svg").is_file():
+        return f"/assets/{app_name}/icon.svg"
+    name = next((n for n in (menu.get("icon"), manifest["icon"]) if n and icon_svg(n)), "package")
+    return icon_url(name, menu.get("color") or default_color(app_name))
+
+
+async def sync_app_info() -> list[str]:
+    """Refresh each installed app's image (:func:`_app_image`) and description
+    (the manifest's, else the menu's). An image someone uploaded stays. Runs
+    inside a grunt context. Returns the names of the changed rows."""
+
+    menus: dict[str, dict[str, Any]] = {}
+    for menu in await db.get_all(
+        "AppMenu",
+        fields=["app", "icon", "color", "description"],
+        order_by="sequence asc",
+        limit=None,
+    ):
+        menus.setdefault(menu.get("app") or "", menu)
+
+    changed: list[str] = []
+    for row in await db.get_all(
+        "GruntInstalledApp", fields=["name", "image", "description"], limit=None
+    ):
+        name = row["name"]
+        menu = menus.get(name, {})
+        manifest = read_manifest(site_manager.bench_dir / "apps" / name)
+        info = {"description": manifest["description"] or menu.get("description") or ""}
+        if (row.get("image") or ICON_URL).startswith((ICON_URL, f"/assets/{name}/icon.svg")):
+            info["image"] = _app_image(name, manifest, menu)
+        update = {k: v for k, v in info.items() if (row.get(k) or "") != v}
+        if update:
+            await documents.save_doc("GruntInstalledApp", name, update)
+            changed.append(name)
+    return changed
 
 
 async def _register_app_if_new(app_name: str, app_meta: dict) -> bool:
@@ -136,7 +180,10 @@ async def _register_app_doctypes(
                 dt_obj = apply_extensions(dt_obj, (extensions or {}).get(dt_name))
                 if dt_name not in doctype_registry._doctypes:
                     async with session.begin_nested():
-                        await doctype_registry.register(dt_obj, session, eng)
+                        await doctype_registry.register(dt_obj, session, eng, sync=True)
+                        await store.set_base(
+                            session, dt_name, store.Base(dt_obj.model_dump(mode="json"), [])
+                        )
                     synced.add(dt_name)
                     log.info("startup.app_doctype_registered", app=app_name, doctype=dt_name)
                 else:
@@ -146,14 +193,14 @@ async def _register_app_doctypes(
                         and dt_name in adopts
                         and existing_dt.app in dependencies
                     )
-                    if adopted and _table(existing_dt) != _table(dt_obj):
+                    if adopted and table_of(existing_dt) != table_of(dt_obj):
                         # The rows would be left behind in the old table.
                         log.error(
                             "startup.app_doctype_adopt_table_changed",
                             app=app_name,
                             doctype=dt_name,
-                            table=_table(existing_dt),
-                            hint=f'set "table_name": "{_table(existing_dt)}" in its JSON',
+                            table=table_of(existing_dt),
+                            hint=f'set "table_name": "{table_of(existing_dt)}" in its JSON',
                         )
                         continue
                     if adopted:
@@ -192,21 +239,18 @@ async def _register_app_doctypes(
                             owned_by="site",
                         )
                         continue
-                    # The site's own rules survive the app's JSON (the site layer).
-                    permission_layers.apply(
-                        dt_obj, permission_layers.take_json_rules(existing_dt, dt_obj.permissions)
+                    # What the site changed survives the app's JSON.
+                    was = await store.get_base(session, dt_name)
+                    merged, base = take_source(
+                        existing_dt, was, dt_obj, check=doctype_registry.validate
                     )
-                    dropped = permission_layers.drop_missing_fields(dt_obj)
-                    if dropped:
-                        log.warning(
-                            "startup.app_doctype_rule_fields_dropped",
-                            app=app_name,
-                            doctype=dt_name,
-                            fields=dropped,
-                        )
-                    if existing_dt.model_dump(mode="json") != dt_obj.model_dump(mode="json"):
+                    changed = existing_dt.model_dump(mode="json") != merged.model_dump(mode="json")
+                    if changed or base != was:
                         async with session.begin_nested():
-                            await doctype_registry.update(dt_obj, session, eng, sync=True)
+                            if changed:
+                                await doctype_registry.update(merged, session, eng, sync=True)
+                            await store.set_base(session, dt_name, base)
+                    if changed:
                         synced.add(dt_name)
                         log.info("startup.app_doctype_updated", app=app_name, doctype=dt_name)
             except Exception as e:
@@ -219,12 +263,16 @@ async def _register_app_doctypes(
     return synced
 
 
-def _check_conflicts(installed_apps: list[str]) -> None:
+def _check_conflicts(
+    installed_apps: list[str], extensions: dict[str, list[DoctypeExtension]]
+) -> None:
     """Refuse (DoctypeConflictError) before any app DocType is written when a
-    name is defined twice - on disk or against what the site stores."""
+    name is defined twice - on disk or against what the site stores - or the
+    files disagree on a column of a shared table."""
     apps_dir = site_manager.bench_dir / "apps"
     ensure_no_conflicts(doctype_conflicts(apps_dir, installed_apps))
     ensure_no_conflicts(registry_conflicts(apps_dir, installed_apps))
+    ensure_shared_columns_agree(apps_dir, installed_apps, extensions)
     field_sources.ensure_no_owner_conflicts(_declared_field_sources(apps_dir, installed_apps))
 
 
@@ -243,10 +291,6 @@ def _declared_field_sources(apps_dir: Path, apps: list[str]) -> dict[str, dict[s
         if merged:
             found[app] = merged
     return found
-
-
-def _table(dt: DocType) -> str:
-    return dt.table_name or get_table_name(dt.module, dt.name)
 
 
 async def register_installed_app_doctypes(session: AsyncSession, site_name: str) -> set[str]:
@@ -271,7 +315,7 @@ async def register_installed_app_doctypes(session: AsyncSession, site_name: str)
     synced: set[str] = set()
     async with system_context(session, eng):
         await doctype_registry.load_all(session)
-        _check_conflicts(installed_apps)
+        _check_conflicts(installed_apps, extensions)
         for app_name in installed_apps:
             app_dir = site_manager.bench_dir / "apps" / app_name
             if app_name == "grunt" or not is_app(app_dir):
@@ -418,7 +462,7 @@ async def sync_installed_apps(
     async with system_context(session, eng):
         if not doctypes_registered:
             await doctype_registry.load_all(session)
-            _check_conflicts(installed_apps)
+            _check_conflicts(installed_apps, extensions)
 
         for app_name in installed_apps:
             if app_name == "grunt":
@@ -461,3 +505,5 @@ async def sync_installed_apps(
 
             if is_first_install:
                 await _run_after_install_hook(session, site_name, app_dir, app_name)
+
+        await sync_app_info()

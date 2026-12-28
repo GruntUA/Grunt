@@ -17,6 +17,7 @@ short-lived access token and each refresh moves ``last_active_at`` forward.
 """
 
 import hashlib
+import ipaddress
 import re
 import secrets
 import uuid
@@ -24,6 +25,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import Request
+from starlette.datastructures import Headers
 from starlette.requests import HTTPConnection
 
 from grunt.api.context import whitelist
@@ -90,13 +92,49 @@ def _as_utc(value: Any) -> datetime | None:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def _is_ip(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _forwarded_client(headers: Headers) -> str | None:
+    """The client's address by the headers of a trusted proxy.
+
+    A proxy appends the address it was called from (``X-Forwarded-For``) or
+    sets it (``X-Real-IP``), but hands on whatever else the client sent, a
+    ``CF-Connecting-IP`` of its own making included. So the hops are read from
+    the near end, past our proxies and Cloudflare's edges: the first other
+    address is the client. Only with none left does ``CF-Connecting-IP`` name it.
+
+    A proxy or tunnel on another host has to be in ``settings.trusted_proxies``:
+    otherwise it is taken for the client, and all its visitors share one address.
+    """
+    hops = [h.strip() for h in (headers.get("x-forwarded-for") or "").split(",")]
+    hops.append((headers.get("x-real-ip") or "").strip())
+    hops = [h for h in hops if _is_ip(h)]
+    passed = set(settings.trusted_proxies)
+    if settings.trust_cloudflare:
+        passed |= CLOUDFLARE_RANGES
+    for hop in reversed(hops):
+        if not ip_allowed(hop, passed):
+            return hop
+    cf_ip = (headers.get("cf-connecting-ip") or "").strip()
+    if _is_ip(cf_ip):
+        return cf_ip
+    return hops[0] if hops else None
+
+
 def client_ip(request: HTTPConnection | None) -> str | None:
     """The caller's real IP behind Cloudflare / a reverse proxy.
 
     Forwarded-IP headers are honoured only when the connection itself comes
     from ``settings.trusted_proxies`` (any of them) or, with
     ``settings.trust_cloudflare``, from a Cloudflare edge (CF-Connecting-IP
-    only); otherwise they could be forged.
+    only); otherwise they could be forged. What such a proxy passes on is
+    read by :func:`_forwarded_client`.
     """
     if request is None:
         return None
@@ -107,11 +145,7 @@ def client_ip(request: HTTPConnection | None) -> str | None:
         if cf_ip and settings.trust_cloudflare and ip_allowed(peer, set(CLOUDFLARE_RANGES)):
             return cf_ip
         return peer
-    ip = headers.get("cf-connecting-ip") or headers.get("x-real-ip")
-    if not ip and (forwarded := headers.get("x-forwarded-for")):
-        ip = forwarded.split(",")[0]
-    ip = (ip or "").strip() or peer
-    return ip or None
+    return _forwarded_client(headers) or peer or None
 
 
 def client_user_agent(request: Request | None) -> str | None:

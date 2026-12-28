@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue'
 import L from 'leaflet'
 import { docsApi } from '@/core/api/docs'
-import type { ActiveFilter, DocField } from '@/types'
+import type { ListFilter, DocField } from '@/types'
 import { getIconPaths, createIcon } from '@/core/map/iconCache'
 import { buildPopupTableHtml } from '@/core/map/popupFormatter'
 import { escapeHtml } from '@/lib/utils'
@@ -13,7 +13,7 @@ interface UseMapMarkersParams {
   doctypeName: Ref<string>
   geoField: Ref<string>
   search: Ref<string | undefined>
-  filters: Ref<ActiveFilter[] | undefined>
+  filters: Ref<ListFilter[] | undefined>
   labelField: Ref<string>
   colorField: Ref<string | null>
   colorMap: Ref<Record<string, string>>

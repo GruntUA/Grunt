@@ -44,12 +44,13 @@ from grunt.permissions import reads
 from grunt.permissions.query import read_predicate
 from grunt.query import nodes as q
 from grunt.query import run
+from grunt.query.parse import filter_keys
 from grunt.query.query import Query, Sort
 from grunt.query.sql import filter_expr, where
 from grunt.search.service import search_index_service
 from grunt.store.base import BULK, REFERENCES, SQL
 from grunt.store.lookup import store_for, supports
-from grunt.store.virtual import Unavailable
+from grunt.store.virtual import UnavailableError
 
 
 def _encode_cursor(sort_val: Any, doc_id: str) -> str:
@@ -71,7 +72,7 @@ def _decode_cursor(cursor: str) -> tuple[Any, str]:
 async def _resolve_list_filter_extra(
     session: AsyncSession,
     dt: Any,
-    filters: dict[str, str] | None,
+    filters: dict[str, Any] | None,
 ) -> q.Expr:
     """The controller's ``list_filter_extra`` clause as a ``Raw`` node (``TRUE``
     when it has none) - a SQL condition, so only a table's list takes one."""
@@ -86,7 +87,11 @@ async def list_where(session: AsyncSession, dt: Any, filters: dict[str, Any] | N
     """The filters of a list (``__child_of`` expanded) and the controller's
     ``list_filter_extra`` - one predicate for the page and its total."""
     extra = await _resolve_list_filter_extra(session, dt, filters)
-    if filters and any(k.endswith("__child_of") for k in filters):
+    try:
+        keys = list(filter_keys(filters or {}))
+    except ValueError as e:
+        raise unprocessable(str(e)) from None
+    if filters and any(k.endswith("__child_of") for k in keys):
         filters = await expand_child_of_filters(session, dt.doc, filters)
     return q.and_(filter_expr(filters, dt.columns, dt), extra)
 
@@ -136,7 +141,7 @@ async def list_documents(
     per_page: int = 20,
     sort_by: str = "modified_at",
     sort_order: str = "desc",
-    filters: dict[str, str] | None = None,
+    filters: dict[str, Any] | None = None,
     search: str | None = None,
     fields: list[str] | None = None,
     cursor: str | None = None,
@@ -190,7 +195,7 @@ async def list_documents(
     )
     try:
         rows, total = await reads.page(query, user=user, with_total=include_total, session=session)
-    except Unavailable as exc:
+    except UnavailableError as exc:
         # The source can't be reached - an empty list that says so.
         return DocumentList(
             data=[],
@@ -229,7 +234,7 @@ async def count_documents(
     doctype_name: str,
     user: str,
     *,
-    filters: dict[str, str] | None = None,
+    filters: dict[str, Any] | None = None,
     search: str | None = None,
 ) -> int:
     """Count rows the *user* is allowed to see - the same row-level permission
@@ -240,7 +245,7 @@ async def count_documents(
     query = Query(dt.name, where=await list_where(session, dt, filters), search=search or None)
     try:
         return await reads.count(query, user=user, session=session)
-    except Unavailable:
+    except UnavailableError:
         return 0
 
 
@@ -365,7 +370,7 @@ async def bulk_delete(
                 try:
                     async with session.begin_nested():
                         state = await doc._prepare_delete(replace_with=replace_with)
-                except Exception as e:  # noqa: BLE001 - reported per document
+                except Exception as e:  # reported per document
                     errors.append(f"{doc_id}: {error_text(e)}")
                 else:
                     prepared.append((doc, state))

@@ -432,3 +432,23 @@ async def test_activity_widget_merges_consecutive_entries_on_one_doc(monkeypatch
         ("p1", "u2", ["update"]),
         ("p2", "u1", ["create"]),
     ]
+
+
+@pytest.mark.asyncio
+async def test_child_of_in_a_filter_group_covers_the_subtree(ctx):
+    from grunt.api.v1.meta import save_doctype
+
+    await save_doctype(doctype_data={**TREE_NODE_DOCTYPE, "__is_new": True})
+    await save_doctype(doctype_data={**TREE_ITEM_DOCTYPE, "__is_new": True})
+    root = await ctx.new_doc("WidgetTreeNode", {"title": "A"})
+    child = await ctx.new_doc("WidgetTreeNode", {"title": "B", "parent_node": root["name"]})
+    other = await ctx.new_doc("WidgetTreeNode", {"title": "C"})
+    for title, node in (("in A", root), ("in B", child), ("in C", other), ("also C", other)):
+        await ctx.new_doc("WidgetTreeItem", {"title": title, "node": node["name"]})
+
+    rows = await ctx.get_list(
+        "WidgetTreeItem",
+        filters={"$or": [{"node__child_of": root["name"]}, {"title": "in C"}]},
+        fields=["title"],
+    )
+    assert {r["title"] for r in rows} == {"in A", "in B", "in C"}

@@ -15,7 +15,6 @@ from grunt.metadata import store
 from grunt.metadata.compiler import get_table_name, sync_table
 from grunt.metadata.doctype import DocType
 from grunt.metadata.registry import doctype_registry
-from grunt.metadata.scaffold import export_to_app
 from grunt.permissions.roles import missing_roles
 from grunt.store.base import AGGREGATE, DELETE, INSERT, SQL, UPDATE, Store
 from grunt.store.sql import SqlStore
@@ -71,7 +70,7 @@ class DocTypeStore(SqlStore):
     async def insert(
         self, doc: dict[str, Any], *, input: dict[str, Any], user: str
     ) -> dict[str, Any]:
-        """Register the new DocType, create its table and export its files."""
+        """Register the new DocType, create its table."""
         dt = DocType(**doc)
         _drop_default_table_name(dt)
         engine = require_engine()
@@ -80,7 +79,6 @@ class DocTypeStore(SqlStore):
         await doctype_registry.register(dt, self.session, engine)
         if dt.has_table and not dt.is_child:
             await sync_table(dt, engine, session=self.session)
-        await export_to_app(dt, self.session)
         return await self._saved(dt)
 
     async def update(
@@ -92,14 +90,13 @@ class DocTypeStore(SqlStore):
         input: dict[str, Any],
         user: str,
     ) -> dict[str, Any]:
-        """Update the DocType, sync its table and export its files."""
+        """Update the DocType, sync its table."""
         dt = DocType(**doc)
         _drop_default_table_name(dt)
         engine = require_engine()
         await doctype_registry.update(dt, self.session, engine)
         if dt.has_table and not dt.is_child:
             await sync_table(dt, engine, session=self.session)
-        await export_to_app(dt, self.session)
         return await self.output(await self._saved(dt))
 
     async def _saved(self, dt: DocType) -> dict[str, Any]:
@@ -127,8 +124,12 @@ class DocTypeController(Document):
     async def validate(self) -> None:
         """A rule must name a role that exists - a typo would grant nothing and
         say nothing. Only roles new to this DocType are checked: an old rule
-        naming a role that's gone doesn't block other edits."""
-        before = {_role(p) for p in (self.doc_before_save or {}).get("permissions") or []}
+        naming a role that's gone doesn't block other edits. Nor do the app's own
+        rules, put back: the site may lack a role they name."""
+        stored = self.doc_before_save or {}
+        before = {
+            _role(p) for key in ("permissions", "permissions_base") for p in stored.get(key) or []
+        }
         added = {_role(p) for p in self.permissions or []} - before
         missing = await missing_roles(added)
         if missing:

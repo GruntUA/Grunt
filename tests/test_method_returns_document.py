@@ -5,6 +5,7 @@ import types
 from typing import Any
 
 import grunt
+from grunt.api import method_roots
 from grunt.api.v1.method import _documents_as_dicts
 from grunt.document.base import Document
 
@@ -39,6 +40,7 @@ async def test_returned_controller_does_not_leak_its_internals(client, auth_head
     module: Any = types.ModuleType(MOD)
     module.note = note
     monkeypatch.setitem(sys.modules, MOD, module)
+    monkeypatch.setattr(method_roots, "_ROOTS", {MOD})
 
     resp = await client.get(f"/api/v1/method/{MOD}.note", headers=auth_headers)
 

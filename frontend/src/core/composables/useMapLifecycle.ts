@@ -2,7 +2,7 @@ import { ref, Ref, onMounted, onUnmounted, watch, ComputedRef } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.browser.print/dist/leaflet.browser.print.min.js'
-import type { ScriptMenuItem, ActiveFilter } from '@/types'
+import type { ScriptMenuItem, ListFilter } from '@/types'
 
 /**
  * Manages Leaflet map lifecycle: initialization, tile layer setup, menu registration,
@@ -16,7 +16,7 @@ export function useMapLifecycle(options: {
   onLoadMarkers: () => void
   geoField: ComputedRef<string>
   search: ComputedRef<string | undefined>
-  filters: ComputedRef<ActiveFilter[] | undefined>
+  filters: ComputedRef<ListFilter[] | undefined>
 }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const map = ref<any>(null)

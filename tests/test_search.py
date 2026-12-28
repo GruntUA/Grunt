@@ -898,6 +898,39 @@ async def test_migrate_rebuilds_entries_from_before_signatures(ctx):
 
 
 @pytest.mark.asyncio
+async def test_migrate_drops_outdated_entries_of_a_doctype_it_cannot_read(ctx):
+    """A DocType whose table was not synced is not reindexed, but what its entries
+    say may be hidden by now: they go, and come back once the table is synced."""
+    from sqlalchemy import func, select
+
+    from grunt.metadata.registry import doctype_registry
+    from grunt.search.service import _search_index_table, search_index_service
+
+    await create_and_sync(ctx, {**SIMPLE_DOCTYPE, "name": "Спірний"})
+    await create_doc(ctx, "Спірний", {"name": "СП-1", "title": "Таємниця"})
+    session = ctx.db._session()
+    t = _search_index_table
+
+    async def entries() -> int:
+        query = select(func.count()).select_from(t).where(t.c.doctype == "Спірний")
+        return (await session.execute(query)).scalar_one()
+
+    stored = await doctype_registry.get("Спірний")
+    await search_index_service.reindex_doctype(session, stored)
+    unsynced = {"Спірний"}
+    await search_index_service.refresh_stale(session, [stored], unsynced=unsynced)
+    assert await entries() == 1  # built under the same settings
+
+    hidden = stored.model_copy(deep=True)
+    hidden.permissions[0].hidden_fields = ["title"]
+    assert await search_index_service.refresh_stale(session, [hidden], unsynced=unsynced) == []
+    assert await entries() == 0
+
+    assert await search_index_service.refresh_stale(session, [stored]) == ["Спірний"]
+    assert await entries() == 1
+
+
+@pytest.mark.asyncio
 async def test_global_search_respects_row_level_match(ctx, db_session, engine):
     """A match-scoped role sees only the rows it could open, not all titles."""
     import grunt

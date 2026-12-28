@@ -3,14 +3,24 @@ import json
 from pathlib import Path
 
 import click
+from fastapi import HTTPException
 
 from grunt.cli.utils import AliasedGroup, _site_session
 from grunt.utils.strings import to_snake_case
+lazy from grunt.api.v1.doctype_layers import shown
 lazy from grunt.apps.manifest import is_app, read_manifest
-lazy from grunt.metadata import store
+lazy from grunt.local import system_context
+lazy from grunt.metadata import local_changes, store
 lazy from grunt.metadata.doctype import DocType
 lazy from grunt.metadata.field import get_registered_fieldtypes
+lazy from grunt.metadata.layers import Change
 lazy from grunt.metadata.registry import doctype_registry
+lazy from grunt.metadata.shared_tables import (
+    SharedColumnConflict,
+    shared_column_conflicts,
+    table_of,
+)
+lazy from grunt.metadata.source_sync import read_source, take_source
 lazy from grunt.site.manager import site_manager
 lazy from grunt.startup.doctypes import _find_doctype_dirs
 lazy from grunt.utils.codegen import (
@@ -83,8 +93,25 @@ def _app_doctype_names(app: str | None) -> list[str]:
 # sync / list
 
 
+async def _shared_column_conflicts(dt: DocType, session) -> list[SharedColumnConflict]:
+    """Conflicts of *dt* with the other DocTypes on its table - as their files
+    define them, so a column changed in several files syncs one by one; one made
+    on the site as it is stored."""
+    if not dt.has_table:
+        return []
+    await doctype_registry.load_all(session)
+    others = []
+    for other in await doctype_registry.list_all():
+        if other.name == dt.name or not other.has_table or table_of(other) != table_of(dt):
+            continue
+        found = _find_doctype_json(other.name)
+        others.append(read_source(*found) if found and found[1] == other.app else other)
+    return [c for c in shared_column_conflicts([dt, *others]) if dt.name in (c.doctype, c.other)]
+
+
 async def _sync_one(name: str, session, eng) -> bool:
-    """Re-read one DocType's JSON from disk into the database. False on a user error."""
+    """Re-read one DocType's JSON from disk into the database, keeping what the
+    site changed. False on a user error."""
     # Track which app owns the file so we can both stamp DocType.app (core
     # doctype JSON never sets it - only the startup path did, until now) and
     # refuse to silently push one app's definition over another's.
@@ -94,11 +121,14 @@ async def _sync_one(name: str, session, eng) -> bool:
         return False
     json_file, owning_app = found
 
-    dt = DocType.model_validate(json.loads(json_file.read_text()))
-    if not dt.app:
-        dt.app = owning_app
-    # Permissions now equal the JSON again - later JSON changes apply on their own.
-    dt.permissions_base = list(dt.permissions)
+    dt = read_source(json_file, owning_app)
+    if conflicts := await _shared_column_conflicts(dt, session):
+        click.echo(
+            f"Error: DocType '{name}' defines a column of a shared table differently:", err=True
+        )
+        for conflict in conflicts:
+            click.echo(f"  {conflict}", err=True)
+        return False
 
     existing_data = await store.get_definition(session, dt.name)
     if existing_data is not None:
@@ -111,11 +141,17 @@ async def _sync_one(name: str, session, eng) -> bool:
                 err=True,
             )
             return False
-        await doctype_registry.update(dt, session, eng)
+        was = await store.get_base(session, dt.name)
+        stored = DocType.model_validate(existing_data)
+        core = owning_app == "grunt"
+        dt, base = take_source(stored, was, dt, check=doctype_registry.validate, core=core)
+        await doctype_registry.update(dt, session, eng, sync=True)
         action = "updated"
     else:
-        await doctype_registry.register(dt, session, eng)
+        base = store.Base(dt.model_dump(mode="json"), [])
+        await doctype_registry.register(dt, session, eng, sync=True)
         action = "registered"
+    await store.set_base(session, dt.name, base)
     await session.commit()
 
     click.echo(f"DocType '{name}' {action} from {json_file.relative_to(json_file.parents[3])}.")
@@ -215,11 +251,70 @@ def doctype_show(name: str):
         click.echo("  ".join(str(v).ljust(w) for v, w in zip(row, widths, strict=True)).rstrip())
 
 
+@doctype_group.command("diff")
+@click.argument("name", required=False)
+@click.option("--site", default=None, help="Site name")
+def doctype_diff(name: str | None, site: str | None):
+    """What the site changed in a DocType (every changed one without NAME)."""
+
+    asyncio.run(_diff(name, site))
+
+
+async def _diff(name: str | None, site: str | None) -> None:
+    async with _site_session(site) as (session, _eng):
+        names = [name] if name else sorted(await store.names(session))
+        found = 0
+        for dt_name in names:
+            changes = await _changes(session, dt_name)
+            if changes.is_new:
+                click.echo(f"{dt_name}: not in any app's files")
+            elif changes.changes:
+                click.echo(f"{dt_name}:")
+                for change in changes.changes:
+                    click.echo(f"  {_change_line(change, changes)}")
+            else:
+                continue
+            found += 1
+        if not found:
+            click.echo("No local changes.")
+
+
+async def _changes(session, name: str) -> local_changes.LocalChanges:
+    try:
+        return await local_changes.local_changes(session, name)
+    except HTTPException as e:
+        raise click.ClickException(str(e.detail)) from e
+
+
+def _change_line(change: Change, changes: local_changes.LocalChanges) -> str:
+    flag = "  (the app changed it too)" if change.path in changes.conflicts else ""
+    if change.path in changes.unsure:
+        flag += "  (origin unknown)"
+    if change.kind == "added":
+        return f"+ {change.path}{flag}"
+    if change.kind == "removed":
+        return f"- {change.path}{flag}"
+    return f"~ {change.path}: {shown(change.before)} -> {shown(change.after)}{flag}"
+
+
 @doctype_group.command("export")
 @click.argument("name")
 @click.option("-o", "--output", default=None, help="Output file (default: <name>.json)")
-def doctype_export(name: str, output: str | None):
-    """Export a DocType's metadata to a JSON file (reads the JSON on disk, no server needed)."""
+@click.option("--to-app", is_flag=True, help="Write the site's changes to the app's files")
+@click.option("--only", multiple=True, help="With --to-app: only this change (see `diff`)")
+@click.option("--site", default=None, help="Site name (with --to-app)")
+def doctype_export(
+    name: str, output: str | None, to_app: bool, only: tuple[str, ...], site: str | None
+):
+    """Export a DocType's metadata to a JSON file (reads the JSON on disk, no server
+    needed) - or, with --to-app, what the site changed to the app's files."""
+    if to_app:
+        if output:
+            raise click.UsageError("--to-app writes the app's own files: leave out --output")
+        asyncio.run(_write_to_app(name, only, site))
+        return
+    if only:
+        raise click.UsageError("--only needs --to-app")
     dt = _load_doctype_json(name)
     output_file = Path(output or f"{name}.json")
     output_file.write_text(
@@ -227,6 +322,51 @@ def doctype_export(name: str, output: str | None):
     )
     click.echo(f"✓ Exported DocType {name} to {output_file}")
     click.echo(f"  Import: grunt doctype import {output_file}")
+
+
+async def _write_to_app(name: str, only: tuple[str, ...], site: str | None) -> None:
+    async with _site_session(site) as (session, eng):
+        changes = await _changes(session, name)
+        if not (changes.is_new or changes.changes):
+            click.echo("No local changes.")
+            return
+        try:
+            async with system_context(session, eng):
+                path = await local_changes.write_to_app(session, name, only or None)
+        except HTTPException as e:
+            raise click.ClickException(str(e.detail)) from e
+        await session.commit()
+    click.echo(f"✓ {name} written to {path}")
+    click.echo("  Commit the files: `grunt update` stops at uncommitted changes.")
+
+
+@doctype_group.command("discard")
+@click.argument("name")
+@click.option("--yes", is_flag=True, help="Don't ask")
+@click.option("--site", default=None, help="Site name")
+def doctype_discard(name: str, yes: bool, site: str | None):
+    """Drop what the site changed in a DocType - back to the app's definition."""
+
+    asyncio.run(_discard(name, yes, site))
+
+
+async def _discard(name: str, yes: bool, site: str | None) -> None:
+    async with _site_session(site) as (session, eng):
+        changes = await _changes(session, name)
+        if not (changes.is_new or changes.changes):
+            click.echo("No local changes.")
+            return
+        for change in changes.changes:
+            click.echo(f"  {_change_line(change, changes)}")
+        if not (yes or changes.is_new):
+            click.confirm("Drop these changes?", abort=True)
+        try:
+            async with system_context(session, eng):
+                await local_changes.discard(session, name)
+        except HTTPException as e:
+            raise click.ClickException(str(e.detail)) from e
+        await session.commit()
+    click.echo(f"✓ {name}: the app's definition is back")
 
 
 @doctype_group.command("import")

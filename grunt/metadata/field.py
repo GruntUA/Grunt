@@ -395,6 +395,11 @@ class DocField(BaseModel):
     # Help link shown next to the label (a manual page, a regulation).
     documentation_url: str | None = None
     bold: bool = False
+    # Which component draws the field instead of its type's own: a folder of
+    # ``field_appearances/`` (`radio`, an app's `<app>/<name>`). Only the look:
+    # storage and validation stay with the type, and the frontend falls back to
+    # the type's component when the name is unknown to it.
+    appearance: str | None = None
     # Left out of the standard print (grunt.print.layout). An empty value is
     # never printed; ``print_hide_if_no_value`` also drops a zero / unchecked one.
     print_hide: bool = False

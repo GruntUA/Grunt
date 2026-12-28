@@ -211,7 +211,7 @@ async def _elect() -> None:
                         _step_down()
                 elif await client.set(LEADER_KEY, IDENTITY, nx=True, ex=LEADER_TTL):
                     await _lead()
-            except Exception as exc:  # noqa: BLE001 - retried on the next round
+            except Exception as exc:  # retried on the next round
                 log.warning("scheduler.election_failed", error=str(exc))
             await asyncio.sleep(_RENEW_EVERY)
     finally:

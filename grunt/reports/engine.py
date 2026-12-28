@@ -435,6 +435,10 @@ class ReportEngine:
             column = {"fieldname": fn, "label": label, "fieldtype": fieldtype}
             if col_def.get("total") and fn not in group_fields:
                 column["total"] = True  # the "Total" row sums it (screen and XLSX)
+            if fieldtype == "Rating":  # the scale its stars are drawn on
+                column["max_value"] = next(
+                    (f.max_value for f in dt.fields if f.fieldname == fn), None
+                )
             result_columns.append(column)
 
         if not select_cols:

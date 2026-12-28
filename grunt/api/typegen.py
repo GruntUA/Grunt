@@ -235,6 +235,7 @@ def _document_fields(tp: type) -> list[tuple[str, Any, bool]]:
         try:
             own = annotationlib.get_annotations(cls, format=annotationlib.Format.FORWARDREF)
         except Exception:
+            log.debug("typegen.annotations_skipped", cls=cls.__qualname__, exc_info=True)
             continue
         for name in own:
             if name in seen or name.startswith("_"):

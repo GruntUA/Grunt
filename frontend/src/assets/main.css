@@ -7,6 +7,7 @@
    part it matched the desk folders themselves and none of the files in them. */
 @source "../../../../*/desk/**/*.{vue,ts}";
 @source "../../../../*/dashboard_widgets/**/*.{vue,ts}";
+@source "../../../../*/field_appearances/**/*.{vue,ts}";
 
 @custom-variant dark (&:is(.dark *));
 

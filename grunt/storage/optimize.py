@@ -37,7 +37,12 @@ MIN_GAIN = 0.10
 # a photo: sharp text and flat colour compress well losslessly, photos don't.
 PHOTO_RATIO = 3
 
-_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+_EXT = {
+    "image/gif": ".gif",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
 
 
 @dataclass(frozen=True)
@@ -137,6 +142,6 @@ async def optimize_image(
     try:
         # Decoding / encoding is CPU work - keep it off the event loop.
         return await asyncio.to_thread(_optimize, content, content_type, opts)
-    except Exception as e:  # noqa: BLE001 - a file Pillow can't handle is stored as uploaded
+    except Exception as e:  # a file Pillow can't handle is stored as uploaded
         log.warning("image.optimize_failed", content_type=content_type, error=str(e))
         return None
