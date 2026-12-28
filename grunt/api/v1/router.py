@@ -7,6 +7,7 @@ from grunt.api.v1.dashboard_data import router as dashboard_data_router
 from grunt.api.v1.docs import router as docs_router
 from grunt.api.v1.files import router as files_router
 from grunt.api.v1.health import router as health_router
+from grunt.api.v1.icons import router as icons_router
 from grunt.api.v1.mcp import router as mcp_router
 from grunt.api.v1.method import router as method_router
 from grunt.api.v1.oauth import router as oauth_router
@@ -38,3 +39,4 @@ v1_router.include_router(auth_methods_router, prefix="/auth", tags=["auth"])
 v1_router.include_router(oauth_router, prefix="/oauth", tags=["oauth"])
 v1_router.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])
 v1_router.include_router(files_router, tags=["files"])
+v1_router.include_router(icons_router, tags=["icons"])

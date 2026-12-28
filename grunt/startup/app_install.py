@@ -35,6 +35,7 @@ lazy from grunt.metadata.extensions import DoctypeExtension, apply_extensions, s
 lazy from grunt.metadata.registry import doctype_registry
 lazy from grunt.metadata.shared_tables import table_of
 lazy from grunt.metadata.source_sync import take_source
+lazy from grunt.site.doctypes.AppMenu.app_menu import default_color
 lazy from grunt.site.manager import site_manager
 lazy from grunt.standard_records import apply_records
 lazy from grunt.startup.workspaces import (
@@ -42,6 +43,7 @@ lazy from grunt.startup.workspaces import (
     _auto_seed_workspace,
     drop_app_menus,
 )
+lazy from grunt.utils.icons import ICON_URL, icon_svg, icon_url
 lazy from grunt.version import app_version, framework_version
 
 
@@ -71,6 +73,46 @@ async def record_migrated_versions() -> list[tuple[str, str | None, str | None]]
             await documents.set_value("GruntInstalledApp", row["name"], "version", version)
             changes.append((row["name"], row.get("version"), version))
     return changes
+
+
+def _app_image(app_name: str, manifest: dict[str, Any], menu: dict[str, Any]) -> str:
+    """The app's ``public/icon.svg`` when it ships one, else its menu's icon
+    (the manifest's for an app without a menu) in the menu's color."""
+    if (site_manager.bench_dir / "apps" / app_name / "public" / "icon.svg").is_file():
+        return f"/assets/{app_name}/icon.svg"
+    name = next((n for n in (menu.get("icon"), manifest["icon"]) if n and icon_svg(n)), "package")
+    return icon_url(name, menu.get("color") or default_color(app_name))
+
+
+async def sync_app_info() -> list[str]:
+    """Refresh each installed app's image (:func:`_app_image`) and description
+    (the manifest's, else the menu's). An image someone uploaded stays. Runs
+    inside a grunt context. Returns the names of the changed rows."""
+
+    menus: dict[str, dict[str, Any]] = {}
+    for menu in await db.get_all(
+        "AppMenu",
+        fields=["app", "icon", "color", "description"],
+        order_by="sequence asc",
+        limit=None,
+    ):
+        menus.setdefault(menu.get("app") or "", menu)
+
+    changed: list[str] = []
+    for row in await db.get_all(
+        "GruntInstalledApp", fields=["name", "image", "description"], limit=None
+    ):
+        name = row["name"]
+        menu = menus.get(name, {})
+        manifest = read_manifest(site_manager.bench_dir / "apps" / name)
+        info = {"description": manifest["description"] or menu.get("description") or ""}
+        if (row.get("image") or ICON_URL).startswith((ICON_URL, f"/assets/{name}/icon.svg")):
+            info["image"] = _app_image(name, manifest, menu)
+        update = {k: v for k, v in info.items() if (row.get(k) or "") != v}
+        if update:
+            await documents.save_doc("GruntInstalledApp", name, update)
+            changed.append(name)
+    return changed
 
 
 async def _register_app_if_new(app_name: str, app_meta: dict) -> bool:
@@ -463,3 +505,5 @@ async def sync_installed_apps(
 
             if is_first_install:
                 await _run_after_install_hook(session, site_name, app_dir, app_name)
+
+        await sync_app_info()

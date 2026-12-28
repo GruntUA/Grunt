@@ -4,6 +4,11 @@
   "module": "startup",
   "table_name": "grunt_meta_installed_app",
   "hide_from_activity_feed": true,
+  "title_field": "title",
+  "image_field": "image",
+  "default_view": "gallery",
+  "sort_field": "title",
+  "sort_order": "asc",
   "fields": [
     {
       "fieldname": "title",
@@ -29,6 +34,18 @@
       "fieldname": "modules",
       "label": "Modules",
       "fieldtype": "JSON"
+    },
+    {
+      "fieldname": "image",
+      "label": "Image",
+      "fieldtype": "Image",
+      "description": "Set from the app's icon on install and migrate; an image of your own is kept"
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "LongText",
+      "read_only": true
     }
   ],
   "permissions": [
