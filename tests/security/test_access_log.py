@@ -59,13 +59,17 @@ async def test_sign_ins_and_the_user_are_logged(ctx, http):
 
     with capture_logs() as logs:
         await http.post(f"{M}.login_api", json={"email": EMAIL, "password": "wrong"})
-        await http.post(f"{M}.login_api", json={"email": "no@grunt.example.com", "password": "x"})
+        # No such account: it may be a password typed into the wrong field.
+        for typed in ("no@grunt.example.com", "P@ssw0rd.123"):
+            await http.post(f"{M}.login_api", json={"email": typed, "password": "x"})
     failed = _lines(logs, "auth.login_failed")
     assert [(f["ip"], f["email"], f["reason"]) for f in failed] == [
         (IP, EMAIL, "credentials"),
-        (IP, "no@grunt.example.com", "credentials"),
+        (IP, None, "credentials"),
+        (IP, None, "credentials"),
     ]
-    assert "wrong" not in str(logs)
+    for typed in ("wrong", "no@grunt.example.com", "P@ssw0rd.123"):
+        assert typed not in str(logs)
 
     with capture_logs() as logs:
         r = await http.post(f"{M}.login_api", json={"email": EMAIL, "password": "Correct-horse-1"})

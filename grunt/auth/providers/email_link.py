@@ -143,13 +143,13 @@ class EmailLoginProvider(AuthProvider):
             if not user.is_active:
                 throw(_("The account is deactivated"), "UNAUTHORIZED")
             if await is_account_locked(user):
-                login_failed("locked", ctx.ip_address, email)
+                login_failed("locked", ctx.ip_address, user.email)
                 throw(_("Too many failed attempts. Try again later."), "RATE_LIMITED")
 
         if not hmac.compare_digest(str(row.get("code_hash") or ""), _hash_code(email, code)):
             if user is not None:
                 await register_failed_attempt(user)
-            login_failed("code", ctx.ip_address, email)
+            login_failed("code", ctx.ip_address, user.email if user else None)
             # A wrong guess does NOT burn the token - the user can retry.
             throw(_("Invalid verification code"), "UNAUTHORIZED")
 

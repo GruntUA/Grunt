@@ -52,10 +52,8 @@ PASSWORD_CHANGE = "password_change"
 
 def login_failed(reason: str, ip_address: str | None, email: str | None = None) -> None:
     """Log a refused sign-in - one event for every way in, for whoever watches
-    the log for guessing (fail2ban). Never what was typed as the password: a
-    value without an ``@`` in the email field may be one."""
-    if email is not None and "@" not in email:
-        email = None
+    the log for guessing (fail2ban). *email* - of an existing account, never
+    just what was typed: a password lands in that field now and then."""
     log.warning("auth.login_failed", reason=reason, ip=ip_address, email=email)
 
 
