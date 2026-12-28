@@ -59,7 +59,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+  <div class="bg-muted flex h-dvh flex-col items-center justify-center-safe gap-6 overflow-y-auto p-6 md:p-10">
     <div class="flex w-full max-w-sm flex-col gap-6">
       <AppBrand class="self-center" />
 
