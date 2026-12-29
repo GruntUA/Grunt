@@ -6,8 +6,8 @@ import type { BaseFieldProps } from '@/types'
 import { formatValue } from '@/core/formatValue'
 import { roundToPrecision } from '@/core/numbers'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
 import { sliderStep } from './step'
+import ThumbSlider from './ThumbSlider.vue'
 
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -46,7 +46,7 @@ function release() {
 
 <template>
   <div class="flex min-h-9 items-center gap-3">
-    <Slider
+    <ThumbSlider
       :model-value="[Math.min(Math.max(value ?? min, min), max)]"
       :min="min"
       :max="max"
