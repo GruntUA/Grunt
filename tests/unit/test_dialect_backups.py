@@ -12,9 +12,10 @@ import pytest
 from sqlalchemy.engine import make_url
 
 from grunt.db.dialects import PostgresDialect, SqliteDialect
+from grunt.db.dialects import sqlite as sqlite_dialect
 from grunt.db.dialects.archive import BackupError
 from grunt.i18n import _
-from grunt.progress import Progress
+from grunt.progress import Progress, TaskCancelledError
 
 PG_URL = make_url("postgresql+asyncpg://grunt:s3cret@db.local:5432/site")
 
@@ -126,12 +127,15 @@ class _WritingProgress:
         self.db = db
         self.done = 0
         self.steps = 0
+        self.stages = 0
 
     def set(self, *, done: int | None = None, stage: str | None = None) -> None:
-        if done is None:
+        if done is not None:
+            self.done = done
+        if stage is not None:
+            self.stages += 1
             return
-        self.done = done
-        if stage is not None:  # a stage change, not a copy step
+        if self.stages != 1:  # past the copy: the check and the compression
             return
         if self.steps < 50:  # bounded, so a restarting copy still ends
             self.steps += 1
@@ -162,6 +166,92 @@ def test_sqlite_dump_is_not_restarted_by_concurrent_writes(tmp_path):
     restored.write_bytes(zstd.decompress(dump.read_bytes()))
     with closing(sqlite3.connect(restored)) as conn:
         assert conn.execute("SELECT count(*) FROM t WHERE v = 'live'").fetchone() == (1,)
+
+
+def _checked_db(tmp_path: Path) -> Path:
+    db = tmp_path / "checked.db"
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("CREATE TABLE t (v TEXT)")
+        conn.executemany(
+            "INSERT INTO t VALUES (?)", [(f"{i:05}" + "x" * 400,) for i in range(5000)]
+        )
+        conn.execute("CREATE INDEX t_v ON t (v)")
+    return db
+
+
+class _Recorder(Progress):
+    def __init__(self) -> None:
+        super().__init__("", user=None)
+        self.seen: list[int] = []
+
+    def set(self, **changes) -> None:
+        super().set(**changes)
+        self.seen.append(self.done)
+
+
+def test_sqlite_check_reports_its_progress(tmp_path, monkeypatch):
+    monkeypatch.setattr(sqlite_dialect, "_CHECK_STEP", 100)
+    db = _checked_db(tmp_path)
+    size = db.stat().st_size
+    progress = _Recorder()
+    progress.done = 7  # what earlier parts have done stays counted
+
+    assert sqlite_dialect._quick_check(db, progress) == "ok"
+
+    assert progress.seen == sorted(progress.seen)
+    assert len({done for done in progress.seen if 7 < done < 7 + size}) > 5
+    assert progress.done == 7 + size
+
+
+def test_sqlite_check_finds_a_damaged_page(tmp_path):
+    db = _checked_db(tmp_path)
+    with db.open("r+b") as f:
+        f.seek(db.stat().st_size // 2 // 4096 * 4096)
+        f.write(b"\xff" * 4096)
+    assert sqlite_dialect._quick_check(db, Progress("", user=None)) != "ok"
+
+
+def test_sqlite_check_of_a_damaged_header_is_an_answer(tmp_path):
+    db = _checked_db(tmp_path)
+    with db.open("r+b") as f:
+        f.write(b"\xff" * 100)
+    assert "not a database" in sqlite_dialect._quick_check(db, Progress("", user=None))
+
+
+def test_sqlite_check_can_be_cancelled(tmp_path, monkeypatch):
+    monkeypatch.setattr(sqlite_dialect, "_CHECK_STEP", 100)
+
+    class Cancelled(Progress):
+        def set(self, **changes) -> None:
+            self.cancelled = True  # pressed while the check runs
+            super().set(**changes)
+
+    with pytest.raises(TaskCancelledError):
+        sqlite_dialect._quick_check(_checked_db(tmp_path), Cancelled("", user=None))
+
+
+def test_sqlite_dump_fills_its_estimate(tmp_path):
+    db = _checked_db(tmp_path)
+    url = make_url(f"sqlite:///{db}")
+    progress = Progress("", user=None)
+    SqliteDialect().dump(url, tmp_path / "set.sqlite.zst", 3, progress)
+    assert progress.done == SqliteDialect().dump_estimate(url).read
+
+
+def test_sqlite_estimate_counts_pages_still_in_the_wal(tmp_path):
+    db = tmp_path / "grunt.db"
+    url = make_url(f"sqlite:///{db}")
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA wal_autocheckpoint = 0")
+        with conn:
+            conn.execute("CREATE TABLE t (v TEXT)")
+            conn.executemany("INSERT INTO t VALUES (?)", [("x" * 400,)] * 2000)
+        estimate = SqliteDialect().dump_estimate(url).read
+        assert estimate > 3 * db.stat().st_size  # the open connection keeps the WAL
+        progress = Progress("", user=None)
+        SqliteDialect().dump(url, tmp_path / "set.sqlite.zst", 3, progress)
+    assert progress.done == estimate
 
 
 def test_postgres_client_gets_libpq_parameters_only(pg_tools, tmp_path):
