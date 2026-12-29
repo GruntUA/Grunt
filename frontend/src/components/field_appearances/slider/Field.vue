@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watchPostEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
 import { formatValue } from '@/core/formatValue'
 import { roundToPrecision } from '@/core/numbers'
 import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
 import { sliderStep } from './step'
-import ThumbSlider from './ThumbSlider.vue'
 
 const props = defineProps<BaseFieldProps>()
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -25,6 +25,15 @@ const readonly = computed(() => !!props.disabled || !!props.field.read_only)
 const text = computed(() => {
   const shown = formatValue(props.field, value.value)
   return props.field.fieldtype === 'Percent' && value.value !== null ? `${shown}%` : shown
+})
+
+// What a screen reader says about the thumb. ui/slider stays as the registry ships
+// it (the weekly update reinstalls it) and has no prop for these.
+const root = ref<HTMLElement>()
+watchPostEffect(() => {
+  const thumb = root.value?.querySelector('[role="slider"]')
+  thumb?.setAttribute('aria-label', props.field.label ?? props.field.fieldname)
+  thumb?.setAttribute('aria-valuetext', text.value)
 })
 
 function move(next: number[] | undefined) {
@@ -45,15 +54,13 @@ function release() {
 </script>
 
 <template>
-  <div class="flex min-h-9 items-center gap-3">
-    <ThumbSlider
+  <div ref="root" class="flex min-h-9 items-center gap-3">
+    <Slider
       :model-value="[Math.min(Math.max(value ?? min, min), max)]"
       :min="min"
       :max="max"
       :step="sliderStep(field)"
       :disabled="readonly"
-      :thumb-label="field.label"
-      :thumb-text="text"
       :aria-invalid="error ? true : undefined"
       @update:model-value="move"
       @pointerdown="pressed = true"
