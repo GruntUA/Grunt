@@ -208,11 +208,14 @@ def test_sqlite_check_finds_a_damaged_page(tmp_path):
     with db.open("r+b") as f:
         f.seek(db.stat().st_size // 2 // 4096 * 4096)
         f.write(b"\xff" * 4096)
-    try:
-        result = sqlite_dialect._quick_check(db, Progress("", user=None))
-    except sqlite3.DatabaseError as exc:
-        result = str(exc)
-    assert result != "ok"
+    assert sqlite_dialect._quick_check(db, Progress("", user=None)) != "ok"
+
+
+def test_sqlite_check_of_a_damaged_header_is_an_answer(tmp_path):
+    db = _checked_db(tmp_path)
+    with db.open("r+b") as f:
+        f.write(b"\xff" * 100)
+    assert "not a database" in sqlite_dialect._quick_check(db, Progress("", user=None))
 
 
 def test_sqlite_check_can_be_cancelled(tmp_path, monkeypatch):
@@ -233,6 +236,22 @@ def test_sqlite_dump_fills_its_estimate(tmp_path):
     progress = Progress("", user=None)
     SqliteDialect().dump(url, tmp_path / "set.sqlite.zst", 3, progress)
     assert progress.done == SqliteDialect().dump_estimate(url).read
+
+
+def test_sqlite_estimate_counts_pages_still_in_the_wal(tmp_path):
+    db = tmp_path / "grunt.db"
+    url = make_url(f"sqlite:///{db}")
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA wal_autocheckpoint = 0")
+        with conn:
+            conn.execute("CREATE TABLE t (v TEXT)")
+            conn.executemany("INSERT INTO t VALUES (?)", [("x" * 400,)] * 2000)
+        estimate = SqliteDialect().dump_estimate(url).read
+        assert estimate > 3 * db.stat().st_size  # the open connection keeps the WAL
+        progress = Progress("", user=None)
+        SqliteDialect().dump(url, tmp_path / "set.sqlite.zst", 3, progress)
+    assert progress.done == estimate
 
 
 def test_postgres_client_gets_libpq_parameters_only(pg_tools, tmp_path):
