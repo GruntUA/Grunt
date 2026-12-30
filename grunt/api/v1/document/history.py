@@ -79,7 +79,7 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
     await record_activity(
         doctype,
         doc_id,
-        "restore",
+        "Restore",
         user=user_id(),
         details={"to_version": target["version"]},
     )

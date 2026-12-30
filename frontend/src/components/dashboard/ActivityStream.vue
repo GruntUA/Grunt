@@ -9,11 +9,9 @@ import { useAuthStore } from '@/stores/auth'
 import { formatTime as fmtTime, formatDayMonth } from '@/core/datetime'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { activityIcon, activityLabel } from '@/core/activityActions'
 import {
-    FileText,
-    Plus,
     RefreshCcw,
-    Trash2,
     Clock,
     ExternalLink,
     History
@@ -57,15 +55,6 @@ async function fetchActivity() {
         // silently ignore - empty state shown
     } finally {
         loading.value = false
-    }
-}
-
-function getActionIcon(action: string) {
-    switch (action.toLowerCase()) {
-        case 'create': return Plus
-        case 'update': return RefreshCcw
-        case 'delete': return Trash2
-        default: return FileText
     }
 }
 
@@ -123,7 +112,7 @@ watch(() => auth.isLoggedIn, (loggedIn) => {
                 <div v-for="item in activities" :key="item.id" class="group border-b px-4 py-3 transition-colors last:border-0 hover:bg-accent">
                     <div class="flex gap-3">
                         <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md" :class="getActionTone(item.action)">
-                            <component :is="getActionIcon(item.action)" class="size-4" />
+                            <component :is="activityIcon(item.action)" class="size-4" />
                         </div>
 
                         <div class="min-w-0 flex-1">
@@ -134,8 +123,7 @@ watch(() => auth.isLoggedIn, (loggedIn) => {
 
                             <p class="mb-2 break-words leading-snug text-muted-foreground">
                                 <span class="font-medium text-foreground">
-                                    {{ item.action === 'create' ? t('Created') : item.action === 'update' ?
-                                        t('Updated') : item.action }}
+                                    {{ t(activityLabel(item.action)) }}
                                 </span>
                                 {{ t('document') }}
                                 <span class="font-semibold lowercase text-foreground/80">{{ item.ref_doctype }}</span>:

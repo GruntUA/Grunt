@@ -191,7 +191,9 @@ function timelineLabel(item: TimelineItem): string {
     delete: t('Deleted the document'),
     Delete: t('Deleted the document'),
     bulk_update: t('Bulk Update'),
-    restore: t('Restored a version'),
+    Restore: item.details?.to_version
+      ? t('Restored version {n}', { n: String(item.details.to_version) })
+      : t('Restored a version'),
     transition: t('Changed the status'),
   }
   const base = actionLabels[item.action ?? ''] ?? item.action ?? ''

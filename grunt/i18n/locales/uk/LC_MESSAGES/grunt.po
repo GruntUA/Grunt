@@ -13257,7 +13257,11 @@ msgstr "Відновлено"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Restored a version"
-msgstr "Відновив версію"
+msgstr "Відновив(ла) версію"
+
+#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+msgid "Restored version {n}"
+msgstr "Відновив(ла) версію {n}"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
 msgid "Restored as"
