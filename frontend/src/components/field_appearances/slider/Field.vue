@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
+import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import type { BaseFieldProps } from '@/types'
 import { formatValue } from '@/core/formatValue'
 import { roundToPrecision } from '@/core/numbers'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
 import { sliderStep } from './step'
 
 const props = defineProps<BaseFieldProps>()
@@ -46,21 +46,32 @@ function release() {
 
 <template>
   <div class="flex min-h-9 items-center gap-3">
-    <Slider
+    <!-- Not ui/slider: it gives no way to name the thumb for a screen reader, and
+         an edit there is lost with the next shadcn-vue update. -->
+    <SliderRoot
+      data-slot="slider"
+      class="relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50"
       :model-value="[Math.min(Math.max(value ?? min, min), max)]"
       :min="min"
       :max="max"
       :step="sliderStep(field)"
       :disabled="readonly"
-      :thumb-label="field.label"
-      :thumb-text="text"
       :aria-invalid="error ? true : undefined"
       @update:model-value="move"
       @pointerdown="pressed = true"
       @pointerup="release"
       @pointercancel="pressed = false"
       @keydown.home="chooseMinimum"
-    />
+    >
+      <SliderTrack class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
+        <SliderRange class="absolute h-full bg-primary" />
+      </SliderTrack>
+      <SliderThumb
+        :aria-label="field.label"
+        :aria-valuetext="text"
+        class="block size-4 shrink-0 rounded-full border border-primary bg-white shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden"
+      />
+    </SliderRoot>
     <span class="min-w-10 text-right tabular-nums" :class="value === null && 'text-muted-foreground'">{{ text }}</span>
     <Button
       v-if="value !== null && !readonly && !field.required"
