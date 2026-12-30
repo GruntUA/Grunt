@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watchPostEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
-import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import type { BaseFieldProps } from '@/types'
 import { formatValue } from '@/core/formatValue'
 import { roundToPrecision } from '@/core/numbers'
 import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
 import { sliderStep } from './step'
 
 const props = defineProps<BaseFieldProps>()
@@ -27,6 +27,15 @@ const text = computed(() => {
   return props.field.fieldtype === 'Percent' && value.value !== null ? `${shown}%` : shown
 })
 
+// ui/slider passes nothing on to its thumb, so the field names it for screen
+// readers itself: ui/ stays as shadcn-vue ships it.
+const root = useTemplateRef<HTMLElement>('root')
+watchPostEffect(() => {
+  const thumb = root.value?.querySelector('[role="slider"]')
+  thumb?.setAttribute('aria-label', props.field.label ?? '')
+  thumb?.setAttribute('aria-valuetext', text.value)
+})
+
 function move(next: number[] | undefined) {
   if (next?.length) emit('update:modelValue', roundToPrecision(next[0], props.field.precision ?? 10))
 }
@@ -45,12 +54,8 @@ function release() {
 </script>
 
 <template>
-  <div class="flex min-h-9 items-center gap-3">
-    <!-- Not ui/slider: it gives no way to name the thumb for a screen reader, and
-         an edit there is lost with the next shadcn-vue update. -->
-    <SliderRoot
-      data-slot="slider"
-      class="relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50"
+  <div ref="root" class="flex min-h-9 items-center gap-3">
+    <Slider
       :model-value="[Math.min(Math.max(value ?? min, min), max)]"
       :min="min"
       :max="max"
@@ -62,16 +67,7 @@ function release() {
       @pointerup="release"
       @pointercancel="pressed = false"
       @keydown.home="chooseMinimum"
-    >
-      <SliderTrack class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
-        <SliderRange class="absolute h-full bg-primary" />
-      </SliderTrack>
-      <SliderThumb
-        :aria-label="field.label"
-        :aria-valuetext="text"
-        class="block size-4 shrink-0 rounded-full border border-primary bg-white shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden"
-      />
-    </SliderRoot>
+    />
     <span class="min-w-10 text-right tabular-nums" :class="value === null && 'text-muted-foreground'">{{ text }}</span>
     <Button
       v-if="value !== null && !readonly && !field.required"
