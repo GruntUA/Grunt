@@ -70,3 +70,12 @@ describe('SidebarTimeline - change source', () => {
     expect(labels).toEqual(['Ivan, via idoc', 'Ivan'])
   })
 })
+
+describe('SidebarTimeline - restore', () => {
+  it('names the version the document was restored to', async () => {
+    const w = await mountWith([
+      { id: 'a1', type: 'activity', action: 'Restore', user: 'u1', user_name: 'Ivan', created_at: AT, details: { to_version: 3 } },
+    ])
+    expect(w.text()).toContain('restored version 3')
+  })
+})

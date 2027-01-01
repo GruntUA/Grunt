@@ -113,13 +113,10 @@ class FileFolder(Document):
         return sorted(children, key=lambda n: "display_title" not in n)
 
     async def before_delete(self) -> None:
-        """Only an empty folder can go - files and subfolders are moved out first."""
+        """A home folder stays; one with files or subfolders is kept by the
+        ``on_delete`` of their links to it."""
         if self.is_home:
             throw(_("A home folder can't be deleted"))
-        if await db.count("File", {"folder": self.name}):
-            throw(_("The folder is not empty: move or delete its files first"))
-        if await db.count("FileFolder", {"parent_folder": self.name}):
-            throw(_("The folder has subfolders: move or delete them first"))
 
 
 async def require_folder_write(folder: dict[str, Any]) -> None:

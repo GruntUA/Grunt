@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-import { docsApi } from '@/core/api/docs'
+import { docsApi, type DeleteOptions } from '@/core/api/docs'
 import { clearFormDraft } from '@/core/composables/useFormDraft'
 import type { GruntDocument } from '@/types'
 
@@ -66,7 +66,7 @@ export function useDocument(doctype: string, id: string | null) {
   }
 
   const { mutateAsync: remove } = useMutation({
-    mutationFn: (replaceWith?: string) => docsApi.delete(doctype, id!, replaceWith),
+    mutationFn: (options?: DeleteOptions) => docsApi.delete(doctype, id!, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['documents', doctype] })
     }

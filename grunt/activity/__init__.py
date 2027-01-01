@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from grunt.activity.doctypes.ViewLog.view_log import ViewLog
 from grunt.api.context import whitelist
@@ -72,7 +72,12 @@ async def attach_user_names(entries: Sequence[dict[str, Any]]) -> None:
         e["user_name"] = names.get(user, user)
 
 
-_ACTION_MAP = {
+# The options of ``ActivityLog.action``: an entry with any other is refused.
+type ActivityAction = Literal[
+    "Create", "Update", "Delete", "Restore", "Share", "Comment", "Workflow"
+]
+
+_ACTION_MAP: dict[str, ActivityAction] = {
     "after_insert": "Create",
     "after_update": "Update",
     "after_delete": "Delete",
@@ -82,7 +87,7 @@ _ACTION_MAP = {
 async def record_activity(
     doctype: str,
     doc_id: str,
-    action: str,
+    action: ActivityAction,
     *,
     user: str,
     details: dict | None = None,

@@ -484,17 +484,21 @@ class Document(
         self._wrap_children()
         return result
 
-    async def delete(self, *, replace_with: str | None = None) -> None:
+    async def delete(
+        self, *, replace_with: str | None = None, link_actions: dict[str, str] | None = None
+    ) -> None:
         """Run the full delete pipeline on this document.
 
         ``replace_with`` - id of a surviving document (same DocType) that every
         reference to this one is repointed to before it is removed.
+        ``link_actions`` - ``{"<DocType>.<field>": "clear" | "cascade" | "keep"}``,
+        the choice for link fields whose ``on_delete`` is ``ask``.
         """
         if self.id is None:
             raise ValueError(f"Cannot delete {self.doctype}: document has no name")
         original = self.data
         try:
-            await self._delete(replace_with=replace_with)
+            await self._delete(replace_with=replace_with, link_actions=link_actions)
         finally:
             self.data = original
 

@@ -2,7 +2,7 @@
 import { userName } from '@/core/users'
 import { useI18n } from 'vue-i18n'
 import type { DashboardWidget } from '@/types'
-import { FileText, Plus, RefreshCcw, Trash2, Share2, MessageSquare, GitBranch } from '@lucide/vue'
+import { activityIcon, activityLabel } from '@/core/activityActions'
 import { useRouter } from 'vue-router'
 import { watchEffect } from 'vue'
 import { useDocTypeStore } from '@/stores/doctype'
@@ -47,20 +47,8 @@ function doctypeLabel(name: string): string {
 
 /** `Перевів(ла), оновив(ла)` - every action of a grouped item, first one capitalised. */
 function actionsLabel(item: ActivityItem): string {
-  const text = (item.actions?.length ? item.actions : [item.action]).map(getActionLabel).join(', ')
+  const text = (item.actions?.length ? item.actions : [item.action]).map((a) => t(activityLabel(a))).join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()
-}
-
-function getActionIcon(action: string) {
-  switch (action?.toLowerCase()) {
-    case 'create':   return Plus
-    case 'update':   return RefreshCcw
-    case 'delete':   return Trash2
-    case 'share':    return Share2
-    case 'comment':  return MessageSquare
-    case 'workflow': return GitBranch
-    default:         return FileText
-  }
 }
 
 function getActionColor(action: string): string {
@@ -68,17 +56,10 @@ function getActionColor(action: string): string {
     case 'create':   return 'text-emerald-600 bg-emerald-500/10'
     case 'update':   return 'text-amber-600 bg-amber-500/10'
     case 'delete':   return 'text-rose-600 bg-rose-500/10'
+    case 'restore':  return 'text-sky-600 bg-sky-500/10'
     case 'workflow': return 'text-violet-600 bg-violet-500/10'
     default:         return 'text-muted-foreground bg-muted'
   }
-}
-
-function getActionLabel(action: string): string {
-  const map: Record<string, string> = {
-    create: t('Created'), update: t('Updated'), delete: t('Deleted'),
-    share: t('Shared'), comment: t('Commented'), workflow: t('Moved'),
-  }
-  return map[action?.toLowerCase()] ?? action
 }
 
 function formatTime(val: string): string {
@@ -127,7 +108,7 @@ function goToDoc(item: ActivityItem) {
       >
         <!-- Action icon -->
         <div :class="['mt-0.5 size-7 rounded-md flex items-center justify-center shrink-0', getActionColor(item.action)]">
-          <component :is="getActionIcon(item.action)" class="size-3.5" />
+          <component :is="activityIcon(item.action)" class="size-3.5" />
         </div>
 
         <!-- Content -->

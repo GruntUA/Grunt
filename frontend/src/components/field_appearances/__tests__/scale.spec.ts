@@ -90,6 +90,9 @@ describe('slider', () => {
     await thumb().trigger('keydown', { key: 'ArrowRight' })
     expect(emitted()).toEqual([11])
     expect(thumb().attributes('aria-label')).toBe('Field')
+    await w!.setProps({ modelValue: 11 })
+    expect(thumb().attributes('aria-label')).toBe('Field')
+    expect(thumb().attributes('aria-valuetext')).toBe('11')
   })
 
   it('can choose the minimum of an empty field', async () => {

@@ -83,6 +83,7 @@ _CORE_SYNCED_FIELD_ATTRS = frozenset(
         "depends_on",
         "bold",
         "appearance",
+        "on_delete",
         "in_quick_entry",
         "in_quick_filter",
         "quick_filter_mode",

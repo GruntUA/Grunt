@@ -56,15 +56,6 @@ class RoleProfile(Document):
         if self.name:
             await resync_users(self.name)
 
-    async def before_delete(self) -> None:
-        users = await profile_users(self.name) if self.name else []
-        if users:
-            throw(
-                _("The role profile is assigned to %(n)s users - take it away from them first")
-                % {"n": len(users)},
-                "VALIDATION_ERROR",
-            )
-
 
 async def profile_users(profile: str) -> list[str]:
     """Names of the users holding *profile*."""

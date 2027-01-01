@@ -133,6 +133,8 @@ async def bulk_delete_one_by_one(
     engine: Any,
     doctype_name: str,
     ids: list[str],
+    *,
+    link_actions: dict[str, str] | None = None,
 ) -> tuple[int, list[str]]:
     """Delete documents one at a time through the delete pipeline - for a
     controller without a table to batch the DELETE on - as the context's user.
@@ -146,7 +148,7 @@ async def bulk_delete_one_by_one(
             doc = controller(doctype_name, {"name": doc_id}, session=session, engine=engine)
             doc._bind()
             async with session.begin_nested():
-                await doc.delete()
+                await doc.delete(link_actions=link_actions)
             deleted += 1
         except Exception as e:
             errors.append(f"{doc_id}: {e}")

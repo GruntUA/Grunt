@@ -30,6 +30,7 @@ class DocField(Document):
     report_hide: bool | None = None  # Hide in reports
     quick_upload: bool | None = None  # Quick upload
     make_attachment_public: bool | None = None  # Public files
+    on_delete: str | None = None  # When the linked document is deleted
     description: str | None = None  # Description
     default: str | None = None  # Default value
     depends_on: str | None = None  # Depends on

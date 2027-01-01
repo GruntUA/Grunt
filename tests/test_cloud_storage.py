@@ -349,7 +349,7 @@ async def test_only_one_files_remote_and_location_locked_while_files_live_there(
         await ctx.db.set_value("File", row["name"], {"storage_remote": "a"})
         with pytest.raises(Exception, match="return them to the server first"):
             await ctx.save_doc("StorageRemote", "a", {"root_folder": str(tmp_path / "elsewhere")})
-        with pytest.raises(Exception, match="before deleting it"):
+        with pytest.raises(Exception, match="File"):
             await ctx.delete_doc("StorageRemote", "a")
 
 

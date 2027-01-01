@@ -79,3 +79,17 @@ async def test_the_limit_counts_existing_versions_not_numbers(ctx, note):
     )
     await ctx.save_doc("VhNote", note, {"title": "v4"})  # keeps 1, 3, 4 - three of them
     assert [v["version"] for v in await _versions(ctx, note)] == [4, 3, 1]
+
+
+async def test_restoring_a_version_is_an_activity(ctx, note):
+    from grunt.api.v1.document.history import get_timeline, restore_version
+
+    await ctx.save_doc("VhNote", note, {"title": "v1"})
+    await ctx.save_doc("VhNote", note, {"title": "v2"})
+    first = min(await _versions(ctx, note), key=lambda v: v["version"])
+    result = await restore_version("VhNote", note, first["id"])
+    assert result["document"]["title"] == "v1"
+
+    [entry] = [i for i in await get_timeline("VhNote", note) if i.get("action") == "Restore"]
+    assert entry["details"] == {"to_version": first["version"]}
+    assert entry["user"] and entry["created_at"]

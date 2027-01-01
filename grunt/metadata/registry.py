@@ -773,6 +773,29 @@ class DocTypeRegistry:
                 )
 
     @staticmethod
+    def _validate_on_delete(doctype: DocType) -> None:
+        """``on_delete`` only where it can be carried out. Checked here and not
+        in DocField: a stored definition must always load."""
+        for f in doctype.fields:
+            if not f.on_delete:
+                continue
+            multi = f.fieldtype == "MultiLink"
+            if not multi and not f.has_trait("link"):
+                detail = _("Field “%(field)s”: only a link can have a rule for deletion")
+            elif f.is_virtual:
+                detail = _("Field “%(field)s” is not stored and can't have a rule for deletion")
+            elif f.on_delete == "clear" and f.required:
+                detail = _("Field “%(field)s” is required and can't be emptied on deletion")
+            elif f.on_delete == "cascade" and multi:
+                detail = _("Field “%(field)s” holds several links: cascade is not available")
+            else:
+                continue
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=detail % {"field": f.label or f.fieldname},
+            )
+
+    @staticmethod
     def _validate_fields(doctype: DocType) -> None:
         """Check for duplicate, invalid, or oversized fieldnames - and that the
         fields permission rows hide or make read-only exist: a misspelt one
@@ -780,6 +803,7 @@ class DocTypeRegistry:
         DocTypeRegistry._validate_permission_fields(doctype)
         DocTypeRegistry._validate_unique_together(doctype)
         DocTypeRegistry._validate_index_fields(doctype)
+        DocTypeRegistry._validate_on_delete(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:
