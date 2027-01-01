@@ -2,6 +2,8 @@ import type { Ref } from 'vue'
 import type { Router } from 'vue-router'
 
 import type { QueryClient } from '@tanstack/vue-query'
+import { toApiError } from '@/core/api/call'
+import type { DeleteOptions } from '@/core/api/docs'
 import { docUrl } from '@/core/workspaceUrl'
 import i18n from '@/plugins/i18n'
 
@@ -14,7 +16,7 @@ interface UseFormActionsParams {
   /** The values a duplicate starts with (docsApi.getCopy). */
   getCopy: (doctype: string, id: string) => Promise<Record<string, unknown>>
   showDeleteModal: Ref<boolean>
-  remove: (replaceWith?: string) => Promise<unknown>
+  remove: (options?: DeleteOptions) => Promise<unknown>
   goToList: () => void
   markAllowLeave: () => void
   router: Router
@@ -30,14 +32,14 @@ export function useFormActions(params: UseFormActionsParams) {
     params.queryClient.invalidateQueries({ queryKey: ['document', params.doctype, params.id] })
   }
 
-  async function handleDelete(replaceWith?: string) {
+  async function handleDelete(options?: DeleteOptions) {
     try {
-      await params.remove(replaceWith)
+      await params.remove(options)
       params.toast.success(t('Deleted'))
       params.queryClient.invalidateQueries({ queryKey: ['documents', params.doctype] })
       params.goToList()
-    } catch {
-      params.toast.error(t('Delete error'))
+    } catch (err) {
+      params.toast.error(toApiError(err).message || t('Delete error'))
     }
     params.showDeleteModal.value = false
   }

@@ -20,6 +20,7 @@ from grunt.query.parse import as_list
 from grunt.search.service import _search_index_table
 from grunt.store.sql import delete_child_rows
 lazy from grunt.document.api import documents
+lazy from grunt.document.on_delete import rules_for
 
 ProgressCallback = Callable[[int, int, int], Awaitable[None]]
 
@@ -62,6 +63,7 @@ class BulkDeleteTask:
         user: str,
         engine: Any,
         replace_with: str | None = None,
+        link_actions: dict[str, str] | None = None,
     ) -> None:
         """Delete document IDs and send progress/done events to one user."""
         total = len(ids)
@@ -73,6 +75,7 @@ class BulkDeleteTask:
                     doctype,
                     list(ids),
                     replace_with=replace_with,
+                    link_actions=link_actions,
                     progress_cb=progress_cb,
                 )
 
@@ -286,6 +289,12 @@ class BulkDeleteTask:
                 if dt is None:
                     raise ValueError(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
                 table = dt.table
+                rules = list(rules_for(await doctype_registry.list_all(), doctype))
+                if rules:
+                    raise ValueError(
+                        _("Fast delete skips the rules of the links here: %(links)s")
+                        % {"links": ", ".join(r.key for r in rules)}
+                    )
 
                 deleted = 0
                 while True:

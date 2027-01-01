@@ -113,6 +113,8 @@ export interface DocField {
   aggregate_field?: string | null
   // Link
   link_filters?: string | null
+  /** Link / MultiLink: what happens here when the linked document is deleted; empty - the link stays. */
+  on_delete?: 'restrict' | 'clear' | 'cascade' | 'ask' | null
   // Quick Entry
   in_quick_entry?: boolean
   /** Shown in the link hover card (DocType.show_preview_popup). */

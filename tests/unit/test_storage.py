@@ -393,10 +393,10 @@ async def test_only_an_empty_folder_can_be_deleted(ctx, storage):
 
     with pytest.raises(HTTPException) as has_files:
         await grunt.delete_doc("FileFolder", child)
-    assert has_files.value.status_code == 422
+    assert has_files.value.status_code == 409
     with pytest.raises(HTTPException) as has_subfolders:
         await grunt.delete_doc("FileFolder", parent)
-    assert has_subfolders.value.status_code == 422
+    assert has_subfolders.value.status_code == 409
 
     await remove(up["id"])
     await grunt.delete_doc("FileFolder", child)

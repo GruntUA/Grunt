@@ -520,6 +520,10 @@ msgid ""
 "their permissions."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "A required field can't be emptied: choose another rule."
+msgstr ""
+
 #: grunt/grunt/db/errors.py
 msgid "A required field is empty."
 msgstr ""
@@ -1645,6 +1649,10 @@ msgstr ""
 msgid "Ask the document owner for a new link."
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Ask when deleting"
+msgstr ""
+
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 msgid "Ask “Are you sure?” before applying"
 msgstr ""
@@ -2178,6 +2186,10 @@ msgstr ""
 msgid "Block options"
 msgstr ""
 
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Blocks deletion"
+msgstr ""
+
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 msgid "Blue"
 msgstr ""
@@ -2438,6 +2450,10 @@ msgstr ""
 msgid "Can share further"
 msgstr ""
 
+#: grunt/grunt/document/on_delete.py
+msgid "Can't delete - other documents need it: %(links)s"
+msgstr ""
+
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 #: grunt/frontend/src/components/desk/GruntDialog.vue
@@ -2518,7 +2534,7 @@ msgstr ""
 msgid "Cannot rename virtual documents"
 msgstr ""
 
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Cannot replace with the document being deleted."
 msgstr ""
 
@@ -2736,8 +2752,7 @@ msgstr ""
 msgid "Checking File records"
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Checking links…"
 msgstr ""
 
@@ -2821,10 +2836,6 @@ msgstr ""
 
 #: grunt/grunt/auth/user_api.py
 msgid "Choose a password different from the old one"
-msgstr ""
-
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Choose a replacement or delete without one."
 msgstr ""
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
@@ -2916,6 +2927,14 @@ msgstr ""
 
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Choose them in the Builder → «Views» tab → «Gantt chart»."
+msgstr ""
+
+#: grunt/grunt/document/on_delete.py
+msgid "Choose what to do with the links: %(links)s"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Choose what to do…"
 msgstr ""
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
@@ -3245,7 +3264,7 @@ msgstr ""
 msgid "Comment:"
 msgstr ""
 
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Commented"
 msgstr ""
 
@@ -3421,7 +3440,8 @@ msgid "Confirm that %(email)s is the new email of your account:"
 msgstr ""
 
 #: grunt/grunt/captcha/website.py grunt/grunt/captcha/service.py
-#: grunt/frontend/src/core/captcha.ts
+#: grunt/frontend/src/core/captcha.ts grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Confirm that you are not a robot and try again"
 msgstr ""
 
@@ -3698,6 +3718,10 @@ msgstr ""
 
 #: grunt/grunt/monitoring/updates.py
 msgid "Could not check for updates: %(error)s"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Could not check what links here."
 msgstr ""
 
 #: grunt/grunt/captcha/service.py
@@ -3989,8 +4013,7 @@ msgstr ""
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
-#: grunt/frontend/src/components/dashboard/ActivityStream.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Created"
 msgstr ""
 
@@ -4520,13 +4543,20 @@ msgstr ""
 msgid "Delete the app files too?"
 msgstr ""
 
-#: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
-msgid "Delete transition"
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Delete these documents"
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Delete without replacement — {n} links will become invalid."
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Delete these rows"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Delete this document too"
+msgstr ""
+
+#: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
+msgid "Delete transition"
 msgstr ""
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
@@ -4537,8 +4567,8 @@ msgstr ""
 
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/frontend/src/core/composables/useFormActions.ts
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Deleted"
 msgstr ""
@@ -5539,6 +5569,12 @@ msgstr ""
 msgid "Empty - right away."
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Empty - the link stays; restrict - refuse; clear - empty the field; cascade "
+"- delete this document too; ask - whoever deletes chooses"
+msgstr ""
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr ""
@@ -5565,6 +5601,11 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Empty or % - any non-empty value"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Empty the field"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
@@ -6101,6 +6142,10 @@ msgstr ""
 msgid "Fast delete all matching"
 msgstr ""
 
+#: grunt/grunt/document/bulk_ops.py
+msgid "Fast delete skips the rules of the links here: %(links)s"
+msgstr ""
+
 #: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Fax"
 msgstr ""
@@ -6211,9 +6256,21 @@ msgid "Field values must be an object {field: value}"
 msgstr ""
 
 #: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” holds several links: cascade is not available"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” is required and can't be emptied on deletion"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
 msgid ""
 "Field “%(field)s” of DocType “%(name)s” stores no value - it cannot be "
 "“Unique” or “Index”"
+msgstr ""
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s”: only a link can have a rule for deletion"
 msgstr ""
 
 #: grunt/grunt/document/validation.py
@@ -6439,11 +6496,6 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/storage_remote.py
 msgid "Files are already moved to “%(name)s”; only one storage can hold files"
-msgstr ""
-
-#: grunt/grunt/storage/doctypes/StorageRemote/storage_remote.py
-msgid ""
-"Files are kept in this storage: return them to the server before deleting it"
 msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/storage_remote.py
@@ -6774,6 +6826,10 @@ msgstr ""
 
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 msgid "For orientation in the list — does not affect sending"
+msgstr ""
+
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Forbid deletion"
 msgstr ""
 
 #: grunt/grunt/reports/engine.py
@@ -7469,6 +7525,10 @@ msgstr ""
 
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "How this storage is shown in lists and in the backup status."
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "I understand what happens to the linked documents"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
@@ -8272,6 +8332,10 @@ msgstr ""
 msgid "Keep logs, days"
 msgstr ""
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Keep the link"
+msgstr ""
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Keep the link to the file without downloading it"
 msgstr ""
@@ -8514,6 +8578,10 @@ msgstr ""
 msgid "Leave"
 msgstr ""
 
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Leave as is"
+msgstr ""
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/frontend/src/components/views/sidebar/SidebarMilestones.vue
 msgid "Left"
@@ -8647,6 +8715,10 @@ msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
 msgid "Link via a child table"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Link will become invalid"
 msgstr ""
 
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
@@ -9350,7 +9422,7 @@ msgstr ""
 msgid "Move the files that fit the rules to the storage now?"
 msgstr ""
 
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Moved"
 msgstr ""
 
@@ -9373,7 +9445,7 @@ msgstr ""
 msgid "Moving started"
 msgstr ""
 
-#: grunt/grunt/document/links.py
+#: grunt/grunt/document/delete_impact.py
 msgid "Multiple links"
 msgstr ""
 
@@ -10990,12 +11062,8 @@ msgstr ""
 msgid "Other document types overlaid on this calendar"
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-msgid "Other documents link to the selected records"
-msgstr ""
-
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Other records link to this document"
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Other documents link here"
 msgstr ""
 
 #: grunt/grunt/monitoring/health.py
@@ -12383,8 +12451,7 @@ msgid ""
 " the Permission Log."
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Replace with"
 msgstr ""
 
@@ -12639,6 +12706,7 @@ msgstr ""
 
 #: grunt/grunt/actions/builtin.py
 #: grunt/frontend/src/pages/desk/DocTypeForm.vue
+#: grunt/grunt/activity/doctypes/ActivityLog/ActivityLog.json
 msgid "Restore"
 msgstr ""
 
@@ -12664,6 +12732,7 @@ msgid "Restore with a new ID"
 msgstr ""
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Restored"
 msgstr ""
 
@@ -12685,6 +12754,10 @@ msgstr ""
 
 #: grunt/grunt/actions/builtin.py
 msgid "Restored the app's version"
+msgstr ""
+
+#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+msgid "Restored version {n}"
 msgstr ""
 
 #: grunt/grunt/actions/builtin.py
@@ -12735,6 +12808,7 @@ msgstr ""
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
@@ -13995,8 +14069,8 @@ msgstr ""
 msgid "Share with one of: a user, a role, a user group or everyone"
 msgstr ""
 
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 msgid "Shared"
 msgstr ""
 
@@ -15432,6 +15506,10 @@ msgstr ""
 msgid "The connection stopped working, connect the account again"
 msgstr ""
 
+#: grunt/grunt/storage/content_check.py
+msgid "The content of “%(name)s” does not match its type"
+msgstr ""
+
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid ""
 "The contents were moved off the server disk into this storage; they are "
@@ -15618,14 +15696,6 @@ msgstr ""
 #: grunt/grunt/tasks/doctypes/AutoRepeat/AutoRepeat.json
 msgid ""
 "The first copy is created on the first scheduled day on or after this date"
-msgstr ""
-
-#: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
-msgid "The folder has subfolders: move or delete them first"
-msgstr ""
-
-#: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
-msgid "The folder is not empty: move or delete its files first"
 msgstr ""
 
 #: grunt/frontend/src/pages/app/AppHome.vue
@@ -15862,10 +15932,6 @@ msgstr ""
 msgid "The reminder time is in the past"
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-msgid "The replacement cannot be one of the records being deleted."
-msgstr ""
-
 #: grunt/grunt/document/collection.py
 msgid "The replacement cannot be the document being deleted"
 msgstr ""
@@ -15899,11 +15965,6 @@ msgstr ""
 
 #: grunt/grunt/captcha/service.py
 msgid "The robot check is unavailable. Try again later."
-msgstr ""
-
-#: grunt/grunt/auth/doctypes/RoleProfile/role_profile.py
-msgid ""
-"The role profile is assigned to %(n)s users - take it away from them first"
 msgstr ""
 
 #: grunt/grunt/auth/doctypes/Role/role.py
@@ -16915,10 +16976,6 @@ msgstr ""
 msgid "Unknown frequency: %(f)s"
 msgstr ""
 
-#: grunt/grunt/storage/content_check.py
-msgid "The content of “%(name)s” does not match its type"
-msgstr ""
-
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
 msgstr ""
@@ -17054,8 +17111,7 @@ msgid "Update key"
 msgstr ""
 
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
-#: grunt/frontend/src/components/dashboard/ActivityStream.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Updated"
 msgstr ""
@@ -17775,6 +17831,11 @@ msgid ""
 "time: the document's assignees, or the group when nobody is assigned"
 msgstr ""
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "When the linked document is deleted"
+msgstr ""
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid ""
 "When the password was last set - its age for the site's password expiry"
@@ -17940,6 +18001,14 @@ msgstr ""
 
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 msgid "Width (1-4)"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Will be deleted"
+msgstr ""
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Will be emptied"
 msgstr ""
 
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
@@ -18675,8 +18744,7 @@ msgstr ""
 msgid "in use"
 msgstr ""
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "in {doctype}"
 msgstr ""
 
@@ -18716,6 +18784,10 @@ msgstr ""
 
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "light"
+msgstr ""
+
+#: grunt/grunt/api/v1/docs/crud.py
+msgid "link_actions must be a JSON object"
 msgstr ""
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
@@ -19584,6 +19656,10 @@ msgstr ""
 
 #: grunt/frontend/src/pages/studio/builder/sections/ValidationSection.vue
 msgid "— not set —"
+msgstr ""
+
+#: grunt/grunt/document/on_delete.py
+msgid "“%(action)s” is not available for the field “%(field)s”"
 msgstr ""
 
 #: grunt/grunt/automation/doctypes/Automation/automation.py

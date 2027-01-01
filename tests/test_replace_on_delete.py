@@ -113,14 +113,14 @@ async def test_delete_replacement_rejects_missing_and_self(ctx, rpl_doctypes):
 
 async def test_get_delete_impact_counts(ctx, rpl_doctypes):
     """Impact scan counts Link refs in top-level and child tables."""
-    from grunt.document.links import link_service
+    from grunt.document.delete_impact import get_delete_impact
 
     a = await ctx.new_doc("RplTarget", {"title": "A"})
     await ctx.new_doc("RplSource", {"ref": a["name"], "lines": [{"ref": a["name"]}]})
     await ctx.new_doc("RplSource", {"ref": a["name"]})
     await ctx.db._session().commit()
 
-    impact = await link_service.get_delete_impact(ctx.db._session(), "RplTarget", [a["name"]])
+    impact = await get_delete_impact(ctx.db._session(), "RplTarget", [a["name"]])
     assert impact["total"] == 3
     by_key = {(g["doctype"], g["field"]): g for g in impact["groups"]}
     assert by_key[("RplSource", "ref")]["count"] == 2

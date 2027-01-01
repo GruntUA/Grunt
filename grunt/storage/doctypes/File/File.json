@@ -26,6 +26,7 @@
       "label": "Folder",
       "fieldtype": "Link",
       "options": "FileFolder",
+      "on_delete": "restrict",
       "in_filter": true,
       "index": true
     },
@@ -102,6 +103,7 @@
       "label": "In cloud storage",
       "fieldtype": "Link",
       "options": "StorageRemote",
+      "on_delete": "restrict",
       "read_only": true,
       "in_filter": true,
       "index": true,

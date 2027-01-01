@@ -459,6 +459,18 @@ class DocField(BaseModel):
     # place the document in a scope (a letter's "registering unit" does, its
     # "sender unit" must stay a free reference).
     ignore_scope: bool = False
+    # Link / MultiLink: what happens here when the linked document is deleted
+    # (grunt.document.on_delete). None - the link stays as it is; "restrict" -
+    # the delete is refused; "clear" - the value is emptied; "cascade" - this
+    # document (a child table: the row) is deleted too; "ask" - whoever deletes
+    # chooses. Which values suit a field is checked on save of the DocType.
+    on_delete: Literal["restrict", "clear", "cascade", "ask"] | None = None
+
+    @field_validator("on_delete", mode="before")
+    @classmethod
+    def _no_rule(cls, value: Any) -> Any:
+        """A cleared select sends ``""``."""
+        return value or None
 
     @model_validator(mode="before")
     @classmethod

@@ -99,10 +99,17 @@ export function hasOwnLabel(field: DocField): boolean {
   return !!(def ?? getFieldDef(field.fieldtype))?.own_label
 }
 
-/** Changes that turn `field` into another type - an appearance the new type can't use goes. */
+/** Changes that turn `field` into another type - an appearance or a deletion
+ * rule (`on_delete`) the new type can't use goes. */
 export function typeChangePatch(field: DocField, next: string): Partial<DocField> {
   const drop = !!field.appearance && !supportsAppearance(field.appearance, next)
-  return { fieldtype: next, ...(drop ? { appearance: null } : {}) }
+  const dropRule = !!field.on_delete
+    && next !== 'Link' && !(next === 'MultiLink' && field.on_delete !== 'cascade')
+  return {
+    fieldtype: next,
+    ...(drop ? { appearance: null } : {}),
+    ...(dropRule ? { on_delete: null } : {}),
+  }
 }
 
 // Discovery

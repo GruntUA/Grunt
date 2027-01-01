@@ -72,7 +72,7 @@ interface GruntMethods {
   /** Update profiler thresholds at runtime. Permission: grunt.system_monitor. */
   "grunt.api.v1.dev.update_profiler_settings": { http: "POST"; args: { enabled?: boolean | null; threshold_ms?: number | null; slow_request_db_ms?: number | null; slow_request_ms?: number | null; n1_threshold?: number | null }; result: GruntApi.grunt.ProfilerSettings }
   /** Delete multiple documents by IDs, or all documents matching filters. */
-  "grunt.api.v1.docs.crud.bulk_delete": { http: "POST"; args: { doctype: string; ids?: string[] | null; delete_all?: boolean; filters?: Record<string, any> | null; search?: string | null; fast?: boolean; replace_with?: string | null }; result: Record<string, any> }
+  "grunt.api.v1.docs.crud.bulk_delete": { http: "POST"; args: { doctype: string; ids?: string[] | null; delete_all?: boolean; filters?: Record<string, any> | null; search?: string | null; fast?: boolean; replace_with?: string | null; link_actions?: Record<string, string> | null }; result: Record<string, any> }
   /** Update a single field on multiple documents. */
   "grunt.api.v1.docs.crud.bulk_update": { http: "POST"; args: { doctype: string; ids: string[]; field: string; value?: any }; result: Record<string, any> }
   /** Rename a document (change its id). RPC: grunt.api.v1.docs.crud.rename */
@@ -121,8 +121,8 @@ interface GruntMethods {
   "grunt.api.v1.document.meta.get_backlinks": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** The values a duplicate of the document starts with (the form's "Duplicate"): ``grunt.copy_data`` - no standard columns, ``no_copy`` fields or workflow state. Reading the document is checked; creating the copy is checked when it's saved. */
   "grunt.api.v1.document.meta.get_copy": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any> }
-  /** Summarise what references the given document(s) - see LinkService. */
-  "grunt.api.v1.document.meta.get_delete_impact": { http: "POST"; args: { doctype: string; doc_id?: string | null; doc_ids?: string[] | null }; result: Record<string, any> }
+  /** Summarise what references the given document(s) - see grunt.document.delete_impact. */
+  "grunt.api.v1.document.meta.get_delete_impact": { http: "POST"; args: { doctype: string; doc_id?: string | null; doc_ids?: string[] | null; link_actions?: Record<string, string> | null }; result: Record<string, any> }
   /** Years present in a Date/Datetime field, newest first (year quick filter). */
   "grunt.api.v1.document.meta.get_field_years": { http: "GET"; args: { doctype: string; fieldname: string }; result: number[] }
   /** Link hover card: title, image and the ``in_preview`` fields of a document. */
@@ -142,7 +142,7 @@ interface GruntMethods {
   /** Return available workflow transitions for a document. */
   "grunt.api.v1.document.workflow.get_workflow_transitions": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Delete a document. */
-  "grunt.api.v1.documents.delete_doc": { http: "DELETE"; args: { doctype: string; name: string; replace_with?: string | null }; result: boolean }
+  "grunt.api.v1.documents.delete_doc": { http: "DELETE"; args: { doctype: string; name: string; replace_with?: string | null; link_actions?: Record<string, string> | null }; result: boolean }
   /** Get a single document. */
   "grunt.api.v1.documents.get_doc": { http: "GET"; args: { doctype: string; name: string; expand?: string[] | null }; result: Record<string, any> }
   /** Get a list of documents with metadata. */

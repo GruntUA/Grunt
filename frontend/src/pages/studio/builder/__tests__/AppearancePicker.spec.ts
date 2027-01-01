@@ -66,4 +66,11 @@ describe('typeChangePatch', () => {
     expect(typeChangePatch(field('Fake', { appearance: 'test/range' }), 'Fake2')).toEqual({ fieldtype: 'Fake2' })
     expect(typeChangePatch(field('Fake'), 'Data')).toEqual({ fieldtype: 'Data' })
   })
+
+  it('drops a deletion rule the new type cannot follow', () => {
+    const link = (on_delete: DocField['on_delete']) => field('Link', { on_delete })
+    expect(typeChangePatch(link('clear'), 'Data')).toEqual({ fieldtype: 'Data', on_delete: null })
+    expect(typeChangePatch(link('cascade'), 'MultiLink')).toEqual({ fieldtype: 'MultiLink', on_delete: null })
+    expect(typeChangePatch(link('clear'), 'MultiLink')).toEqual({ fieldtype: 'MultiLink' })
+  })
 })

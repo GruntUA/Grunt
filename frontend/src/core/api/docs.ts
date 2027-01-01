@@ -112,7 +112,16 @@ export interface BacklinkItem {
   title: string
 }
 
+/** What happens to a link when its target is deleted (DocField.on_delete);
+ * `keep` - it becomes invalid, `ask` - to be chosen from `choices`. */
+export type DeletePolicy = 'restrict' | 'clear' | 'cascade' | 'ask' | 'keep'
+
 export interface DeleteImpactGroup {
+  /** `<DocType>.<fieldname>` - the key of a choice in `linkActions`. */
+  key: string | null
+  policy: DeletePolicy
+  /** Answers of a field that asks - also after one was chosen. */
+  choices: DeletePolicy[]
   doctype: string | null
   label: string
   field: string | null
@@ -123,7 +132,17 @@ export interface DeleteImpactGroup {
 }
 export interface DeleteImpact {
   total: number
+  /** A link forbids the delete. */
+  blocked: boolean
   groups: DeleteImpactGroup[]
+}
+
+/** What to do with the links to a deleted document. */
+export interface DeleteOptions {
+  /** Move every link to this document. */
+  replaceWith?: string
+  /** Choices for the fields that ask, by `DeleteImpactGroup.key`. */
+  linkActions?: Record<string, string>
 }
 
 export interface SidebarAssignee {
@@ -366,27 +385,30 @@ export const docsApi = {
     client.put(`/api/v1/docs/${encodeURIComponent(doctype)}/${encodeURIComponent(id)}`, data)
       .then(r => r.data.data as T),
 
-  delete: (doctype: string, id: string, replaceWith?: string) =>
+  delete: (doctype: string, id: string, options: DeleteOptions = {}) =>
     client.delete(`/api/v1/docs/${encodeURIComponent(doctype)}/${encodeURIComponent(id)}`, {
-      params: replaceWith ? { replace_with: replaceWith } : undefined,
+      params: {
+        ...(options.replaceWith && { replace_with: options.replaceWith }),
+        ...(options.linkActions && { link_actions: JSON.stringify(options.linkActions) }),
+      },
     }),
 
   bulkDelete: (
     doctype: string,
     ids: string[],
-    options?: { deleteAll?: boolean; rawFilters?: RawFilters; search?: string; fast?: boolean; replaceWith?: string }
+    options?: { deleteAll?: boolean; rawFilters?: RawFilters; search?: string; fast?: boolean } & DeleteOptions
   ): Promise<{ started: boolean; total: number }> => {
     const body = options?.deleteAll
       ? { doctype, delete_all: true, filters: options.rawFilters ?? {}, search: options.search ?? null, fast: options.fast ?? false }
-      : { doctype, ids, replace_with: options?.replaceWith ?? null }
+      : { doctype, ids, replace_with: options?.replaceWith ?? null, link_actions: options?.linkActions ?? null }
     return call('grunt.api.v1.docs.crud.bulk_delete', body)
   },
 
   /** What still references these documents - the impact of deleting them. */
-  getDeleteImpact: (doctype: string, ids: string[]): Promise<DeleteImpact> =>
+  getDeleteImpact: (doctype: string, ids: string[], linkActions: Record<string, string> = {}): Promise<DeleteImpact> =>
     call('grunt.api.v1.document.meta.get_delete_impact', {
-      doctype, doc_ids: ids,
-    }),
+      doctype, doc_ids: ids, link_actions: linkActions,
+    }) as Promise<DeleteImpact>,
 
   /** The values a duplicate starts with - standard, `no_copy` and workflow fields left out. */
   getCopy: (doctype: string, id: string): Promise<Record<string, unknown>> =>

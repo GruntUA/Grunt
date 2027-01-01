@@ -144,6 +144,14 @@
       "description": "Attach / Image: files uploaded here are public, even when the document type keeps attachments private"
     },
     {
+      "fieldname": "on_delete",
+      "label": "When the linked document is deleted",
+      "fieldtype": "Select",
+      "options": "restrict\nclear\ncascade\nask",
+      "depends_on": "eval:['Link','MultiLink'].includes(doc.fieldtype)",
+      "description": "Empty - the link stays; restrict - refuse; clear - empty the field; cascade - delete this document too; ask - whoever deletes chooses"
+    },
+    {
       "fieldname": "sec_details",
       "label": "Advanced",
       "fieldtype": "Section",
