@@ -69,11 +69,9 @@ jobs:
           extend = "apps/grunt/pyproject.toml"
           src = [".", "src"]
 
-          [lint]
-          ignore = ["B008", "S"] # the security rules are the framework's own so far
-
-          [lint.per-file-ignores]
+          [lint.extend-per-file-ignores]
           "*/doctypes/*/*.py" = ["N999"]
+          "**/tests/**" = ["S"]
           EOF
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
