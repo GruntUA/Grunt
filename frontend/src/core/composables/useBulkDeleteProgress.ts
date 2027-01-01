@@ -7,7 +7,6 @@ import type { ListFilter } from '@/types'
 interface UseBulkDeleteProgressParams {
   doctype: string
   metaTotal: Ref<number>
-  selectedIds: Ref<string[]>
   activeFilters: Ref<ListFilter[]>
   /** Quick-filter values in backend format - part of what fast delete's «all matching» means. */
   quickFilters?: Ref<Record<string, string>>
@@ -73,9 +72,8 @@ export function useBulkDeleteProgress(params: UseBulkDeleteProgressParams) {
     }
   }
 
-  /** Normal bulk delete of the selected ids - respects lifecycle hooks, streams batch progress. */
-  async function bulkDelete(options: DeleteOptions = {}) {
-    const ids = params.selectedIds.value
+  /** Normal bulk delete of *ids* - respects lifecycle hooks, streams batch progress. */
+  async function bulkDelete(options: DeleteOptions, ids: string[]) {
     if (!ids.length) return
 
     const unsubscribe = _subscribeProgress(ids.length)

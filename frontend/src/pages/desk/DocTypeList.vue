@@ -361,7 +361,6 @@ function toggleGroup(key: string) {
 const { deleteProgress, bulkDelete, bulkFastDelete } = useBulkDeleteProgress({
   doctype: props.doctype,
   metaTotal: computed(() => meta.value?.total ?? 0),
-  selectedIds,
   activeFilters,
   quickFilters: debouncedQuickFilters,
   debouncedSearch,

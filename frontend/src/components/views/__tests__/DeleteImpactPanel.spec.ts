@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
 const api = vi.hoisted(() => ({ getDeleteImpact: vi.fn() }))
 vi.mock('@/core/api/docs', () => ({ docsApi: api }))
@@ -88,6 +88,38 @@ describe('DeleteImpactPanel', () => {
     await w!.find('button').trigger('click')
     await flushPromises()
     expect(state.canDelete.value).toBe(true)
+  })
+
+  it('a replacement being deleted itself is refused even without links', async () => {
+    const state = await open(group('A.ref', 'clear'))
+    state.replaceWith.value = 'T-1'
+    expect(state.canDelete.value).toBe(false)
+  })
+
+  it('the consequences cannot be accepted while they are being read again', async () => {
+    const state = await open(group('A.ref', 'ask', ALL), group('B.ref', 'keep'))
+    let answer!: (v: unknown) => void
+    api.getDeleteImpact.mockReturnValue(new Promise((r) => { answer = r }))
+    w!.findComponent(Select).vm.$emit('update:modelValue', 'cascade')
+    await flushPromises()
+    expect(w!.findComponent(Checkbox).props('disabled')).toBe(true)
+    state.acknowledged.value = true
+    answer(impact(group('A.ref', 'cascade', ALL), group('C.ref', 'keep')))
+    await flushPromises()
+    expect(w!.findComponent(Checkbox).props('disabled')).toBe(false)
+    expect(state.acknowledged.value).toBe(false)
+    expect(state.canDelete.value).toBe(false)
+  })
+
+  it('keeps to the documents it was opened for', async () => {
+    api.getDeleteImpact.mockResolvedValue(impact(group('A.ref', 'ask', ALL)))
+    const selected = ref(['T-1'])
+    const state = useDeleteImpact('Task', selected)
+    await state.open()
+    selected.value = ['T-1', 'T-2']
+    await state.choose('A.ref', 'clear')
+    expect(api.getDeleteImpact).toHaveBeenLastCalledWith('Task', ['T-1'], { 'A.ref': 'clear' })
+    expect(state.names.value).toEqual(['T-1'])
   })
 
   it('a late answer of a closed dialog is ignored', async () => {

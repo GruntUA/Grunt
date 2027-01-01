@@ -27,9 +27,10 @@ from grunt.document.formula import compute_formulas
 from grunt.document.guards import check_write
 from grunt.document.links import link_service
 from grunt.document.meta import Meta
+from grunt.document.pipeline import validation_errors
 from grunt.document.registry import document_registry
 from grunt.document.update_side_effects import fire_update_services, record_update_changes
-from grunt.errors import APIError, conflict
+from grunt.errors import APIError, conflict, unprocessable
 from grunt.i18n import _
 from grunt.local import require_session_user, stamp_user
 from grunt.metadata.compiler import MULTI_LINK_TABLE
@@ -92,8 +93,14 @@ class Group:
 @dataclass
 class Plan:
     deleting: set[Ref]  # the documents asked for and everything the cascade reaches
-    dependents: list[Ref] = field(default_factory=list)  # the cascade, nearest first
+    # The cascade, in the order to delete: a holder before what it links to.
+    dependents: list[Ref] = field(default_factory=list)
     groups: list[Group] = field(default_factory=list)
+    rows: set[Ref] = field(default_factory=set)  # the child rows the cascade removes
+
+    def goes(self, rule: Rule, link: Link) -> bool:
+        """Whether the holder of *link* - its document or its row - is deleted too."""
+        return link.owner in self.deleting or (rule.dt.name, link.row) in self.rows
 
 
 def rules_for(doctypes: Iterable[Any], target: str) -> Iterator[Rule]:
@@ -128,6 +135,8 @@ async def plan_delete(
     plan = Plan(deleting={*(deleting or ()), *((doctype, n) for n in roots)})
     doctypes = await doctype_registry.list_all()
     found: dict[str, Group] = {}
+    dependents: list[Ref] = []  # nearest first
+    holders: dict[Ref, list[Ref]] = defaultdict(list)
     queue: list[tuple[str, list[str]]] = [(doctype, roots)]
     while queue:
         target, ids = queue.pop(0)
@@ -135,23 +144,53 @@ async def plan_delete(
             links = await stored_links(session, rule, ids)
             if not links:
                 continue
+            for link in links:
+                holders[target, link.target].append(link.owner)
             policy = _policy(rule, link_actions or {})
-            if policy == "cascade" and not rule.in_child:
+            if policy == "cascade" and rule.in_child:
+                plan.rows.update((rule.dt.name, x.row) for x in links)
+            elif policy == "cascade":
                 links = [x for x in links if x.owner not in plan.deleting]
                 fresh = list(dict.fromkeys(x.owner for x in links))
                 plan.deleting.update(fresh)
-                plan.dependents.extend(fresh)
+                dependents.extend(fresh)
                 if fresh:
                     queue.append((rule.dt.name, [name for _dt, name in fresh]))
             found.setdefault(rule.key, Group(rule, policy, [])).links.extend(links)
 
     for group in found.values():
         # Known only now: a document met early may be deleted further down.
-        if group.policy != "cascade" or group.rule.in_child:
+        if group.policy != "cascade":
+            group.links = [x for x in group.links if not plan.goes(group.rule, x)]
+        elif group.rule.in_child:
             group.links = [x for x in group.links if x.owner not in plan.deleting]
         if group.links:
             plan.groups.append(group)
+    plan.dependents = _holders_first(dependents, holders)
     return plan
+
+
+def _holders_first(refs: list[Ref], holders: dict[Ref, list[Ref]]) -> list[Ref]:
+    """*refs* (nearest first) ordered so that the documents linking to one come
+    before it: its hooks don't find them any more, theirs still find it.
+    Documents linking each other in a circle go in the order they are met."""
+    left = set(refs)
+    out: list[Ref] = []
+    for ref in refs:
+        if ref not in left:
+            continue
+        left.discard(ref)
+        stack = [(ref, iter(holders.get(ref, ())))]
+        while stack:
+            current, rest = stack[-1]
+            holder = next((h for h in rest if h in left), None)
+            if holder is None:
+                out.append(current)
+                stack.pop()
+            else:
+                left.discard(holder)
+                stack.append((holder, iter(holders.get(holder, ()))))
+    return out
 
 
 def _policy(rule: Rule, actions: LinkActions) -> str:
@@ -209,8 +248,7 @@ async def apply_plan(
         return
     async with session.begin_nested():
         await _change_links(session, engine, plan)
-        # Furthest first: a hook still finds the document it depends on.
-        for doctype, name in reversed(plan.dependents):
+        for doctype, name in plan.dependents:
             if not await _exists(session, doctype, name):
                 continue  # the hook of another dependent has deleted it
             controller = document_registry.get(doctype)
@@ -241,8 +279,9 @@ async def _change_links(session: AsyncSession, engine: AsyncEngine, plan: Plan) 
     """Empty the fields and remove the child rows of *plan*.
 
     Written directly: the documents' save hooks don't run. A write guard may
-    still refuse (a signed document stays as signed); computed fields, history,
-    search entries and backlinks follow.
+    still refuse (a signed document stays as signed), and a final workflow state
+    keeps the fields it needs; computed fields, history, search entries and
+    backlinks follow.
     """
     groups = [
         g for g in plan.groups if g.policy == "clear" or (g.policy == "cascade" and g.rule.in_child)
@@ -254,6 +293,7 @@ async def _change_links(session: AsyncSession, engine: AsyncEngine, plan: Plan) 
         if existing is not None:
             changes = await _changes(groups, (doctype, name), existing)
             await check_write("update", doctype, existing, changes, session_user)
+            await _check_valid((doctype, name), changes, existing)
 
     for group in groups:
         await _write(session, group)
@@ -295,6 +335,17 @@ async def _change_links(session: AsyncSession, engine: AsyncEngine, plan: Plan) 
                 session=session, doctype_name=doctype, dt=dt.doc, result=result
             )
             await link_service.sync_links(session, doctype, name, result)
+
+
+async def _check_valid(owner: Ref, changes: dict[str, Any], existing: dict[str, Any]) -> None:
+    dt = await doctype_registry.get_meta(owner[0])
+    if dt is None:
+        return
+    if errors := await validation_errors(dt, changes, existing):
+        raise unprocessable(
+            _("Can't empty the link in %(doctype)s “%(name)s”: %(errors)s")
+            % {"doctype": dt.label or dt.name, "name": owner[1], "errors": "; ".join(errors)}
+        )
 
 
 async def _changes(groups: list[Group], owner: Ref, existing: dict[str, Any]) -> dict[str, Any]:

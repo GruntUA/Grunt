@@ -782,6 +782,8 @@ class DocTypeRegistry:
             multi = f.fieldtype == "MultiLink"
             if not multi and not f.has_trait("link"):
                 detail = _("Field “%(field)s”: only a link can have a rule for deletion")
+            elif f.is_virtual:
+                detail = _("Field “%(field)s” is not stored and can't have a rule for deletion")
             elif f.on_delete == "clear" and f.required:
                 detail = _("Field “%(field)s” is required and can't be emptied on deletion")
             elif f.on_delete == "cascade" and multi:

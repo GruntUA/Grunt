@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, onMounted, useId } from 'vue'
 import { usePropertyEditor } from '@/core/composables/usePropertyEditor'
 import { metaApi } from '@/core/api'
+import { hasTrait } from '@/core/fieldRegistry'
 import type { DocTypeSummary } from '@/types'
 import DocTypeCombobox from '@/components/DocTypeCombobox.vue'
 import { Separator } from '@/components/ui/separator'
@@ -19,6 +20,9 @@ const doctypeList = ref<DocTypeSummary[]>([])
 /** No rule: stored as no value at all. */
 const KEEP = 'keep'
 const multi = computed(() => field.value.fieldtype === 'MultiLink')
+/** A DynamicLink has no one DocType to watch, a virtual field stores nothing. */
+const canHaveRule = computed(() =>
+  !!field.value.options && !field.value.is_virtual && (multi.value || hasTrait(field.value.fieldtype, 'link')))
 
 onMounted(async () => {
   try { doctypeList.value = await metaApi.list() } catch {}
@@ -50,7 +54,7 @@ onMounted(async () => {
         <FieldDescription>{{ t('JSON object or') }} <code class="bg-muted px-1 rounded">eval: {"field": doc.field}</code></FieldDescription>
       </Field>
 
-      <Field v-if="field.options">
+      <Field v-if="canHaveRule">
         <FieldLabel :for="`${id}-on-delete`">{{ t('When the linked document is deleted') }}</FieldLabel>
         <Select
           :model-value="field.on_delete || KEEP"

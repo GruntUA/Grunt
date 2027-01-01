@@ -116,6 +116,7 @@ function groupLine(g: DeleteImpactGroup): string {
       <Checkbox
         :id="`${id}-ack`"
         :model-value="acknowledged"
+        :disabled="loading"
         @update:model-value="acknowledged = $event === true"
       />
       <FieldLabel :for="`${id}-ack`" class="font-normal text-muted-foreground">

@@ -46,6 +46,10 @@ describe('LinkSection: on_delete', () => {
     expect(section({ fieldtype: 'MultiLink' }).values()).toEqual(['keep', 'restrict', 'clear', 'ask'])
   })
 
+  it('is not offered where the DocType is not fixed', () => {
+    expect(section({ fieldtype: 'DynamicLink', options: 'ref_doctype' }).values()).toEqual([])
+  })
+
   it('a required field cannot be emptied', () => {
     const { w } = section({ required: true })
     expect(w.find('[data-value="clear"]').attributes('data-off')).toBe('true')

@@ -2616,6 +2616,10 @@ msgstr "Може поширювати далі"
 msgid "Can't delete - other documents need it: %(links)s"
 msgstr "Не можна видалити: на документ посилаються інші: %(links)s"
 
+#: grunt/grunt/document/on_delete.py
+msgid "Can't empty the link in %(doctype)s “%(name)s”: %(errors)s"
+msgstr "Не можна очистити посилання в документі %(doctype)s «%(name)s»: %(errors)s"
+
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 #: grunt/frontend/src/components/desk/GruntDialog.vue
@@ -6532,6 +6536,10 @@ msgstr "Значення полів мають бути об'єктом {пол�
 msgid "Field “%(field)s” holds several links: cascade is not available"
 msgstr ""
 "Поле «%(field)s» містить кілька посилань: каскадне видалення недоступне"
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” is not stored and can't have a rule for deletion"
+msgstr "Поле «%(field)s» не зберігається, тому не може мати правила видалення"
 
 #: grunt/grunt/metadata/registry.py
 msgid "Field “%(field)s” is required and can't be emptied on deletion"

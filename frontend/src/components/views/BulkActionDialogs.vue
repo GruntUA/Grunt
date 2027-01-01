@@ -29,7 +29,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'delete', options: DeleteOptions): void
+  (e: 'delete', options: DeleteOptions, ids: string[]): void
   (e: 'update', field: string, value: unknown): void
   (e: 'fastDelete'): void
 }>()
@@ -38,11 +38,11 @@ const { t } = useI18n()
 const showDeleteModal = ref(false)
 
 const removal = useDeleteImpact(() => props.doctype, () => props.selectedIds ?? [])
-const { canDelete, canReassign } = removal
+const { names, canDelete, canReassign } = removal
 watch(showDeleteModal, (open) => (open ? removal.open() : removal.reset()))
 
 function confirmDelete() {
-  emit('delete', removal.options.value)
+  emit('delete', removal.options.value, names.value)
   showDeleteModal.value = false
 }
 const showFastDeleteModal = ref(false)
@@ -110,7 +110,7 @@ async function submitUpdate() {
       <DialogHeader>
         <DialogTitle>{{ t('Confirm Deletion') }}</DialogTitle>
         <DialogDescription>
-          {{ t('You are about to delete {n} records. This cannot be undone.', { n: String(count) }) }}
+          {{ t('You are about to delete {n} records. This cannot be undone.', { n: String(names.length) }) }}
         </DialogDescription>
       </DialogHeader>
 

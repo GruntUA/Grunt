@@ -5,11 +5,15 @@ import { docsApi, type DeleteImpact, type DeleteOptions } from '@/core/api/docs'
  * The state of a delete dialog: what links to the documents, what happens to
  * each link (DocField.on_delete), and what the person chose - a replacement or
  * an answer for the fields that ask. Drawn by DeleteImpactPanel.
+ *
+ * It is about the documents it was opened for (`names`), which are the ones to
+ * delete: a list selection may still change behind the dialog.
  */
 export function useDeleteImpact(
   doctype: MaybeRefOrGetter<string | undefined>,
   ids: MaybeRefOrGetter<string[]>,
 ) {
+  const names = ref<string[]>([])
   const impact = ref<DeleteImpact | null>(null)
   const loading = ref(false)
   const failed = ref(false)
@@ -20,14 +24,16 @@ export function useDeleteImpact(
 
   async function load() {
     const dt = toValue(doctype)
-    const names = toValue(ids)
-    if (!dt || !names.length) return
+    if (!dt || !names.value.length) return
     const current = ++request
     loading.value = true
     failed.value = false
     try {
-      const result = await docsApi.getDeleteImpact(dt, names, linkActions.value)
-      if (current === request) impact.value = result
+      const result = await docsApi.getDeleteImpact(dt, names.value, linkActions.value)
+      if (current === request) {
+        impact.value = result
+        acknowledged.value = false // given for what was shown before
+      }
     } catch {
       if (current === request) failed.value = true
     } finally {
@@ -37,6 +43,7 @@ export function useDeleteImpact(
 
   function reset() {
     request++ // a late answer belongs to a closed dialog
+    names.value = []
     impact.value = null
     loading.value = false
     failed.value = false
@@ -47,6 +54,7 @@ export function useDeleteImpact(
 
   function open() {
     reset()
+    names.value = [...toValue(ids)]
     return load()
   }
 
@@ -59,11 +67,11 @@ export function useDeleteImpact(
 
   const groups = computed(() => impact.value?.groups ?? [])
   const hasRefs = computed(() => groups.value.length > 0)
-  const replaceIsSelf = computed(() => !!replaceWith.value && toValue(ids).includes(replaceWith.value))
+  const replaceIsSelf = computed(() => !!replaceWith.value && names.value.includes(replaceWith.value))
   const canReassign = computed(() => !!replaceWith.value && !replaceIsSelf.value)
   const needsAck = computed(() => groups.value.some((g) => g.policy === 'keep' || g.policy === 'cascade'))
   const canDelete = computed(() => {
-    if (loading.value || failed.value) return false
+    if (loading.value || failed.value || replaceIsSelf.value) return false
     if (canReassign.value || !hasRefs.value) return true
     if (impact.value?.blocked || groups.value.some((g) => g.policy === 'ask')) return false
     return !needsAck.value || acknowledged.value
@@ -76,7 +84,7 @@ export function useDeleteImpact(
 
   return {
     doctype: computed(() => toValue(doctype) ?? ''),
-    impact, groups, loading, failed, replaceWith, linkActions, acknowledged,
+    names, impact, groups, loading, failed, replaceWith, linkActions, acknowledged,
     hasRefs, replaceIsSelf, canReassign, needsAck, canDelete, options,
     open, load, reset, choose,
   }

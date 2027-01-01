@@ -32,6 +32,7 @@ async def _save(*doctypes: dict) -> None:
         _f("ref", "Link", options="OdTarget", required=True, on_delete="clear"),
         _f("ref", "MultiLink", options="OdTarget", on_delete="cascade"),
         _f("ref", "Data", on_delete="restrict"),
+        _f("ref", "Link", options="OdTarget", is_virtual=True, on_delete="restrict"),
     ],
 )
 async def test_a_policy_the_field_cannot_follow_is_refused(ctx, field):
@@ -494,7 +495,7 @@ async def test_guard_sees_the_change(ctx, od):
 
 async def test_dependent_deleted_by_a_hook_is_skipped(ctx, od):
     """X and Y go with T; X's own hook has deleted Y by then."""
-    import grunt
+    from grunt import db
     from grunt.document.registry import document_registry
 
     await _save(
@@ -509,8 +510,8 @@ async def test_dependent_deleted_by_a_hook_is_skipped(ctx, od):
         if self.doctype not in ("OdX", "OdY"):  # one controller class for all
             return
         other = "OdY" if self.doctype == "OdX" else "OdX"
-        for name in await grunt.db.get_all(other, filters={"ref": target}, pluck="name"):
-            await grunt.db.delete(other, {"name": name})
+        for name in await db.get_all(other, filters={"ref": target}, pluck="name"):
+            await db.delete(other, {"name": name})
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(document_registry.get("OdX"), "before_delete", clean_up)
@@ -646,3 +647,134 @@ async def test_folder_with_a_subfolder_is_refused(ctx):
     with pytest.raises(HTTPException) as exc:
         await ctx.delete_doc("FileFolder", top)
     assert exc.value.status_code == 409
+
+
+async def _deletion_order(ctx, target: str) -> list[str]:
+    from grunt.document.registry import document_registry
+
+    order: list[str] = []
+
+    async def note(self) -> None:
+        order.append(self.doctype)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(document_registry.get("OdTarget"), "before_delete", note)
+        await ctx.delete_doc("OdTarget", target)
+    return order
+
+
+@pytest.mark.parametrize("holder_first", [True, False])
+async def test_cascade_deletes_the_holder_before_what_it_links_to(ctx, od, holder_first):
+    """Both go with the target directly; one of them links to the other."""
+    holder, other = "OdHolder", "OdOther"
+    doctypes = [
+        _dt(holder, _link("cascade"), _f("up", "Link", options=other, on_delete="restrict")),
+        _dt(other, _link("cascade")),
+    ]
+    await _save(*(doctypes if holder_first else reversed(doctypes)))
+    target = await _new(ctx, "OdTarget")
+    up = await _new(ctx, other, ref=target)
+    await _new(ctx, holder, ref=target, up=up)
+    assert await _deletion_order(ctx, target) == ["OdTarget", holder, other]
+
+
+async def test_cascade_of_documents_linking_each_other_ends(ctx, od):
+    await _save(_dt("OdB", _link("cascade")))
+    await _save(
+        _dt("OdA", _link("cascade"), _f("b", "Link", options="OdB", on_delete="cascade")),
+        _dt("OdC", _f("a", "Link", options="OdA", on_delete="cascade")),
+    )
+    from grunt.api.v1.meta import save_doctype
+
+    await save_doctype(
+        doctype_data=_dt(
+            "OdB", _link("cascade"), _f("c", "Link", options="OdC", on_delete="cascade")
+        )
+    )
+    target = await _new(ctx, "OdTarget")
+    b = await _new(ctx, "OdB", ref=target)
+    a = await _new(ctx, "OdA", ref=target, b=b)
+    c = await _new(ctx, "OdC", a=a)
+    await ctx.db.set_value("OdB", b, "c", c)
+    order = await _deletion_order(ctx, target)
+    assert sorted(order) == ["OdA", "OdB", "OdC", "OdTarget"]
+
+
+@pytest.mark.parametrize("policy", ["restrict", "ask", None])
+async def test_other_links_of_a_removed_row_do_not_count(ctx, od, policy):
+    """The row goes with the target - so does its second link to it."""
+    await _save(
+        _dt("OdPair", _link("cascade"), _link(policy, "second"), is_child=True),
+        _dt("OdPairs", _f("rows", "Table", options="OdPair")),
+    )
+    target = await _new(ctx, "OdTarget")
+    doc = await _new(ctx, "OdPairs", rows=[{"ref": target, "second": target}])
+    impact = await _impact("OdTarget", target)
+    assert [g["key"] for g in impact["groups"]] == ["OdPair.ref"]
+    await ctx.delete_doc("OdTarget", target)
+    assert (await ctx.get_doc("OdPairs", doc))["rows"] == []
+
+
+@pytest.mark.parametrize("policy", ["clear", "ask"])
+@pytest.mark.parametrize("in_child", [False, True])
+async def test_clear_refuses_a_field_a_final_state_needs(ctx, od, policy, in_child):
+    link = _link(policy, required_on_final=True)
+    await _save(
+        _dt("OdFinalRow", link, is_child=True),
+        _dt("OdFinal", _f("state"), link, _f("rows", "Table", options="OdFinalRow")),
+    )
+    await ctx.new_doc(
+        "Workflow",
+        {
+            "document_type": "OdFinal",
+            "is_active": True,
+            "workflow_state_field": "state",
+            "states": [
+                {"state": "Open", "is_initial": True},
+                {"state": "Done", "is_final": True},
+            ],
+        },
+    )
+    target, other = await _new(ctx, "OdTarget"), await _new(ctx, "OdTarget")
+    actions = {"OdFinal.ref": "clear", "OdFinalRow.ref": "clear"} if policy == "ask" else None
+
+    async def holder(state: str, to: str) -> str:
+        refs = {"ref": other, "rows": [{"ref": to}]} if in_child else {"ref": to}
+        return await _new(ctx, "OdFinal", state=state, **refs)
+
+    done = await holder("Open", target)
+    await ctx.db.set_value("OdFinal", done, "state", "Done")
+    await _refused(ctx, target, status=422, link_actions=actions)
+    doc = await ctx.get_doc("OdFinal", done)
+    assert target in str([doc["ref"], doc["rows"]])
+
+    free = await _new(ctx, "OdTarget")
+    await holder("Open", free)
+    await ctx.delete_doc("OdTarget", free, link_actions=actions)
+
+
+async def test_impact_offers_cascade_only_when_every_document_may_be_deleted(ctx, od):
+    from tests.support import acting_as, make_user
+
+    await _save(
+        _dt(
+            "OdAskOwn",
+            _f("kind"),
+            _link("ask"),
+            permissions=[
+                PERMS[0],
+                {"role": "Od Clerk", "actions": ["read"]},
+                {"role": "Od Clerk", "actions": ["delete"], "match": "kind == 'mine'"},
+            ],
+        )
+    )
+    mine, mixed = await _new(ctx, "OdTarget"), await _new(ctx, "OdTarget")
+    for target, kind in ((mine, "mine"), (mixed, "mine"), (mixed, "theirs")):
+        await _new(ctx, "OdAskOwn", ref=target, kind=kind)
+    with acting_as(make_user("clerk@example.com", ["Od Clerk"])):
+        assert (await _impact("OdTarget", mine))["groups"][0]["choices"] == [
+            "clear",
+            "cascade",
+            "keep",
+        ]
+        assert (await _impact("OdTarget", mixed))["groups"][0]["choices"] == ["clear", "keep"]
