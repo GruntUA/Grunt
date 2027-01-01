@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watchPostEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import type { BaseFieldProps } from '@/types'
@@ -27,6 +27,15 @@ const text = computed(() => {
   return props.field.fieldtype === 'Percent' && value.value !== null ? `${shown}%` : shown
 })
 
+// ui/slider passes nothing on to its thumb, so the field names it for screen
+// readers itself: ui/ stays as shadcn-vue ships it.
+const root = useTemplateRef<HTMLElement>('root')
+watchPostEffect(() => {
+  const thumb = root.value?.querySelector('[role="slider"]')
+  thumb?.setAttribute('aria-label', props.field.label ?? '')
+  thumb?.setAttribute('aria-valuetext', text.value)
+})
+
 function move(next: number[] | undefined) {
   if (next?.length) emit('update:modelValue', roundToPrecision(next[0], props.field.precision ?? 10))
 }
@@ -45,15 +54,13 @@ function release() {
 </script>
 
 <template>
-  <div class="flex min-h-9 items-center gap-3">
+  <div ref="root" class="flex min-h-9 items-center gap-3">
     <Slider
       :model-value="[Math.min(Math.max(value ?? min, min), max)]"
       :min="min"
       :max="max"
       :step="sliderStep(field)"
       :disabled="readonly"
-      :thumb-label="field.label"
-      :thumb-text="text"
       :aria-invalid="error ? true : undefined"
       @update:model-value="move"
       @pointerdown="pressed = true"
