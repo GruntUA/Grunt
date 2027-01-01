@@ -1,9 +1,10 @@
 """CRUD operations for Documents."""
 
 import asyncio
+import json
 from typing import Any
 
-from fastapi import Body, Depends, Query, Request, status
+from fastapi import Body, Depends, HTTPException, Query, Request, status
 
 from grunt.api.context import whitelist
 from grunt.api.router import GruntRouter
@@ -111,14 +112,34 @@ async def delete_document(
     doctype: str,
     doc_id: str,
     replace_with: str | None = None,
+    link_actions: str | None = None,
     user: User = Depends(current_user),
 ) -> None:
     """Delete a document.
 
     ``replace_with`` - repoint every reference to this document at the given
     surviving document of the same DocType before deleting.
+    ``link_actions`` - JSON ``{"<DocType>.<field>": "clear" | "cascade" | "keep"}``:
+    what to do with the links whose ``on_delete`` is ``ask``.
     """
-    await documents.delete_doc(doctype, doc_id, replace_with)
+    await documents.delete_doc(
+        doctype, doc_id, replace_with, link_actions=_link_actions(link_actions)
+    )
+
+
+def _link_actions(raw: str | None) -> dict[str, str] | None:
+    """The ``link_actions`` query parameter - a JSON object of strings."""
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        value = None
+    if not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=_("link_actions must be a JSON object")
+        )
+    return value
 
 
 @whitelist(method="POST")
@@ -136,6 +157,7 @@ async def bulk_delete(
     search: str | None = None,
     fast: bool = False,
     replace_with: str | None = None,
+    link_actions: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Delete multiple documents by IDs, or all documents matching filters.
 
@@ -199,6 +221,7 @@ async def bulk_delete(
             user=user.name,
             engine=engine,
             replace_with=replace_with,
+            link_actions=link_actions,
         )
 
     asyncio.create_task(_run())

@@ -1,13 +1,12 @@
 import { onUnmounted, ref, type Ref } from 'vue'
 import type { QueryClient } from '@tanstack/vue-query'
-import { docsApi } from '@/core/api/docs'
+import { docsApi, type DeleteOptions } from '@/core/api/docs'
 import { filtersToRaw, type RawFilters } from '@/core/filterOps'
 import type { ListFilter } from '@/types'
 
 interface UseBulkDeleteProgressParams {
   doctype: string
   metaTotal: Ref<number>
-  selectedIds: Ref<string[]>
   activeFilters: Ref<ListFilter[]>
   /** Quick-filter values in backend format - part of what fast delete's «all matching» means. */
   quickFilters?: Ref<Record<string, string>>
@@ -73,14 +72,13 @@ export function useBulkDeleteProgress(params: UseBulkDeleteProgressParams) {
     }
   }
 
-  /** Normal bulk delete of the selected ids - respects lifecycle hooks, streams batch progress. */
-  async function bulkDelete(replaceWith?: string) {
-    const ids = params.selectedIds.value
+  /** Normal bulk delete of *ids* - respects lifecycle hooks, streams batch progress. */
+  async function bulkDelete(options: DeleteOptions, ids: string[]) {
     if (!ids.length) return
 
     const unsubscribe = _subscribeProgress(ids.length)
     try {
-      await docsApi.bulkDelete(params.doctype, ids, { replaceWith })
+      await docsApi.bulkDelete(params.doctype, ids, options)
     } catch {
       unsubscribe()
     }

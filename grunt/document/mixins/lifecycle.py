@@ -58,6 +58,7 @@ from grunt.store.base import DELETE, HISTORY, INSERT, REFERENCES, UPDATE, Store
 from grunt.store.lookup import store_for
 lazy from grunt.document.collection import repoint_references, validate_replacement
 lazy from grunt.document.meta import Meta
+lazy from grunt.document.on_delete import LinkActions, Ref, apply_plan, plan_delete
 lazy from grunt.metadata.registry import doctype_registry
 
 type _Pipeline[**P, R] = Callable[Concatenate[Any, P], Awaitable[R]]
@@ -524,18 +525,29 @@ class DocumentLifecycleMixin:
         return result
 
     @_timed("delete")
-    async def _delete(self, *, replace_with: str | None = None) -> None:
+    async def _delete(
+        self,
+        *,
+        replace_with: str | None = None,
+        link_actions: LinkActions | None = None,
+        deleting: set[Ref] | None = None,
+    ) -> None:
         """Delete the stored document ``self.name`` - the delete pipeline.
 
         Single entry point for deleting a document - see :meth:`_insert`.
 
         ``replace_with`` - id of a surviving document (same DocType) that every
         reference to the deleted document is repointed to before it is removed.
+        ``link_actions`` answers the fields that ask what to do with their
+        link, ``deleting`` - documents going in the same operation
+        (:mod:`grunt.document.on_delete`).
 
         A bulk delete runs the same two halves around one batched DELETE
         (:func:`grunt.document.collection.bulk_delete`).
         """
-        user, real_id, existing, stored = await self._prepare_delete(replace_with=replace_with)
+        user, real_id, existing, stored = await self._prepare_delete(
+            replace_with=replace_with, link_actions=link_actions, deleting=deleting
+        )
         tokens = self._set_grunt_context()
         try:
             await self._store.delete(real_id, before=existing)
@@ -545,7 +557,11 @@ class DocumentLifecycleMixin:
         await self._complete_delete(user, real_id, existing, stored)
 
     async def _prepare_delete(
-        self, *, replace_with: str | None = None
+        self,
+        *,
+        replace_with: str | None = None,
+        link_actions: LinkActions | None = None,
+        deleting: set[Ref] | None = None,
     ) -> tuple[str, str, dict[str, Any], dict[str, Any]]:
         """Everything before the row is removed: checks, references, ``before_delete``.
 
@@ -587,6 +603,12 @@ class DocumentLifecycleMixin:
         tokens = self._set_grunt_context()
         try:
             await self._run_lifecycle_hooks("before_delete")
+            # After the hooks: one that refuses leaves the linked documents
+            # alone, one that deals with the links itself has done so.
+            plan = await plan_delete(
+                self.session, self.doctype, [real_id], link_actions=link_actions, deleting=deleting
+            )
+            await apply_plan(self.session, self.engine, plan, link_actions=link_actions)
         finally:
             self._reset_grunt_context(tokens)
         return user, real_id, existing, stored

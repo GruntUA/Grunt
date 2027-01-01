@@ -30,6 +30,7 @@
       "label": "Parent folder",
       "fieldtype": "Link",
       "options": "FileFolder",
+      "on_delete": "restrict",
       "in_list_view": true,
       "in_filter": true,
       "index": true

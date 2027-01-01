@@ -19,7 +19,7 @@ from grunt.metadata.registry import doctype_registry
 lazy from grunt.activity.doctypes.DocFollow.doc_follow import DocFollow
 lazy from grunt.activity.milestones import history as milestone_history
 lazy from grunt.auth.user_display import resolve_users
-lazy from grunt.document import collection
+lazy from grunt.document import collection, delete_impact
 lazy from grunt.document.api import documents
 lazy from grunt.document.doctypes.DocTag.doc_tag import DocTag
 lazy from grunt.document.links import link_service
@@ -98,14 +98,21 @@ async def get_delete_impact(
     doctype: str,
     doc_id: str | None = None,
     doc_ids: list[str] | None = None,
+    link_actions: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Summarise what references the given document(s) - see LinkService."""
+    """Summarise what references the given document(s) - see grunt.document.delete_impact.
+
+    ``link_actions`` - the choices made so far for the fields that ask
+    (``{"<DocType>.<field>": "clear" | "cascade" | "keep"}``).
+    """
 
     ids = list(doc_ids) if doc_ids else ([doc_id] if doc_id else [])
     for one in ids:
         await doc_guard(doctype, one)  # permission check per id
 
-    return await link_service.get_delete_impact(require_session(), doctype, ids)
+    return await delete_impact.get_delete_impact(
+        require_session(), doctype, ids, link_actions=link_actions
+    )
 
 
 @whitelist(method="GET")

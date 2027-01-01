@@ -122,10 +122,6 @@ class StorageRemote(Document):
                 )
             )
 
-    async def before_delete(self) -> None:
-        if await db.count("File", {"storage_remote": self.name}):
-            throw(_("Files are kept in this storage: return them to the server before deleting it"))
-
     async def after_delete(self) -> None:
 
         forget_remote(site_manager.get_active_site(), str(self.name))

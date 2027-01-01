@@ -281,6 +281,12 @@ class ExternalCustomer(Document):
 { "fieldtype": "Link", "options": "Employee", "link_filters": "{\"status\": \"Працює\"}" }
 ```
 
+`"on_delete"` на Link / MultiLink — що буде, коли видаляють документ, на який поле посилається:
+`restrict` (заборонити), `clear` (очистити поле; не для обов'язкового), `cascade` (видалити й цей
+документ, у дочірній таблиці — лише рядок; не для MultiLink), `ask` (обирає той, хто видаляє; з коду —
+`link_actions={"Task.project": "clear"}`). Без значення посилання лишається. Не писати такі перевірки
+в `before_delete` (docs/guide/link-on-delete.md).
+
 Контакти й адреси кількох документів — не поля `phone`/`email`/`address` у кожному DocType, а
 `Contact` / `Address` з таблицею `links`; на пов'язаному DocType — рядок `links` (DocTypeLink)
 `{"link_doctype": "Contact", "link_fieldname": "link_name", "parent_doctype": "LinkedDocument",

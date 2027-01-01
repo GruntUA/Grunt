@@ -10,12 +10,13 @@ import { Loader2, AlertTriangle, Zap } from '@lucide/vue'
 import type { DocField } from '@/types'
 import { getNonPhysicalTypeSet, getAsyncFieldComponent } from '@/core/fieldRegistry'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { docsApi, type DeleteImpact } from '@/core/api/docs'
+import DeleteImpactPanel from '@/components/views/DeleteImpactPanel.vue'
+import { useDeleteImpact } from '@/core/composables/useDeleteImpact'
+import type { DeleteOptions } from '@/core/api/docs'
 import { LIST_BULK_UI } from '@/core/composables/useListBulkUi'
 
 const props = defineProps<{
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'delete', replaceWith?: string): void
+  (e: 'delete', options: DeleteOptions, ids: string[]): void
   (e: 'update', field: string, value: unknown): void
   (e: 'fastDelete'): void
 }>()
@@ -36,59 +37,13 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const showDeleteModal = ref(false)
 
-// Replace-on-delete: what still references the selected rows
-const impact = ref<DeleteImpact | null>(null)
-const impactLoading = ref(false)
-const replaceWith = ref<string>('')
-const ackDangling = ref(false)
-
-const canReplace = computed(() =>
-  !!props.doctype && (props.selectedIds?.length ?? 0) > 0,
-)
-const hasRefs = computed(() => (impact.value?.total ?? 0) > 0)
-const replaceField = computed<DocField>(() => ({
-  fieldname: 'replace_with',
-  fieldtype: 'Link',
-  label: '',
-  options: props.doctype ?? '',
-} as DocField))
-const linkComponent = computed(() => getAsyncFieldComponent('Link'))
-const replaceIsSelf = computed(
-  () => !!replaceWith.value && (props.selectedIds ?? []).includes(replaceWith.value),
-)
-const canReassign = computed(() => !!replaceWith.value && !replaceIsSelf.value)
-const canConfirmDelete = computed(
-  () => canReassign.value || !hasRefs.value || ackDangling.value,
-)
-
-function groupLine(g: DeleteImpact['groups'][number]): string {
-  const parts = [g.label]
-  if (g.field_label) parts.push(g.field_label)
-  if (g.in_child && g.parent_doctype) parts.push(t('in {doctype}', { doctype: g.parent_doctype }))
-  return parts.join(' · ')
-}
-
-watch(showDeleteModal, async (open) => {
-  if (!open) {
-    impact.value = null
-    replaceWith.value = ''
-    ackDangling.value = false
-    return
-  }
-  if (!canReplace.value) return
-  impactLoading.value = true
-  try {
-    impact.value = await docsApi.getDeleteImpact(props.doctype!, props.selectedIds!)
-  } catch {
-    impact.value = null
-  } finally {
-    impactLoading.value = false
-  }
-})
+const removal = useDeleteImpact(() => props.doctype, () => props.selectedIds ?? [])
+const { names, canDelete, canReassign } = removal
+watch(showDeleteModal, (open) => (open ? removal.open() : removal.reset()))
 
 function confirmDelete() {
+  emit('delete', removal.options.value, names.value)
   showDeleteModal.value = false
-  emit('delete', canReassign.value ? replaceWith.value : undefined)
 }
 const showFastDeleteModal = ref(false)
 const showUpdateModal = ref(false)
@@ -155,48 +110,15 @@ async function submitUpdate() {
       <DialogHeader>
         <DialogTitle>{{ t('Confirm Deletion') }}</DialogTitle>
         <DialogDescription>
-          {{ t('You are about to delete {n} records. This cannot be undone.', { n: String(count) }) }}
+          {{ t('You are about to delete {n} records. This cannot be undone.', { n: String(names.length) }) }}
         </DialogDescription>
       </DialogHeader>
 
-      <div v-if="impactLoading" class="flex items-center gap-2 text-muted-foreground">
-        <Loader2 class="size-4 animate-spin" /> {{ t('Checking links…') }}
-      </div>
-
-      <div v-else-if="canReplace && hasRefs" class="grid gap-4">
-        <p class="text-muted-foreground">
-          {{ t('Other documents link to the selected records') }}
-          (<span class="font-medium text-foreground">{{ impact!.total }}</span>).
-        </p>
-        <ul class="max-h-32 overflow-y-auto rounded-md border divide-y">
-          <li v-for="g in impact!.groups" :key="`${g.doctype}-${g.field}`"
-            class="flex items-center justify-between gap-3 px-3 py-1.5">
-            <span class="truncate">{{ groupLine(g) }}</span>
-            <span class="shrink-0 tabular-nums text-muted-foreground">{{ g.count }}</span>
-          </li>
-        </ul>
-        <div class="grid gap-2">
-          <Label>{{ t('Replace with') }}</Label>
-          <component
-            :is="linkComponent"
-            :field="replaceField"
-            :model-value="replaceWith"
-            @update:model-value="replaceWith = ($event as string) ?? ''"
-          />
-          <p v-if="replaceIsSelf" class="text-destructive">
-            {{ t('The replacement cannot be one of the records being deleted.') }}
-          </p>
-        </div>
-        <Label v-if="!canReassign" class="items-start font-normal text-muted-foreground">
-          <Checkbox :model-value="ackDangling"
-            @update:model-value="ackDangling = $event === true" />
-          {{ t('Delete without replacement — {n} links will become invalid.', { n: String(impact!.total) }) }}
-        </Label>
-      </div>
+      <DeleteImpactPanel :state="removal" />
 
       <DialogFooter>
         <Button variant="outline" @click="showDeleteModal = false">{{ t('Cancel') }}</Button>
-        <Button variant="destructive" :disabled="!canConfirmDelete" @click="confirmDelete">
+        <Button variant="destructive" :disabled="!canDelete" @click="confirmDelete">
           {{ canReassign ? t('Delete and reassign') : t('Delete') }}
         </Button>
       </DialogFooter>

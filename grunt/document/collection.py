@@ -51,6 +51,7 @@ from grunt.search.service import search_index_service
 from grunt.store.base import BULK, REFERENCES, SQL
 from grunt.store.lookup import store_for, supports
 from grunt.store.virtual import UnavailableError
+lazy from grunt.document.on_delete import LinkActions
 
 
 def _encode_cursor(sort_val: Any, doc_id: str) -> str:
@@ -319,6 +320,7 @@ async def bulk_delete(
     user: str,
     *,
     replace_with: str | None = None,
+    link_actions: LinkActions | None = None,
     progress_cb: Any | None = None,
 ) -> tuple[int, list[str]]:
     """Delete multiple documents in a single transaction.
@@ -335,6 +337,11 @@ async def bulk_delete(
     ``replace_with`` - when given, every reference to each deleted id is
     repointed to this surviving document (of the same DocType) before the
     rows are removed.
+
+    ``link_actions`` answers the link fields that ask what to do
+    (:mod:`grunt.document.on_delete`). Links between the documents of the batch
+    don't count - unless the one holding the link is refused: the others are
+    then checked again without it, so their ``before_delete`` runs again.
 
     ``progress_cb`` is an optional async callable
     ``(done: int, total: int, errors: int) -> None`` called after each
@@ -353,30 +360,48 @@ async def bulk_delete(
         )
 
     if not store_for(dt, session).can(BULK):
-        return await bulk_delete_one_by_one(session, engine, doctype_name, ids)
+        return await bulk_delete_one_by_one(
+            session, engine, doctype_name, ids, link_actions=link_actions
+        )
 
     ids = list(dict.fromkeys(ids))
     total = len(ids)
-    errors: list[str] = []
-    controller_cls = document_registry.get(doctype_name)
-    prepared: list[tuple[Any, tuple[str, str, dict[str, Any], dict[str, Any]]]] = []
+    refused: dict[str, str] = {}
+    if replace_with in ids:
+        refused[replace_with] = _("A document can't replace itself")
+    # A refused document stays, so its links count again: what was prepared as
+    # if it went too is undone and prepared anew without it.
+    links_matter = await _has_link_rules(dt)
 
     with rebound(session, engine):
-        for done, doc_id in enumerate(ids, start=1):
-            if doc_id == replace_with:
-                errors.append(f"{doc_id}: " + _("A document can't replace itself"))
-            else:
-                doc = controller_cls(doctype_name, {"name": doc_id}, session=session, engine=engine)
-                try:
-                    async with session.begin_nested():
-                        state = await doc._prepare_delete(replace_with=replace_with)
-                except Exception as e:  # reported per document
-                    errors.append(f"{doc_id}: {error_text(e)}")
-                else:
-                    prepared.append((doc, state))
-            if progress_cb is not None:
-                await progress_cb(done, total, len(errors))
+        first = True
+        while True:
+            left = [i for i in ids if i not in refused]
+            before = len(refused)
+            attempt = await session.begin_nested()
+            try:
+                prepared = await _prepare_batch(
+                    session,
+                    engine,
+                    doctype_name,
+                    left,
+                    refused,
+                    replace_with=replace_with,
+                    link_actions=link_actions,
+                    progress_cb=progress_cb if first else None,
+                    total=total,
+                )
+            except BaseException:
+                await attempt.rollback()
+                raise
+            first = False
+            if links_matter and len(refused) > before and prepared:
+                await attempt.rollback()
+                continue
+            await attempt.commit()
+            break
 
+        errors = [f"{i}: {refused[i]}" for i in ids if i in refused]
         if not prepared:
             return 0, errors
 
@@ -399,6 +424,50 @@ async def bulk_delete(
     if progress_cb is not None:
         await progress_cb(total, total, len(errors))
     return len(final_ids), errors
+
+
+type _Prepared = tuple[Any, tuple[str, str, dict[str, Any], dict[str, Any]]]
+
+
+async def _prepare_batch(
+    session: AsyncSession,
+    engine: AsyncEngine,
+    doctype_name: str,
+    ids: list[str],
+    refused: dict[str, str],
+    *,
+    replace_with: str | None,
+    link_actions: LinkActions | None,
+    progress_cb: Any | None,
+    total: int,
+) -> list[_Prepared]:
+    """Run the delete checks of *ids*, each in a savepoint; who fails them goes
+    into *refused* with the reason."""
+    controller_cls = document_registry.get(doctype_name)
+    batch = {(doctype_name, i) for i in ids}
+    prepared: list[_Prepared] = []
+    skipped = total - len(ids)
+    for done, doc_id in enumerate(ids, start=skipped + 1):
+        doc = controller_cls(doctype_name, {"name": doc_id}, session=session, engine=engine)
+        try:
+            async with session.begin_nested():
+                state = await doc._prepare_delete(
+                    replace_with=replace_with, link_actions=link_actions, deleting=batch
+                )
+        except Exception as e:  # reported per document
+            refused[doc_id] = error_text(e)
+        else:
+            prepared.append((doc, state))
+        if progress_cb is not None:
+            await progress_cb(done, total, len(refused))
+    return prepared
+
+
+async def _has_link_rules(dt: Any) -> bool:
+    """Whether documents of *dt* hold links with ``on_delete`` - their own or
+    in their child rows."""
+    metas = [dt, *[await doctype_registry.get_meta(f.options) for f in dt.get_child_table_fields()]]
+    return any(f.on_delete for meta in metas if meta is not None for f in meta.fields)
 
 
 def error_text(e: Exception) -> str:

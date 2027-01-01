@@ -580,6 +580,10 @@ msgstr ""
 "Результат звіту, розрахований у фоні, — для користувача, що його запросив, з"
 " його правами."
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "A required field can't be emptied: choose another rule."
+msgstr "Обов'язкове поле не можна очистити: виберіть інше правило."
+
 #: grunt/grunt/db/errors.py
 msgid "A required field is empty."
 msgstr "Обов'язкове поле порожнє."
@@ -1781,6 +1785,10 @@ msgstr "Запитувати підтвердження"
 msgid "Ask the document owner for a new link."
 msgstr "Зверніться до власника документа за новим посиланням."
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Ask when deleting"
+msgstr "Запитати при видаленні"
+
 #: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
 msgid "Ask “Are you sure?” before applying"
 msgstr "Перед переходом запитати «Ви впевнені?»"
@@ -2330,6 +2338,10 @@ msgstr "Прив'язка"
 msgid "Block options"
 msgstr "Дії з блоком"
 
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Blocks deletion"
+msgstr "Блокує видалення"
+
 #: grunt/frontend/src/components/fields/RichText/ui/EditorContextMenu.vue
 msgid "Blue"
 msgstr "Синій"
@@ -2600,6 +2612,14 @@ msgstr "Можна закрити"
 msgid "Can share further"
 msgstr "Може поширювати далі"
 
+#: grunt/grunt/document/on_delete.py
+msgid "Can't delete - other documents need it: %(links)s"
+msgstr "Не можна видалити: на документ посилаються інші: %(links)s"
+
+#: grunt/grunt/document/on_delete.py
+msgid "Can't empty the link in %(doctype)s “%(name)s”: %(errors)s"
+msgstr "Не можна очистити посилання в документі %(doctype)s «%(name)s»: %(errors)s"
+
 #: grunt/grunt/actions/builtin.py
 #: grunt/grunt/tasks/doctypes/BackgroundJob/BackgroundJob.js
 #: grunt/frontend/src/components/desk/GruntDialog.vue
@@ -2684,7 +2704,7 @@ msgstr "Не вдалося прочитати %(path)s: %(error)s"
 msgid "Cannot rename virtual documents"
 msgstr "Віртуальні документи не можна перейменовувати"
 
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Cannot replace with the document being deleted."
 msgstr "Не можна підставити той самий документ, що видаляється."
 
@@ -2905,8 +2925,7 @@ msgstr "Перевірено на відповідь"
 msgid "Checking File records"
 msgstr "Перевірка записів File"
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Checking links…"
 msgstr "Перевірка посилань…"
 
@@ -2992,10 +3011,6 @@ msgstr "Оберіть теку"
 #: grunt/grunt/auth/user_api.py
 msgid "Choose a password different from the old one"
 msgstr "Виберіть пароль, відмінний від старого"
-
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Choose a replacement or delete without one."
-msgstr "Оберіть, чим їх замінити, або видаліть без заміни."
 
 #: grunt/frontend/src/components/views/permissions/PermissionMatrixView.vue
 msgid "Choose a role"
@@ -3087,6 +3102,14 @@ msgstr "Виберіть вебхук для каналу «Вебхук»"
 #: grunt/frontend/src/components/views/gantt/GanttView.vue
 msgid "Choose them in the Builder → «Views» tab → «Gantt chart»."
 msgstr "Оберіть їх у Конструкторі → вкладка «Вигляди» → «Діаграма Ганта»."
+
+#: grunt/grunt/document/on_delete.py
+msgid "Choose what to do with the links: %(links)s"
+msgstr "Виберіть, що зробити з посиланнями: %(links)s"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Choose what to do…"
+msgstr "Виберіть, що зробити…"
 
 #: grunt/grunt/tasks/doctypes/Reminder/reminder.py
 msgid "Choose when to remind"
@@ -3423,7 +3446,7 @@ msgstr "Потрібен коментар"
 msgid "Comment:"
 msgstr "Коментар:"
 
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Commented"
 msgstr "Прокоментував(ла)"
 
@@ -3604,7 +3627,8 @@ msgid "Confirm that %(email)s is the new email of your account:"
 msgstr "Підтвердьте, що %(email)s — нова адреса вашого облікового запису:"
 
 #: grunt/grunt/captcha/website.py grunt/grunt/captcha/service.py
-#: grunt/frontend/src/core/captcha.ts
+#: grunt/frontend/src/core/captcha.ts grunt/frontend/src/pages/auth/Login.vue
+#: grunt/frontend/src/pages/auth/__tests__/captcha.spec.ts
 msgid "Confirm that you are not a robot and try again"
 msgstr "Підтвердьте, що ви не робот, і спробуйте ще раз"
 
@@ -3887,6 +3911,10 @@ msgstr "Не вдалося перевірити доступ"
 #: grunt/grunt/monitoring/updates.py
 msgid "Could not check for updates: %(error)s"
 msgstr "Не вдалося перевірити оновлення: %(error)s"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Could not check what links here."
+msgstr "Не вдалося перевірити, що сюди посилається."
 
 #: grunt/grunt/captcha/service.py
 msgid "Could not confirm that you are not a robot. Try again."
@@ -4183,8 +4211,7 @@ msgstr "Створити перший"
 #: grunt/grunt/backups/doctypes/Backup/Backup.json
 #: grunt/grunt/notification/doctypes/NotificationDelivery/NotificationDelivery.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
-#: grunt/frontend/src/components/dashboard/ActivityStream.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Created"
 msgstr "Створив(ла)"
 
@@ -4736,14 +4763,21 @@ msgstr "Видалити таблицю"
 msgid "Delete the app files too?"
 msgstr "Видалити й файли додатка?"
 
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Delete these documents"
+msgstr "Видалити ці документи"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Delete these rows"
+msgstr "Видалити ці рядки"
+
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Delete this document too"
+msgstr "Видалити й цей документ"
+
 #: grunt/frontend/src/components/workflow/WorkflowGraphTab.vue
 msgid "Delete transition"
 msgstr "Видалити перехід"
-
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Delete without replacement — {n} links will become invalid."
-msgstr "Видалити без заміни — {n} посилань стануть недійсними."
 
 #: grunt/frontend/src/components/views/BulkActionDialogs.vue
 msgid ""
@@ -4755,8 +4789,8 @@ msgstr ""
 
 #: grunt/grunt/permissions/doctypes/PermissionLog/PermissionLog.json
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/frontend/src/core/composables/useFormActions.ts
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 #: grunt/frontend/src/components/fields/Table/Table.vue
 msgid "Deleted"
 msgstr "Видалено"
@@ -5790,6 +5824,14 @@ msgstr "Порожньо — будь-яке"
 msgid "Empty - right away."
 msgstr "Порожньо - одразу."
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+msgid ""
+"Empty - the link stays; restrict - refuse; clear - empty the field; cascade "
+"- delete this document too; ask - whoever deletes chooses"
+msgstr ""
+"Порожньо - посилання лишається; restrict - заборонити; clear - очистити "
+"поле; cascade - видалити й цей документ; ask - обирає той, хто видаляє"
+
 #: grunt/grunt/site/doctypes/OnboardingProgress/OnboardingProgress.json
 msgid "Empty - the site's progress"
 msgstr "Порожньо - прогрес сайту"
@@ -5817,6 +5859,11 @@ msgstr "Порожньо для пропозиції створити докум
 #: grunt/grunt/site/doctypes/OnboardingStep/OnboardingStep.json
 msgid "Empty or % - any non-empty value"
 msgstr "Порожньо або % - будь-яке непорожнє значення"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Empty the field"
+msgstr "Очистити поле"
 
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 msgid "Empty while the document is still in this value"
@@ -6370,6 +6417,10 @@ msgstr "Швидке видалення"
 msgid "Fast delete all matching"
 msgstr "Швидко видалити всі за фільтром"
 
+#: grunt/grunt/document/bulk_ops.py
+msgid "Fast delete skips the rules of the links here: %(links)s"
+msgstr "Швидке видалення не виконує правил для посилань сюди: %(links)s"
+
 #: grunt/grunt/contacts/doctypes/ContactPhone/ContactPhone.json
 msgid "Fax"
 msgstr "Факс"
@@ -6482,12 +6533,29 @@ msgid "Field values must be an object {field: value}"
 msgstr "Значення полів мають бути об'єктом {поле: значення}"
 
 #: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” holds several links: cascade is not available"
+msgstr ""
+"Поле «%(field)s» містить кілька посилань: каскадне видалення недоступне"
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” is not stored and can't have a rule for deletion"
+msgstr "Поле «%(field)s» не зберігається, тому не може мати правила видалення"
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s” is required and can't be emptied on deletion"
+msgstr "Поле «%(field)s» обов'язкове, його не можна очищувати при видаленні"
+
+#: grunt/grunt/metadata/registry.py
 msgid ""
 "Field “%(field)s” of DocType “%(name)s” stores no value - it cannot be "
 "“Unique” or “Index”"
 msgstr ""
 "Поле «%(field)s» DocType «%(name)s» не зберігає значення — воно не може бути"
 " «Унікальним» чи «Індексом»"
+
+#: grunt/grunt/metadata/registry.py
+msgid "Field “%(field)s”: only a link can have a rule for deletion"
+msgstr "Поле «%(field)s»: правило видалення може мати лише посилання"
 
 #: grunt/grunt/document/validation.py
 msgid "Field “%(label)s” does not match the format"
@@ -6725,13 +6793,6 @@ msgstr "Файли"
 msgid "Files are already moved to “%(name)s”; only one storage can hold files"
 msgstr ""
 "Файли вже переносяться в «%(name)s»; зберігати файли може лише одне сховище"
-
-#: grunt/grunt/storage/doctypes/StorageRemote/storage_remote.py
-msgid ""
-"Files are kept in this storage: return them to the server before deleting it"
-msgstr ""
-"У цьому сховищі зберігаються файли: поверніть їх на сервер, перш ніж "
-"видаляти його"
 
 #: grunt/grunt/storage/doctypes/StorageRemote/storage_remote.py
 msgid ""
@@ -7081,6 +7142,10 @@ msgstr "Наприклад: Europe/Kyiv, America/New_York"
 #: grunt/grunt/email/doctypes/EmailTemplate/EmailTemplate.json
 msgid "For orientation in the list — does not affect sending"
 msgstr "Для орієнтації в списку — на саму розсилку не впливає"
+
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Forbid deletion"
+msgstr "Заборонити видалення"
 
 #: grunt/grunt/reports/engine.py
 msgid "Forbidden: %(word)s"
@@ -7810,6 +7875,10 @@ msgstr ""
 #: grunt/grunt/storage/doctypes/StorageRemote/StorageRemote.json
 msgid "How this storage is shown in lists and in the backup status."
 msgstr "Як це сховище показується у списках і в стані резервних копій."
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "I understand what happens to the linked documents"
+msgstr "Я розумію, що станеться з пов'язаними документами"
 
 #: grunt/frontend/src/components/views/sidebar/DocSidebarBody.vue
 msgid "I will remind you {when}"
@@ -8656,6 +8725,10 @@ msgstr ""
 msgid "Keep logs, days"
 msgstr "Зберігати журнали, днів"
 
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "Keep the link"
+msgstr "Залишити посилання"
+
 #: grunt/frontend/src/components/files/FileExplorer.vue
 msgid "Keep the link to the file without downloading it"
 msgstr "Зберегти посилання на файл, не завантажуючи його"
@@ -8900,6 +8973,10 @@ msgstr "Географічна широта (десяткові градуси)"
 msgid "Leave"
 msgstr "Піти"
 
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Leave as is"
+msgstr "Залишити як є"
+
 #: grunt/grunt/activity/doctypes/Milestone/Milestone.json
 #: grunt/frontend/src/components/views/sidebar/SidebarMilestones.vue
 msgid "Left"
@@ -9041,6 +9118,10 @@ msgstr "Тип посилання"
 #: grunt/grunt/metadata/doctypes/DocTypeLink/DocTypeLink.json
 msgid "Link via a child table"
 msgstr "Зв'язок через дочірню таблицю"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Link will become invalid"
+msgstr "Посилання стане недійсним"
 
 #: grunt/frontend/src/components/dashboard/sections/LinksSection.vue
 msgid "Link {n}"
@@ -9759,7 +9840,7 @@ msgstr "Перенесіть теку DocType в інший модуль вру�
 msgid "Move the files that fit the rules to the storage now?"
 msgstr "Перенести у сховище файли, що відповідають правилам, зараз?"
 
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Moved"
 msgstr "Перевів(ла)"
 
@@ -9785,7 +9866,7 @@ msgstr "Перенесення файлів у хмарне сховище"
 msgid "Moving started"
 msgstr "Перенесення розпочато"
 
-#: grunt/grunt/document/links.py
+#: grunt/grunt/document/delete_impact.py
 msgid "Multiple links"
 msgstr "Множинні зв'язки"
 
@@ -11494,13 +11575,9 @@ msgstr "Інше"
 msgid "Other document types overlaid on this calendar"
 msgstr "Інші типи документів, накладені на цей календар"
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-msgid "Other documents link to the selected records"
-msgstr "На виділені записи посилаються інші документи"
-
-#: grunt/frontend/src/components/views/form/FormModals.vue
-msgid "Other records link to this document"
-msgstr "На цей документ посилаються інші записи"
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Other documents link here"
+msgstr "Сюди посилаються інші документи"
 
 #: grunt/grunt/monitoring/health.py
 msgid ""
@@ -12963,8 +13040,7 @@ msgstr ""
 "Замінити правила цього сайту правилами застосунку? Зміну буде записано в "
 "журнал прав."
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "Replace with"
 msgstr "Підставити замість видаленого"
 
@@ -13226,6 +13302,7 @@ msgstr "Перезавантажте сервер, щоб завершити о�
 
 #: grunt/grunt/actions/builtin.py
 #: grunt/frontend/src/pages/desk/DocTypeForm.vue
+#: grunt/grunt/activity/doctypes/ActivityLog/ActivityLog.json
 msgid "Restore"
 msgstr "Відновити"
 
@@ -13252,16 +13329,13 @@ msgid "Restore with a new ID"
 msgstr "Відновити з новим ID"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
+#: grunt/frontend/src/core/activityActions.ts
 msgid "Restored"
 msgstr "Відновлено"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
 msgid "Restored a version"
 msgstr "Відновив(ла) версію"
-
-#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
-msgid "Restored version {n}"
-msgstr "Відновив(ла) версію {n}"
 
 #: grunt/grunt/activity/doctypes/DeletedDocument/DeletedDocument.json
 msgid "Restored as"
@@ -13278,6 +13352,10 @@ msgstr "Час відновлення"
 #: grunt/grunt/actions/builtin.py
 msgid "Restored the app's version"
 msgstr "Відновлено версію з додатка"
+
+#: grunt/frontend/src/components/views/sidebar/SidebarTimeline.vue
+msgid "Restored version {n}"
+msgstr "Відновив(ла) версію {n}"
 
 #: grunt/grunt/actions/builtin.py
 msgid "Restored: %(name)s"
@@ -13327,6 +13405,7 @@ msgstr "Термін зберігання, днів"
 
 #: grunt/grunt/monitoring/doctypes/ErrorLog/ErrorLog.js
 #: grunt/frontend/src/components/layout/OfflineQueueSheet.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 #: grunt/frontend/src/components/views/tree/TreeView.vue
 #: grunt/frontend/src/components/desk/dialogs/DocFilesDialog.vue
 #: grunt/frontend/src/components/desk/dialogs/__tests__/DocFilesDialog.spec.ts
@@ -14642,8 +14721,8 @@ msgstr "Частка розділу; колонки без ширини діля
 msgid "Share with one of: a user, a role, a user group or everyone"
 msgstr "Поширте щось одне: користувачу, ролі, групі користувачів або всім"
 
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/frontend/src/components/permissions/AccessInspectorDialog.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
 msgid "Shared"
 msgstr "Поділився(-лась)"
 
@@ -16134,6 +16213,10 @@ msgstr "Підключення застаріло: підключіть облі
 msgid "The connection stopped working, connect the account again"
 msgstr "Підключення перестало працювати, підключіть обліковий запис знову"
 
+#: grunt/grunt/storage/content_check.py
+msgid "The content of “%(name)s” does not match its type"
+msgstr "Вміст файлу «%(name)s» не відповідає його типу"
+
 #: grunt/grunt/storage/doctypes/File/File.json
 msgid ""
 "The contents were moved off the server disk into this storage; they are "
@@ -16337,14 +16420,6 @@ msgid ""
 "The first copy is created on the first scheduled day on or after this date"
 msgstr ""
 "Перша копія створюється в перший запланований день, не раніше цієї дати"
-
-#: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
-msgid "The folder has subfolders: move or delete them first"
-msgstr "У теці є підтеки: спершу перемістіть або видаліть їх"
-
-#: grunt/grunt/storage/doctypes/FileFolder/file_folder.py
-msgid "The folder is not empty: move or delete its files first"
-msgstr "Тека не порожня: спершу перемістіть або видаліть її файли"
 
 #: grunt/frontend/src/pages/app/AppHome.vue
 msgid "The home page is not set up."
@@ -16606,10 +16681,6 @@ msgstr "Заявку на реєстрацію відхилено адмініс
 msgid "The reminder time is in the past"
 msgstr "Час нагадування вже минув"
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-msgid "The replacement cannot be one of the records being deleted."
-msgstr "Заміна не може бути одним із записів, що видаляються."
-
 #: grunt/grunt/document/collection.py
 msgid "The replacement cannot be the document being deleted"
 msgstr "Заміна не може збігатися з документом, що видаляється"
@@ -16644,12 +16715,6 @@ msgstr "Не вдалося завантажити перевірку на ро�
 #: grunt/grunt/captcha/service.py
 msgid "The robot check is unavailable. Try again later."
 msgstr "Перевірка на робота тимчасово недоступна. Спробуйте пізніше."
-
-#: grunt/grunt/auth/doctypes/RoleProfile/role_profile.py
-msgid ""
-"The role profile is assigned to %(n)s users - take it away from them first"
-msgstr ""
-"Профіль ролей призначено користувачам (%(n)s) — спершу заберіть його в них"
 
 #: grunt/grunt/auth/doctypes/Role/role.py
 msgid "The role “%(role)s” can't be disabled or made site-only"
@@ -17725,10 +17790,6 @@ msgstr "Невідомий формат: %(format)s. Підтримуються:
 msgid "Unknown frequency: %(f)s"
 msgstr "Невідома періодичність: %(f)s"
 
-#: grunt/grunt/storage/content_check.py
-msgid "The content of “%(name)s” does not match its type"
-msgstr "Вміст файлу «%(name)s» не відповідає його типу"
-
 #: grunt/grunt/api/v1/method.py
 msgid "Unknown parameters: %(items)s"
 msgstr "Невідомі параметри: %(items)s"
@@ -17868,8 +17929,7 @@ msgid "Update key"
 msgstr "Ключ для оновлення"
 
 #: grunt/grunt/print/doctypes/PrintFormat/PrintFormat.js
-#: grunt/frontend/src/components/dashboard/ActivityStream.vue
-#: grunt/frontend/src/components/dashboard/widgets/Activity/Activity.vue
+#: grunt/frontend/src/core/activityActions.ts
 #: grunt/grunt/automation/doctypes/Automation/Automation.json
 msgid "Updated"
 msgstr "Оновив(ла)"
@@ -18636,6 +18696,11 @@ msgstr ""
 "Коли на останній лист у документі за вказаний час не відповіли з документа: "
 "виконавцям документа, а якщо їх немає — групі"
 
+#: grunt/grunt/metadata/doctypes/DocField/DocField.json
+#: grunt/frontend/src/pages/studio/builder/sections/LinkSection.vue
+msgid "When the linked document is deleted"
+msgstr "Коли видаляють пов'язаний документ"
+
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid ""
 "When the password was last set - its age for the site's password expiry"
@@ -18827,6 +18892,14 @@ msgstr "Ширина"
 #: grunt/grunt/site/doctypes/PageWidget/PageWidget.json
 msgid "Width (1-4)"
 msgstr "Ширина (1-4)"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Will be deleted"
+msgstr "Буде видалено"
+
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
+msgid "Will be emptied"
+msgstr "Буде очищено"
 
 #: grunt/frontend/src/components/views/sidebar/SidebarShareDialog.vue
 msgid "With whom"
@@ -19580,8 +19653,7 @@ msgstr "в Safari"
 msgid "in use"
 msgstr "використовується"
 
-#: grunt/frontend/src/components/views/BulkActionDialogs.vue
-#: grunt/frontend/src/components/views/form/FormModals.vue
+#: grunt/frontend/src/components/views/DeleteImpactPanel.vue
 msgid "in {doctype}"
 msgstr "у {doctype}"
 
@@ -19622,6 +19694,10 @@ msgstr "label не може бути порожнім"
 #: grunt/grunt/auth/doctypes/User/User.json
 msgid "light"
 msgstr "Світла"
+
+#: grunt/grunt/api/v1/docs/crud.py
+msgid "link_actions must be a JSON object"
+msgstr "link_actions має бути об'єктом JSON"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "list"
@@ -20507,6 +20583,10 @@ msgstr "— без агрегації —"
 msgid "— not set —"
 msgstr "— не обрано —"
 
+#: grunt/grunt/document/on_delete.py
+msgid "“%(action)s” is not available for the field “%(field)s”"
+msgstr "Дія «%(action)s» недоступна для поля «%(field)s»"
+
 #: grunt/grunt/automation/doctypes/Automation/automation.py
 msgid "“%(cron)s” is not a cron expression"
 msgstr "«%(cron)s» — не вираз cron"
@@ -21218,6 +21298,9 @@ msgstr "Система"
 #~ "email."
 #~ msgstr "Перевіряє підключення та вхід на SMTP-сервер без надсилання листа."
 
+#~ msgid "Choose a replacement or delete without one."
+#~ msgstr "Оберіть, чим їх замінити, або видаліть без заміни."
+
 #~ msgid "Compaction is not supported for the “%(dialect)s” database"
 #~ msgstr "Стиснення не підтримується для СКБД «%(dialect)s»"
 
@@ -21233,6 +21316,9 @@ msgstr "Система"
 #~ msgid ""
 #~ "DOCX template not found. Create a PrintFormat with template_type='docx'."
 #~ msgstr "Шаблон DOCX не знайдено. Створіть PrintFormat з template_type='docx'."
+
+#~ msgid "Delete without replacement — {n} links will become invalid."
+#~ msgstr "Видалити без заміни — {n} посилань стануть недійсними."
 
 #~ msgid "Document type to restrict access by (e.g. «Company»)."
 #~ msgstr "Тип документа, за яким обмежуємо доступ (напр. «Компанія»)."
@@ -21261,6 +21347,12 @@ msgstr "Система"
 
 #~ msgid "Field picker"
 #~ msgstr "Вибір у полі"
+
+#~ msgid ""
+#~ "Files are kept in this storage: return them to the server before deleting it"
+#~ msgstr ""
+#~ "У цьому сховищі зберігаються файли: поверніть їх на сервер, перш ніж "
+#~ "видаляти його"
 
 #~ msgid "Fill this value into the matching Link field of new documents."
 #~ msgstr "Підставляти це значення у відповідне Link-поле нових документів."
@@ -21363,6 +21455,12 @@ msgstr "Система"
 #~ "Або CSS-селектор іншого елемента, напр. [data-action=save]; без обох — крок "
 #~ "посередині екрана"
 
+#~ msgid "Other documents link to the selected records"
+#~ msgstr "На виділені записи посилаються інші документи"
+
+#~ msgid "Other records link to this document"
+#~ msgstr "На цей документ посилаються інші записи"
+
 #~ msgid ""
 #~ "Per-user share of one document (Read / Write). Only someone who can write "
 #~ "the document may share it."
@@ -21433,15 +21531,29 @@ msgstr "Система"
 #~ "Анонімний відвідувач публічних сторінок і веб-форм. Користувачам не "
 #~ "призначається."
 
+#~ msgid "The folder has subfolders: move or delete them first"
+#~ msgstr "У теці є підтеки: спершу перемістіть або видаліть їх"
+
+#~ msgid "The folder is not empty: move or delete its files first"
+#~ msgstr "Тека не порожня: спершу перемістіть або видаліть її файли"
+
 #~ msgid "The form field to point at; its tab opens by itself"
 #~ msgstr "Поле форми, на яке вказує крок; його вкладка відкривається сама"
 
 #~ msgid "The recipient unsubscribed from these emails"
 #~ msgstr "Отримувач відписався від цих листів"
 
+#~ msgid "The replacement cannot be one of the records being deleted."
+#~ msgstr "Заміна не може бути одним із записів, що видаляються."
+
 #~ msgid ""
 #~ "The restriction applies to any DocType with a Link field to «Restrict by»."
 #~ msgstr "Обмеження діє на будь-який DocType із Link-полем на «Обмежити за»."
+
+#~ msgid ""
+#~ "The role profile is assigned to %(n)s users - take it away from them first"
+#~ msgstr ""
+#~ "Профіль ролей призначено користувачам (%(n)s) — спершу заберіть його в них"
 
 #~ msgid ""
 #~ "The site becomes read-only: users can sign in and look at their data, "

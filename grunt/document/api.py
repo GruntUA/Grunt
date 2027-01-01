@@ -407,6 +407,7 @@ class DocumentAPI:
         id_or_name: str,
         replace_with: str | None = None,
         *,
+        link_actions: dict[str, str] | None = None,
         ignore_permissions: bool = False,
     ) -> None:
         """Delete a document.
@@ -415,10 +416,12 @@ class DocumentAPI:
 
         ``replace_with`` repoints every reference to the deleted document at
         this surviving document of the same DocType before removal.
+        ``link_actions`` - ``{"<DocType>.<field>": "clear" | "cascade" | "keep"}``,
+        the choice for link fields whose ``on_delete`` is ``ask``.
         """
         _dt, user, _session = await write_guard(doctype, "delete")
         doc = await self._new(doctype, {"name": id_or_name}, user)
-        await doc._delete(replace_with=replace_with)
+        await doc._delete(replace_with=replace_with, link_actions=link_actions)
 
     async def rename_doc(self, doctype: str, old_id: str, new_id: str) -> dict[str, Any]:
         """Rename a document and cascade all references."""
@@ -455,6 +458,7 @@ class DocumentAPI:
         ids: list[str],
         *,
         replace_with: str | None = None,
+        link_actions: dict[str, str] | None = None,
         progress_cb: Any | None = None,
     ) -> tuple[int, list[str]]:
         """Delete multiple documents in a single transaction.
@@ -481,6 +485,7 @@ class DocumentAPI:
             ids,
             user,
             replace_with=replace_with,
+            link_actions=link_actions,
             progress_cb=progress_cb,
         )
 
