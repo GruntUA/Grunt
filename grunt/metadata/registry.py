@@ -39,6 +39,7 @@ from grunt.metadata.doctype import DocType
 from grunt.metadata.permission import has_old_permission_flags
 from grunt.metadata.shared_tables import shared_column_conflicts, table_of
 from grunt.metadata.source_sync import take_source
+from grunt.naming.patterns import field_tokens, has_counter, parse_pattern
 from grunt.site.manager import site_cache_key, site_manager
 lazy from grunt.document.meta import Meta
 
@@ -796,6 +797,40 @@ class DocTypeRegistry:
             )
 
     @staticmethod
+    def _validate_number(doctype: DocType) -> None:
+        """The official number's settings (:mod:`grunt.naming.numbers`) name
+        fields and a status that exist, and a pattern that counts."""
+        if not doctype.number_field:
+            return
+        fields = {f.fieldname: f for f in doctype.fields}
+        number = fields.get(doctype.number_field)
+        parts = parse_pattern(doctype.number_pattern or "")
+        status_field = fields.get(doctype.status_field or "")
+        states = [
+            o.split("|", 1)[0].strip()
+            for o in str(getattr(status_field, "options", None) or "").splitlines()
+        ]
+        day = fields.get(doctype.number_date_field or "")
+        unknown = [f for f in field_tokens(parts) if f not in fields]
+        if number is None or number.fieldtype != "Data" or not number.read_only:
+            detail = _("The number field must be a read-only Data field")
+        elif parts and not has_counter(parts):
+            detail = _("The number pattern needs a counter, e.g. .###")
+        elif unknown:
+            detail = _("The number pattern uses unknown fields: %(fields)s") % {
+                "fields": ", ".join(unknown)
+            }
+        elif doctype.number_on_state and doctype.number_on_state not in states:
+            detail = _("“%(state)s” is not a value of the status field") % {
+                "state": doctype.number_on_state
+            }
+        elif doctype.number_date_field and (day is None or day.fieldtype != "Date"):
+            detail = _("The date for the number must be a Date field")
+        else:
+            return
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
+
+    @staticmethod
     def _validate_fields(doctype: DocType) -> None:
         """Check for duplicate, invalid, or oversized fieldnames - and that the
         fields permission rows hide or make read-only exist: a misspelt one
@@ -804,6 +839,7 @@ class DocTypeRegistry:
         DocTypeRegistry._validate_unique_together(doctype)
         DocTypeRegistry._validate_index_fields(doctype)
         DocTypeRegistry._validate_on_delete(doctype)
+        DocTypeRegistry._validate_number(doctype)
         seen: set[str] = set()
         for f in doctype.fields:
             if f.fieldname in seen:

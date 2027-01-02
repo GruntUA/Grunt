@@ -6,7 +6,7 @@ and is the single source of truth for DB tables, REST API and UI forms.
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from grunt.metadata.field import DocField
 from grunt.metadata.permission import DocPermission
@@ -447,6 +447,16 @@ class DocType(BaseModel):
     autoname: str | None = None  # "CONTR-.YYYY.-.####" or "field:title"
     # Date/Datetime field whose value gives the YYYY/MM/DD of the name (default: today)
     naming_date_field: str | None = None
+    # Official number, given on registration and without gaps (grunt.naming.numbers):
+    # the read-only Data field holding it and its pattern (".###./{dept}"; empty -
+    # the controller's number_pattern()), how often the count starts again from 1,
+    # the status_field value that gives the number (empty - on creation) and the
+    # Date field it is counted by (empty - today).
+    number_field: str | None = None
+    number_pattern: str | None = None
+    number_period: Literal["Yearly", "Monthly", "Never"] = "Yearly"
+    number_on_state: str | None = None
+    number_date_field: str | None = None
     title_field: str = "name"  # field used as document title
     image_field: str | None = None  # field (Image/Attach) used as document avatar
 
@@ -470,6 +480,11 @@ class DocType(BaseModel):
     table_name: str | None = None
 
     model_config = {"use_enum_values": True}
+
+    @field_validator("number_period", mode="before")
+    @classmethod
+    def _default_number_period(cls, value: Any) -> Any:
+        return value or "Yearly"  # the form sends an emptied Select as ""
 
     @property
     def has_table(self) -> bool:

@@ -16,7 +16,7 @@ from grunt.auth.doctypes.User.user import User
 from grunt.document.bulk_ops import BulkDeleteTask
 from grunt.errors import throw
 from grunt.i18n import _
-from grunt.local import require_engine, user_id
+from grunt.local import require_engine, require_session, user_id
 from grunt.permissions.doc_perms import PERMS_KEY, with_permissions
 from grunt.site.manager import current_site
 from grunt.website.generator import WEB_URL_KEY, with_web_url
@@ -243,9 +243,13 @@ async def bulk_update(
 
     updated = 0
     errors: list[str] = []
+    session = require_session()
     for doc_id in ids:
         try:
-            await documents.save_doc(doctype, doc_id, {field: value})
+            # A refused document leaves nothing behind: no half-saved row, no
+            # number taken from its series.
+            async with session.begin_nested():
+                await documents.save_doc(doctype, doc_id, {field: value})
             updated += 1
         except Exception as e:
             errors.append(f"{doc_id}: {e}")

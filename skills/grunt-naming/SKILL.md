@@ -122,6 +122,15 @@ grunt.new_doc("Page", {"name": "about-us", "title": "About Us"})
 
 ---
 
+## Офіційний номер (не `name`)
+
+Реєстраційний номер без пропусків — окреме поле: `number_field` + `number_pattern` у DocType. Ядро дає його,
+коли `status_field` стає `number_on_state` (або при створенні), далі номер незмінний, а документ не видаляється.
+Не рахуй номери в контролері. Шаблон із даних — `async def get_number_pattern(self, day) -> str`.
+Докладно: `docs/guide/document-number.md`.
+
+---
+
 ## Document Naming Rule — серія за умовою
 
 DocType `DocumentNamingRule` («Правила нумерації», меню Ґрунт → Конструктор):

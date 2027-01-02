@@ -19,7 +19,19 @@
 const _isSystemManager = () => (grunt.session.roles || []).includes('System Manager')
 const _saved = (frm) => !frm.is_new
 
+/** An official number not given yet: say when it comes (grunt/naming/numbers.py). */
+function _hint_number(frm) {
+    const { number_field: field, number_on_state: state } = frm.meta || {}
+    if (!field) return
+    frm.set_df_property(
+        field,
+        'placeholder',
+        state ? __('Assigned when the status becomes “{state}”', { state: __(state) }) : __('Assigned on save'),
+    )
+}
+
 export function on_load(frm) {
+    _hint_number(frm)
     const actions = frm.actions
 
     // ── Primary ────────────────────────────────────────────────────────────

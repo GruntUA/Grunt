@@ -64,7 +64,11 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
 
     update_fields = {}
+    # A registration is not undone: the number and its date stay.
+    registered = {meta.number_field, meta.number_date_field} if meta.number_field else set()
     for field in meta.get_physical_fields():
+        if field.fieldname in registered:
+            continue
         # A secret is not in the history, and what the read above gave may be a mask.
         if field.fieldname in restore_data and field.fieldname not in meta.secret_fieldnames:
             update_fields[field.fieldname] = restore_data[field.fieldname]

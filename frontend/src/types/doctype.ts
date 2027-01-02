@@ -55,6 +55,12 @@ export interface DocType {
   unique_together?: string[][]
   autoname?: string | null
   naming_date_field?: string | null
+  /** Official number given on registration, without gaps (`grunt/naming/numbers.py`). */
+  number_field?: string | null
+  number_pattern?: string | null
+  number_period?: 'Yearly' | 'Monthly' | 'Never'
+  number_on_state?: string | null
+  number_date_field?: string | null
   default_view?: string | null
   /** List order when none is chosen (backend falls back to modified_at desc). */
   sort_field?: string | null

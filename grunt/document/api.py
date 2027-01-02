@@ -904,8 +904,9 @@ class DocumentAPI:
 
         Left out: the standard columns (``name``, ``owner``, ``created_at``,
         ``modified_at``, ``modified_by``), the ``no_copy`` fields - in child
-        rows too - and the workflow state with the fields its states set (the
-        copy starts in the initial state).
+        rows too - the official number with its date and status, and the
+        workflow state with the fields its states set (the copy starts in the
+        initial state).
         """
         original = await self.get_doc(doctype, id_or_name)
         skip = {"id", *STANDARD_COLUMNS}
@@ -916,6 +917,10 @@ class DocumentAPI:
         meta = await doctype_registry.get_meta(doctype)
         if meta is not None:
             skip.update(f.fieldname for f in meta.fields if f.no_copy)
+            if meta.number_field:  # the copy is not registered yet
+                skip |= {meta.number_field, meta.number_date_field}
+                if meta.number_on_state:
+                    skip.add(meta.status_field)
         data = {k: v for k, v in original.items() if k not in skip}
         if meta is not None:
             await _drop_no_copy_in_children(meta, data)
