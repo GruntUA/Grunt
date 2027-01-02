@@ -23,6 +23,9 @@ class ActiveTransition:
     action: str
     transition: WorkflowTransition
     comment: str | None = None
+    # Who takes it. The session's user is the system when the last of several
+    # approvers moves a document they may not edit.
+    user: str | None = None
 
 
 _active: ContextVar[ActiveTransition | None] = ContextVar("grunt_workflow_transition", default=None)

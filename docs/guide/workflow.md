@@ -62,6 +62,56 @@ While a DocType has an active workflow:
 | `on_edit` | Not a button: when a user allowed this transition **edits** the document in `from_state`, the edit is saved as this transition. Such a user also can't delete the document in that state. |
 | `deny_self_approval` | The document's author (`owner`) cannot take it, whatever their roles — someone else has to approve. **Next actors** leave the author out too. |
 | `confirm` | Ask “are you sure?” before applying — for archiving, rejecting and other steps that are hard to undo. |
+| `approvers_field` | Where the document names its approvers. Only they can take the transition. See below. |
+| `approvals_needed` | How many different people must approve before the state changes. |
+| `is_rejection` | Refuses or sends back a document that waits for approvals. One person is enough. |
+
+## Several approvers
+
+A transition can wait for several people. Each of them presses the same button; the state changes with the last approval needed.
+
+| `approvers_field` | `approvals_needed` | Who approves |
+|---|---|---|
+| `approvers.user` | `0` | everyone in the table `approvers` |
+| `approvers.user` | `2` | any two of them |
+| `manager.user_id` | `0` | the person behind a link |
+| empty | `2` | any two holders of `allowed_roles` |
+| empty | `0` or `1` | an ordinary button |
+
+`approvers_field` is a path from the document to a `User`: a Link field, a link followed by fields of the linked document, or a table field first. The core's child DocType `Approver` is a ready table row with one field, `user`.
+
+```json
+{
+  "document_type": "Decision",
+  "workflow_state_field": "status",
+  "states": [
+    {"state": "Draft", "is_initial": 1},
+    {"state": "Approval"},
+    {"state": "Signed", "is_final": 1}
+  ],
+  "transitions": [
+    {"from_state": "Draft", "to_state": "Approval", "action": "Send for approval",
+     "allowed_roles": "Secretary"},
+    {"from_state": "Approval", "to_state": "Signed", "action": "Approve",
+     "approvers_field": "approvers.user"},
+    {"from_state": "Approval", "to_state": "Draft", "action": "Send back",
+     "approvers_field": "approvers.user", "is_rejection": 1, "require_comment": 1}
+  ]
+}
+```
+
+- **Only the people named** can take such a transition; roles, System Manager included, don't matter. They get read access to the document (a share, kept afterwards).
+- **Approval by role** counts only within the role's scope: a role held for one department approves that department's documents.
+- **No write permission is needed** for a transition that collects approvals: the workflow moves the document for the approver.
+- **Refusing** is a transition with `is_rejection`. The first person to press it moves the document, and it is recorded as *Rejected*.
+- **The text on the screen is what gets approved.** `apply_workflow_transition` takes the `modified_at` of the document the person sees and answers 409 `STALE_DOCUMENT` when it is missing or outdated. `grunt.submit` in Python does not check this.
+- **On entering the state** the list is checked: not empty, active accounts only, enough people, and no author when `deny_self_approval` is set. The same check runs when the list changes. It sees the document as your hooks left it, so a hook may fill in the list.
+- **An edit cancels the approvals** given so far, and those people are asked again. Changing only the list of approvers does not; if everyone left on it has approved, that save completes the transition, provided its `condition` holds; `require_comment` is not asked then. Saves by the system user and direct writes (`grunt.db.set_value`) cancel nothing.
+- **Leaving the state** ends the round. Earlier rounds stay on the sheet.
+- **In a controller** take the person from `current_transition().user`: the session's user is the system when the last approver moves the document.
+- `on_edit` can't be combined with approvals, and `prompt_fields` only with `approvals_needed: 1` or `is_rejection`.
+
+The decisions are kept in `WorkflowApproval`, which only the workflow writes. The form's sidebar shows who has decided; **Approval sheet** in the form menu prints all of it. An app's own print format gets the same rows as `approvals`.
 
 ## Notifications
 

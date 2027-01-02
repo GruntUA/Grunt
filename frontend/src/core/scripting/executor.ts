@@ -191,11 +191,12 @@ export function createFormProxy(
     start_tour(name?: string) { callbacks.ui?.startTour?.(name) },
     async apply_transition(action: string) { await callbacks.ui?.applyTransition?.(action) },
 
-    print(format = 'html', options: { autoprint?: boolean } = {}) {
+    print(format = 'html', options: { autoprint?: boolean; print_format?: string } = {}) {
       const name = proxy.name
       if (!name) return
       const params = new URLSearchParams({ doctype, doc_id: name, fmt: format })
       if (options.autoprint) params.set('autoprint', '1')
+      if (options.print_format) params.set('print_format', options.print_format)
       const token = accessToken.value
       if (token) params.set('token', token)
       window.open(`/api/v1/method/grunt.api.v1.document.export.print?${params}`, '_blank', 'noopener')

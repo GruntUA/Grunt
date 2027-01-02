@@ -24,7 +24,7 @@
       "fieldname": "event",
       "label": "Event",
       "fieldtype": "Select",
-      "options": "after_insert\nafter_save\non_transition\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode\nautomation",
+      "options": "after_insert\nafter_save\non_transition\non_approval\nvalue_change\ndays_before\ndays_after\nminutes_before\nminutes_after\ncode\nautomation",
       "required": true,
       "in_list_view": true,
       "in_filter": true,
@@ -45,7 +45,7 @@
       "fieldname": "workflow_actions",
       "label": "Workflow actions",
       "fieldtype": "LongText",
-      "depends_on": "eval: doc.event == 'on_transition'",
+      "depends_on": "eval: doc.event == 'on_transition' or doc.event == 'on_approval'",
       "description": "Only these transitions (their button labels), one per line; empty: every transition"
     },
     {

@@ -42,3 +42,20 @@ describe('global_form.js: the official number', () => {
     expect(await load({})).not.toHaveBeenCalled()
   })
 })
+
+describe('global_form.js: the approval sheet', () => {
+  beforeEach(() => clearScriptCache())
+
+  it('is offered only where the workflow collects approvals', async () => {
+    const add = vi.fn()
+    const print = vi.fn()
+    const base = { perm: { print: true }, doc: {}, actions: { add }, set_df_property: vi.fn(), print }
+    const frm = { ...base, meta: { workflow_approvals: true } } as unknown as FormProxy
+    await executeClientScripts('Paper', 'on_load', frm, createGruntProxy({}))
+    const sheet = add.mock.calls.map(([a]) => a).find((a) => a.id === 'approval_sheet')
+    expect(sheet.visible(frm)).toBe(true)
+    expect(sheet.visible({ ...frm, meta: {} })).toBe(false)
+    sheet.action(frm)
+    expect(print).toHaveBeenCalledWith('html', { print_format: 'approval_sheet' })
+  })
+})

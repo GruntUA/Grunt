@@ -44,8 +44,11 @@ class WriteExtension:
     ) -> None:
         """Adjust the new *row* built from the submitted *data* (may refuse with an error)."""
 
-    async def before_store(self, dt: Any, row: dict[str, Any], session: Any) -> None:
-        """Last changes to *row* after the hooks, right before it is stored."""
+    async def before_store(
+        self, dt: Any, row: dict[str, Any], session: Any, existing: dict[str, Any] | None = None
+    ) -> None:
+        """Last changes to *row* after the hooks, right before it is stored over
+        *existing* (``None`` on create); may refuse with an error."""
 
     async def begin_update(
         self, doctype: str, existing: dict[str, Any], data: dict[str, Any], user: str
@@ -76,6 +79,9 @@ class WriteExtension:
         self, event: str, session: Any, doctype: str, row: dict[str, Any]
     ) -> None:
         """After ``after_insert`` / ``after_update`` / ``after_delete`` is stored."""
+
+    async def renamed(self, doctype: str, old_id: str, new_id: str) -> None:
+        """After the document's id was changed and references to it follow."""
 
     async def changes_recorded(
         self,
@@ -137,9 +143,11 @@ async def prepare_insert(dt: Any, data: dict[str, Any], row: dict[str, Any], use
         await extension.prepare_insert(dt, data, row, user)
 
 
-async def before_store(dt: Any, row: dict[str, Any], session: Any) -> None:
+async def before_store(
+    dt: Any, row: dict[str, Any], session: Any, existing: dict[str, Any] | None = None
+) -> None:
     for extension in extensions():
-        await extension.before_store(dt, row, session)
+        await extension.before_store(dt, row, session, existing)
 
 
 async def begin_update(
@@ -175,6 +183,11 @@ async def lifecycle_hook(hook: str, doctype: str, doc: dict[str, Any], session: 
 async def after_write(event: str, session: Any, doctype: str, row: dict[str, Any]) -> None:
     for extension in extensions():
         await extension.after_write(event, session, doctype, row)
+
+
+async def renamed(doctype: str, old_id: str, new_id: str) -> None:
+    for extension in extensions():
+        await extension.renamed(doctype, old_id, new_id)
 
 
 async def changes_recorded(**kwargs: Any) -> None:

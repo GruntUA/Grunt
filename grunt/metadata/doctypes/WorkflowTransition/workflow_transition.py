@@ -19,5 +19,8 @@ class WorkflowTransition(Document):
     on_edit: bool | None = None  # Apply on edit
     deny_self_approval: bool | None = None  # Not by the author
     confirm: bool | None = None  # Ask for confirmation
+    approvers_field: str | None = None  # Approvers field
+    approvals_needed: int | None = None  # Approvals needed
+    is_rejection: bool = False  # Rejection
 
     # end: auto-generated types

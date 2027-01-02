@@ -5,6 +5,7 @@ from typing import Any
 from grunt.i18n import _
 from grunt.metadata.doctype import DocType
 from grunt.metadata.dynamic_options import get_option_labels, get_schemas, resolve_field_options
+from grunt.workflow.approvals import needs_approvals
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.i18n.meta import translate_doctype_meta
 
@@ -43,6 +44,8 @@ async def dump_doctype(dt: DocType, *, translate: bool = False) -> dict[str, Any
     workflow = await get_active_workflow(dt.name)
     data["workflow_state_field"] = workflow.state_field if workflow else None
     if workflow:
+        # The form offers the approval sheet.
+        data["workflow_approvals"] = any(map(needs_approvals, workflow.transitions))
         # The form treats ``required_on_final`` fields as required in these states.
         data["workflow_final_states"] = [st.state for st in workflow.states if st.is_final]
     if workflow and translate:

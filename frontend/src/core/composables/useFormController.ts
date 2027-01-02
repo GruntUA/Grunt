@@ -266,13 +266,30 @@ export function useFormController(
     }
     transitionBusy.value = true
     try {
-      await docsApi.applyTransition(doctype, id, action, values)
+      const result = await docsApi.applyTransition(
+        doctype, id, action, values,
+        // The text on the screen: an approval of any other is refused.
+        (document.value as Record<string, unknown> | null)?.modified_at as string | undefined,
+      )
       pendingTransition.value = null
       // Fields a refused attempt marked are filled now.
       resetValidationErrors()
       await reload()
+      // The state stays until everyone needed has approved: only the buttons change.
+      const approvals = result?.__approvals as { needed: number; given: number } | undefined
+      if (approvals) {
+        toast.info(t('Your approval is recorded: {given} of {needed}', approvals))
+        await loadTransitions()
+      }
     } catch (err: unknown) {
       const { message, fields } = transitionErrors(err)
+      // Changed since it was opened: show the current text, to decide again.
+      if (isStaleDocument(err)) {
+        pendingTransition.value = null
+        toast.warning(message ?? '', t('The document was changed by someone else'))
+        await reload().catch(() => toast.error(t('Load error')))
+        return
+      }
       // `required_on_final` fields left empty: shown on the form like a save's errors.
       if (Object.keys(fields).length) {
         validationErrors.value = fields
@@ -283,6 +300,11 @@ export function useFormController(
     } finally {
       transitionBusy.value = false
     }
+  }
+
+  function isStaleDocument(err: unknown): boolean {
+    const response = (err as { response?: { status?: number; data?: { error?: { code?: string } } } })?.response
+    return response?.status === 409 && response.data?.error?.code === 'STALE_DOCUMENT'
   }
 
   /** The refused transition's message, and the `fieldname: message` errors of

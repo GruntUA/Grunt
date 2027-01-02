@@ -15,6 +15,7 @@ from grunt.metadata.registry import doctype_registry
 from grunt.workflow.engine import workflow_engine
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.document.api import documents
+lazy from grunt.workflow import approvals
 
 
 @whitelist(method="GET")
@@ -30,7 +31,7 @@ async def get_workflow_transitions(doctype: str, doc_id: str) -> list[dict[str, 
     doc = await documents.get_doc(doctype, doc_id)
     user = acting_user()
     transitions = await workflow_engine.get_available_transitions(dt.doc, doc, user.name)
-    return [
+    out: list[dict[str, Any]] = [
         {
             "action": t.action,
             "to_state": t.to_state,
@@ -40,17 +41,28 @@ async def get_workflow_transitions(doctype: str, doc_id: str) -> list[dict[str, 
         }
         for t in transitions
     ]
+    for item, t in zip(out, transitions, strict=True):
+        if approvals.needs_approvals(t):
+            current = await approvals.status(doctype, doc, t)
+            item["approvals"] = {"needed": current.needed, "given": len(current.approved)}
+    return out
 
 
 @whitelist(method="POST")
 async def apply_workflow_transition(
-    doctype: str, doc_id: str, action: str, values: dict[str, Any] | None = None
+    doctype: str,
+    doc_id: str,
+    action: str,
+    values: dict[str, Any] | None = None,
+    modified_at: str | None = None,
 ) -> dict[str, Any]:
     """Apply a workflow transition to a document.
 
     ``values`` fills in the transition's ``prompt_fields`` (e.g. a note
     entered in a dialog) - fields not declared on the transition are ignored;
     ``values["__comment"]`` is the comment of a ``require_comment`` transition.
+    ``modified_at`` is that of the document on the screen: a transition that
+    collects approvals is refused (409) without it or when it is outdated.
     """
     dt = await doctype_registry.get_meta(doctype)
     if dt is None:
@@ -60,5 +72,5 @@ async def apply_workflow_transition(
     session = require_session()
 
     return await workflow_engine.apply_transition(
-        dt.doc, doc_id, action, user.name, session, require_engine(), values
+        dt.doc, doc_id, action, user.name, session, require_engine(), values, seen=modified_at
     )

@@ -9,6 +9,8 @@ export interface WorkflowTransitionItem {
   prompt_fields: string[]
   /** Ask for a comment (sent as `values.__comment`) before applying. */
   require_comment?: boolean
+  /** The state changes only after several people approve. */
+  approvals?: { needed: number; given: number }
 }
 
 export interface CommentItem {
@@ -417,8 +419,8 @@ export const docsApi = {
   getTransitions: (doctype: string, id: string): Promise<WorkflowTransitionItem[]> =>
     call('grunt.api.v1.document.workflow.get_workflow_transitions', { doctype, doc_id: id }),
 
-  applyTransition: (doctype: string, id: string, action: string, values?: Record<string, unknown>): Promise<GruntDocument> =>
-    call('grunt.api.v1.document.workflow.apply_workflow_transition', { doctype, doc_id: id, action, values }),
+  applyTransition: (doctype: string, id: string, action: string, values?: Record<string, unknown>, modifiedAt?: string): Promise<GruntDocument> =>
+    call('grunt.api.v1.document.workflow.apply_workflow_transition', { doctype, doc_id: id, action, values, modified_at: modifiedAt }),
 
   /** Years present in a Date/Datetime field, newest first - options of a year quick filter. */
   getFieldYears: (doctype: string, fieldname: string): Promise<number[]> =>

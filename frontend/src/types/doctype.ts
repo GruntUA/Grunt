@@ -92,6 +92,8 @@ export interface DocType {
   status_field?: string | null
   status_indicators?: StatusIndicator[]
   workflow_state_field?: string | null
+  /** The workflow waits for several approvals: the form offers the approval sheet. */
+  workflow_approvals?: boolean
   /** States of the active workflow marked final - `required_on_final` fields are required there. */
   workflow_final_states?: string[]
   /** Workflow state -> its message (a banner over the form) and colour. */

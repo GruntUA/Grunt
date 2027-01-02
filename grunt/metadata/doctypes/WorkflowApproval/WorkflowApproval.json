@@ -1,0 +1,113 @@
+{
+  "name": "WorkflowApproval",
+  "label": "Workflow approval",
+  "module": "metadata",
+  "in_global_search": false,
+  "track_changes": false,
+  "track_activity": false,
+  "track_deletions": false,
+  "description": "One person's decision on a document waiting for approval. Written by the workflow only.",
+  "access_from": [
+    [
+      "ref_doctype",
+      "doc_id"
+    ]
+  ],
+  "indexes": [
+    [
+      "ref_doctype",
+      "doc_id"
+    ]
+  ],
+  "fields": [
+    {
+      "fieldname": "ref_doctype",
+      "label": "Document type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "doc_id",
+      "label": "Document ID",
+      "fieldtype": "Data",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "state",
+      "label": "State",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "action",
+      "label": "Action",
+      "fieldtype": "Data",
+      "required": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "round",
+      "label": "Round",
+      "fieldtype": "Int",
+      "required": true
+    },
+    {
+      "fieldname": "user",
+      "label": "User",
+      "fieldtype": "Link",
+      "options": "User",
+      "required": true,
+      "in_list_view": true,
+      "in_filter": true
+    },
+    {
+      "fieldname": "decision",
+      "label": "Decision",
+      "fieldtype": "Select",
+      "options": "Approved\nRejected",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "comment",
+      "label": "Comment",
+      "fieldtype": "LongText"
+    },
+    {
+      "fieldname": "decided_at",
+      "label": "Decided at",
+      "fieldtype": "Datetime",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "cancelled_at",
+      "label": "Cancelled at",
+      "fieldtype": "Datetime",
+      "description": "The document was changed after this decision"
+    },
+    {
+      "fieldname": "closed_at",
+      "label": "Closed at",
+      "fieldtype": "Datetime",
+      "description": "The document left the state"
+    },
+    {
+      "fieldname": "dedup_key",
+      "label": "Unique key",
+      "fieldtype": "Data",
+      "unique": true,
+      "hidden": true
+    }
+  ],
+  "permissions": [
+    {
+      "role": "All",
+      "actions": [
+        "read"
+      ]
+    }
+  ]
+}

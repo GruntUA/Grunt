@@ -1,0 +1,17 @@
+{
+  "name": "Approver",
+  "label": "Approver",
+  "module": "metadata",
+  "is_child": true,
+  "description": "A person whose approval a document needs: the rows of a table field a workflow transition names in “Approvers field”.",
+  "fields": [
+    {
+      "fieldname": "user",
+      "label": "Approver",
+      "fieldtype": "Link",
+      "options": "User",
+      "required": true,
+      "in_list_view": true
+    }
+  ]
+}

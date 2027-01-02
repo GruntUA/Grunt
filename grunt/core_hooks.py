@@ -115,6 +115,7 @@ doc_events: dict[str, dict[str, list[str]]] = {
             "grunt.activity.follow.drop_follows",
             "grunt.activity.likes.drop_likes",
             "grunt.activity.reactions.drop_reactions",
+            "grunt.workflow.approvals.drop_approvals",
             "grunt.standard_records.sync_files",
             "grunt.notification.sla.on_document_deleted",
             "grunt.activity.milestones.on_document_deleted",
@@ -179,5 +180,12 @@ sidebar_sections: list[dict] = [
         "method": "grunt.document.sidebar.web_page_row",
         "placement": "properties",
         "order": 20,
+    },
+    {
+        # A document waiting for several people: who has decided.
+        "name": "approvals",
+        "label": "Approvals",
+        "method": "grunt.workflow.approvals.sidebar_rows",
+        "order": 10,
     },
 ]

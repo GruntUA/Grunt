@@ -98,6 +98,17 @@ export function on_load(frm) {
         visible: (f) => _saved(f) && !!f.doc.__web_url,
         action: (f) => window.open(f.doc.__web_url, '_blank', 'noopener'),
     })
+    // Who approved the document and when (grunt.workflow.approvals).
+    actions.add({
+        id: 'approval_sheet',
+        label: __('Approval sheet'),
+        icon: 'clipboard-check',
+        placement: 'menu',
+        group: 'print',
+        order: 120,
+        visible: (f) => _saved(f) && f.perm.print && !!f.meta?.workflow_approvals,
+        action: (f) => f.print('html', { print_format: 'approval_sheet' }),
+    })
     // `__preview_url` — instead, while the document is a draft of such a page
     // (grunt.website.preview).
     actions.add({

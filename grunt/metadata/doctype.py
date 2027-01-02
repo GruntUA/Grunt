@@ -60,6 +60,13 @@ class WorkflowTransition(BaseModel):
     deny_self_approval: bool = False
     # Ask "Are you sure?" before applying (archiving, rejecting...).
     confirm: bool = False
+    # Several approvers (grunt.workflow.approvals): a path from the document to
+    # their users ("approvers.user", "manager.user_id"); empty - role holders.
+    approvers_field: str | None = None
+    # How many must approve before the state changes; 0 - all of approvers_field.
+    approvals_needed: int = 0
+    # Refuses the document: one person is enough, the decision is "Rejected".
+    is_rejection: bool = False
     # Notifications: Notification rules on the event "on_transition"
     # (grunt.notification.rules), not fields of the transition.
 
@@ -96,6 +103,8 @@ def _split_csv(data: Any, keys: tuple[str, ...]) -> Any:
             "deny_self_approval",
             "confirm",
             "message",
+            "approvals_needed",
+            "is_rejection",
         ):
             if key in data and data[key] is None:
                 del data[key]

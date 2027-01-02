@@ -510,6 +510,12 @@ DocType не приймає.
 
 Поле стає обов'язковим лише якщо умова виконується і поле показане (`depends_on`).
 
+### Погодження кількома людьми
+
+Перехід workflow з `approvers_field` (шлях до користувача: `approvers.user`, `manager.user_id`) чекає на
+людей, названих у документі; `approvals_needed` — скільки їх треба (0 — усі), `is_rejection` — відмова (досить однієї людини). Для списку є дочірній
+DocType `Approver`. Не робіть власних полів «Погодив»: `docs/guide/workflow.md`, «Several approvers».
+
 ### `required_on_final` — обов'язкове до фінального стану workflow
 
 ```json

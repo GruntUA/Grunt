@@ -124,6 +124,7 @@ async def check_update(
                 to_state=transition.to_state,
                 action=transition.action,
                 transition=transition,
+                user=user,
             )
     await _check_edit_roles(workflow, state, user)
     return None

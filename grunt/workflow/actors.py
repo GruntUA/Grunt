@@ -25,6 +25,7 @@ lazy from grunt.permissions.access import RoleAccess
 lazy from grunt.permissions.rbac import permission_checker
 lazy from grunt.permissions.roles import role_holders
 lazy from grunt.permissions.scopes import doc_in_scopes
+lazy from grunt.workflow import approvals
 lazy from grunt.workflow.registry import get_active_workflow
 
 # The text of a transition notification (migration 0024 writes it into the rules
@@ -40,22 +41,50 @@ async def next_actors(doctype: str, doc: dict[str, Any]) -> list[str]:
     if not workflow:
         return []
     state = doc.get(workflow.state_field)
-    transitions = [t for t in workflow.transitions if t.from_state == state and not t.on_edit]
+    # Who has approved may still send it back, but is not waited for.
+    here = [
+        t
+        for t in workflow.transitions
+        if t.from_state == state and not t.on_edit and not t.is_rejection
+    ]
+    named = [t for t in here if t.approvers_field]
+    transitions = [t for t in here if not t.approvers_field]
+    result = await _named_actors(doctype, doc, named) if named else []
     roles = {r for t in transitions for r in t.allowed_roles}
     if not roles:
-        return []
+        return result
 
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
-        return []
+        return result
     owner = await stored_owner(doctype, doc, transitions)
-    result: list[str] = []
     holders = await role_holders(roles)
     for holder in holders:
         user = holder["user"]
-        if await may_act(meta, user, holder["roles"], transitions, doc, owner=owner):
+        if user in result:
+            continue
+        # Of several approvals by role - only who has not given theirs.
+        open_ = [
+            t
+            for t in transitions
+            if not approvals.needs_approvals(t)
+            or await approvals.may_approve(doctype, doc, t, user)
+        ]
+        if open_ and await may_act(meta, user, holder["roles"], open_, doc, owner=owner):
             result.append(user)
     return result
+
+
+async def _named_actors(doctype: str, doc: dict[str, Any], named: list[Any]) -> list[str]:
+    """The approvers the document names who have not decided yet."""
+    owner = await stored_owner(doctype, doc, named)
+    waiting = [
+        user
+        for t in named
+        for user in (await approvals.status(doctype, doc, t)).waiting
+        if not is_self_approval(t, owner, user)
+    ]
+    return list(dict.fromkeys(waiting))
 
 
 async def may_act(

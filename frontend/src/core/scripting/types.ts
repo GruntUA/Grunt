@@ -137,7 +137,7 @@ export interface FormProxy {
   /** Show/hide the activity timeline. */
   toggle_activity: () => void
   /** Open a print of this document: `html` (optionally auto-printing), `pdf` or `xlsx`. */
-  print: (format?: string, options?: { autoprint?: boolean }) => void
+  print: (format?: string, options?: { autoprint?: boolean; print_format?: string }) => void
   /** Workflow transitions the user may apply now (see the `on_transitions` event). */
   readonly transitions: WorkflowTransition[]
   /** Apply a workflow transition - asks for its prompt fields first, then reloads the document. */

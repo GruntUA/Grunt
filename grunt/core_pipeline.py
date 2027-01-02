@@ -17,11 +17,12 @@ from grunt.api.v1.ws import manager
 from grunt.contacts.links import drop_links
 from grunt.document.pipeline import UpdateScope, WriteExtension, register
 from grunt.errors import throw
-from grunt.local import notifications_muted, rebound, session_user
+from grunt.local import notifications_muted, rebound, require_session_user, session_user
 from grunt.log import log
 from grunt.scripting.server_script import server_script_runner
 from grunt.webhook.service import webhook_service
 from grunt.website.generator import fill_route
+from grunt.workflow import approval_rounds, approvals
 from grunt.workflow.engine import workflow_engine
 from grunt.workflow.guard import (
     check_create,
@@ -30,19 +31,32 @@ from grunt.workflow.guard import (
     final_state_errors,
     is_exempt,
 )
-from grunt.workflow.registry import get_active_workflow
+from grunt.workflow.registry import ResolvedWorkflow, get_active_workflow
 from grunt.workflow.transition import ActiveTransition, _active
 
 
-class _TransitionScope(UpdateScope):
-    """An edit that is itself an ``on_edit`` transition: active while it is
-    stored, finished (log, comment, notifications) after."""
+class _WorkflowScope(UpdateScope):
+    """Around an update of a document with a workflow: an edit that is itself an
+    ``on_edit`` transition is active while it is stored and finished (log,
+    comment, notifications) after; approvals are settled."""
 
-    def __init__(self, transition: ActiveTransition) -> None:
+    def __init__(
+        self,
+        workflow: ResolvedWorkflow,
+        doctype: str,
+        existing: dict[str, Any],
+        transition: ActiveTransition | None,
+    ) -> None:
+        self._workflow = workflow
+        self._doctype = doctype
+        self._existing = existing
         self._transition = transition
 
     @contextmanager
     def active(self) -> Generator[None]:
+        if self._transition is None:
+            yield
+            return
         token = _active.set(self._transition)
         try:
             yield
@@ -50,7 +64,21 @@ class _TransitionScope(UpdateScope):
             _active.reset(token)
 
     async def finish(self, result: dict[str, Any], user: str, session: Any) -> None:
-        await workflow_engine.finish_transition(self._transition, result, user, session)
+        moved = await approval_rounds.after_update(
+            self._workflow, self._doctype, self._existing, result, user
+        )
+        if moved is not None:
+            result.update(moved)
+        if self._transition is not None:
+            await workflow_engine.finish_transition(self._transition, result, user, session)
+
+
+async def _collecting(doctype: str) -> ResolvedWorkflow | None:
+    """The DocType's workflow, when it has transitions that collect approvals."""
+    workflow = await get_active_workflow(doctype)
+    if workflow is None or not any(map(approvals.needs_approvals, workflow.transitions)):
+        return None
+    return workflow
 
 
 class WorkflowExtension(WriteExtension):
@@ -82,7 +110,26 @@ class WorkflowExtension(WriteExtension):
         self, doctype: str, existing: dict[str, Any], data: dict[str, Any], user: str
     ) -> UpdateScope | None:
         transition = await check_update(doctype, existing, data, user)
-        return _TransitionScope(transition) if transition else None
+        workflow = await get_active_workflow(doctype)
+        if workflow is None or (transition is None and not await _collecting(doctype)):
+            return None
+        return _WorkflowScope(workflow, doctype, existing, transition)
+
+    async def before_store(
+        self, dt: Any, row: dict[str, Any], session: Any, existing: dict[str, Any] | None = None
+    ) -> None:
+        if workflow := await _collecting(dt.name):
+            user = require_session_user()
+            await approval_rounds.before_store(workflow, dt.name, existing, row, user)
+
+    async def after_write(
+        self, event: str, session: Any, doctype: str, row: dict[str, Any]
+    ) -> None:
+        if event == "after_insert" and (workflow := await _collecting(doctype)):
+            await approval_rounds.after_insert(workflow, doctype, row)
+
+    async def renamed(self, doctype: str, old_id: str, new_id: str) -> None:
+        await approvals.rename_approvals(doctype, old_id, new_id)
 
     async def check_delete(self, doctype: str, existing: dict[str, Any], user: str) -> None:
         await check_delete(doctype, existing, user)
@@ -98,7 +145,9 @@ class WebsiteExtension(WriteExtension):
 
     name = "website"
 
-    async def before_store(self, dt: Any, row: dict[str, Any], session: Any) -> None:
+    async def before_store(
+        self, dt: Any, row: dict[str, Any], session: Any, existing: dict[str, Any] | None = None
+    ) -> None:
         await fill_route(dt, row, session)
 
 
