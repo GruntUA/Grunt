@@ -88,6 +88,7 @@
   "grunt.api.v1.meta.table_info": "GET",
   "grunt.api.v1.meta.try_doctype": "POST",
   "grunt.api.v1.naming.counter": "GET",
+  "grunt.api.v1.naming.number_series": "GET",
   "grunt.api.v1.naming.preview": "POST",
   "grunt.api.v1.naming.set_counter": "POST",
   "grunt.api.v1.notifications.get_preferences": "GET",

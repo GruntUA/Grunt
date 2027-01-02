@@ -191,6 +191,8 @@ interface GruntMethods {
   "grunt.api.v1.meta.try_doctype": { http: "POST"; args: { doctype: string; doc?: Record<string, any> | null; query?: Record<string, any> | null }; result: Record<string, any> }
   /** The last number given out under *prefix* (0 - none yet). Permission: grunt.manage_doctypes. */
   "grunt.api.v1.naming.counter": { http: "GET"; args: { prefix: string }; result: number }
+  /** The prefix counting this period's official numbers of *doctype*; a ``{field}`` in it is to be replaced with the field's value. Permission: grunt.manage_doctypes. */
+  "grunt.api.v1.naming.number_series": { http: "GET"; args: { doctype: string }; result: string }
   /** ``{pattern, prefix, current, next, fields}`` for *pattern* (the DocType's ``autoname`` when omitted) - nothing is counted. *doc* - field values for ``{field}`` tokens and ``naming_date_field``; the fields still missing are listed in ``fields``. Permission: grunt.manage_doctypes. */
   "grunt.api.v1.naming.preview": { http: "POST"; args: { doctype: string; pattern?: string | null; doc?: Record<string, any> | null }; result: Record<string, any> }
   /** Set the last number given out under *prefix*; the next document gets +1. A number already taken is skipped when it comes up. Permission: grunt.manage_doctypes. */

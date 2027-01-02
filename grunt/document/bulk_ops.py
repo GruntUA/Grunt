@@ -296,6 +296,12 @@ class BulkDeleteTask:
                         % {"links": ", ".join(r.key for r in rules)}
                     )
 
+                if dt.number_field:
+                    raise ValueError(
+                        _("Fast delete would remove registered documents of “%(doctype)s”")
+                        % {"doctype": _(dt.label)}
+                    )
+
                 deleted = 0
                 while True:
                     rows = await documents.get_list(

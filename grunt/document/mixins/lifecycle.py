@@ -44,6 +44,7 @@ from grunt.i18n import _
 from grunt.local import require_session_user, session_user, stamp_user
 from grunt.log import log
 from grunt.monitoring import perf
+from grunt.naming.numbers import assign_number, refuse_numbered_delete
 from grunt.naming.service import naming_service
 from grunt.permissions import audit
 from grunt.permissions.query import reference_readable, references_allowed
@@ -124,9 +125,10 @@ class DocumentLifecycleMixin:
     async def _singleton_exists(self, dt: Any, store: Store) -> bool:
         return await store.count(Query(dt.name)) > 0
 
-    async def _before_store(self, dt: Any) -> None:
-        """Last changes to ``self.data`` after the hooks, before it is stored:
-        a web page's route, computed fields."""
+    async def _before_store(self, dt: Any, existing: dict[str, Any] | None = None) -> None:
+        """Last changes to ``self.data`` after the hooks, before it is stored
+        over *existing*: the official number, a web page's route, computed fields."""
+        await assign_number(self, dt, existing)
         await pipeline.before_store(dt, self.data, self.session)
         await compute_formulas(dt.doc, self.data)
 
@@ -493,7 +495,7 @@ class DocumentLifecycleMixin:
         await self._refuse_bad_selects(dt, existing)
         # The stored row was checked before the change; the new one must stay in scope.
         await permission_checker.require_in_scope(dt, "write", self.data, user=user)
-        await self._before_store(dt)
+        await self._before_store(dt, existing)
         result = await store.update(
             real_id, self.data, before=existing, input=data, user=stamp_user(user)
         )
@@ -586,6 +588,7 @@ class DocumentLifecycleMixin:
 
         await pipeline.check_delete(self.doctype, existing, user)
         await check_write("delete", self.doctype, existing, {}, user)
+        await refuse_numbered_delete(dt, existing, user, self.session)
 
         real_id = existing["name"]
 

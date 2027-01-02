@@ -18,6 +18,7 @@ import re
 import sys
 import typing
 from collections.abc import Callable, Iterable
+from datetime import date
 from typing import Any, ClassVar, Self, dataclass_transform
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -626,6 +627,12 @@ class Document(
 
     async def validate(self) -> None:
         """Before every write. Call ``throw()`` to abort the save."""
+
+    async def get_number_pattern(self, day: date) -> str:
+        """The pattern of the official number (``DocType.number_field``) this
+        document is about to get, counted by *day*. Override it when the
+        pattern depends on other data."""
+        return self._dt.number_pattern or ""
 
     async def publish_progress(
         self,

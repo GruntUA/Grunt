@@ -8,6 +8,7 @@ from grunt.errors import not_found, throw
 from grunt.i18n import _
 from grunt.local import require_session
 from grunt.metadata.registry import doctype_registry
+from grunt.naming.numbers import current_number_key
 from grunt.naming.service import naming_service
 
 
@@ -25,6 +26,16 @@ async def preview(
     return await naming_service.preview(
         meta, pattern if pattern is not None else (meta.autoname or ""), doc, require_session()
     )
+
+
+@whitelist(method="GET", perm="grunt.manage_doctypes")
+async def number_series(doctype: str) -> str:
+    """The prefix counting this period's official numbers of *doctype*; a
+    ``{field}`` in it is to be replaced with the field's value."""
+    meta = await doctype_registry.get_meta(doctype)
+    if meta is None or not meta.number_field:
+        raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
+    return current_number_key(meta)
 
 
 @whitelist(method="GET", perm="grunt.manage_doctypes")

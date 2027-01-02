@@ -4442,6 +4442,114 @@ msgid "Date filter kind"
 msgstr "Вид фільтра дати"
 
 #: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Number field"
+msgstr "Поле номера"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "A read-only Data field for the official number. It is given on registration without gaps, never changes, and a numbered document can't be deleted"
+msgstr "Поле Data лише для читання для офіційного номера. Номер дається при реєстрації без пропусків і не змінюється, а документ із номером не можна видалити"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Number pattern"
+msgstr "Шаблон номера"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "With a counter, as in Autoname: .###, OUT-.####, .###./{department}"
+msgstr "З лічильником, як в автоназві: .###, ВИХ-.####, .###./{department}"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Count from 1 again"
+msgstr "Починати лік з 1"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Number counter…"
+msgstr "Лічильник номерів…"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Number on status"
+msgstr "Номер при статусі"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "The value of the status field that gives the number. Empty - on creation"
+msgstr "Значення поля статусу, яке дає номер. Порожньо — при створенні"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Date for the number"
+msgstr "Дата для номера"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
+msgid "Decides the year of the count; filled with today when the number is given. Empty - today"
+msgstr "Визначає рік ліку; якщо порожня, заповнюється сьогоднішньою, коли дається номер. Не вибрано — сьогодні"
+
+#: grunt/grunt/metadata/doctypes/DocType/global_form.js
+msgid "Assigned when the status becomes “{state}”"
+msgstr "Буде присвоєно, коли статус стане «{state}»"
+
+#: grunt/grunt/metadata/doctypes/DocType/global_form.js
+msgid "Assigned on save"
+msgstr "Буде присвоєно при збереженні"
+
+#: grunt/grunt/naming/numbers.py
+#, python-format
+msgid "The number pattern of “%(doctype)s” has no counter"
+msgstr "У шаблоні номера «%(doctype)s» немає лічильника"
+
+#: grunt/grunt/naming/numbers.py
+#, python-format
+msgid "Fill in “%(field)s”: the document's number is built from it"
+msgstr "Заповніть «%(field)s»: з цього поля складається номер документа"
+
+#: grunt/grunt/naming/numbers.py
+#, python-format
+msgid "“%(field)s” of a registered document can't be cleared or moved to another period"
+msgstr "«%(field)s» зареєстрованого документа не можна стерти чи перенести в інший період"
+
+#: grunt/grunt/naming/numbers.py
+#, python-format
+msgid "“%(field)s” is given on registration and can't be changed"
+msgstr "«%(field)s» дається при реєстрації, змінити його не можна"
+
+#: grunt/grunt/naming/numbers.py
+#, python-format
+msgid "“%(name)s” is registered under No. %(number)s and can't be deleted: cancel it instead"
+msgstr "«%(name)s» зареєстровано за № %(number)s, видалити його не можна: анулюйте документ"
+
+#: grunt/grunt/document/bulk_ops.py
+#, python-format
+msgid "Fast delete would remove registered documents of “%(doctype)s”"
+msgstr "Швидке видалення прибрало б зареєстровані документи «%(doctype)s»"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The number field must be a read-only Data field"
+msgstr "Поле номера має бути полем Data лише для читання"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The number field can't be required: it is filled in on registration"
+msgstr "Поле номера не може бути обов'язковим: його заповнює реєстрація"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The number and its date can't be calculated by a formula"
+msgstr "Номер і його дату не можна обчислювати формулою"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The number pattern needs a counter, e.g. .###"
+msgstr "Шаблону номера потрібен лічильник, напр. .###"
+
+#: grunt/grunt/metadata/registry.py
+#, python-format
+msgid "The number pattern uses unknown fields: %(fields)s"
+msgstr "У шаблоні номера невідомі поля: %(fields)s"
+
+#: grunt/grunt/metadata/registry.py
+#, python-format
+msgid "“%(state)s” is not a value of the status field"
+msgstr "«%(state)s» не є значенням поля статусу"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The date for the number must be a Date field"
+msgstr "Дата для номера має бути полем типу «Дата»"
+
+#: grunt/grunt/metadata/doctypes/DocType/DocType.json
 msgid "Date for the name"
 msgstr "Дата для назви"
 

@@ -23,7 +23,8 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from grunt.errors import not_found, throw
@@ -46,7 +47,7 @@ NAMING_SERIES = "naming_series:"
 SERIES_FIELD = "naming_series"
 
 # Taken names skipped in a row before giving up (a counter set far behind).
-_MAX_SKIPS = 1000
+MAX_SKIPS = 1000
 
 
 def naming_date(dt: Any, data: dict[str, Any]) -> date:
@@ -58,7 +59,7 @@ def naming_date(dt: Any, data: dict[str, Any]) -> date:
         return local_today()
     text = str(value).strip()
     try:
-        return _local_date(value)
+        return local_date(value)
     except ValueError:
         throw(
             _("“%(value)s” is not a date the name can be built from") % {"value": text},
@@ -66,7 +67,7 @@ def naming_date(dt: Any, data: dict[str, Any]) -> date:
         )
 
 
-def _local_date(value: Any) -> date:
+def local_date(value: Any) -> date:
     """*value* (a date, a datetime, their ISO text) as a local calendar date;
     a datetime without a zone is UTC, like the stored ones."""
     if isinstance(value, datetime):
@@ -76,7 +77,7 @@ def _local_date(value: Any) -> date:
         return value
     text = str(value).strip()
     if len(text) > 10:
-        return _local_date(datetime.fromisoformat(text.replace("Z", "+00:00")))
+        return local_date(datetime.fromisoformat(text.replace("Z", "+00:00")))
     return date.fromisoformat(text)
 
 
@@ -205,8 +206,8 @@ class NamingService:
 
             # Pattern with counter - need atomic increment
             prefix = build_prefix(parts, now=day, values=data)
-            for _attempt in range(_MAX_SKIPS):
-                counter = await self._next_counter(prefix, session)
+            for _attempt in range(MAX_SKIPS):
+                counter = await self.next_counter(prefix, session)
                 name = format_name(parts, counter=counter, now=day, values=data)
                 # The counter was set back, or a document was imported with
                 # this name: the next number, not a duplicate-key error.
@@ -223,7 +224,7 @@ class NamingService:
 
         throw(
             _("The next %(count)s names of series “%(prefix)s” are all taken: set its counter")
-            % {"count": _MAX_SKIPS, "prefix": prefix},
+            % {"count": MAX_SKIPS, "prefix": prefix},
             "VALIDATION_ERROR",
         )
 
@@ -265,7 +266,7 @@ class NamingService:
         current = await self.current(prefix, session)
         counter = current + 1
         name = format_name(parts, counter=counter, now=day, values=values)
-        for _attempt in range(_MAX_SKIPS):
+        for _attempt in range(MAX_SKIPS):
             if not await _taken(dt, name, session):
                 break
             counter += 1
@@ -300,7 +301,9 @@ class NamingService:
         await session.flush()
         log.info("naming.counter_set", prefix=prefix, current=current)
 
-    async def _next_counter(self, prefix: str, session: AsyncSession) -> int:
+    async def next_counter(
+        self, prefix: str, session: AsyncSession, *, retried: bool = False
+    ) -> int:
         """Atomically increment and return the next counter for a prefix.
 
         Uses SELECT ... FOR UPDATE to prevent race conditions.
@@ -321,9 +324,37 @@ class NamingService:
             return new_counter
 
         # First time - insert with counter = 1
-        await _insert_series(table, prefix, 1, session)
-        await session.flush()
+        try:
+            async with session.begin_nested():
+                await _insert_series(table, prefix, 1, session)
+        except IntegrityError:
+            if retried:
+                raise
+            # Another transaction has just started this series: count after it.
+            return await self.next_counter(prefix, session, retried=True)
         return 1
+
+    async def raise_counter(self, prefix: str, at_least: int, session: AsyncSession) -> None:
+        """Make the last number given out under *prefix* at least *at_least* -
+        in one statement, so numbers given meanwhile are never taken back."""
+        table = await _series_table()
+        if not await self._has_series(prefix, session):
+            try:
+                async with session.begin_nested():
+                    await _insert_series(table, prefix, at_least, session)
+            except IntegrityError:
+                log.info("naming.series_started_elsewhere", prefix=prefix)
+        # Last, whoever made the row: it may have been started at 1 meanwhile.
+        await session.execute(
+            update(table)
+            .where(table.c.prefix == prefix, func.coalesce(table.c.current, 0) < at_least)
+            .values(current=at_least)
+        )
+
+    async def _has_series(self, prefix: str, session: AsyncSession) -> bool:
+        table = await _series_table()
+        row = await session.execute(select(table.c.prefix).where(table.c.prefix == prefix))
+        return row.first() is not None
 
 
 async def _series_table() -> Any:

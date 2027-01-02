@@ -54,6 +54,7 @@ const GROUPS = {
     select: ['Select'],
     link: ['Link'],
     date: ['Date', 'Datetime'],
+    day: ['Date'],
     number: ['Float', 'Int', 'Percent'],
     text: ['Data', 'LongText', 'Select', 'Link', 'Code', 'JSON'],
     check: ['Check'],
@@ -84,6 +85,8 @@ const PICKERS = {
     is_published_field: 'check',
     retention_date_field: 'date',
     naming_date_field: 'date',
+    number_field: 'text',
+    number_date_field: 'day',
     sender_field: 'text',
     subject_field: 'text',
 }
@@ -311,13 +314,14 @@ async function _show_next_name(frm) {
 }
 
 // «Series counter…»: the last number given out under the series' prefix.
-async function _edit_counter(frm) {
-    const p = await grunt.call(`${NAMING}.preview`, { doctype: frm.doc.name })
+async function _edit_counter(frm, series) {
+    const p = series ? null : await grunt.call(`${NAMING}.preview`, { doctype: frm.doc.name })
     let prefix = p && p.prefix
     if (!prefix) {
         prefix = await grunt.prompt({
             title: __('Series counter'),
             label: __('Series prefix — the name up to the number, e.g. ВХ-2026-'),
+            default: series,
         })
         if (!prefix) return
     }
@@ -375,6 +379,9 @@ export async function on_change(frm, fieldname) {
     if (fieldname === 'fields' || fieldname === 'is_tree') return _refresh_field_selects(frm)
     if (fieldname === 'status_field') return _seed_status_indicators(frm)
     if (fieldname === 'naming_counter') return _edit_counter(frm)
+    if (fieldname === 'number_counter') {
+        return _edit_counter(frm, await grunt.call(`${NAMING}.number_series`, { doctype: frm.doc.name }))
+    }
     if (fieldname !== 'app') return
 
     const selected = frm.get_value('app')
