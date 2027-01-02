@@ -4524,6 +4524,14 @@ msgid "The number field must be a read-only Data field"
 msgstr "Поле номера має бути полем Data лише для читання"
 
 #: grunt/grunt/metadata/registry.py
+msgid "The number field can't be required: it is filled in on registration"
+msgstr "Поле номера не може бути обов'язковим: його заповнює реєстрація"
+
+#: grunt/grunt/metadata/registry.py
+msgid "The number and its date can't be calculated by a formula"
+msgstr "Номер і його дату не можна обчислювати формулою"
+
+#: grunt/grunt/metadata/registry.py
 msgid "The number pattern needs a counter, e.g. .###"
 msgstr "Шаблону номера потрібен лічильник, напр. .###"
 

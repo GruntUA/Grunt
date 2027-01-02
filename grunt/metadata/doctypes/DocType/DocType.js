@@ -314,15 +314,6 @@ async function _show_next_name(frm) {
 }
 
 // «Series counter…»: the last number given out under the series' prefix.
-/** The counter of this year's (month's) official numbers - number_key() of grunt/naming/numbers.py. */
-function _number_series(doc) {
-    const today = new Date()
-    const year = String(today.getFullYear())
-    const span = { Never: '', Monthly: `${year}-${String(today.getMonth() + 1).padStart(2, '0')}` }[doc.number_period] ?? year
-    const prefix = String(doc.number_pattern || '').split(/\.#|\{#/)[0]
-    return `${doc.name}.${doc.number_field}:${span}:${prefix}`
-}
-
 async function _edit_counter(frm, series) {
     const p = series ? null : await grunt.call(`${NAMING}.preview`, { doctype: frm.doc.name })
     let prefix = p && p.prefix
@@ -388,7 +379,9 @@ export async function on_change(frm, fieldname) {
     if (fieldname === 'fields' || fieldname === 'is_tree') return _refresh_field_selects(frm)
     if (fieldname === 'status_field') return _seed_status_indicators(frm)
     if (fieldname === 'naming_counter') return _edit_counter(frm)
-    if (fieldname === 'number_counter') return _edit_counter(frm, _number_series(frm.doc))
+    if (fieldname === 'number_counter') {
+        return _edit_counter(frm, await grunt.call(`${NAMING}.number_series`, { doctype: frm.doc.name }))
+    }
     if (fieldname !== 'app') return
 
     const selected = frm.get_value('app')

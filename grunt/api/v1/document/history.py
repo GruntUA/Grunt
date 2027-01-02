@@ -65,7 +65,9 @@ async def restore_version(doctype: str, doc_id: str, version_id: str) -> dict[st
 
     update_fields = {}
     # A registration is not undone: the number and its date stay.
-    registered = {meta.number_field, meta.number_date_field} if meta.number_field else set()
+    registered = {meta.number_field}
+    if meta.number_field and current_doc.get(meta.number_field):
+        registered.add(meta.number_date_field)
     for field in meta.get_physical_fields():
         if field.fieldname in registered:
             continue

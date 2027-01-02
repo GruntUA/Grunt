@@ -88,6 +88,9 @@ async def test_the_counter_key(period, prefix, key):
         {"status_field": None},
         {"number_on_state": "Sent"},
         {"number_date_field": "title"},
+        {"fields": [_f("no", read_only=True, required=True), *FIELDS[3:]]},
+        {"fields": [_f("no", read_only=True, formula="1"), *FIELDS[3:]]},
+        {"fields": [FIELDS[2], FIELDS[3], _f("signed_on", "Date", formula="today")]},
     ],
 )
 async def test_settings_that_cannot_work_are_refused(ctx, wrong):
@@ -458,3 +461,63 @@ async def test_raise_counter_never_lowers(ctx):
 async def test_an_empty_period_is_yearly(ctx, value):
     await _save(**_with(number_period=value))
     assert (await ctx.get_meta("DnPaper")).number_period == "Yearly"
+
+
+async def test_a_draft_gets_its_old_date_back(ctx, clerk):
+    from grunt.api.v1.document.history import restore_version
+    from grunt.document.versioning import version_service
+
+    async with system_context(ctx.db._session()):
+        await _save(**_with(track_changes=True))
+    name = (await clerk.new(title="a", signed_on="2027-01-01"))["name"]
+    await clerk.save(name, title="b")
+    await clerk.save(name, signed_on="2027-02-02")
+    versions = await version_service.get_versions(ctx.db._session(), "DnPaper", name)
+    first = min(versions, key=lambda v: v["version"])
+    await restore_version(
+        "DnPaper", name, str(first["id"] if "id" in first else first["version_id"])
+    )
+    assert str((await ctx.get_doc("DnPaper", name))["signed_on"])[:10] == "2027-01-01"
+
+
+async def test_a_document_signed_while_being_deleted_stays(ctx, paper, clerk, monkeypatch):
+    """Another session registers the draft after the delete has read it."""
+    from sqlalchemy import update
+
+    from grunt.document import guards
+    from grunt.document.mixins import lifecycle
+    from grunt.metadata.registry import doctype_registry
+
+    name = (await clerk.new())["name"]
+    table = (await doctype_registry.get_meta("DnPaper")).table
+
+    async def sign_meanwhile(*args, **kwargs):
+        stmt = update(table).where(table.c.name == name).values(no="001", status="Signed")
+        await ctx.db._session().execute(stmt)
+        return await guards.check_write(*args, **kwargs)
+
+    monkeypatch.setattr(lifecycle, "check_write", sign_meanwhile)
+    with pytest.raises(ERRORS):
+        await clerk.ctx.delete_doc("DnPaper", name)
+    assert await ctx.db.exists("DnPaper", name)
+
+
+async def test_raise_counter_when_another_has_just_started_the_series(ctx, monkeypatch):
+    session = ctx.db._session()
+    look = naming_service._has_series
+
+    async def started_meanwhile(prefix, session_):
+        await naming_service.next_counter(prefix, session_)
+        return await look(prefix, session_)
+
+    monkeypatch.setattr(naming_service, "_has_series", started_meanwhile)
+    await naming_service.raise_counter("DnRace:", 7, session)
+    assert await naming_service.current("DnRace:", session) == 7
+
+
+async def test_the_counter_dialog_gets_the_real_key(ctx):
+    from grunt.api.v1.naming import number_series
+
+    await _save(**_with(number_pattern="{dept}-.YYYY.-.###"))
+    year = date.today().year
+    assert await number_series("DnPaper") == f"DnPaper.no:{year}:{{dept}}-{year}-"

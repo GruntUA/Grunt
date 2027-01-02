@@ -588,7 +588,7 @@ class DocumentLifecycleMixin:
 
         await pipeline.check_delete(self.doctype, existing, user)
         await check_write("delete", self.doctype, existing, {}, user)
-        refuse_numbered_delete(dt, existing, user)
+        await refuse_numbered_delete(dt, existing, user, self.session)
 
         real_id = existing["name"]
 

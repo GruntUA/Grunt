@@ -11,9 +11,9 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'a@x', emai
 
 import { clearScriptCache, createGruntProxy, executeClientScripts, type FormProxy } from '../executor'
 
-async function load(meta: Record<string, unknown>) {
+async function load(meta: Record<string, unknown>, doc: Record<string, unknown> = {}) {
   const set_df_property = vi.fn()
-  const frm = { meta, perm: {}, doc: {}, actions: { add: vi.fn() }, set_df_property } as unknown as FormProxy
+  const frm = { meta, perm: {}, doc, actions: { add: vi.fn() }, set_df_property } as unknown as FormProxy
   await executeClientScripts('Paper', 'on_load', frm, createGruntProxy({}))
   return set_df_property
 }
@@ -23,12 +23,19 @@ describe('global_form.js: the official number', () => {
 
   it('says which status gives it', async () => {
     const set = await load({ number_field: 'no', number_on_state: 'Signed' })
-    expect(set).toHaveBeenCalledWith('no', 'placeholder', 'Assigned when the status becomes “Signed”')
+    expect(set).toHaveBeenCalledWith('no', 'description', 'Assigned when the status becomes “Signed”')
   })
 
   it('says it comes on save without a status', async () => {
     const set = await load({ number_field: 'no' })
-    expect(set).toHaveBeenCalledWith('no', 'placeholder', 'Assigned on save')
+    expect(set).toHaveBeenCalledWith('no', 'description', 'Assigned on save')
+  })
+
+  it('keeps the description of the field and stops once there is a number', async () => {
+    const fields = [{ fieldname: 'no', description: 'Official' }]
+    const set = await load({ number_field: 'no', fields })
+    expect(set).toHaveBeenCalledWith('no', 'description', 'Official\nAssigned on save')
+    expect(await load({ number_field: 'no', fields }, { no: '001' })).not.toHaveBeenCalled()
   })
 
   it('leaves other DocTypes alone', async () => {

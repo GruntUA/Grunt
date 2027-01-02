@@ -814,6 +814,10 @@ class DocTypeRegistry:
         unknown = [f for f in field_tokens(parts) if f not in fields]
         if number is None or number.fieldtype != "Data" or not number.read_only:
             detail = _("The number field must be a read-only Data field")
+        elif number.required:
+            detail = _("The number field can't be required: it is filled in on registration")
+        elif number.formula or (day is not None and day.formula):
+            detail = _("The number and its date can't be calculated by a formula")
         elif parts and not has_counter(parts):
             detail = _("The number pattern needs a counter, e.g. .###")
         elif unknown:

@@ -21,6 +21,7 @@ from grunt.log import log
 from grunt.naming.patterns import (
     MissingFieldValueError,
     build_prefix,
+    field_tokens,
     format_name,
     has_counter,
     parse_pattern,
@@ -33,6 +34,15 @@ def number_key(doctype: str, fieldname: str, period: str, day: date, prefix: str
     """The counter's key in ``NamingSeries``; *prefix* - the number's text
     before the counter, which has a count of its own."""
     return f"{doctype}.{fieldname}:{_span(period, day)}:{prefix}"
+
+
+def current_number_key(dt: Any) -> str:
+    """The counter's key for a document registered today; a field before the
+    counter stays as ``{field}`` - its value is not known here."""
+    parts = parse_pattern(dt.number_pattern or "")
+    today = local_today()
+    prefix = build_prefix(parts, now=today, values={f: f"{{{f}}}" for f in field_tokens(parts)})
+    return number_key(dt.name, dt.number_field, dt.number_period, today, prefix)
 
 
 def _span(period: str, day: date) -> str:
@@ -156,12 +166,24 @@ def _number_date(dt: Any, row: dict[str, Any]) -> date:
     return local_date(row[fieldname])
 
 
-def refuse_numbered_delete(dt: Any, existing: dict[str, Any], user: str) -> None:
-    """A registered document stays in the journal: it is cancelled, not deleted."""
-    if not dt.number_field or user == SYSTEM_USER_ID or not existing.get(dt.number_field):
+async def refuse_numbered_delete(
+    dt: Any, existing: dict[str, Any], user: str, session: AsyncSession
+) -> None:
+    """A registered document stays in the journal: it is cancelled, not deleted.
+
+    The row is locked until the deletion ends, and its number read anew: the
+    document may have been registered since *existing* was loaded."""
+    if not dt.number_field or user == SYSTEM_USER_ID:
+        return
+    number = existing.get(dt.number_field)
+    if dt.has_table:
+        table = dt.table
+        stmt = select(table.c[dt.number_field]).where(table.c.name == existing["name"])
+        number = (await session.execute(stmt.with_for_update())).scalar_one_or_none()
+    if not number:
         return
     throw(
         _("“%(name)s” is registered under No. %(number)s and can't be deleted: cancel it instead")
-        % {"name": existing.get("name"), "number": existing[dt.number_field]},
+        % {"name": existing.get("name"), "number": number},
         "VALIDATION_ERROR",
     )

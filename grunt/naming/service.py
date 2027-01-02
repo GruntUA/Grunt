@@ -338,19 +338,18 @@ class NamingService:
         """Make the last number given out under *prefix* at least *at_least* -
         in one statement, so numbers given meanwhile are never taken back."""
         table = await _series_table()
-        raised = (
+        if not await self._has_series(prefix, session):
+            try:
+                async with session.begin_nested():
+                    await _insert_series(table, prefix, at_least, session)
+            except IntegrityError:
+                log.info("naming.series_started_elsewhere", prefix=prefix)
+        # Last, whoever made the row: it may have been started at 1 meanwhile.
+        await session.execute(
             update(table)
             .where(table.c.prefix == prefix, func.coalesce(table.c.current, 0) < at_least)
             .values(current=at_least)
         )
-        await session.execute(raised)
-        if await self._has_series(prefix, session):
-            return
-        try:
-            async with session.begin_nested():
-                await _insert_series(table, prefix, at_least, session)
-        except IntegrityError:  # another process has just started it
-            await session.execute(raised)
 
     async def _has_series(self, prefix: str, session: AsyncSession) -> bool:
         table = await _series_table()

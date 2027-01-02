@@ -22,12 +22,11 @@ const _saved = (frm) => !frm.is_new
 /** An official number not given yet: say when it comes (grunt/naming/numbers.py). */
 function _hint_number(frm) {
     const { number_field: field, number_on_state: state } = frm.meta || {}
-    if (!field) return
-    frm.set_df_property(
-        field,
-        'placeholder',
-        state ? __('Assigned when the status becomes “{state}”', { state: __(state) }) : __('Assigned on save'),
-    )
+    if (!field || frm.doc?.[field]) return
+    const hint = state ? __('Assigned when the status becomes “{state}”', { state: __(state) }) : __('Assigned on save')
+    const own = frm.meta.fields?.find((f) => f.fieldname === field)?.description
+    // A read-only field shows no placeholder.
+    frm.set_df_property(field, 'description', own ? `${own}\n${hint}` : hint)
 }
 
 export function on_load(frm) {
