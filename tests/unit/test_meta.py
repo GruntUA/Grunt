@@ -32,6 +32,12 @@ async def test_meta_helpers(ctx):
     data_fields = meta.get_data_fields()
     assert len(data_fields) > 0
 
+    # Content: what the document says, not its columns or how the form looks
+    content = {f.fieldname for f in meta.get_content_fields()}
+    assert {"email", "roles"} <= content
+    assert not content & {"name", "owner", "modified_at"}
+    assert not any(f.is_layout or f.is_virtual for f in meta.get_content_fields())
+
     # Check labels
     assert (
         meta.get_label("email") != "email" or meta.get_label("email") == "email"

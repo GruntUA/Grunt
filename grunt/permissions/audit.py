@@ -37,22 +37,8 @@ AUDITED: dict[str, frozenset[str] | None] = {
     "DocumentShare": None,
 }
 
-# Never compared: bookkeeping every save touches.
-_SKIP = frozenset(
-    {
-        "name",
-        "owner",
-        "created_at",
-        "modified_at",
-        "modified_by",
-        "idx",
-        "parent_doctype",
-        "parent_name",
-        "parent_field",
-        "doctype",
-        "view_count",
-    }
-)
+# Fields of those DocTypes that count use, not access.
+_NOT_ACCESS = frozenset({"view_count"})
 
 # What identifies a table row - everything that decides access, nothing else.
 _ROW_KEYS: dict[tuple[str, str], tuple[str, ...]] = {
@@ -88,7 +74,7 @@ async def record(
     if doctype not in AUDITED:
         return
     try:
-        changes = diff(doctype, before or {}, after or {})
+        changes = diff(doctype, before or {}, after or {}, await _watched(doctype))
         if not changes:
             return
         meta = await doctype_registry.get_meta(LOG_DOCTYPE)
@@ -115,12 +101,26 @@ async def record(
         log.exception("permission_log.write_failed", doctype=doctype, doc_id=doc_id)
 
 
-def diff(doctype: str, before: Mapping[str, Any], after: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """What changed in *doctype*'s audited fields between *before* and *after*."""
-    watched = AUDITED.get(doctype)
-    fields = sorted(watched if watched is not None else (set(before) | set(after)) - _SKIP)
+async def _watched(doctype: str) -> frozenset[str]:
+    """The fields of *doctype* whose changes are logged."""
+    watched = AUDITED[doctype]
+    if watched is not None:
+        return watched
+    meta = await doctype_registry.get_meta(doctype)
+    fields = meta.get_content_fields() if meta else []
+    return frozenset(f.fieldname for f in fields) - _NOT_ACCESS
+
+
+def diff(
+    doctype: str,
+    before: Mapping[str, Any],
+    after: Mapping[str, Any],
+    fields: Iterable[str] | None = None,
+) -> list[dict[str, Any]]:
+    """What changed in *fields* (the ones :data:`AUDITED` names for *doctype*)
+    between *before* and *after*."""
     changes: list[dict[str, Any]] = []
-    for field in fields:
+    for field in sorted(AUDITED.get(doctype) or () if fields is None else fields):
         old, new = before.get(field), after.get(field)
         if isinstance(old, list) or isinstance(new, list):
             keys = _ROW_KEYS.get((doctype, field))
@@ -159,7 +159,7 @@ def _row_key(row: Any, keys: tuple[str, ...] | None) -> tuple[tuple[str, Any], .
     """A table row (or a list item) as a hashable, comparable value."""
     if not isinstance(row, Mapping):
         return (("value", _norm(row)),)
-    names = keys if keys is not None else sorted(set(row) - _SKIP)
+    names = keys if keys is not None else sorted(row)
     return tuple((k, _norm(row.get(k))) for k in names if _norm(row.get(k)) is not None)
 
 
@@ -191,7 +191,7 @@ def _norm(value: Any) -> Any:
         items = [_norm(v) for v in value]
         return tuple(sorted((i for i in items if i is not None), key=str))
     if isinstance(value, Mapping):
-        return tuple(sorted((k, _norm(v)) for k, v in value.items() if k not in _SKIP))
+        return tuple(sorted((k, _norm(v)) for k, v in value.items()))
     return value
 
 

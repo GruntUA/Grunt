@@ -28,12 +28,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.db.commit import on_commit
 from grunt.document.api import documents
+from grunt.document.serde import same_instant
+from grunt.errors import ApplicationError, stale_document
 from grunt.events import fire as fire_hook
 from grunt.i18n import _
-from grunt.local import as_system
+from grunt.local import as_system, ignoring_permissions, require_session
 from grunt.log import log
 from grunt.permissions.perms import ALL, user_perms
 from grunt.permissions.roles import get_roles
+from grunt.workflow import approvals
 from grunt.workflow.actors import previous_actor, stored_owner
 from grunt.workflow.registry import get_active_workflow
 from grunt.workflow.transition import ActiveTransition, _active, is_self_approval, user_may_take
@@ -43,6 +46,8 @@ lazy from grunt.notification.service import notification_service
 
 # Values key carrying the dialog's comment for a `require_comment` transition.
 COMMENT_KEY = "__comment"
+# ``apply_transition(seen=...)``: the caller does not say which text was seen.
+NOT_CHECKED: Any = object()
 
 
 class WorkflowEngine:
@@ -83,9 +88,19 @@ class WorkflowEngine:
         for t in workflow.transitions:
             if t.from_state != current_state_name or t.on_edit != on_edit:
                 continue
-            if not user_may_take(t, roles, unrestricted=unrestricted):
+            # Named approvers need no role; nobody else may take it, whatever theirs.
+            if t.approvers_field:
+                pass
+            elif approvals.needs_approvals(t):
+                if not await approvals.holds_role(doctype.name, doc, t, user):
+                    continue
+            elif not user_may_take(t, roles, unrestricted=unrestricted):
                 continue
             if is_self_approval(t, owner, user):
+                continue
+            if approvals.needs_approvals(t) and not await approvals.may_approve(
+                doctype.name, doc, t, user
+            ):
                 continue
             # Check condition - transitions with prompt_fields defer this check
             # to apply_transition(), once the dialog values are merged in, since
@@ -93,7 +108,7 @@ class WorkflowEngine:
             if (
                 t.condition
                 and not t.prompt_fields
-                and not self._eval_condition(t.condition, doc, user)
+                and not self.eval_condition(t.condition, doc, user)
             ):
                 continue
             available.append(t)
@@ -108,19 +123,42 @@ class WorkflowEngine:
         session: AsyncSession,
         engine: AsyncEngine,
         values: dict | None = None,
+        *,
+        seen: Any = NOT_CHECKED,
     ) -> dict:
+        """Take the transition *action*. *seen* - the ``modified_at`` of the
+        document the person decided on: an approval of any other text, or of an
+        unknown one (``None``), is refused (409). Code calling this vouches for
+        the text itself and leaves it out."""
+        workflow = await get_active_workflow(doctype.name)
+        collected = workflow is not None and any(
+            t.action == action and approvals.needs_approvals(t) for t in workflow.transitions
+        )
+        committed = (
+            await approvals.lock_document(doctype.name, doc_id, workflow.state_field)
+            if workflow and collected
+            else None
+        )
         doc = await documents.get_doc(doctype.name, doc_id)
 
         available = await self.get_available_transitions(doctype, doc, user)
         transition = next((t for t in available if t.action == action), None)
 
+        # Several people decide at once: the document may have moved just now.
+        if transition and committed is not None and committed[0] != transition.from_state:
+            transition = None
+        # Before "unavailable": whoever moved it changed it - show that.
+        asked = approvals.needs_approvals(transition) if transition else collected
+        if asked and seen is not NOT_CHECKED:
+            stored = committed[1] if committed else doc.get("modified_at")
+            if not same_instant(seen, stored):
+                raise stale_document()
         if not transition:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=_("The transition is unavailable"),
             )
 
-        workflow = await get_active_workflow(doctype.name)
         if not workflow:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -135,7 +173,7 @@ class WorkflowEngine:
                 detail=_("Add a comment"),
             )
 
-        updates: dict = state_updates(workflow, transition.to_state)
+        updates: dict = {}
         if transition.prompt_fields:
             # Only fields the transition explicitly asks for can be written
             # this way - an RPC caller can't sneak other fields in via `values`.
@@ -144,33 +182,141 @@ class WorkflowEngine:
                     updates[fieldname] = values[fieldname]
 
             if transition.condition:
-                merged_doc = {**doc, **updates}
-                if not self._eval_condition(transition.condition, merged_doc, user):
+                merged_doc = {**doc, **state_updates(workflow, transition.to_state), **updates}
+                if not self.eval_condition(transition.condition, merged_doc, user):
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail=_("Fill in the required fields"),
                     )
 
+        if not approvals.needs_approvals(transition):
+            return await self._apply(
+                workflow, doctype.name, doc, transition, user, updates, comment
+            )
+        # A refused final save takes the last decision back with it.
+        async with session.begin_nested():
+            current = await approvals.decide(doctype.name, doc, transition, user, comment)
+            if current.complete:
+                return await self.complete(
+                    workflow, doctype.name, doc, transition, user, comment, updates
+                )
+        await self._decided(doctype.name, doc, transition, user, comment)
+        # The state is the same: the form tells how many are still waited for.
+        given = {"needed": current.needed, "given": len(current.approved)}
+        return {**doc, "__approvals": given}
+
+    async def _decided(
+        self,
+        doctype: str,
+        doc: dict,
+        transition: WorkflowTransition,
+        user: str,
+        comment: str | None,
+    ) -> None:
+        """A decision that does not move the document yet: comment, rules, broadcast."""
+        if comment:
+            await _add_comment(doctype, doc["name"], transition.action, comment)
+        await self.announce(doctype, doc, transition, user, comment=comment)
+        _broadcast(doctype, doc["name"], {"action": transition.action})
+
+    async def announce(
+        self,
+        doctype: str,
+        doc: dict[str, Any],
+        transition: WorkflowTransition,
+        user: str,
+        *,
+        comment: str | None = None,
+        cancelled: bool = False,
+    ) -> None:
+        """Run the ``on_approval`` Notification rules: a decision that does not
+        move the document yet, or decisions cancelled by an edit."""
+        current = await approvals.status(doctype, doc, transition)
+        try:
+            await notification_service.evaluate_rules(
+                require_session(),
+                "on_approval",
+                doctype,
+                doc,
+                user,
+                extra={
+                    "action": transition.action,
+                    "from_state": transition.from_state,
+                    "to_state": transition.to_state,
+                    "comment": comment or "",
+                    "cancelled": cancelled,
+                    "approved": len(current.approved),
+                    "needed": current.needed,
+                },
+            )
+        except Exception:
+            log.exception("workflow.approval_notify_error", doctype=doctype)
+
+    async def complete(
+        self,
+        workflow: Any,
+        doctype: str,
+        doc: dict,
+        transition: WorkflowTransition,
+        user: str,
+        comment: str | None,
+        updates: dict | None = None,
+    ) -> dict:
+        """Apply a transition that has all its approvals. Approvers, named or by
+        role, may have no write access of their own - the workflow lets them."""
+        return await self._apply(
+            workflow,
+            doctype,
+            doc,
+            transition,
+            user,
+            updates or {},
+            comment,
+            bypass=True,
+        )
+
+    async def _apply(
+        self,
+        workflow: Any,
+        doctype: str,
+        doc: dict,
+        transition: WorkflowTransition,
+        user: str,
+        updates: dict,
+        comment: str | None,
+        *,
+        bypass: bool = False,
+    ) -> dict:
+        updates = {**state_updates(workflow, transition.to_state), **updates}
         active = ActiveTransition(
-            doctype=doctype.name,
-            doc_id=doc.name,
+            doctype=doctype,
+            doc_id=doc["name"],
             from_state=doc.get(workflow.state_field),
             to_state=transition.to_state,
-            action=action,
+            action=transition.action,
             transition=transition,
             comment=comment,
+            user=user,
         )
         # The full update pipeline (validate, after_save, hooks, versions) -
         # `grunt.save_doc` also enforces the doctype's own write permission,
         # so a reader can't move a document through its workflow.
         token = _active.set(active)
         try:
-            updated = await documents.save_doc(doctype.name, doc_id, updates)
+            with ignoring_permissions() if bypass else contextlib.nullcontext():
+                updated = await documents.save_doc(doctype, doc["name"], updates)
         finally:
             _active.reset(token)
 
-        await self.finish_transition(active, updated, user, session)
-        return updated
+        await self.finish_transition(active, updated, user, require_session())
+        if not bypass:
+            return updated
+        # Saved past the permissions: show only what the person may see - the
+        # new state may have taken the document out of their sight.
+        try:
+            return await documents.get_doc(doctype, doc["name"])
+        except ApplicationError, HTTPException:
+            return {"name": doc["name"], workflow.state_field: transition.to_state}
 
     async def finish_transition(
         self,
@@ -203,7 +349,7 @@ class WorkflowEngine:
 
         if active.comment:
             try:
-                await _add_comment(active)
+                await _add_comment(active.doctype, active.doc_id, active.action, active.comment)
             except Exception:
                 log.exception("workflow.comment_error", doctype=active.doctype)
 
@@ -242,15 +388,8 @@ class WorkflowEngine:
         except Exception:
             log.exception("hook.on_transition_error")
 
-        doctype, doc_id = active.doctype, active.doc_id
         data = {"action": active.action, "to_state": active.to_state}
-
-        async def announce() -> None:
-            with contextlib.suppress(Exception):
-                await manager.broadcast_doc(doctype, doc_id, "workflow_transition", data)
-
-        # After the commit - an open form reloads the document in its new state.
-        on_commit(announce)
+        _broadcast(active.doctype, active.doc_id, data)
 
     async def _log_activity(
         self,
@@ -273,7 +412,7 @@ class WorkflowEngine:
                 },
             )
 
-    def _eval_condition(self, condition: str, doc: dict, user: str) -> bool:
+    def eval_condition(self, condition: str, doc: dict, user: str) -> bool:
         try:
             from simpleeval import simple_eval
 
@@ -302,15 +441,25 @@ def state_updates(workflow: Any, to_state: str) -> dict[str, Any]:
     return updates
 
 
-async def _add_comment(active: ActiveTransition) -> None:
+def _broadcast(doctype: str, doc_id: str, data: dict[str, Any]) -> None:
+    """After the commit - an open form reloads the document in its new state."""
+
+    async def send() -> None:
+        with contextlib.suppress(Exception):
+            await manager.broadcast_doc(doctype, doc_id, "workflow_transition", data)
+
+    on_commit(send)
+
+
+async def _add_comment(doctype: str, doc_id: str, action: str, comment: str) -> None:
     """The transition's comment on the document's comment thread."""
-    text = escape(active.comment or "").replace("\n", "<br>")
+    text = escape(comment).replace("\n", "<br>")
     await documents.new_doc(
         "Comment",
         {
-            "reference_doctype": active.doctype,
-            "reference_id": active.doc_id,
-            "content": f"<p><strong>{escape(active.action)}</strong></p><p>{text}</p>",
+            "reference_doctype": doctype,
+            "reference_id": doc_id,
+            "content": f"<p><strong>{escape(action)}</strong></p><p>{text}</p>",
             "comment_type": "Comment",
         },
     )

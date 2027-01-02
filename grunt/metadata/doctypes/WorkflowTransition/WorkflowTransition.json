@@ -68,6 +68,26 @@
       "fieldtype": "Check",
       "default": false,
       "description": "Ask “Are you sure?” before applying"
+    },
+    {
+      "fieldname": "approvers_field",
+      "label": "Approvers field",
+      "fieldtype": "Data",
+      "description": "Where the document names its approvers, as a path to a user: approvers.user (a table) or manager.user_id (through a link). Only they can take this transition. Empty: holders of the allowed roles"
+    },
+    {
+      "fieldname": "approvals_needed",
+      "label": "Approvals needed",
+      "fieldtype": "Int",
+      "default": 0,
+      "description": "How many different people must approve before the state changes. 0: everyone in the approvers field"
+    },
+    {
+      "fieldname": "is_rejection",
+      "label": "Rejection",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Refuses or sends back a document that waits for approvals: one person is enough, and the approval sheet says “Rejected”"
     }
   ]
 }

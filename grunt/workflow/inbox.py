@@ -12,6 +12,8 @@ a ``Workflow Action`` row per document and user):
   able to read the document, and their own document on a
   ``deny_self_approval`` transition is not awaiting them
   (:func:`grunt.workflow.actors.may_act`);
+* approvers the document names itself (``approvers_field``) need no role, and
+  it leaves their inbox once they have decided (:mod:`grunt.workflow.approvals`);
 * ``condition`` is not checked - a transition waiting for a field to be
   filled (e.g. "mark as done" after the execution note) is still work for
   this user.
@@ -29,6 +31,8 @@ from grunt.workflow.actors import may_act, stored_owner
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.document.api import documents
 lazy from grunt.document.titles import resolve_reference_titles
+lazy from grunt.workflow import approvals
+lazy from grunt.workflow.transition import is_self_approval
 
 # Per workflow DocType: how many documents are looked at (newest first).
 _PER_DOCTYPE = 100
@@ -70,27 +74,73 @@ async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
     meta = await doctype_registry.get_meta(doctype)
     if workflow is None or meta is None:
         return []
-    buttons = [t for t in workflow.transitions if not t.on_edit and t.allowed_roles]
+    buttons = [t for t in workflow.transitions if not t.on_edit and not t.approvers_field]
+    buttons = [t for t in buttons if t.allowed_roles]
     roles = {r for t in buttons for r in t.allowed_roles}
-    if not roles:
-        return []
-    mine = next((h for h in await role_holders(roles) if h["user"] == user), None)
-    if mine is None:
-        return []
-    held = set(mine["roles"])
+    holders = await role_holders(roles) if roles else []
+    mine = next((h for h in holders if h["user"] == user), None)
+    held = set(mine["roles"]) if mine else set()
     states = sorted({t.from_state for t in buttons if held.intersection(t.allowed_roles)})
-    if not states:
-        return []
 
     # The user's own read rules apply (scopes, match, shares).
-    docs = await documents.get_list(
-        doctype,
-        filters={f"{workflow.state_field}__in": states},
-        limit=_PER_DOCTYPE,
-        order_by="modified_at",
-        order="desc",
-        include_total=False,
+    async def listed(filters: dict[str, Any]) -> list[Any]:
+        return await documents.get_list(
+            doctype,
+            filters=filters,
+            limit=_PER_DOCTYPE,
+            order_by="modified_at",
+            order="desc",
+            include_total=False,
+        )
+
+    found: dict[str, Any] = {}
+    decided = (
+        await approvals.decided_by(doctype, user)
+        if any(map(approvals.needs_approvals, buttons))
+        else set()
     )
+    if states:
+        filters: dict[str, Any] = {f"{workflow.state_field}__in": states}
+        # Left out here, not after the limit: a hundred documents waiting for
+        # others must not hide an older one that waits for the user.
+        open_actions = {
+            (t.from_state, t.action)
+            for t in buttons
+            if held.intersection(t.allowed_roles) and not t.is_rejection
+        }
+        done = {
+            name
+            for name, state, _action in decided
+            if not any(
+                state == s and (name, state, action) not in decided for s, action in open_actions
+            )
+        }
+        if done:
+            filters["name__nin"] = sorted(done)
+        for doc in await listed(filters):
+            found[doc["name"]] = doc
+    # Documents naming the user who has not decided yet, whatever roles they hold.
+    asked: dict[str, list[Any]] = {}
+    owners: dict[str, str | None] = {}
+    named = [t for t in workflow.transitions if t.approvers_field]
+    # Who has approved may still send it back, but is not waited for.
+    for t in sorted(named, key=lambda t: t.is_rejection):
+        naming = await approvals.documents_naming(
+            workflow,
+            doctype,
+            t,
+            user,
+            limit=_PER_DOCTYPE,
+            among=[*asked, *found] if t.is_rejection else None,
+        )
+        for name, owner in naming.items():
+            if not is_self_approval(t, owner, user):
+                asked.setdefault(name, []).append(t)
+                owners[name] = owner
+    if unseen := [name for name in asked if name not in found]:
+        for doc in await listed({"name__in": unseen}):
+            found[doc["name"]] = doc
+    docs = list(found.values())
     state_info = {s.state: s for s in workflow.states}
     out: list[dict[str, Any]] = []
     for doc in docs:
@@ -99,13 +149,16 @@ async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
         # checks the role's scope, self-approval and read access per document.
         here = [t for t in buttons if t.from_state == state and held.intersection(t.allowed_roles)]
         # The stored owner: the list masks fields the user may not see.
-        owner = await stored_owner(doctype, doc, here)
-        actions = [
-            t.action
+        owner = owners.get(doc["name"]) or await stored_owner(doctype, doc, here)
+        open_ = [
+            t
             for t in here
-            if await may_act(meta, user, mine["roles"], [t], doc, owner=owner, by_role_only=True)
-        ]
-        if not actions:
+            if mine
+            and (doc["name"], state, t.action) not in decided
+            and await may_act(meta, user, mine["roles"], [t], doc, owner=owner, by_role_only=True)
+        ] + asked.get(doc["name"], [])
+        actions = [t.action for t in open_]
+        if all(t.is_rejection for t in open_):
             continue
         info = state_info.get(state)
         out.append(

@@ -17,6 +17,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from grunt.db.written import written
+from grunt.document import pipeline
 from grunt.document.document_list import DocumentList
 from grunt.document.formula import (
     evaluate_read_formulas,
@@ -706,6 +707,18 @@ async def _rename_system_refs(session: AsyncSession, old_id: str, new_id: str) -
             continue
 
 
+async def _move_shares(session: AsyncSession, doctype: str, old_id: str, new_id: str) -> None:
+    """People a document was shared with keep it under its new id."""
+    shares = await doctype_registry.get_meta("SharedWith")
+    assert shares is not None  # a core DocType
+    table = shares.table
+    await session.execute(
+        table.update()
+        .where(table.c.reference_doctype == doctype, table.c.reference_id == old_id)
+        .values(reference_id=new_id)
+    )
+
+
 async def repoint_references(
     session: AsyncSession,
     dt_meta: Meta,
@@ -815,6 +828,8 @@ async def rename_document(
     await session.execute(table.update().where(table.c.name == old_id).values(name=new_id))
 
     await repoint_references(session, dt, doctype_name, old_id, new_id)
+    await _move_shares(session, doctype_name, old_id, new_id)
+    await pipeline.renamed(doctype_name, old_id, new_id)
 
     await session.flush()
 

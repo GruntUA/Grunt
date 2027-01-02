@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="{{ current_language() }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ _("Approval sheet") }}: {{ title or doc.name }}</title>
+  <style>
+    @page { size: A4; margin: 1.5cm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Arial', 'Helvetica', sans-serif; font-size: 10.5pt; color: #222; }
+    @media screen { body { max-width: 21cm; margin: 0 auto; padding: 1.5cm; } }
+    h1 { font-size: 15pt; margin-bottom: 4px; }
+    .document { margin-bottom: 14px; color: #555; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #999; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: #f2f2f2; }
+    tr { break-inside: avoid; }
+    .cancelled td { color: #888; }
+    .comment { white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <h1>{{ _("Approval sheet") }}</h1>
+  <p class="document">{{ doctype_label }}: {{ title or doc.name }}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>{{ _("State") }}</th>
+        <th>{{ _("Action") }}</th>
+        <th>{{ _("Round") }}</th>
+        <th>{{ _("Name") }}</th>
+        <th>{{ _("Decision") }}</th>
+        <th>{{ _("Date") }}</th>
+        <th>{{ _("Comment") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in approvals %}
+      <tr{% if row.cancelled_at %} class="cancelled"{% endif %}>
+        <td>{{ _(row.state) }}</td>
+        <td>{{ _(row.action) }}</td>
+        <td>{{ row.round }}</td>
+        <td>{{ row.full_name }}</td>
+        <td>
+          {{ _(row.decision) }}
+          {% if row.cancelled_at %}<br>{{ _("Cancelled: the document was changed") }}{% endif %}
+        </td>
+        <td>{{ row.decided_at | datetime_format }}</td>
+        <td class="comment">{{ row.comment or "" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">{{ _("No decisions yet") }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

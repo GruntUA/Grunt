@@ -3,8 +3,10 @@
 from typing import Any
 
 from grunt.document.base import Document
+from grunt.metadata.doctype import WorkflowTransition as RuntimeTransition
 from grunt.metadata.doctypes.WorkflowState.workflow_state import WorkflowState
 from grunt.metadata.doctypes.WorkflowTransition.workflow_transition import WorkflowTransition
+lazy from grunt.workflow.approvals import validate_workflow
 
 
 class Workflow(Document):
@@ -23,3 +25,7 @@ class Workflow(Document):
     transitions: list[WorkflowTransition] = []  # Transitions
 
     # end: auto-generated types
+
+    async def validate(self) -> None:
+        rows = [RuntimeTransition.model_validate(t) for t in self._rows().get("transitions") or []]
+        await validate_workflow(str(self.document_type), rows)

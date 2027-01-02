@@ -21794,3 +21794,163 @@ msgstr "Система"
 #~ msgctxt "meta:DocPermission.read"
 #~ msgid "Read"
 #~ msgstr "Читати"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "there is no field “%(field)s”"
+msgstr "немає поля «%(field)s»"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "“%(field)s” is not a link"
+msgstr "«%(field)s» не є посиланням"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "the path has to end in a link to a user"
+msgstr "шлях має закінчуватися посиланням на користувача"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "Transition “%(action)s”: %(problem)s"
+msgstr "Перехід «%(action)s»: %(problem)s"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "the number of approvals can't be negative"
+msgstr "кількість погоджень не може бути від'ємною"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "a transition applied on edit can't wait for approvals"
+msgstr "перехід, що спрацьовує при редагуванні, не може чекати погоджень"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "dialog fields can't be combined with several approvals"
+msgstr "поля діалогу не можна поєднати з кількома погодженнями"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "“%(action)s”: nobody is named to approve the document"
+msgstr "«%(action)s»: у документі не вказано погоджувачів"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "“%(action)s”: no active account: %(people)s"
+msgstr "«%(action)s»: немає активного облікового запису: %(people)s"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "“%(action)s”: the author can't approve the document: %(people)s"
+msgstr "«%(action)s»: автор не може погоджувати свій документ: %(people)s"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "“%(action)s” needs %(needed)s approvals, people named: %(count)s"
+msgstr "Для «%(action)s» потрібно погоджень: %(needed)s, а погоджувачів вказано: %(count)s"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "No active account"
+msgstr "Обліковий запис неактивний"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "Approved"
+msgstr "Погоджено"
+
+#: grunt/grunt/print/templates/approval_sheet.html
+msgid "Approval sheet"
+msgstr "Аркуш погодження"
+
+#: grunt/grunt/print/templates/approval_sheet.html
+msgid "Round"
+msgstr "Коло"
+
+#: grunt/grunt/print/templates/approval_sheet.html
+msgid "Decision"
+msgstr "Рішення"
+
+#: grunt/grunt/print/templates/approval_sheet.html
+msgid "Cancelled: the document was changed"
+msgstr "Скасовано: документ змінено"
+
+#: grunt/grunt/print/templates/approval_sheet.html
+msgid "No decisions yet"
+msgstr "Рішень ще немає"
+
+#: grunt/frontend/src/core/composables/useFormController.ts
+msgid "Your approval is recorded: {given} of {needed}"
+msgstr "Ваше погодження враховано: {given} з {needed}"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/workflow_approval.py
+msgid "Approvals are recorded only by the workflow"
+msgstr "Погодження записує лише workflow"
+
+#: grunt/grunt/metadata/doctypes/Approver/Approver.json
+msgid "Approver"
+msgstr "Погоджувач"
+
+#: grunt/grunt/metadata/doctypes/Approver/Approver.json
+msgid "A person whose approval a document needs: the rows of a table field a workflow transition names in “Approvers field”."
+msgstr "Людина, чиє погодження потрібне документу: рядки табличного поля, яке перехід workflow називає в «Поле погоджувачів»."
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "Workflow approval"
+msgstr "Погодження workflow"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "One person's decision on a document waiting for approval. Written by the workflow only."
+msgstr "Рішення однієї людини щодо документа на погодженні. Записує лише workflow."
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "Decided at"
+msgstr "Час рішення"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "Cancelled at"
+msgstr "Скасовано о"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "The document was changed after this decision"
+msgstr "Після цього рішення документ змінили"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "Closed at"
+msgstr "Закрито о"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "The document left the state"
+msgstr "Документ вийшов із цього стану"
+
+#: grunt/grunt/metadata/doctypes/WorkflowApproval/WorkflowApproval.json
+msgid "Unique key"
+msgstr "Унікальний ключ"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "Approvers field"
+msgstr "Поле погоджувачів"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "Where the document names its approvers, as a path to a user: approvers.user (a table) or manager.user_id (through a link). Only they can take this transition. Empty: holders of the allowed roles"
+msgstr "Де в документі вказано погоджувачів, як шлях до користувача: approvers.user (таблиця) або manager.user_id (через посилання). Лише вони можуть виконати перехід. Порожньо: власники дозволених ролей"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "Approvals needed"
+msgstr "Потрібно погоджень"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "How many different people must approve before the state changes. 0: everyone in the approvers field"
+msgstr "Скільки різних людей мають погодити, щоб стан змінився. 0: усі з поля погоджувачів"
+
+#: grunt/grunt/core_hooks.py
+msgid "Approvals"
+msgstr "Погодження"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "one person is enough to reject"
+msgstr "для відхилення досить однієї людини"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "say who decides: the approvers field or the allowed roles"
+msgstr "вкажіть, хто вирішує: поле погоджувачів або дозволені ролі"
+
+#: grunt/grunt/workflow/approvals.py
+msgid "approvals have to lead to another state"
+msgstr "погодження має вести в інший стан"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "Rejection"
+msgstr "Відхилення"
+
+#: grunt/grunt/metadata/doctypes/WorkflowTransition/WorkflowTransition.json
+msgid "Refuses or sends back a document that waits for approvals: one person is enough, and the approval sheet says “Rejected”"
+msgstr "Відхиляє або повертає документ, що чекає на погодження: досить однієї людини, в аркуші погодження буде «Відхилено»"

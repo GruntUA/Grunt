@@ -256,23 +256,53 @@ export function useFormController(
     await runScriptEvent('on_transitions')
   }
 
+  // `modified_at` of the document the open transition dialog was filled from.
+  let pendingSeenAt: string | undefined
+  const seenAt = () => (document.value as Record<string, unknown> | null)?.modified_at as string | undefined
+
   async function applyTransition(action: string, values?: Record<string, unknown>) {
     const transition = transitions.value.find((t) => t.action === action)
     if (!transition || !id) return
     if (!values && (transition.prompt_fields?.length || transition.require_comment)) {
       transitionError.value = null
       pendingTransition.value = transition
+      pendingSeenAt = seenAt()
       return
     }
     transitionBusy.value = true
     try {
-      await docsApi.applyTransition(doctype, id, action, values)
+      const result = await docsApi.applyTransition(
+        doctype, id, action, values,
+        // The text on the screen - for a dialog, when it was opened: it keeps
+        // those values. An approval of any other text is refused.
+        values && pendingTransition.value ? pendingSeenAt : seenAt(),
+      )
       pendingTransition.value = null
       // Fields a refused attempt marked are filled now.
       resetValidationErrors()
       await reload()
+      // The state stays until everyone needed has approved: only the buttons change.
+      const approvals = result?.__approvals as { needed: number; given: number } | undefined
+      if (approvals) {
+        toast.info(t('Your approval is recorded: {given} of {needed}', approvals))
+        await loadTransitions()
+      }
     } catch (err: unknown) {
       const { message, fields } = transitionErrors(err)
+      // Changed since it was opened: show the current text, to decide again.
+      if (isStaleDocument(err)) {
+        pendingTransition.value = null
+        const load = () => reload().catch(() => { toast.error(t('Load error')) })
+        const title = t('The document was changed by someone else')
+        // Unsaved edits are the person's to give up.
+        if (isDirty.value) {
+          toast.warning(message ?? '', title, { duration: Infinity, action: { label: t('Reload'), onClick: () => { void load() } } })
+        } else {
+          toast.warning(message ?? '', title)
+          await load()
+        }
+        return
+      }
       // `required_on_final` fields left empty: shown on the form like a save's errors.
       if (Object.keys(fields).length) {
         validationErrors.value = fields
@@ -283,6 +313,11 @@ export function useFormController(
     } finally {
       transitionBusy.value = false
     }
+  }
+
+  function isStaleDocument(err: unknown): boolean {
+    const response = (err as { response?: { status?: number; data?: { error?: { code?: string } } } })?.response
+    return response?.status === 409 && response.data?.error?.code === 'STALE_DOCUMENT'
   }
 
   /** The refused transition's message, and the `fieldname: message` errors of

@@ -138,7 +138,7 @@ interface GruntMethods {
   /** Re-parent *node_id* to *new_parent_id* (or make it a root node if ``None``). */
   "grunt.api.v1.document.tree.move_tree_node": { http: "POST"; args: { doctype: string; node_id: string; new_parent_id?: string | null }; result: Record<string, any> }
   /** Apply a workflow transition to a document. */
-  "grunt.api.v1.document.workflow.apply_workflow_transition": { http: "POST"; args: { doctype: string; doc_id: string; action: string; values?: Record<string, any> | null }; result: Record<string, any> }
+  "grunt.api.v1.document.workflow.apply_workflow_transition": { http: "POST"; args: { doctype: string; doc_id: string; action: string; values?: Record<string, any> | null; modified_at?: string | null }; result: Record<string, any> }
   /** Return available workflow transitions for a document. */
   "grunt.api.v1.document.workflow.get_workflow_transitions": { http: "GET"; args: { doctype: string; doc_id: string }; result: Record<string, any>[] }
   /** Delete a document. */

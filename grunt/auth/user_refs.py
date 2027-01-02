@@ -65,6 +65,7 @@ DOC_REF_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
     "ErrorLog": (("reference_doctype", "reference_name"),),
     "SharedWith": (("reference_doctype", "reference_id"),),
     "ViewLog": (("ref_doctype", "doc_id"),),
+    "WorkflowApproval": (("ref_doctype", "doc_id"),),
 }
 
 #: Links to ``DocType`` that name a DocType only - no document of it.

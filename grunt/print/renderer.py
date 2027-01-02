@@ -30,6 +30,7 @@ lazy from grunt.auth.user_display import user_names
 lazy from grunt.config import settings
 lazy from grunt.contacts.links import linked_docs
 lazy from grunt.geo.address_format import address_lines, lines_html
+lazy from grunt.workflow.approvals import approval_rows
 
 # Core templates directory
 _CORE_TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -214,6 +215,10 @@ async def _template_users(meta: Any, doc: dict[str, Any]) -> dict[str, str]:
     return await user_names(doc.get(f) for f in fields)
 
 
+# The built-in print format of every DocType whose workflow collects approvals.
+APPROVAL_SHEET = "approval_sheet"
+
+
 async def render_print_html(
     doctype: str,
     doc: dict[str, Any],
@@ -250,6 +255,17 @@ async def render_print_html(
 
     users = await _template_users(meta, doc)
     html = None
+    if print_format == APPROVAL_SHEET:
+        html = (
+            _get_jinja_env()
+            .get_template("approval_sheet.html")
+            .render(
+                doc=doc,
+                doctype_label=doctype_label,
+                title=title,
+                approvals=await approval_rows(doctype, str(doc.get("name") or "")),
+            )
+        )
     template = str(pf.get("template") or "") if pf else ""
     if template:
         try:
@@ -263,6 +279,9 @@ async def render_print_html(
                 layout=await build_print_layout(doctype, doc) if "layout" in template else [],
                 letter_head=letter_head,
                 users=users,
+                approvals=await approval_rows(doctype, str(doc.get("name") or ""))
+                if "approvals" in template or _COMPOSES.search(template)
+                else [],
                 **await _linked_context(doctype, doc, template),
             )
         except Exception:
