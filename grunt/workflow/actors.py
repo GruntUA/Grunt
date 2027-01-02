@@ -76,7 +76,9 @@ async def next_actors(doctype: str, doc: dict[str, Any]) -> list[str]:
 
 
 async def _named_actors(doctype: str, doc: dict[str, Any], named: list[Any]) -> list[str]:
-    """The approvers the document names who have not decided yet."""
+    """The approvers the document names who have not decided yet and can read
+    it: one named through a link that changed gets access with the next save."""
+    meta = await doctype_registry.get_meta(doctype)
     owner = await stored_owner(doctype, doc, named)
     waiting = [
         user
@@ -84,7 +86,11 @@ async def _named_actors(doctype: str, doc: dict[str, Any], named: list[Any]) -> 
         for user in (await approvals.status(doctype, doc, t)).waiting
         if not is_self_approval(t, owner, user)
     ]
-    return list(dict.fromkeys(waiting))
+    return [
+        user
+        for user in dict.fromkeys(waiting)
+        if await permission_checker.check(meta, "read", doc, user=user)
+    ]
 
 
 async def may_act(

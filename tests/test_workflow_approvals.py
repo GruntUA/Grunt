@@ -16,6 +16,7 @@ from grunt.document.base import Document
 from grunt.document.registry import document_registry
 from grunt.errors import ApplicationError
 from grunt.hooks import DOC_EVENT_REGISTRY, on_doc
+from grunt.i18n import translation_service
 from grunt.metadata.doctype import WorkflowTransition
 from grunt.metadata.dump import dump_doctype
 from grunt.metadata.registry import doctype_registry
@@ -47,6 +48,14 @@ PAPER_FIELDS = [
     _f("lines", "Table", options="ApLine"),
     _f("approvers", "Table", options="Approver"),
     _f("boss", "Link", options="ApBoss"),
+    _f("data", "JSON"),
+    _f("at", "Datetime"),
+    _f(
+        "reviewer",
+        "Link",
+        options="User",
+        formula="'ann@grunt.example.com' if status == 'Review' else ''",
+    ),
 ]
 ALL_ACTIONS = ["read", "write", "create", "delete"]
 STATES = [
@@ -117,7 +126,7 @@ async def paper(ctx, db_session):
             },
         )
     for name, fields, extra in (
-        ("ApLine", [_f("what")], {"is_child": True}),
+        ("ApLine", [_f("what"), _f("who", "Link", options="User")], {"is_child": True}),
         ("ApDept", [_f("head", "Link", options="User")], {}),
         (
             "ApBoss",
@@ -857,15 +866,35 @@ async def test_the_list_is_checked_as_stored(paper, desk):
             await grunt.save_doc("ApPaper", name, {"approvers": []}, ignore_permissions=True)
 
 
-async def test_what_counts_as_a_change():
-    tables = {"lines"}
+async def test_what_counts_as_a_change(paper):
+    meta = await doctype_registry.get_meta("ApPaper")
+    lines = [{"name": "1", "idx": 0, "what": "a"}, {"name": "2", "idx": 1, "what": "b"}]
     for before, after, changed in (
-        ({"data": {"name": "pens"}}, {"data": {"name": "tanks"}}, {"data"}),
+        ({"title": "a"}, {"title": "b"}, {"title"}),
         ({"lines": [{"name": "1", "what": "a"}]}, {"lines": [{"name": "2", "what": "a"}]}, set()),
         ({"lines": [{"what": "a"}]}, {"lines": [{"what": "b"}]}, {"lines"}),
+        ({"lines": lines}, {"lines": lines[:1]}, {"lines"}),
+        ({"lines": lines}, {"lines": lines[::-1]}, {"lines"}),
+        ({"lines": [{"what": "a", "doctype": "ApLine"}]}, {"lines": [{"what": "a"}]}, set()),
         ({"amount": "10.50"}, {"amount": 10.5}, set()),
+        ({"title": "a"}, {}, set()),
+        ({"data": {"on": False}}, {"data": {"on": None}}, {"data"}),
+        ({"data": {"a": 1, "b": 2}}, {"data": '{"b": 2, "a": 1}'}, set()),
+        ({"title": "2027-01-02 12:00:00"}, {"title": "2027-01-02T12:00:00+00:00"}, {"title"}),
+        ({"title": "007"}, {"title": "7"}, {"title"}),
+        ({"at": "2027-01-02 12:00:00"}, {"at": "2027-01-02T12:00:00+00:00"}, set()),
+        # Not fields of the DocType: system columns and what a read adds.
+        ({"modified_by": "a", "idx": 1}, {"modified_by": "b", "idx": 2}, set()),
+        ({"_seen": [], "extra": 1}, {"_seen": ["a"], "extra": 2}, set()),
     ):
-        assert approvals.changed_content(before, after, tables) == changed
+        assert await approvals.changed_content(meta, before, after) == changed
+
+
+async def test_a_declared_field_counts_whatever_its_name(paper):
+    """``DocTypeLink`` has a field of its own named like a system column."""
+    meta = await doctype_registry.get_meta("DocTypeLink")
+    before, after = {"parent_doctype": "User"}, {"parent_doctype": "Role"}
+    assert await approvals.changed_content(meta, before, after) == {"parent_doctype"}
 
 
 async def test_same_state_cannot_collect(paper):
@@ -958,3 +987,123 @@ async def test_rejection_by_role(paper, desk):
 async def test_workflow_refuses_unclear_deciders(paper, bad):
     with pytest.raises(ERRORS):
         await _workflow(paper, APPROVE | bad)
+
+
+# --- found by CodeRabbit ----------------------------------------------------
+
+
+async def test_other_columns_of_the_approvers_table_are_content(paper, desk):
+    await _workflow(paper, APPROVE | {"approvers_field": "lines.who"})
+    lines = [{"who": ANN, "what": "pens"}, {"who": BOB, "what": "ink"}]
+    name = await desk.sent(lines=lines)
+    await desk.press(ANN, name)
+    # The same people, another text - and the one left unasked taken off.
+    await desk.edit(name, lines=[{"who": ANN, "what": "tanks"}])
+    assert await _state(name) == "Review"
+    assert all(r["cancelled_at"] for r in await _decisions(name))
+
+
+async def test_approvers_computed_by_a_formula(paper, desk):
+    await _workflow(paper, APPROVE | {"approvers_field": "reviewer"})
+    name = await desk.sent()
+    await desk.press(ANN, name)
+    assert await _state(name) == "Published"
+
+
+async def test_cancellation_names_the_cancelled_action(paper, desk):
+    await _workflow(paper, RETURN, APPROVE)
+    await paper.new_doc(
+        "Notification",
+        {
+            "ref_doctype": "ApPaper",
+            "event": "on_approval",
+            "recipients": [{"kind": "Author"}],
+            "channels": [{"channel": "in_app"}],
+            "subject_template": "on_approval {{ action }} {{ cancelled }}",
+            "message_template": "x",
+        },
+    )
+    name = await desk.sent(ANN, BOB)
+    await desk.press(ANN, name)
+    async with desk.as_(EDITOR, E):
+        await grunt.save_doc("ApPaper", name, {"title": "Other"})
+    told = await grunt.db.get_all("NotificationLog", filters={"user": AUTHOR}, pluck="subject")
+    assert sorted(s for s in told if s.startswith("on_")) == [
+        "on_approval Approve False",
+        "on_approval Approve True",
+    ]
+
+
+async def test_someone_else_moved_it_first(paper, desk):
+    await _workflow(paper, APPROVE | {"approvals_needed": 1})
+    name = await desk.sent(ANN, BOB)
+    async with desk.as_(BOB):
+        seen = (await grunt.get_doc("ApPaper", name))["modified_at"]
+    await desk.press(ANN, name)
+    async with desk.as_(BOB):
+        with pytest.raises(ERRORS) as exc:
+            await workflow_api.apply_workflow_transition(
+                "ApPaper", name, "Approve", modified_at=seen
+            )
+    assert exc.value.status_code == 409
+
+
+async def test_a_new_linked_approver_is_told_once_they_can_read(paper, desk):
+    boss = await paper.new_doc("ApBoss", {"user_id": ANN})
+    await _workflow(paper, APPROVE | {"approvers_field": "boss.user_id"})
+    name = await desk.sent(boss=boss.name)
+    doc = dict(await grunt.get_doc("ApPaper", name))
+    assert await next_actors("ApPaper", doc) == [ANN]
+    await paper.save_doc("ApBoss", boss.name, {"user_id": BOB})
+    assert await next_actors("ApPaper", doc) == []
+    await desk.edit(name, title="Plan 2")
+    assert await next_actors("ApPaper", doc) == [BOB]
+
+
+async def test_renamed_account_keeps_unique_keys(paper, desk):
+    await _workflow(paper)
+    name = await desk.sent(ANN, BOB)
+    await desk.press(ANN, name)
+    before = await grunt.db.get_value("WorkflowApproval", {"doc_id": name}, "dedup_key")
+    await paper.rename_doc("User", ANN, "ann-new")
+    row = await grunt.db.get_value(
+        "WorkflowApproval", {"doc_id": name}, ["user", "doc_id", "dedup_key"], as_dict=True
+    )
+    assert row and (row["user"], row["doc_id"]) == ("ann-new", name) and row["dedup_key"] != before
+
+
+async def test_decided_documents_do_not_hide_older_ones(paper, desk, monkeypatch):
+    role_only = {**APPROVE, "approvers_field": None, "approvals_needed": 2, "allowed_roles": E}
+    await _workflow(paper, role_only)
+    old, new = await desk.sent(), await desk.sent()
+    await desk.press(EDITOR, new, "Approve", E)
+    monkeypatch.setattr("grunt.workflow.inbox._PER_DOCTYPE", 1)
+    assert await _awaiting(desk, EDITOR, E) == [old]
+
+
+async def test_inbox_offers_a_named_refusal_beside_a_role_approval(paper, desk):
+    by_role = {"approvers_field": None, "approvals_needed": 2, "allowed_roles": E}
+    await _workflow(paper, APPROVE | by_role, RETURN)
+    await desk.sent(EDITOR)
+    async with desk.as_(EDITOR, E):
+        (item,) = await awaiting_actions(EDITOR)
+    assert sorted(item["actions"]) == ["Approve", "Return"]
+
+
+async def test_sheet_names_the_state_and_speaks_the_language(paper, desk):
+    await _workflow(paper)
+    name = await desk.sent(ANN, BOB)
+    await desk.press(ANN, name)
+    html = await render_print_html(
+        "ApPaper", dict(await grunt.get_doc("ApPaper", name)), "approval_sheet"
+    )
+    assert ">Review<" in html and ">Approve<" in html
+    assert f'lang="{translation_service.get_lang()}"' in html
+
+
+async def test_rejection_flag_reads_back(paper):
+    await _workflow(paper)
+    flow_name = await grunt.db.get_value("Workflow", {"document_type": "ApPaper"}, "name")
+    flow = await grunt.get_doc("Workflow", flow_name)
+    flags = {t.action: bool(t.is_rejection) for t in flow.transitions}
+    assert flags["Return"] and not flags["Approve"]

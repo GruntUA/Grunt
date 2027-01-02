@@ -127,10 +127,11 @@ class DocumentLifecycleMixin:
 
     async def _before_store(self, dt: Any, existing: dict[str, Any] | None = None) -> None:
         """Last changes to ``self.data`` after the hooks, before it is stored
-        over *existing*: the official number, a web page's route, computed fields."""
+        over *existing*: the official number, computed fields, a web page's route;
+        the extensions see the row as it will be stored."""
         await assign_number(self, dt, existing)
-        await pipeline.before_store(dt, self.data, self.session, existing)
         await compute_formulas(dt.doc, self.data)
+        await pipeline.before_store(dt, self.data, self.session, existing)
 
     async def _repoint_references(
         self, dt: Any, store: Store, real_id: str, replace_with: str

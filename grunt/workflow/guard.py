@@ -27,13 +27,11 @@ from grunt.i18n import _
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.perms import ALL, user_perms
 from grunt.permissions.roles import get_roles
+lazy from grunt.document.meta import Meta
 lazy from grunt.metadata.field import is_physical_fieldtype
 lazy from grunt.workflow.engine import state_updates, workflow_engine
 lazy from grunt.workflow.registry import get_active_workflow
 lazy from grunt.workflow.transition import ActiveTransition, current_transition
-
-# Never compared when deciding whether an edit changed the document.
-_SYSTEM_FIELDS = frozenset({"name", "owner", "created_at", "modified_at", "modified_by", "idx"})
 
 
 def is_exempt(user: str) -> bool:
@@ -104,16 +102,18 @@ async def check_update(
             detail=_("The state changes only through workflow actions"),
         )
 
+    meta = await _meta(doctype)
     changed = any(
-        key in existing
-        and key not in _SYSTEM_FIELDS
-        and key != field
-        and not _same(value, existing[key])
-        for key, value in data.items()
+        f.fieldname != field
+        and f.fieldname in data
+        and f.fieldname in existing
+        and not _same(data[f.fieldname], existing[f.fieldname])
+        for f in meta.get_content_fields()
     )
     if changed:
-        meta = await _meta(doctype)
-        auto = await workflow_engine.get_available_transitions(meta, existing, user, on_edit=True)
+        auto = await workflow_engine.get_available_transitions(
+            meta.doc, existing, user, on_edit=True
+        )
         if auto:
             transition = auto[0]
             data.update(state_updates(workflow, transition.to_state))
@@ -140,7 +140,7 @@ async def check_delete(doctype: str, existing: dict[str, Any], user: str | None)
     state = existing.get(workflow.state_field)
     await _check_edit_roles(workflow, state, user)
     meta = await _meta(doctype)
-    if await workflow_engine.get_available_transitions(meta, existing, user, on_edit=True):
+    if await workflow_engine.get_available_transitions(meta.doc, existing, user, on_edit=True):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=_("In the “%(state)s” state the document can't be deleted")
@@ -162,11 +162,11 @@ async def _check_edit_roles(workflow: Any, state: str | None, user: str | None) 
     )
 
 
-async def _meta(doctype: str) -> Any:
+async def _meta(doctype: str) -> Meta:
     meta = await doctype_registry.get_meta(doctype)
     if meta is None:
         raise not_found(_("DocType “%(doctype)s” not found") % {"doctype": doctype})
-    return meta.doc
+    return meta
 
 
 async def final_state_errors(

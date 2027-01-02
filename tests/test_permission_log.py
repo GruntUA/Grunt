@@ -4,7 +4,7 @@ who made them; other changes of the same documents are not."""
 
 import pytest
 
-from grunt.permissions.audit import diff, summary
+from grunt.permissions.audit import diff, record, summary
 
 BOX = {
     "name": "PlBox",
@@ -47,6 +47,14 @@ def test_table_rows_added_and_removed():
     assert summary(changes) == "roles: + Clerk (scope_doctype=Department, scope_value=IT)"
     # Fields that don't decide access aren't compared.
     assert diff("User", {"first_name": "A"}, {"first_name": "B"}) == []
+
+
+@pytest.mark.asyncio
+async def test_opening_a_public_link_is_not_an_access_change(ctx, db_session):
+    share = {"name": "s", "token": "t", "is_active": True, "view_count": 1}
+    for change, logged in (({"view_count": 2, "modified_by": "x"}, 0), ({"is_active": False}, 1)):
+        await record(db_session, "DocumentShare", "s", share, {**share, **change}, "u")
+        assert len(await _log(ctx, "DocumentShare", "s")) == logged
 
 
 @pytest.mark.asyncio

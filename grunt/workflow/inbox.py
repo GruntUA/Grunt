@@ -94,8 +94,30 @@ async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
         )
 
     found: dict[str, Any] = {}
+    decided = (
+        await approvals.decided_by(doctype, user)
+        if any(map(approvals.needs_approvals, buttons))
+        else set()
+    )
     if states:
-        for doc in await listed({f"{workflow.state_field}__in": states}):
+        filters: dict[str, Any] = {f"{workflow.state_field}__in": states}
+        # Left out here, not after the limit: a hundred documents waiting for
+        # others must not hide an older one that waits for the user.
+        open_actions = {
+            (t.from_state, t.action)
+            for t in buttons
+            if held.intersection(t.allowed_roles) and not t.is_rejection
+        }
+        done = {
+            name
+            for name, state, _action in decided
+            if not any(
+                state == s and (name, state, action) not in decided for s, action in open_actions
+            )
+        }
+        if done:
+            filters["name__nin"] = sorted(done)
+        for doc in await listed(filters):
             found[doc["name"]] = doc
     # Documents naming the user who has not decided yet, whatever roles they hold.
     asked: dict[str, list[Any]] = {}
@@ -109,7 +131,7 @@ async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
             t,
             user,
             limit=_PER_DOCTYPE,
-            among=list(asked) if t.is_rejection else None,
+            among=[*asked, *found] if t.is_rejection else None,
         )
         for name, owner in naming.items():
             if not is_self_approval(t, owner, user):
@@ -118,11 +140,6 @@ async def _awaiting_in(doctype: str, user: str) -> list[dict[str, Any]]:
     if unseen := [name for name in asked if name not in found]:
         for doc in await listed({"name__in": unseen}):
             found[doc["name"]] = doc
-    decided = (
-        await approvals.decided_by(doctype, user)
-        if any(map(approvals.needs_approvals, buttons))
-        else set()
-    )
     docs = list(found.values())
     state_info = {s.state: s for s in workflow.states}
     out: list[dict[str, Any]] = []

@@ -160,22 +160,26 @@ async def after_update(
         return None
     meta = await doctype_registry.get_meta(doctype)
     assert meta is not None  # just saved
-    lists = {str(t.approvers_field).split(".")[0] for t in waiting if t.approvers_field}
-    changed = approvals.changed_content(
-        before,
-        after,
-        {f.fieldname for f in meta.get_child_table_fields()},
-        {f.fieldname for f in meta.get_multilink_fields()},
-    ) - {workflow.state_field}
-    if changed - lists:
-        if await approvals.end_round(doctype, doc_id, state, "cancelled_at"):
-            await workflow_engine.announce(doctype, after, waiting[0], actor, cancelled=True)
-        return None
-    if changed:
+    columns: dict[str, set[str]] = {}
+    for t in waiting:
+        if t.approvers_field:
+            first, *rest = str(t.approvers_field).split(".")
+            columns.setdefault(first, set()).update(rest[:1])
+    changed = await approvals.changed_content(meta, before, after, columns)
+    if changed - {workflow.state_field}:
+        cancelled = await approvals.end_round(doctype, doc_id, state, "cancelled_at")
         for t in waiting:
-            if not (await approvals.status(doctype, after, t, lock=True)).complete:
-                continue
-            if t.condition and not workflow_engine.eval_condition(t.condition, after, actor):
-                continue
-            return await workflow_engine.complete(workflow, doctype, after, t, actor, None)
+            if t.action in cancelled:
+                await workflow_engine.announce(doctype, after, t, actor, cancelled=True)
+        return None
+    for t in waiting:
+        if await approvals.approvers(doctype, before, t) == await approvals.approvers(
+            doctype, after, t
+        ):
+            continue
+        if not (await approvals.status(doctype, after, t, lock=True)).complete:
+            continue
+        if t.condition and not workflow_engine.eval_condition(t.condition, after, actor):
+            continue
+        return await workflow_engine.complete(workflow, doctype, after, t, actor, None)
     return None

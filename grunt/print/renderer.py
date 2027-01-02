@@ -280,7 +280,7 @@ async def render_print_html(
                 letter_head=letter_head,
                 users=users,
                 approvals=await approval_rows(doctype, str(doc.get("name") or ""))
-                if "approvals" in template
+                if "approvals" in template or _COMPOSES.search(template)
                 else [],
                 **await _linked_context(doctype, doc, template),
             )

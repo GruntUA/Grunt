@@ -256,20 +256,26 @@ export function useFormController(
     await runScriptEvent('on_transitions')
   }
 
+  // `modified_at` of the document the open transition dialog was filled from.
+  let pendingSeenAt: string | undefined
+  const seenAt = () => (document.value as Record<string, unknown> | null)?.modified_at as string | undefined
+
   async function applyTransition(action: string, values?: Record<string, unknown>) {
     const transition = transitions.value.find((t) => t.action === action)
     if (!transition || !id) return
     if (!values && (transition.prompt_fields?.length || transition.require_comment)) {
       transitionError.value = null
       pendingTransition.value = transition
+      pendingSeenAt = seenAt()
       return
     }
     transitionBusy.value = true
     try {
       const result = await docsApi.applyTransition(
         doctype, id, action, values,
-        // The text on the screen: an approval of any other is refused.
-        (document.value as Record<string, unknown> | null)?.modified_at as string | undefined,
+        // The text on the screen - for a dialog, when it was opened: it keeps
+        // those values. An approval of any other text is refused.
+        values && pendingTransition.value ? pendingSeenAt : seenAt(),
       )
       pendingTransition.value = null
       // Fields a refused attempt marked are filled now.
@@ -286,8 +292,15 @@ export function useFormController(
       // Changed since it was opened: show the current text, to decide again.
       if (isStaleDocument(err)) {
         pendingTransition.value = null
-        toast.warning(message ?? '', t('The document was changed by someone else'))
-        await reload().catch(() => toast.error(t('Load error')))
+        const load = () => reload().catch(() => { toast.error(t('Load error')) })
+        const title = t('The document was changed by someone else')
+        // Unsaved edits are the person's to give up.
+        if (isDirty.value) {
+          toast.warning(message ?? '', title, { duration: Infinity, action: { label: t('Reload'), onClick: () => { void load() } } })
+        } else {
+          toast.warning(message ?? '', title)
+          await load()
+        }
         return
       }
       // `required_on_final` fields left empty: shown on the form like a save's errors.

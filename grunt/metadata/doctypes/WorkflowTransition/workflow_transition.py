@@ -21,6 +21,6 @@ class WorkflowTransition(Document):
     confirm: bool | None = None  # Ask for confirmation
     approvers_field: str | None = None  # Approvers field
     approvals_needed: int | None = None  # Approvals needed
-    is_rejection: bool = False  # Rejection
+    is_rejection: bool | None = None  # Rejection
 
     # end: auto-generated types

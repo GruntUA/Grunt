@@ -14,9 +14,11 @@ Here: the settings and the stored decisions. What a save does to them is in
 """
 
 import hashlib
-from collections.abc import Collection, Iterable
+import json
+from collections.abc import Collection, Iterable, Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
+from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from sqlalchemy import func, select, update
@@ -26,6 +28,7 @@ from grunt.db.api import db
 from grunt.i18n import _
 from grunt.local import as_system, require_session
 from grunt.log import log
+from grunt.metadata.field import get_storage_class, is_numeric_fieldtype
 from grunt.metadata.registry import doctype_registry
 from grunt.permissions.access import RoleAccess
 from grunt.permissions.perms import ALL, user_perms
@@ -33,28 +36,14 @@ from grunt.permissions.roles import get_role_rows, role_scopes
 from grunt.permissions.scopes import doc_in_scopes
 from grunt.workflow.registry import get_active_workflow
 lazy from grunt.document.api import documents
+lazy from grunt.document.meta import Meta
 lazy from grunt.errors import throw
 lazy from grunt.metadata.doctype import WorkflowTransition
+lazy from grunt.metadata.field import DocField
 lazy from grunt.workflow.registry import ResolvedWorkflow
 
 DOCTYPE = "WorkflowApproval"
 APPROVED, REJECTED = "Approved", "Rejected"
-
-# Not the document's content: an edit of these alone cancels nothing.
-_NOT_CONTENT = frozenset(
-    {
-        "name",
-        "owner",
-        "created_at",
-        "modified_at",
-        "modified_by",
-        "idx",
-        "doctype",
-        "parent_name",
-        "parent_doctype",
-        "parent_field",
-    }
-)
 
 
 class ApprovalStatus(NamedTuple):
@@ -363,26 +352,32 @@ async def _last_round(doctype: str, doc_id: str, state: str) -> int:
     return (await require_session().execute(stmt)).scalar() or 0
 
 
-async def end_round(doctype: str, doc_id: str, state: Any, column: str) -> list[str]:
-    """Stamp the current round's decisions; returns who had made them."""
+async def end_round(doctype: str, doc_id: str, state: Any, column: str) -> set[str]:
+    """Stamp the current round's decisions; returns the transitions (actions)
+    they were on."""
     live = await _live(doctype, doc_id, state, lock=True)
     if live:
         table = await _table()
         stmt = update(table).where(table.c.name.in_([r["name"] for r in live]))
         await require_session().execute(stmt.values({column: datetime.now(UTC)}))
-    return list(dict.fromkeys(r["user"] for r in live))
+    return {r["action"] for r in live}
 
 
 async def rename_approvals(doctype: str, old_id: str, new_id: str) -> None:
     """The document got another id: its decisions follow, unique keys included -
-    a later document of the old id starts clean."""
+    a later document of the old id starts clean. An account got one: the keys of
+    its decisions follow (the link to it already does)."""
     table = await _table()
     session = require_session()
-    stmt = select(table).where(table.c.ref_doctype == doctype, table.c.doc_id == old_id)
-    for r in (await session.execute(stmt)).mappings().all():
-        key = _dedup_key(doctype, new_id, r["state"], r["round"], r["action"], r["user"])
+    about = (table.c.ref_doctype == doctype) & (table.c.doc_id == old_id)
+    if doctype == "User":
+        about |= table.c.user == new_id
+    for r in (await session.execute(select(table).where(about))).mappings().all():
+        moved = (r["ref_doctype"], r["doc_id"]) == (doctype, old_id)
+        doc_id = new_id if moved else r["doc_id"]
+        key = _dedup_key(r["ref_doctype"], doc_id, r["state"], r["round"], r["action"], r["user"])
         change = update(table).where(table.c.name == r["name"])
-        await session.execute(change.values(doc_id=new_id, dedup_key=key))
+        await session.execute(change.values(doc_id=doc_id, dedup_key=key))
 
 
 async def drop_approvals(
@@ -399,79 +394,76 @@ async def drop_approvals(
 # --- what an edit changed ---------------------------------------------------
 
 
-def changed_content(
+async def changed_content(
+    meta: Meta,
     before: dict[str, Any],
     after: dict[str, Any],
-    tables: Collection[str],
-    multilinks: Collection[str] = (),
+    people: Mapping[str, Collection[str]] = MappingProxyType({}),
 ) -> set[str]:
-    """Fields whose stored content differs. Rows of *tables* are compared
-    without their own ids and stamps, *multilinks* without regard to order."""
+    """Fields of the DocType whose stored content differs. Table rows are
+    compared by their own fields, MultiLinks without regard to order.
 
-    def content(key: str, value: Any) -> Any:
-        if key in tables:
-            return [
-                {
-                    k: c
-                    for k, v in dict(row).items()
-                    if k not in _NOT_CONTENT and k[:1] != "_" and (c := _content(v)) is not None
-                }
-                for row in value or []
-            ]
-        if key in multilinks:
-            return sorted(str(_content(v)) for v in value or [])
-        return _content(value)
-
-    return {
-        key
-        for key in before.keys() & after.keys()
-        if key not in _NOT_CONTENT
-        and not key.startswith("_")
-        and not _same(content(key, before[key]), content(key, after[key]))
-    }
-
-
-def _same(a: Any, b: Any) -> bool:
-    """Equal contents; a number may come as text ("10.50") on one side only -
-    two texts are never taken for numbers ("007" is not "7")."""
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(map(_same, a, b, strict=True))
-    if isinstance(a, Decimal) and isinstance(b, str):
-        a, b = b, a
-    if isinstance(a, str) and isinstance(b, Decimal):
-        try:
-            return Decimal(a) == b
-        except InvalidOperation:
-            return False
-    return a == b
+    *people* - who approves is not content: the columns of each table that name
+    the approvers (the rest of the row still counts), or a link field as a whole."""
+    changed = set()
+    for field in meta.get_content_fields():
+        key = field.fieldname
+        if key not in before or key not in after:
+            continue
+        old, new = before[key], after[key]
+        if field.has_trait("table"):
+            row_meta = await doctype_registry.get_meta(field.options or "")
+            if row_meta is None:
+                continue
+            old, new = (_rows(row_meta, rows, people.get(key)) for rows in (old, new))
+        elif key in people:
+            continue
+        elif field.fieldtype == "MultiLink":
+            old, new = (sorted(map(str, value or [])) for value in (old, new))
+        else:
+            old, new = _content(field, old), _content(field, new)
+        if old != new:
+            changed.add(key)
+    return changed
 
 
-def _content(value: Any) -> Any:
-    """*value* in one comparable form, whether read from the database or written."""
-    if value is None or value == "" or value is False:
+def _rows(meta: Meta, rows: Any, people: Collection[str] | None) -> list[dict[str, Any]]:
+    fields = [f for f in meta.get_content_fields() if f.fieldname not in (people or ())]
+    found = [{f.fieldname: _content(f, row.get(f.fieldname)) for f in fields} for row in rows or []]
+    if people is None:
+        return found
+    # Adding or removing a person whose row says nothing else changes no content.
+    return [row for row in found if any(v is not None for v in row.values())]
+
+
+def _content(field: DocField, value: Any) -> Any:
+    """*value* in one form, whether read from the database or written. Only by
+    the field's type: a text that looks like a number or a date stays a text."""
+    if value is None or value == "":
         return None
-    if value is True:
-        return Decimal(1)
-    if isinstance(value, int | float | Decimal):
-        return Decimal(str(value)).normalize() or None
-    if isinstance(value, dict):
-        return {k: _content(v) for k, v in value.items()}
-    if isinstance(value, list | tuple):
-        return [_content(v) for v in value] or None
-    if isinstance(value, datetime):
-        value = value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
-        return value.isoformat()
-    if isinstance(value, date):
-        return value.isoformat()
-    text = str(value)
-    if len(text) >= 19 and text[4:5] == "-" and text[10:11] in ("T", " ") and text[13:14] == ":":
+    storage = get_storage_class(field.fieldtype)
+    if isinstance(value, dict | list | tuple) or field.fieldtype == "JSON":
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except ValueError:
+                return value
+        return json.dumps(value, sort_keys=True, default=str)
+    if storage == "boolean":
+        return True if value in (True, "1", "true", "True") else None
+    if is_numeric_fieldtype(field.fieldtype):
         try:
-            return _content(datetime.fromisoformat(text))
+            return Decimal(str(value))
+        except InvalidOperation:
+            return str(value)
+    if storage == "datetime" and isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
         except ValueError:
-            return text
-    return text
+            return value
+    if isinstance(value, datetime):
+        return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
+    return value.isoformat() if isinstance(value, date) else str(value)
 
 
 # --- what people see --------------------------------------------------------

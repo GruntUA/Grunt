@@ -147,16 +147,17 @@ class WorkflowEngine:
         # Several people decide at once: the document may have moved just now.
         if transition and committed is not None and committed[0] != transition.from_state:
             transition = None
+        # Before "unavailable": whoever moved it changed it - show that.
+        asked = approvals.needs_approvals(transition) if transition else collected
+        if asked and seen is not NOT_CHECKED:
+            stored = committed[1] if committed else doc.get("modified_at")
+            if not same_instant(seen, stored):
+                raise stale_document()
         if not transition:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=_("The transition is unavailable"),
             )
-
-        if approvals.needs_approvals(transition) and seen is not NOT_CHECKED:
-            stored = committed[1] if committed else doc.get("modified_at")
-            if not same_instant(seen, stored):
-                raise stale_document()
 
         if not workflow:
             raise HTTPException(

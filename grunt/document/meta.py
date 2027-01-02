@@ -43,6 +43,7 @@ class Meta:
 
     # Static properties cache so we don't recalculate multiple times
     _data_fields: list[DocField] | None = None
+    _content_fields: list[DocField] | None = None
     _valid_columns: list[str] | None = None
     _columns: frozenset[str] | None = None
     _search_fields: list[str] | None = None
@@ -138,6 +139,14 @@ class Meta:
                 if not f.is_layout and f.fieldtype not in ("HTML", "Button")
             ]
         return self._data_fields
+
+    def get_content_fields(self) -> list[DocField]:
+        """Return the fields that make up the document's content: data fields,
+        tables and MultiLinks included, without those computed on read. Compare
+        documents by these, not by their keys - system columns aren't fields."""
+        if self._content_fields is None:
+            self._content_fields = [f for f in self.get_data_fields() if not f.is_virtual]
+        return self._content_fields
 
     def get_title_field(self) -> str:
         """Return the title field of this doctype."""
